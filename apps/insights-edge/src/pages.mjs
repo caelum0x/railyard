@@ -9,7 +9,7 @@ const CONTACT = "caelum0x42@gmail.com";
 
 export const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const n = (v) => Number(v ?? 0).toLocaleString("en-US");
-const FREE = n(FREE_EVENTS_PER_MONTH);
+export const FREE = n(FREE_EVENTS_PER_MONTH);
 
 const CSS = `*{box-sizing:border-box}body{margin:0;font:16px/1.55 system-ui,-apple-system,Segoe UI,sans-serif;color:#111;background:#fafafa}
 main{max-width:760px;margin:0 auto;padding:40px 20px 64px}h1{font-size:34px;line-height:1.15;margin:0 0 12px}h2{font-size:20px;margin:36px 0 10px}
@@ -23,17 +23,76 @@ ul.points{padding-left:20px}ul.points li{margin:6px 0}.grid{display:grid;grid-te
 table{width:100%;border-collapse:collapse;background:#fff;border:1px solid #e3e3e3;border-radius:10px;font-size:14px}td,th{padding:8px 10px;border-bottom:1px solid #eee;text-align:left}td.r,th.r{text-align:right}
 nav.days a{margin-right:12px}footer{margin-top:48px;font-size:13px;color:#666}@media(max-width:600px){.grid{grid-template-columns:repeat(2,1fr)}h1{font-size:28px}}`;
 
-export function shell({ title, description, body, canonical, tag, robots = "index,follow", head = "" }) {
+export function shell({ title, description, body, canonical, tag, robots = "index,follow", head = "", aiSummary, markdownHref }) {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)}</title><meta name="description" content="${esc(description)}"><meta name="robots" content="${robots}">
+${aiSummary ? `<meta name="ai-summary" content="${esc(aiSummary)}">` : ""}
 ${canonical ? `<link rel="canonical" href="${esc(canonical)}"><meta property="og:url" content="${esc(canonical)}">` : ""}
+${markdownHref ? `<link rel="alternate" type="text/markdown" href="${esc(markdownHref)}">` : ""}
 <meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(description)}"><meta property="og:type" content="website">
 <style>${CSS}</style>${head}</head><body><main>${body}
-<footer><a href="/">Railyard Insights</a> &middot; <a href="/privacy">Privacy</a> &middot; Made by <a href="https://ereboslab.com/">Erebos Lab</a> &middot; ${esc(CONTACT)}</footer></main>
+<footer><a href="/">Railyard Insights</a> &middot; <a href="/privacy">Privacy</a> &middot; <a href="/llms.txt">llms.txt</a> &middot; Made by <a href="https://ereboslab.com/">Erebos Lab</a> &middot; ${esc(CONTACT)}</footer></main>
 ${tag ? `<script defer src="/s.js" data-site="${esc(tag)}"></script>` : ""}</body></html>`;
 }
 
-export function landingPage({ error, values = {}, tag } = {}) {
+// AI-discoverability (2026-11-07): markdown mirrors for the real public/SEO
+// pages below, same llms.txt/llms-full.txt/ai.txt convention already shipped
+// for Vend (`apps/vend/crates/vend-server`) and Toolgate
+// (`apps/toolgate/crates/switchyard-server`) -- see `plans/railyard.md`'s
+// 2026-11-06 "AI-discoverability pass" entry. Vend's mirror is a hand-ported
+// static file that can drift from `landing.html`; Toolgate's `/catalog.md`
+// is generated from the exact same `st.catalog` data its HTML renders from,
+// so the two can never drift -- this file follows Toolgate's approach:
+// `toMarkdown()` converts the *same* `body` HTML string each page already
+// builds for `shell()`, so the HTML and markdown mirror cannot drift apart.
+const AI_URL = (path) => (path.startsWith("/") ? `${CANONICAL}${path}` : path);
+
+function mdInline(text) {
+  return text
+    .replace(/<a\s+href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g, (_m, href, label) => `[${label.trim()}](${AI_URL(href)})`)
+    .replace(/<code>([\s\S]*?)<\/code>/g, (_m, c) => `\`${c}\``)
+    .replace(/<b>([\s\S]*?)<\/b>/g, (_m, b) => `**${b}**`)
+    .replace(/&rarr;/g, "→")
+    .replace(/&middot;/g, "·")
+    .replace(/&nbsp;/g, " ")
+    .trim();
+}
+
+function mdTable(tableInner) {
+  const rows = [...tableInner.matchAll(/<tr>([\s\S]*?)<\/tr>/g)].map((m) => m[1]);
+  if (!rows.length) return "";
+  const cells = (row) => [...row.matchAll(/<t[hd](?:\s+[^>]*)?>([\s\S]*?)<\/t[hd]>/g)].map((m) => mdInline(m[1]).replace(/\|/g, "\\|") || " ");
+  const header = cells(rows[0]);
+  const body = rows.slice(1).map(cells);
+  const line = (r) => `| ${r.join(" | ")} |`;
+  return ["", line(header), `| ${header.map(() => "---").join(" | ")} |`, ...body.map(line), ""].join("\n");
+}
+
+function mdList(ulInner) {
+  const items = [...ulInner.matchAll(/<li>([\s\S]*?)<\/li>/g)].map((m) => `- ${mdInline(m[1])}`);
+  return `\n${items.join("\n")}\n`;
+}
+
+/** Converts one page's `body` HTML (the same string `shell()` renders) into GFM-ish markdown. */
+export function toMarkdown(bodyHtml) {
+  let s = bodyHtml;
+  s = s.replace(/<script[\s\S]*?<\/script>/g, "");
+  s = s.replace(
+    /<form\b[\s\S]*?<\/form>/g,
+    () => `\n**Get started:** add your site's domain and email at ${CANONICAL}/ to get your tag and a private dashboard link. No password, no card. Free for up to ${FREE} stored events a month per site.\n`,
+  );
+  s = s.replace(/<table>([\s\S]*?)<\/table>/g, (_m, inner) => mdTable(inner));
+  s = s.replace(/<ul class="points">([\s\S]*?)<\/ul>/g, (_m, inner) => mdList(inner));
+  s = s.replace(/<h1>([\s\S]*?)<\/h1>/g, (_m, t) => `\n# ${mdInline(t)}\n`);
+  s = s.replace(/<h2>([\s\S]*?)<\/h2>/g, (_m, t) => `\n## ${mdInline(t)}\n`);
+  s = s.replace(/<p(?:\s+class="[^"]*")?>([\s\S]*?)<\/p>/g, (_m, t) => `\n${mdInline(t)}\n`);
+  s = s.replace(/<[^>]+>/g, "");
+  s = s.replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'");
+  s = s.replace(/\n{3,}/g, "\n\n").trim();
+  return `${s}\n`;
+}
+
+function landingBody({ error, values = {} } = {}) {
   const ld = JSON.stringify({
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
@@ -44,7 +103,7 @@ export function landingPage({ error, values = {}, tag } = {}) {
     description: "Cookieless website analytics: one script tag, no cookies, no IP addresses stored.",
     offers: { "@type": "Offer", price: "0", priceCurrency: "USD", description: `Up to ${FREE} stored events a month per site` },
   });
-  const body = `<h1>Website analytics without cookies</h1>
+  return `<h1>Website analytics without cookies</h1>
 <p class="muted">Add one script tag and see visitors, top pages, referrers, UTM campaigns, custom events and page speed. The tag sets no cookies, uses no local storage, and no IP address is ever stored. Free for up to ${FREE} events a month per site.</p>
 <p>The dashboard also lists agent failures on their own: the agent, the model, and the error name. The prompt is not stored. <a href="/live-demo">The live example</a> shows that list.</p>
 <p><a href="/live-demo">See a live example with real numbers, before you sign up &rarr;</a></p>
@@ -81,11 +140,24 @@ ${error ? `<p class="error" role="alert">${esc(error)}</p>` : ""}
 <li><a href="/fathom-analytics-alternative">A Fathom Analytics alternative</a> with no card required to start.</li>
 </ul>
 <script type="application/ld+json">${ld.replace(/</g, "\\u003c")}</script>`;
-  return shell({ title: "Free cookieless website analytics, one script tag | Railyard Insights", description: `Privacy-friendly website analytics with no cookies and no stored IP addresses. Visitors, pages, referrers, UTM sources, events and page speed. Free up to ${FREE} events a month.`, body, canonical: `${CANONICAL}/`, tag });
 }
 
-export function privacyPage({ tag } = {}) {
-  const body = `<h1>Privacy</h1>
+const LANDING_TITLE = "Free cookieless website analytics, one script tag | Railyard Insights";
+const LANDING_DESCRIPTION = `Privacy-friendly website analytics with no cookies and no stored IP addresses. Visitors, pages, referrers, UTM sources, events and page speed. Free up to ${FREE} events a month.`;
+const LANDING_AI_SUMMARY = `Railyard Insights is cookieless website analytics: one script tag, no cookies, no stored IP addresses, visitors/pages/referrers/UTM sources/custom events/agent failures and real-visitor page speed (LCP/INP/CLS). Free for up to ${FREE} stored events a month per site. Part of Railyard, the open-source payments/fund-custody backbone for agent-built apps.`;
+
+export function landingPage({ error, values = {}, tag } = {}) {
+  const body = landingBody({ error, values });
+  return shell({ title: LANDING_TITLE, description: LANDING_DESCRIPTION, body, canonical: `${CANONICAL}/`, tag, aiSummary: LANDING_AI_SUMMARY, markdownHref: `${CANONICAL}/index.md` });
+}
+
+/** `GET /index.md` -- markdown mirror of the landing page, built from the same `landingBody()` string the HTML renders, so the two can never drift. */
+export function landingMarkdown() {
+  return toMarkdown(landingBody({}));
+}
+
+function privacyBody() {
+  return `<h1>Privacy</h1>
 <p class="muted">Railyard Insights is run by Erebos Lab. Last updated 2026-10-22.</p>
 <h2>Visitors of sites that use the tag</h2>
 <p>The tag sends the page address, the referring page, the page title, the browser language, the screen size, the country (from the network, not GPS), page speed numbers, and any custom event name and fields the site sends. An agent failure stores only the agent name, the model name, and the error name. A prompt or a key sent with that event is dropped and not stored. It sets no cookies and uses no local storage. Your IP address and browser string are combined with a secret that changes every day into a one-way hash used to count unique visitors for that day; the IP address itself is never stored or logged. Browsers with Do Not Track on send nothing.</p>
@@ -97,7 +169,20 @@ export function privacyPage({ tag } = {}) {
 <p>The public pages of insights.ereboslab.com count their own visits with this same tag and with Cloudflare Web Analytics, which also sets no cookies. Private dashboards load neither.</p>
 <h2>Deleting your data</h2>
 <p>Open your dashboard link and use <b>Delete this site</b>: the site, its sign-up record, its dashboard link and every stored event are removed at once. Lost the link? Email ${esc(CONTACT)} from the address you signed up with and we delete it by hand.</p>`;
-  return shell({ title: "Privacy | Railyard Insights", description: "What Railyard Insights stores, what it never stores, and how to delete your data.", body, canonical: `${CANONICAL}/privacy`, tag });
+}
+
+const PRIVACY_TITLE = "Privacy | Railyard Insights";
+const PRIVACY_DESCRIPTION = "What Railyard Insights stores, what it never stores, and how to delete your data.";
+const PRIVACY_AI_SUMMARY = "What Railyard Insights stores (page address, referrer, title, language, screen size, network country, page speed, custom event fields), what it never stores (no cookies, no IP address, no prompts), and how to delete all of a site's data.";
+
+export function privacyPage({ tag } = {}) {
+  const body = privacyBody();
+  return shell({ title: PRIVACY_TITLE, description: PRIVACY_DESCRIPTION, body, canonical: `${CANONICAL}/privacy`, tag, aiSummary: PRIVACY_AI_SUMMARY, markdownHref: `${CANONICAL}/privacy.md` });
+}
+
+/** `GET /privacy.md` -- markdown mirror, built from the same `privacyBody()` string the HTML renders. */
+export function privacyMarkdown() {
+  return toMarkdown(privacyBody());
 }
 
 // SEO landing pages (2026-10-14, named comparisons added 2026-10-15): each
@@ -118,8 +203,8 @@ const seoFooter = `<h2>Try it on your site</h2>
 <p class="small">No password and no card. Free for up to ${FREE} stored events a month per site.</p>
 </form>`;
 
-export function cookielessAnalyticsPage({ tag } = {}) {
-  const body = `<h1>Cookieless website analytics</h1>
+function cookielessAnalyticsBody() {
+  return `<h1>Cookieless website analytics</h1>
 <p class="muted">"Cookieless analytics" means a visitor is counted without a cookie, without local storage and without any identifier that follows them from one day or one site to the next. Railyard Insights is built that way end to end.</p>
 <h2>How Railyard Insights counts a visitor without a cookie</h2>
 <ul class="points">
@@ -139,17 +224,24 @@ export function cookielessAnalyticsPage({ tag } = {}) {
 </ul>
 <p>One script tag, a private dashboard link mailed to you, free for up to ${FREE} stored events a month. <a href="/privacy">Read exactly what is and is not stored</a>.</p>
 ${seoFooter}`;
-  return shell({
-    title: "Cookieless website analytics, explained | Railyard Insights",
-    description: "What cookieless analytics means and how Railyard Insights counts visitors without cookies, local storage or stored IP addresses. Free up to " + FREE + " events a month.",
-    body,
-    canonical: `${CANONICAL}/cookieless-analytics`,
-    tag,
-  });
 }
 
-export function googleAnalyticsAlternativePage({ tag } = {}) {
-  const body = `<h1>A privacy-friendly Google Analytics alternative</h1>
+const COOKIELESS_TITLE = "Cookieless website analytics, explained | Railyard Insights";
+const COOKIELESS_DESCRIPTION = "What cookieless analytics means and how Railyard Insights counts visitors without cookies, local storage or stored IP addresses. Free up to " + FREE + " events a month.";
+const COOKIELESS_AI_SUMMARY = "Cookieless analytics means counting a visitor without a cookie, local storage or any identifier that follows them across days or sites. Railyard Insights hashes IP + browser + a daily-rotating secret in memory, never stores the IP, and drops Do Not Track traffic.";
+
+export function cookielessAnalyticsPage({ tag } = {}) {
+  const body = cookielessAnalyticsBody();
+  return shell({ title: COOKIELESS_TITLE, description: COOKIELESS_DESCRIPTION, body, canonical: `${CANONICAL}/cookieless-analytics`, tag, aiSummary: COOKIELESS_AI_SUMMARY, markdownHref: `${CANONICAL}/cookieless-analytics.md` });
+}
+
+/** `GET /cookieless-analytics.md` -- markdown mirror, built from the same `cookielessAnalyticsBody()` string the HTML renders. */
+export function cookielessAnalyticsMarkdown() {
+  return toMarkdown(cookielessAnalyticsBody());
+}
+
+function googleAnalyticsAlternativeBody() {
+  return `<h1>A privacy-friendly Google Analytics alternative</h1>
 <p class="muted">Teams move off a cookie-based analytics setup for a few recurring reasons: the consent banner it requires, the size of the script, and wanting one plain dashboard instead of a reporting suite built for ad platforms. Railyard Insights is built around the opposite defaults.</p>
 <h2>What "privacy-friendly" means here, specifically</h2>
 <ul class="points">
@@ -162,17 +254,24 @@ export function googleAnalyticsAlternativePage({ tag } = {}) {
 <p>Add one script tag with your site's key, keep your current analytics running alongside it for as long as you like, and compare the numbers yourself. There is no account migration: a new site gets a dashboard the moment you sign up, free for up to ${FREE} stored events a month.</p>
 <p><a href="/privacy">Full detail on what is stored and what never is</a>.</p>
 ${seoFooter}`;
-  return shell({
-    title: "Privacy-friendly Google Analytics alternative | Railyard Insights",
-    description: "A cookieless, no-stored-IP alternative to a cookie-based analytics setup: one script tag, one dashboard, free up to " + FREE + " events a month.",
-    body,
-    canonical: `${CANONICAL}/google-analytics-alternative`,
-    tag,
-  });
 }
 
-export function plausibleAlternativePage({ tag } = {}) {
-  const body = `<h1>A Plausible alternative with a real free tier</h1>
+const GA_ALT_TITLE = "Privacy-friendly Google Analytics alternative | Railyard Insights";
+const GA_ALT_DESCRIPTION = "A cookieless, no-stored-IP alternative to a cookie-based analytics setup: one script tag, one dashboard, free up to " + FREE + " events a month.";
+const GA_ALT_AI_SUMMARY = "A privacy-friendly Google Analytics alternative: no cookies, no localStorage, no stored IP address, a tracker under 3KB gzipped, and one dashboard for visitors/pages/referrers/UTM/events/page speed. Free up to " + FREE + " events a month.";
+
+export function googleAnalyticsAlternativePage({ tag } = {}) {
+  const body = googleAnalyticsAlternativeBody();
+  return shell({ title: GA_ALT_TITLE, description: GA_ALT_DESCRIPTION, body, canonical: `${CANONICAL}/google-analytics-alternative`, tag, aiSummary: GA_ALT_AI_SUMMARY, markdownHref: `${CANONICAL}/google-analytics-alternative.md` });
+}
+
+/** `GET /google-analytics-alternative.md` -- markdown mirror, built from the same `googleAnalyticsAlternativeBody()` string the HTML renders. */
+export function googleAnalyticsAlternativeMarkdown() {
+  return toMarkdown(googleAnalyticsAlternativeBody());
+}
+
+function plausibleAlternativeBody() {
+  return `<h1>A Plausible alternative with a real free tier</h1>
 <p class="muted">Plausible Analytics is a well-known cookieless, privacy-first analytics tool, and a fair bar to compare against. Checked on Plausible's own pricing page: its <b>Starter plan is $9/month for up to 10,000 monthly pageviews on one site</b>, <b>Growth is $14/month for up to 3 sites</b>, and <b>Business is $19/month for up to 10 sites</b> — every paid plan starts as a 30-day free trial, no card required up front. Railyard Insights answers the same search with a free tier that is not a trial: <b>free for up to ${FREE} stored events a month per site</b>, no credit card at sign-up, for as long as you use it.</p>
 <h2>Side by side</h2>
 <table><tr><th></th><th>Plausible (Starter)</th><th>Railyard Insights (free)</th></tr>
@@ -201,17 +300,24 @@ export function plausibleAlternativePage({ tag } = {}) {
 <p>A visitor is a one-way hash of IP address, browser and a secret that changes every UTC day; the IP address itself is never stored. No cookies, no local storage, no cross-day fingerprinting. Browsers with Do Not Track on send nothing. See <a href="/privacy">the full privacy page</a> for every field the tag sends.</p>
 <p class="small">Plausible's prices and plan limits checked on plausible.io's own pricing page, 2026-10-15; Plausible may change them at any time.</p>
 ${seoFooter}`;
-  return shell({
-    title: "Plausible alternative: free tier that's not a trial | Railyard Insights",
-    description: "Plausible Starter is $9/mo for 10,000 pageviews with a 30-day trial. Railyard Insights is free up to " + FREE + " stored events a month, no card, no trial clock.",
-    body,
-    canonical: `${CANONICAL}/plausible-alternative`,
-    tag,
-  });
 }
 
-export function fathomAlternativePage({ tag } = {}) {
-  const body = `<h1>A Fathom Analytics alternative with no card required</h1>
+const PLAUSIBLE_ALT_TITLE = "Plausible alternative: free tier that's not a trial | Railyard Insights";
+const PLAUSIBLE_ALT_DESCRIPTION = "Plausible Starter is $9/mo for 10,000 pageviews with a 30-day trial. Railyard Insights is free up to " + FREE + " stored events a month, no card, no trial clock.";
+const PLAUSIBLE_ALT_AI_SUMMARY = "A Plausible Analytics alternative: Plausible's Starter plan is $9/month for 10,000 pageviews with a 30-day card-required trial; Railyard Insights is free indefinitely for up to " + FREE + " stored events a month per site, no card, no trial (checked on plausible.io's own pricing page 2026-10-15).";
+
+export function plausibleAlternativePage({ tag } = {}) {
+  const body = plausibleAlternativeBody();
+  return shell({ title: PLAUSIBLE_ALT_TITLE, description: PLAUSIBLE_ALT_DESCRIPTION, body, canonical: `${CANONICAL}/plausible-alternative`, tag, aiSummary: PLAUSIBLE_ALT_AI_SUMMARY, markdownHref: `${CANONICAL}/plausible-alternative.md` });
+}
+
+/** `GET /plausible-alternative.md` -- markdown mirror, built from the same `plausibleAlternativeBody()` string the HTML renders. */
+export function plausibleAlternativeMarkdown() {
+  return toMarkdown(plausibleAlternativeBody());
+}
+
+function fathomAlternativeBody() {
+  return `<h1>A Fathom Analytics alternative with no card required</h1>
 <p class="muted">Fathom Analytics is another established cookieless analytics tool. Checked on Fathom's own pricing page: its entry plan is <b>$15/month for up to 100,000 monthly pageviews</b> (covering up to 50 sites on every plan), billed after a <b>7-day free trial that requires a card up front</b>. Railyard Insights is free for up to ${FREE} stored events a month per site, and never asks for a card to start.</p>
 <h2>Side by side</h2>
 <table><tr><th></th><th>Fathom (entry plan)</th><th>Railyard Insights (free)</th></tr>
@@ -233,13 +339,20 @@ export function fathomAlternativePage({ tag } = {}) {
 <p>A visitor is a one-way hash of IP address, browser and a secret that changes every UTC day; the IP address itself is never stored. No cookies, no local storage, no cross-day fingerprinting. Browsers with Do Not Track on send nothing. See <a href="/privacy">the full privacy page</a> for every field the tag sends.</p>
 <p class="small">Fathom's prices and plan limits checked on usefathom.com's own pricing page, 2026-10-15; Fathom may change them at any time.</p>
 ${seoFooter}`;
-  return shell({
-    title: "Fathom Analytics alternative, no card required | Railyard Insights",
-    description: "Fathom's entry plan is $15/mo with a 7-day trial that needs a card. Railyard Insights is free up to " + FREE + " stored events a month, no card at all.",
-    body,
-    canonical: `${CANONICAL}/fathom-analytics-alternative`,
-    tag,
-  });
+}
+
+const FATHOM_ALT_TITLE = "Fathom Analytics alternative, no card required | Railyard Insights";
+const FATHOM_ALT_DESCRIPTION = "Fathom's entry plan is $15/mo with a 7-day trial that needs a card. Railyard Insights is free up to " + FREE + " stored events a month, no card at all.";
+const FATHOM_ALT_AI_SUMMARY = "A Fathom Analytics alternative: Fathom's entry plan is $15/month for 100,000 pageviews with a 7-day card-required trial; Railyard Insights is free indefinitely for up to " + FREE + " stored events a month per site, no card at all (checked on usefathom.com's own pricing page 2026-10-15).";
+
+export function fathomAlternativePage({ tag } = {}) {
+  const body = fathomAlternativeBody();
+  return shell({ title: FATHOM_ALT_TITLE, description: FATHOM_ALT_DESCRIPTION, body, canonical: `${CANONICAL}/fathom-analytics-alternative`, tag, aiSummary: FATHOM_ALT_AI_SUMMARY, markdownHref: `${CANONICAL}/fathom-analytics-alternative.md` });
+}
+
+/** `GET /fathom-analytics-alternative.md` -- markdown mirror, built from the same `fathomAlternativeBody()` string the HTML renders. */
+export function fathomAlternativeMarkdown() {
+  return toMarkdown(fathomAlternativeBody());
 }
 
 const list = (title, rows, cols) =>

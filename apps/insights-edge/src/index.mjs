@@ -12,7 +12,26 @@ import { capMessage } from "./caps.ts";
 import { applyWebhookEvent, billingReady, createCheckout, verifyDodoWebhook } from "./dodo.mjs";
 import { createSite, deleteSite, hostMatches, resolveDashboard, signupEmail, usage } from "./selfserve.mjs";
 import { defaultFunnelSteps, namedEventFunnel, pageSpeed, pathFunnel, siteStats } from "./store.mjs";
-import { ROBOTS, SITEMAP, cookielessAnalyticsPage, dashboardPage, fathomAlternativePage, googleAnalyticsAlternativePage, landingPage, liveDemoPage, messagePage, plausibleAlternativePage, privacyPage } from "./pages.mjs";
+import {
+  ROBOTS,
+  SITEMAP,
+  cookielessAnalyticsMarkdown,
+  cookielessAnalyticsPage,
+  dashboardPage,
+  fathomAlternativeMarkdown,
+  fathomAlternativePage,
+  googleAnalyticsAlternativeMarkdown,
+  googleAnalyticsAlternativePage,
+  landingMarkdown,
+  landingPage,
+  liveDemoPage,
+  messagePage,
+  plausibleAlternativeMarkdown,
+  plausibleAlternativePage,
+  privacyMarkdown,
+  privacyPage,
+} from "./pages.mjs";
+import { aiTxtResponse, llmsFullTxtResponse, llmsTxtResponse, markdownResponse } from "./llms.mjs";
 import { REPLAY_JS, REPLAY_VIEWER_JS } from "./replay/tracker.mjs";
 import { ingestReplayChunk } from "./replay/ingest.mjs";
 import { replayDashboardRoute, replayEventsApi, replayPublicConfig } from "./replay/routes.mjs";
@@ -291,6 +310,18 @@ async function publicRoute(request, env, url) {
   if (get && p === "/live-demo") return liveDemo(env, url);
   if (get && p === "/robots.txt") return new Response(ROBOTS, { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "public, max-age=3600" } });
   if (get && p === "/sitemap.xml") return new Response(SITEMAP, { headers: { "content-type": "application/xml; charset=utf-8", "cache-control": "public, max-age=3600" } });
+  // AI-discoverability (2026-11-07): llms.txt family + markdown mirrors of
+  // every real page above, built from the exact same `body` HTML string
+  // each page already renders (see `pages.mjs`), so they cannot drift.
+  if (get && p === "/llms.txt") return llmsTxtResponse();
+  if (get && p === "/llms-full.txt") return llmsFullTxtResponse();
+  if (get && p === "/ai.txt") return aiTxtResponse();
+  if (get && p === "/index.md") return markdownResponse(landingMarkdown(), "/");
+  if (get && p === "/privacy.md") return markdownResponse(privacyMarkdown(), "/privacy");
+  if (get && p === "/cookieless-analytics.md") return markdownResponse(cookielessAnalyticsMarkdown(), "/cookieless-analytics");
+  if (get && p === "/google-analytics-alternative.md") return markdownResponse(googleAnalyticsAlternativeMarkdown(), "/google-analytics-alternative");
+  if (get && p === "/plausible-alternative.md") return markdownResponse(plausibleAlternativeMarkdown(), "/plausible-alternative");
+  if (get && p === "/fathom-analytics-alternative.md") return markdownResponse(fathomAlternativeMarkdown(), "/fathom-analytics-alternative");
   if (request.method === "POST" && p === "/api/sites") return signup(request, env, url);
   if (request.method === "POST" && p === "/api/billing/webhook") return billingWebhook(request, env);
   const parts = p.split("/");
