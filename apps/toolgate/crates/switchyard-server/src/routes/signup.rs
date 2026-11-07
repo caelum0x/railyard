@@ -9,7 +9,7 @@
 use axum::body::Bytes;
 use axum::extract::State;
 use axum::http::StatusCode;
-use axum::response::IntoResponse;
+use axum::response::{Html, IntoResponse, Response};
 use chrono::Utc;
 use serde::Deserialize;
 use serde_json::json;
@@ -18,7 +18,7 @@ use switchyard_store::Org;
 
 use super::account::{create_key_for, project_view, CreateKey};
 use super::admin::new_project;
-use crate::http_util::{AppError, ApiResult};
+use crate::http_util::{html_escape as esc, AppError, ApiResult};
 use crate::state::AppState;
 
 const MAX_ORG_NAME: usize = 80;
@@ -129,4 +129,51 @@ pub async fn signup(State(st): State<AppState>, body: Bytes) -> ApiResult {
         })),
     )
         .into_response())
+}
+
+/// `GET /v1/auth/signup` -- the catalog page's own `Get a key` CTA
+/// (`catalog_page.rs`'s `<a href="{base}/v1/auth/signup">`) is a real,
+/// clickable `<a>` pointing straight at this API-only, POST-only path. Before
+/// this handler existed, clicking it as any real visitor would (it renders
+/// as a filled button, not inline code) produced a blank `405 Method Not
+/// Allowed` page with zero body -- a dead end on the one real public CTA on
+/// Railyard's one real public catalog page, found by curling every link
+/// reachable from `/catalog` rather than just reading the code. Rather than
+/// removing the link or hiding it as plain text, this serves a real,
+/// human-readable landing page at the same URL: the exact `curl` call to
+/// run, and a way back to the full catalog -- so the dead end becomes a
+/// useful one.
+pub async fn signup_info(State(st): State<AppState>) -> Response {
+    let base = &st.settings.public_url;
+    let catalog_url = format!("{base}/catalog");
+    let body = if st.settings.signup_enabled {
+        format!(
+            "<p>This is an API endpoint, not a web form -- call it with <code>curl</code> or any HTTP client:</p>\
+<pre class=\"snippet\">curl -X POST {base}/v1/auth/signup \\\n  -H \"Content-Type: application/json\" \\\n  -d '{{\"org_name\": \"acme\"}}'</pre>\
+<p class=\"muted\">Returns a full-scope API key in the same response -- no operator approval needed. It works on both Relay (<code>/openai/v1</code>) and Switchyard (<code>/v1/tools</code>).</p>"
+        )
+    } else {
+        "<p>Self-serve signup is currently off. Ask an operator to create your org, or see the catalog below for what's available once you have a key.</p>".to_string()
+    };
+    let doc = format!(
+        "<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">
+<meta name=\"robots\" content=\"noindex, follow\">
+<title>Get a Switchyard key -- POST /v1/auth/signup</title>
+<style>
+body{{font:15px/1.5 system-ui,-apple-system,sans-serif;margin:0;background:#0b0e14;color:#e6e9ef}}
+main{{padding:36px 28px 60px;max-width:720px;margin:0 auto}}
+h1{{font-size:22px;margin:0 0 16px}}
+.muted{{color:#9aa4b2;font-size:13px}}
+pre.snippet{{margin:16px 0;white-space:pre-wrap;font-size:13px;background:#121725;border:1px solid #1e2430;border-radius:8px;padding:12px}}
+code{{color:#8fd6ff}}
+a{{color:#5b8cff}}
+</style></head>
+<body><main>
+<h1>Get a Switchyard key</h1>
+{body}
+<p><a href=\"{catalog}\">&larr; Back to the catalog</a></p>
+</main></body></html>",
+        catalog = esc(&catalog_url),
+    );
+    Html(doc).into_response()
 }

@@ -35,8 +35,10 @@ pub fn router(st: AppState) -> Router {
         .route("/ai.txt", get(meta::ai_txt))
         .route("/openapi.json", get(meta::openapi))
         .route("/sitemap.xml", get(meta::sitemap_xml))
-        // Public signup + human catalog (items 6, 13)
-        .route("/v1/auth/signup", post(signup::signup))
+        // Public signup + human catalog (items 6, 13). GET renders a real
+        // landing page instead of a bare 405 -- the catalog's `Get a key`
+        // CTA is a clickable <a href> straight at this path.
+        .route("/v1/auth/signup", get(signup::signup_info).post(signup::signup))
         .route("/catalog", get(catalog_page::html))
         .route("/catalog.md", get(catalog_page::markdown))
         .route("/v1/catalog", get(catalog_page::as_json))
