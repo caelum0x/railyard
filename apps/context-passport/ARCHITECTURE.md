@@ -910,6 +910,18 @@ the decision is the owner's.
   live) — dependency-free, typed against every Sx0 route, 6/6 tests pass. It is
   not yet imported by Menivor's actual codebase; that wiring is the real
   Sx2 completion criterion, not the SDK's existence alone.
+- **2026-11-08 (later), correction:** the "Menivor is TypeScript" premise behind
+  TS-first is wrong for Menivor's *actual* Context Passport caller. Menivor's
+  only real Context Passport integration is `apps/api/app/services/context_passport.py`
+  in the Menivor repo (`videogen`, commit `e04fd3fc`) — a Python fail-open HTTP
+  client used by `stage_captions`/Megaphone. No TypeScript code in Menivor calls
+  Context Passport (confirmed by a full repo grep). `passport-sdk-ts` therefore
+  has no real caller to attach to in Menivor today; `passport-sdk-python`
+  (§3.2.20, still listed `(new)`) is the one that would actually unblock
+  Menivor's real Sx2 wiring. TS-first may still be the right call for other
+  future consumers, but not on the "Menivor is TypeScript" justification as
+  written — that line should be re-derived from Menivor's real stack per
+  integration point, not assumed.
 
 ---
 
