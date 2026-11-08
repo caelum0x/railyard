@@ -456,7 +456,7 @@ the whole graph tests hermetically with no network or DB.
 | 18 | `passport-server` | L4 | exists | axum data + control plane binary |
 | 19 | `passport-sdk-rust` | L5 | new | Rust client |
 | 20 | `passport-sdk-python` | L5 | new | Python client (ML/training) |
-| 21 | `passport-sdk-ts` | L5 | new | **TS client — priority for Menivor** |
+| 21 | `passport-sdk-ts` | L5 | **exists (v0.1.0, `sdks/typescript`)** | **TS client — priority for Menivor**; covers the Sx0 surface (create/patch/lock/version/resolve/generate/attest/artifacts), real `X-API-Key` auth and typed `PassportApiError`; not yet wired into a real Menivor call site |
 | 22 | `passport-testkit` | Lx | exists | fakes + fixtures for every port |
 
 ---
@@ -905,6 +905,11 @@ the decision is the owner's.
   Rust SDK at Sx5 (agent-runtime/Abacus embedding), Python SDK at Sx5 (training/
   eval authoring). Do not gold-plate Rust/Python SDKs before a real consumer needs
   them — build the SDK the first payer actually calls.
+- **2026-11-08:** a real v0.1.0 `passport-sdk-ts` now exists (`sdks/typescript`,
+  ahead of the Sx2 target above, since the HTTP surface it wraps was already
+  live) — dependency-free, typed against every Sx0 route, 6/6 tests pass. It is
+  not yet imported by Menivor's actual codebase; that wiring is the real
+  Sx2 completion criterion, not the SDK's existence alone.
 
 ---
 

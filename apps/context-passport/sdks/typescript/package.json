@@ -1,0 +1,23 @@
+{
+  "name": "@railyard/context-passport-sdk",
+  "version": "0.1.0",
+  "description": "Dependency-free TypeScript client for the Context Passport (Identity Lock) API — lock an identity once, generate AS it on any provider",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": ["dist", "README.md"],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "check": "tsc -p tsconfig.json --noEmit",
+    "test": "node --test tests/*.test.mjs"
+  },
+  "engines": {"node": ">=20"},
+  "devDependencies": {"typescript": "^5.7.2"},
+  "license": "UNLICENSED"
+}

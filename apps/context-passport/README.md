@@ -93,6 +93,14 @@ desktop GPUI/Metal build graph. Build and test from here only:
 cd apps/context-passport && cargo test      # never from the repo root
 ```
 
+## SDKs
+
+`sdks/typescript` — `@railyard/context-passport-sdk`, a dependency-free TS
+client (v0.1.0) covering every route below. First-class per
+`ARCHITECTURE.md` §8.6 since Menivor, the first heavy consumer, is
+TypeScript. Build/test from `sdks/typescript` (`npm install && npm run build
+&& npm test`), independent of the Rust `cargo test` above.
+
 ## Crate graph
 
 Dependency direction is a strict DAG rooted at `passport-core`; nothing depends
