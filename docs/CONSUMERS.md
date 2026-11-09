@@ -12,6 +12,16 @@ unset the product keeps its direct path. "Wired" below means the code exists
 and is tested; none of it is switched on in production yet (that needs the
 Railyard services deployed and the env set).
 
+**Partial exception (2026-11-09):** the one direction of wiring that did
+*not* need a secret to switch on — Toolgate's own-product catalog adapters
+calling *out* to Scribase/Rally/Menivor (`apps/toolgate`'s `scribase_url`/
+`rally_url`/`menivor_url`, auth on those tools is BYO-per-caller, not a
+shared credential) — now defaults on in code (`config.rs`) rather than
+requiring an operator to type a non-secret URL nobody ever had. See
+`apps/toolgate/README.md`'s 2026-11-09 entry. This does not change the
+Rago/Relay/Abacus/Mint consumer rows below, which still need a real secret
+(`*_API_KEY`) provisioned per product and remain opt-in/env-gated/not live.
+
 ## Services referenced
 
 | Service | What it does for consumers | Consumer-facing surface |

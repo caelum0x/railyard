@@ -49,9 +49,34 @@ the same box's `mint-mint-1`, shadow mode — see `apps/mint`) with a real
 (`sk-t0-`) keys validate; `SWITCHYARD_RELAY_URL=https://relay.ereboslab.com`.
 `RAGO_URL`/`RAGO_API_KEY` and the other own-product URLs
 (`SWITCHYARD_SCRIBASE_URL`/`SWITCHYARD_RALLY_URL`/`SWITCHYARD_MENIVOR_URL`)
-are intentionally unset — no static shared credential exists for them here, so
-those tools correctly answer `byo_required`/stay off, same documented
-limitation as every prior session's audit of this app.
+were unset on this box as of 2026-11-07's audit — no static shared credential
+exists for them here, so those tools answered `byo_required`/stayed off.
+
+**Switched on by code default, not yet redeployed (2026-11-09):** that
+"intentionally unset" state was actually a real bug, not a feature — these
+three are the only catalog entries this app tags `kind: own` (`own.yaml`),
+and `config_url` fails every call when its URL is unset *regardless* of
+`auth` (even the `byo_required` tools need a server-known base URL; only the
+credential is bring-your-own), so `scribase.db.query`/`.branch.create`,
+`rally.leads.search`/`.company.enrich`/`.email.verify`/`.send` and every
+`menivor.*` tool were dead on **every** deployment that never set these three
+*non-secret* URLs — this box included, since Wave D. `config.rs` now
+defaults `scribase_url`/`rally_url`/`menivor_url` to their real, live
+production hosts (`https://api.scribase.com`, `https://vcpeer.com`,
+`https://api.menivor.com`, each curl-verified `200`) when the operator has
+not overridden them — the same "on by default, not an opt-in extra" rule
+`signup_enabled` above already uses. `relay_url`/`searxng_url`/
+`contact_email`/`scribase_project_domain` keep no default on purpose: relay
+is always explicitly set at deploy, and a wrong default project-domain for
+the magic-link allowlist would be a security loosening, not a convenience.
+4 new unit tests in `config.rs` cover the default/override/no-default split
+(`cargo test -p switchyard-server` — 43/43 passing, 0 regressions; `cargo
+clippy -p switchyard-server --all-targets` — 0 warnings). **Not yet
+deployed to this box** — per the owner's 2026-11-09 standing instruction to
+stop defaulting to deploys on the shared `ereboslab.com` domain, this ships
+as a committed, tested code default on `origin/main` only; the next
+legitimate Toolgate deploy on this box picks it up without any manual env
+edit.
 
 Verified live end-to-end against the real deployed container (not a local
 throwaway process): real self-serve `POST /v1/auth/signup`; real
