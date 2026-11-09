@@ -22,7 +22,11 @@
 //
 // Env:
 //   PORT                  listen port (default 8091)
-//   RITHUB_WEBHOOK_SECRET  shared secret configured on the rithub webhook
+//   RITHUB_WEBHOOK_SECRET  legacy single-tenant/dev shared secret, used only
+//                          when RITHUB_WEBHOOK_SECRET_MAP is NOT set (see the
+//                          2026-11-09 cross-tenant note below).
+//   RITHUB_WEBHOOK_SECRET_MAP  JSON {"<org>": "<that org's own webhook secret>"}.
+//                          REQUIRED for a real multi-tenant deployment — see below.
 //   RAGO_WEBHOOK_SECRET    shared HMAC key Rago signs its OUTBOUND webhooks with
 //                          (org.hmac_key). REQUIRED to accept /rago/invoice —
 //                          without it settlement is rejected (fail closed).
@@ -31,6 +35,29 @@
 //   MINT_BASE_URL         e.g. http://127.0.0.1:8080 (Mint settlement, optional)
 //   MINT_API_KEY          Bearer key for Mint
 //   DRY_RUN=1             log the mapped billing calls instead of sending them
+//
+// SECURITY (fixed 2026-11-09): with only RITHUB_WEBHOOK_SECRET configured, the
+// SAME secret value is the one every org's Gitea webhook must be set up with
+// (the deploy README literally says "secret = RITHUB_WEBHOOK_SECRET" for every
+// org). On a real multi-tenant deployment, any paying org's owner who has
+// configured their OWN org's webhook therefore knows the one global secret,
+// and can forge a direct POST to /gitea/webhook claiming to be a DIFFERENT
+// org (any repository.owner.username / organization.username in the body) --
+// the old verify() only checked "is this a valid HMAC for *some* known
+// secret", never "does this secret actually belong to the org named in the
+// payload". A forged "private repo created" / "seat added" event is recorded
+// as real Rago usage for the victim org, which Rago later aggregates into a
+// real invoice, which this same bridge settles via a REAL Mint transfer out
+// of the victim org's REAL Mint account (resolveOrgAccount already scopes
+// *that* leg correctly per-org -- the gap was upstream, on the metering
+// input). Same bug class as the already-fixed Abacus/Ledgerline/Vend
+// cross-tenant fund-custody bugs: a caller-supplied credential trusted
+// without verifying it's bound to the identity it claims. Fixed by binding
+// signature verification to the specific org's own secret
+// (RITHUB_WEBHOOK_SECRET_MAP) whenever that map is configured; an org absent
+// from the map then fails closed instead of silently falling back to a
+// shared secret. RITHUB_WEBHOOK_SECRET alone (no map) is kept only as the
+// explicit single-tenant/dev fallback it always was.
 
 import http from 'node:http';
 import crypto from 'node:crypto';
@@ -71,6 +98,42 @@ export function verify(rawBody, headerSig, secret = SECRET) {
   if (!headerSig) return false;
   const mac = crypto.createHmac('sha256', secret).update(rawBody).digest('hex');
   return safeEqual(mac, headerSig);
+}
+
+// Which org a forge webhook payload claims to be about. Shared by secret
+// resolution (below) and the Rago event mapping (toRagoEvents) so both read
+// the identity the exact same way.
+export function extractOrg(payload) {
+  return (
+    payload?.repository?.owner?.username ||
+    payload?.organization?.username ||
+    payload?.repository?.owner?.login ||
+    'unknown_org'
+  );
+}
+
+// Resolve the secret to verify THIS org's webhook delivery against.
+// Multi-tenant safe: when RITHUB_WEBHOOK_SECRET_MAP is configured, each org's
+// delivery is verified ONLY against its own mapped secret, so a secret known
+// to org A (because org A's own admin configured it) can never authenticate
+// a payload claiming to be org B -- closing the cross-tenant billing-forgery
+// gap described above. An org missing from the map returns undefined, which
+// the caller must treat as a hard reject (fail closed), never a fallback to
+// the shared secret.
+// Legacy/dev/single-tenant mode (no map configured): returns the one global
+// RITHUB_WEBHOOK_SECRET unchanged (same behavior as before this fix).
+export function resolveWebhookSecret(org, env = process.env) {
+  const rawMap = env.RITHUB_WEBHOOK_SECRET_MAP;
+  if (rawMap) {
+    let map;
+    try { map = JSON.parse(rawMap); } catch { return undefined; }
+    const id = String(org || '');
+    if (map && typeof map === 'object' && Object.prototype.hasOwnProperty.call(map, id)) {
+      return String(map[id]);
+    }
+    return undefined; // multi-tenant mode is on but this org has no secret -> fail closed
+  }
+  return env.RITHUB_WEBHOOK_SECRET || '';
 }
 
 // Verify RAGO's OWN outbound-webhook signature on the settlement route.
@@ -115,11 +178,7 @@ export function stableTxnId(deliveryId, code, eventType, payload) {
 // deliveryId is Gitea's webhook delivery UUID (stable across redeliveries).
 export function toRagoEvents(eventType, payload, deliveryId = '') {
   const now = Math.floor(Date.now() / 1000);
-  const org =
-    payload?.repository?.owner?.username ||
-    payload?.organization?.username ||
-    payload?.repository?.owner?.login ||
-    'unknown_org';
+  const org = extractOrg(payload);
   const sub = `sub_${org}`;
   const base = (code, properties) => ({
     transaction_id: stableTxnId(deliveryId, code, eventType, payload),
@@ -250,9 +309,17 @@ const server = http.createServer((req, res) => {
     // Also answered at the legacy /forgejo/webhook path so a webhook left over
     // from the untouched rithub-forge experiment keeps working unmodified.
     if (req.url === '/gitea/webhook' || req.url === '/forgejo/webhook') {
-      const sig = req.headers['x-gitea-signature'] || req.headers['x-forgejo-signature'];
-      if (!verify(raw, sig)) { res.writeHead(401); return res.end('bad signature'); }
       let payload; try { payload = JSON.parse(raw); } catch { res.writeHead(400); return res.end('bad json'); }
+      // Resolve the secret for the SPECIFIC org this payload claims to be
+      // about, then verify against that secret only -- never a shared one a
+      // different org might also know (see the 2026-11-09 note at the top of
+      // this file). `org` here is only used to pick a verification key; it is
+      // not trusted for billing until `verify()` below actually passes.
+      const sig = req.headers['x-gitea-signature'] || req.headers['x-forgejo-signature'];
+      const org = extractOrg(payload);
+      const secret = resolveWebhookSecret(org, process.env);
+      if (secret === undefined) { res.writeHead(401); return res.end('no webhook secret configured for this org'); }
+      if (!verify(raw, sig, secret)) { res.writeHead(401); return res.end('bad signature'); }
       const eventType = req.headers['x-gitea-event'] || req.headers['x-forgejo-event'] || 'unknown';
       // Stable per-delivery UUID (same value on redelivery) drives idempotency.
       const deliveryId =

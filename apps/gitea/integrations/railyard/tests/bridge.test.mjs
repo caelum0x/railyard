@@ -10,6 +10,8 @@ import {
   toRagoEvents,
   isSettleableInvoice,
   resolveOrgAccount,
+  extractOrg,
+  resolveWebhookSecret,
 } from "../webhook-bridge/bridge.mjs";
 
 test("verify: accepts a correct HMAC and rejects a wrong one", () => {
@@ -118,4 +120,60 @@ test("resolveOrgAccount: legacy single-tenant fallback only applies to the named
 test("resolveOrgAccount: malformed JSON map fails closed instead of throwing", () => {
   const env = { MINT_ORG_ACCT_MAP: "{not json" };
   assert.equal(resolveOrgAccount("acme", env), undefined);
+});
+
+test("extractOrg: reads repository.owner.username, falls back to organization.username, then .login", () => {
+  assert.equal(extractOrg({ repository: { owner: { username: "acme" } } }), "acme");
+  assert.equal(extractOrg({ organization: { username: "widgetco" } }), "widgetco");
+  assert.equal(extractOrg({ repository: { owner: { login: "legacy-org" } } }), "legacy-org");
+  assert.equal(extractOrg({}), "unknown_org");
+});
+
+test("resolveWebhookSecret: legacy/dev mode (no map) returns the single shared secret unchanged", () => {
+  const env = { RITHUB_WEBHOOK_SECRET: "shared-s3cr3t" };
+  assert.equal(resolveWebhookSecret("acme", env), "shared-s3cr3t");
+  assert.equal(resolveWebhookSecret("anyone-else", env), "shared-s3cr3t");
+  assert.equal(resolveWebhookSecret("acme", {}), "");
+});
+
+test("resolveWebhookSecret: multi-tenant map binds each org to its OWN secret", () => {
+  const env = { RITHUB_WEBHOOK_SECRET_MAP: JSON.stringify({ acme: "acme-secret", widgetco: "widgetco-secret" }) };
+  assert.equal(resolveWebhookSecret("acme", env), "acme-secret");
+  assert.equal(resolveWebhookSecret("widgetco", env), "widgetco-secret");
+});
+
+test("resolveWebhookSecret: an org missing from the map fails closed (undefined), even if RITHUB_WEBHOOK_SECRET is also set", () => {
+  const env = {
+    RITHUB_WEBHOOK_SECRET_MAP: JSON.stringify({ acme: "acme-secret" }),
+    RITHUB_WEBHOOK_SECRET: "shared-s3cr3t",
+  };
+  assert.equal(resolveWebhookSecret("not-in-map", env), undefined);
+});
+
+test("resolveWebhookSecret: malformed JSON map fails closed instead of throwing", () => {
+  const env = { RITHUB_WEBHOOK_SECRET_MAP: "{not json" };
+  assert.equal(resolveWebhookSecret("acme", env), undefined);
+});
+
+test("cross-tenant forgery is rejected end-to-end: org A's secret cannot authenticate a payload claiming to be org B", () => {
+  const envMap = {
+    RITHUB_WEBHOOK_SECRET_MAP: JSON.stringify({ acme: "acme-secret", widgetco: "widgetco-secret" }),
+  };
+  // Attacker is an admin of "acme" and knows acme's own secret. They forge a
+  // payload claiming to be "widgetco" (a new private repo -> would bill widgetco).
+  const forgedPayload = { action: "created", repository: { full_name: "widgetco/x", private: true, owner: { username: "widgetco" } } };
+  const body = JSON.stringify(forgedPayload);
+  const claimedOrg = extractOrg(forgedPayload); // "widgetco"
+  const secretForClaimedOrg = resolveWebhookSecret(claimedOrg, envMap); // widgetco's real secret
+  // Attacker signs with ACME's secret (the only one they actually know), not widgetco's.
+  const forgedSig = crypto.createHmac("sha256", "acme-secret").update(body).digest("hex");
+  assert.equal(verify(body, forgedSig, secretForClaimedOrg), false, "a payload claiming org B must not validate against org A's secret");
+  // Sanity: the SAME payload, correctly signed with widgetco's own secret, is accepted.
+  const realSig = crypto.createHmac("sha256", "widgetco-secret").update(body).digest("hex");
+  assert.equal(verify(body, realSig, secretForClaimedOrg), true);
+  // Legacy single-secret mode is what made the forgery possible before this fix:
+  // under a single shared secret, the attacker's acme-signed forgery for "widgetco"
+  // WOULD have validated (documented old behavior, not asserted as desirable).
+  const legacySharedSecret = resolveWebhookSecret(claimedOrg, { RITHUB_WEBHOOK_SECRET: "acme-secret" });
+  assert.equal(verify(body, forgedSig, legacySharedSecret), true);
 });
