@@ -412,15 +412,28 @@ services (agent-runtime, Abacus).
 **Key types:** `Passport` (client), `GenerateAs`, `ResolveHandle`, `SdkError`.
 **Modules:** `client`, `generate`, `resolve`, `models`, `error`.
 
-#### 3.2.20 `passport-sdk-python` **(new)**
+#### 3.2.20 `passport-sdk-python` **(exists, v0.1.0, `sdks/python`) — the real Menivor SDK**
 **Responsibility:** Python client for data/ML and training-pipeline integrations
-(artifact training, eval harness authoring).
+(artifact training, eval harness authoring) — and, in practice, the SDK that
+actually unblocks Menivor's real Sx2 wiring (see §8.6): Menivor's only live
+Context Passport caller is Python, not TypeScript.
 **Modules (pkg):** `client`, `generate`, `resolve`, `artifacts`, `eval`, `models`.
+**Status (2026-11-09):** `railyard-context-passport` v0.1.0 shipped
+(dependency-free `urllib`, 7/7 tests, commit `6bb17294`) and vendored into
+Menivor's own repo (`app/integrations/railyard/passport_client.py`,
+`videogen` commit `fef41d3c`), where `context_passport.fetch_locked_brand_assets`
+now calls it instead of hand-rolled `requests`. This is the real, live wiring —
+not `passport-sdk-ts` (below).
 
-#### 3.2.21 `passport-sdk-ts` **(new) — priority SDK**
-**Responsibility:** the TypeScript SDK — **first-class**, because Menivor (the
-first heavy consumer) is TS. `generate AS passport` from a Menivor reel job in a
-few lines.
+#### 3.2.21 `passport-sdk-ts` **(exists, v0.1.0, `sdks/typescript`) — not Menivor's SDK**
+**Responsibility:** the TypeScript SDK, covering the same Sx0 surface as the
+Python/Rust SDKs. **Correction (see §8.6): this is not the SDK Menivor actually
+uses.** No TypeScript code anywhere in Menivor calls Context Passport (confirmed
+by repo-wide grep, twice); Menivor's only standalone TS/Node server
+(`apps/web/editor-bff`) explicitly forbids adding generic proxy/auth/storage/
+generation routes. `passport-sdk-ts` remains real and shipped, just without a
+real caller anywhere in this portfolio today — it's the right default for a
+future genuinely-TypeScript consumer, not evidence Menivor is one.
 **Modules (pkg):** `client`, `generateAs`, `resolve`, `personalize`, `provenance`,
 `models`, `errors`.
 
@@ -455,8 +468,8 @@ the whole graph tests hermetically with no network or DB.
 | 17 | `passport-ledgerline-client` | L3 | new | per-generation margin events |
 | 18 | `passport-server` | L4 | exists | axum data + control plane binary |
 | 19 | `passport-sdk-rust` | L5 | new | Rust client |
-| 20 | `passport-sdk-python` | L5 | new | Python client (ML/training) |
-| 21 | `passport-sdk-ts` | L5 | **exists (v0.1.0, `sdks/typescript`)** | **TS client — priority for Menivor**; covers the Sx0 surface (create/patch/lock/version/resolve/generate/attest/artifacts), real `X-API-Key` auth and typed `PassportApiError`; not yet wired into a real Menivor call site |
+| 20 | `passport-sdk-python` | L5 | **exists (v0.1.0, `sdks/python`)** | **Python client — the real Menivor SDK**; wired into Menivor's own repo (`app/integrations/railyard/passport_client.py`, `videogen` commit `fef41d3c`), the actual live Sx2 wiring |
+| 21 | `passport-sdk-ts` | L5 | **exists (v0.1.0, `sdks/typescript`)** | **TS client**; covers the Sx0 surface (create/patch/lock/version/resolve/generate/attest/artifacts), real `X-API-Key` auth and typed `PassportApiError`; no real caller anywhere in this portfolio today — NOT Menivor's SDK (see §8.6) |
 | 22 | `passport-testkit` | Lx | exists | fakes + fixtures for every port |
 
 ---
@@ -738,7 +751,7 @@ by** at least five above it. The seam to each is a concrete, typed contract.
 
 | consumer | how it "wears" a passport | seam |
 |---|---|---|
-| **Menivor** | consistent UGC reels — same character/brand/style across every shot | **`passport-sdk-ts`** — `generate AS passport` from a reel job (TS-first, see §8). |
+| **Menivor** | consistent UGC reels — same character/brand/style across every shot | **`passport-sdk-python`** — Menivor's real caller (`app/integrations/railyard/passport_client.py`) is Python, not TypeScript; see §8.6 for the corrected history. |
 | **Vend** | white-label tenants resell metered, on-identity inference | tenants resolve a passport (HTTP) before calling Relay, so resold generation stays on-identity; Passport is the shared identity layer under Vend's multitenancy. |
 | **Turnstile** | `generate AS passport X` exposed as a **paid AITP-402 tool** | Turnstile gates the tool and settles the licensing/royalty fee on Mint. |
 | **Abacus** | an agent embodying a character has a **hard, receipted budget** | passport-conditioned generations flow through Abacus so embodiment can't overspend. |
@@ -917,11 +930,23 @@ the decision is the owner's.
   client used by `stage_captions`/Megaphone. No TypeScript code in Menivor calls
   Context Passport (confirmed by a full repo grep). `passport-sdk-ts` therefore
   has no real caller to attach to in Menivor today; `passport-sdk-python`
-  (§3.2.20, still listed `(new)`) is the one that would actually unblock
+  (§3.2.20, then still listed `(new)`) is the one that would actually unblock
   Menivor's real Sx2 wiring. TS-first may still be the right call for other
   future consumers, but not on the "Menivor is TypeScript" justification as
   written — that line should be re-derived from Menivor's real stack per
   integration point, not assumed.
+- **2026-11-09, closed:** `passport-sdk-python` shipped for real
+  (`railyard-context-passport` v0.1.0, `sdks/python`, commit `6bb17294`) and is
+  now actually imported by Menivor's own repo
+  (`app/integrations/railyard/passport_client.py`, `videogen` commit
+  `fef41d3c`) — `context_passport.fetch_locked_brand_assets` calls it instead
+  of hand-rolled `requests`. This is the real Sx2 completion for Menivor. §3.2.20,
+  §3.2.21, and §6.2's consumer table above are corrected to match; do not
+  re-introduce "Menivor is TypeScript" / "`passport-sdk-ts` is Menivor's SDK" —
+  this has now been wrong, then corrected, in this same doc twice before this
+  entry (2026-11-08 correction above, and again in `plans/railyard.md`'s
+  2026-11-09 entry) — a third regression would be a real doc-maintenance bug,
+  not a new finding.
 
 ---
 
