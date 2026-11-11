@@ -6,4 +6,5 @@ pub mod meta;
 pub mod oauth;
 pub mod oauth_connect;
 pub mod signup;
+pub mod site;
 pub mod tools;

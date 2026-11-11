@@ -11,6 +11,22 @@ Working name `toolgate`; the recommended product name is **Switchyard** (CLI
 `sy`). The directory stays `apps/toolgate` until the name is confirmed.
 Clean-room implementation of `gtm/TOOLGATE-SPEC-2026-09-29.md`.
 
+## Public site (2026-11-11)
+
+Real pages a developer can land on without already knowing the `curl`
+incantations below -- all generated live from `st.catalog`, never
+hand-maintained, so the numbers can't drift from what `/catalog` actually
+serves:
+
+| Page | Markdown mirror | What it is |
+|---|---|---|
+| `GET /` | `GET /index.md` | Landing page: the pitch, the 5-step launch flow, a pricing teaser |
+| `GET /pricing` | `GET /pricing.md` | The billing model (hold/capture/release, spend caps) with live catalog price-range/tool-count numbers |
+| `GET /docs` | `GET /docs.md` | One-page docs: quickstart, auth (per-org scoped credentials), the real tool catalog, billing/metering |
+
+`/llms.txt` and `/sitemap.xml` link all three; `/catalog` and `/catalog.md`
+(already shipped) remain the source of truth for per-tool prices.
+
 ## Layout
 
 Standalone cargo workspace (never part of a root workspace), like Abacus and Rago.

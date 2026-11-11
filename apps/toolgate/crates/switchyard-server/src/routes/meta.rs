@@ -47,6 +47,12 @@ fn render_llms_txt(st: &AppState) -> String {
 
 > The tool rail next to Relay's model rail. One `sk-t0-` key (or an OAuth token) reaches a schema-typed catalog of tools: our own products first, then free and public routes, then your own keys. Every call names its provider and its cost in micro-USD; failures are never billed.
 
+## Pages
+
+- [Toolgate]({base}/index.md): the real marketing page, the full pitch and the 5-step launch flow.
+- [Pricing]({base}/pricing.md): the billing model (hold/capture/release, spend caps) with live catalog numbers.
+- [Docs]({base}/docs.md): quickstart, auth, the tool catalog and billing/metering in one page.
+
 ## Use it
 
 - Base URL: {base}
@@ -117,14 +123,13 @@ llms-full.txt: {base}/llms-full.txt
     ([("content-type", "text/plain; charset=utf-8")], text).into_response()
 }
 
-/// `GET /sitemap.xml` -- lists only the one real public, indexable page
-/// (`/catalog`). `/admin` is deliberately excluded: it is the per-operator
-/// console, not a marketing page search engines should crawl.
+/// `GET /sitemap.xml` -- lists the real public, indexable pages (landing,
+/// pricing, docs, catalog). `/admin` is deliberately excluded: it is the
+/// per-operator console, not a marketing page search engines should crawl.
 pub async fn sitemap_xml(State(st): State<AppState>) -> Response {
     let base = &st.settings.public_url;
-    let body = format!(
-        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n  <url>\n    <loc>{base}/catalog</loc>\n  </url>\n</urlset>\n"
-    );
+    let urls: String = ["/", "/pricing", "/docs", "/catalog"].iter().map(|p| format!("  <url>\n    <loc>{base}{p}</loc>\n  </url>\n")).collect();
+    let body = format!("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n{urls}</urlset>\n");
     ([("content-type", "application/xml; charset=utf-8")], body).into_response()
 }
 

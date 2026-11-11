@@ -24,7 +24,7 @@ use switchyard_catalog::Catalog;
 pub use config::Settings;
 pub use state::{AppState, Deps};
 
-use routes::{account, admin, catalog_page, mcp, meta, oauth, signup, tools};
+use routes::{account, admin, catalog_page, mcp, meta, oauth, signup, site, tools};
 
 pub fn router(st: AppState) -> Router {
     Router::new()
@@ -35,6 +35,14 @@ pub fn router(st: AppState) -> Router {
         .route("/ai.txt", get(meta::ai_txt))
         .route("/openapi.json", get(meta::openapi))
         .route("/sitemap.xml", get(meta::sitemap_xml))
+        // Public site: landing, pricing, docs -- Toolgate as a standalone
+        // product a developer can find and try, not just the bare catalog.
+        .route("/", get(site::landing_html))
+        .route("/index.md", get(site::landing_markdown))
+        .route("/pricing", get(site::pricing_html))
+        .route("/pricing.md", get(site::pricing_markdown))
+        .route("/docs", get(site::docs_html))
+        .route("/docs.md", get(site::docs_markdown))
         // Public signup + human catalog (items 6, 13). GET renders a real
         // landing page instead of a bare 405 -- the catalog's `Get a key`
         // CTA is a clickable <a href> straight at this path.
