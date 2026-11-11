@@ -392,7 +392,25 @@ const funnelSection = (funnel) => {
 <table><tr><th>Step</th><th class="r">Visitors</th><th class="r">Reached from previous</th></tr>${rows}</table>`;
 };
 
-export function dashboardPage({ token, origin, key, site, stats, speed, funnel, days, usage, fresh, capLine, billingReady = false }) {
+// Console cross-sell banner (RYP-X2, 2026-11-11): Insights is the only
+// Railyard surface whose own private dashboard every real sign-up revisits
+// on a recurring basis to check their numbers -- the closest thing this
+// product has to a retention touchpoint. apps/insights already has an
+// equivalent banner (ConsoleCrossSellBanner, RYP-X1), but that app's own
+// README flags it as "not confirmed live" (vendored Umami, relationship to
+// this app undetermined) -- insights-edge is the one actually serving
+// insights.ereboslab.com, so until now it had no Console cross-sell at all.
+// Same deep-link contract: Console's own `/auth/start?src=&email=` sends a
+// one-time sign-in code and records first-touch attribution on the new org.
+function consoleCrossSellLine({ consoleUrl, email }) {
+  if (!consoleUrl) return "";
+  const params = new URLSearchParams({ src: "insights-edge" });
+  if (email) params.set("email", email);
+  const href = `${consoleUrl.replace(/\/+$/, "")}/auth/start?${params.toString()}`;
+  return `<p class="small">Also shipping the app you're tracking? <a href="${esc(href)}">Open Railyard Console ↗</a> to deploy it, meter AI usage and bill it from the same account -- no separate signup.</p>`;
+}
+
+export function dashboardPage({ token, origin, key, site, stats, speed, funnel, days, usage, fresh, capLine, billingReady = false, consoleUrl, email }) {
   const cur = stats;
   const snippet = snippetFor(origin, key);
   const waiting = usage.all === 0;
@@ -413,6 +431,7 @@ ${waiting ? `<h2>Step 1: add the tag</h2><p>Paste this into the <code>&lt;head&g
 <div class="stat"><b>${n(cur.visitors)}</b>visitors</div><div class="stat"><b>${n(cur.pageviews)}</b>page views</div>
 <div class="stat"><b>${n(cur.engaged)}</b>viewed 2+ pages</div><div class="stat"><b>${n(cur.converted)}</b>sent a custom event</div>
 </div>
+${consoleCrossSellLine({ consoleUrl, email })}
 <p class="small">${n(usage.month)} of ${n(site.events_limit)} stored events used this month.${site.paid ? " (paid plan)" : ""}${capLine ? ` ${esc(capLine)}` : ""}</p>
 ${
   showUpgrade

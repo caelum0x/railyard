@@ -44,6 +44,11 @@
 		"REPORT_FROM_LOCAL": "no-reply",
 		// Self-serve sign-up (2026-10-12): the landing page's own site entry (site:ry_insights_landing in SITES).
 		"LANDING_SITE_KEY": "ry_insights_landing",
-		"SIGNUP_DAILY_CAP": "300"
+		"SIGNUP_DAILY_CAP": "300",
+		// Console cross-sell banner on the private dashboard (RYP-X2, 2026-11-11): deep-links a
+		// signed-up Insights customer into Console's own sign-in with first-touch attribution,
+		// same `/auth/start?src=&email=` contract apps/insights's ConsoleCrossSellBanner (RYP-X1)
+		// already uses. Empty disables the banner (e.g. in tests that don't care about it).
+		"CONSOLE_URL": "https://railyard.ereboslab.com"
 	}
 }

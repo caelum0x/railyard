@@ -264,6 +264,7 @@ async function dashboard(request, env, url, parts) {
   if (action === "upgrade") return upgrade(request, env, url, token, found, priv);
   const d = await dashboardData(env, found, days);
   const fresh = url.searchParams.get("new");
+  const email = env.DB ? await signupEmail(env.DB, found.key) : null;
   return html(
     200,
     dashboardPage({
@@ -278,6 +279,8 @@ async function dashboard(request, env, url, parts) {
       usage: d.usage,
       capLine: d.capLine,
       billingReady: billingReady(env),
+      consoleUrl: env.CONSOLE_URL,
+      email,
       fresh: fresh === "mailed" ? "mailed" : fresh ? "yes" : url.searchParams.get("upgraded") ? "upgraded" : null,
     }),
     priv,
