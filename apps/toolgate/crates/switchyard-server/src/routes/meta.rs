@@ -100,7 +100,7 @@ pub async fn ai_txt(State(st): State<AppState>) -> Response {
 Name: Scribase Toolgate
 URL: {base}/
 Description: One API key reaches a schema-typed catalog of AI tools, priced per call before it runs, with keys scoped to your org, spend caps checked before each call and billing only on success. Part of Scribase (https://scribase.com/toolgate).
-Owner: caelum0x (github.com/caelum0x/railyard)
+Owner: Scribase (https://scribase.com/)
 License: Apache-2.0
 
 ## Permissions
@@ -113,7 +113,7 @@ Citation: allowed
 None.
 
 ## Attribution
-When citing Scribase Toolgate, please link to {base}/ or https://scribase.com/toolgate, or the GitHub repository (github.com/caelum0x/railyard/tree/main/apps/toolgate).
+When citing Scribase Toolgate, please link to {base}/ or https://scribase.com/toolgate.
 
 ## Machine-readable content
 llms.txt: {base}/llms.txt

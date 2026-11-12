@@ -181,7 +181,7 @@ fn page_shell(base: &str, path: &str, title: &str, description: &str, body: &str
 <header><strong><a href=\"{base}/\" style=\"color:inherit\">Scribase Toolgate</a></strong>
 <nav><a href=\"{base}/catalog\">Catalog</a><a href=\"{base}/pricing\">Pricing</a><a href=\"{base}/docs\">Docs</a><a href=\"https://scribase.com\">Scribase</a><a class=\"cta\" href=\"{base}/v1/auth/signup\">Get a key</a></nav></header>
 <main>{body}</main>
-<footer><a href=\"https://scribase.com/toolgate\">Scribase</a><a href=\"{base}/catalog\">Catalog</a><a href=\"{base}/pricing\">Pricing</a><a href=\"{base}/docs\">Docs</a><a href=\"https://github.com/caelum0x/railyard/tree/main/apps/toolgate\">Source</a><a href=\"{base}/llms.txt\">llms.txt</a></footer>
+<footer><a href=\"https://scribase.com/toolgate\">Scribase</a><a href=\"{base}/catalog\">Catalog</a><a href=\"{base}/pricing\">Pricing</a><a href=\"{base}/docs\">Docs</a><a href=\"https://scribase.com/\">Scribase home</a><a href=\"{base}/llms.txt\">llms.txt</a></footer>
 </body></html>"
     )
 }
@@ -288,7 +288,7 @@ pub async fn landing_markdown(State(st): State<AppState>) -> Response {
 - [Catalog]({base}/catalog) ([markdown]({base}/catalog.md)): every tool, provider and live price.
 - [Docs]({base}/docs): quickstart, auth, billing and metering.
 - [llms.txt]({base}/llms.txt): the machine-readable index for the whole API.
-- [Source](https://github.com/caelum0x/railyard/tree/main/apps/toolgate): Apache-2.0.
+- [Scribase](https://scribase.com/): the platform Toolgate is part of.
 ",
         tools = s.tools,
         caps = s.capabilities,
