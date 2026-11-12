@@ -40,8 +40,9 @@ fn parse(body: &Bytes) -> Result<SignupReq, ApiError> {
 
 /// `my-cool-team!! Inc.` -> `my-cool-team-inc` (trimmed, lower-cased,
 /// collapsed to one dash per run of non `[a-z0-9]`, capped at 24 chars so a
-/// random suffix always fits).
-fn slugify(raw: &str) -> String {
+/// random suffix always fits). `pub(crate)` so `routes::oauth`'s
+/// first-time-OAuth-sign-in starter org can build the same shape of slug.
+pub(crate) fn slugify(raw: &str) -> String {
     let mut out = String::new();
     let mut last_dash = true; // suppress a leading dash
     for c in raw.trim().to_ascii_lowercase().chars() {
@@ -61,7 +62,8 @@ fn slugify(raw: &str) -> String {
 
 /// A short, URL-safe, lower-case random suffix (no new RNG dependency: reuse
 /// the auth crate's token generator and keep only alphanumeric characters).
-fn random_suffix() -> String {
+/// `pub(crate)`, same reason as [`slugify`].
+pub(crate) fn random_suffix() -> String {
     switchyard_auth::random_token()
         .chars()
         .filter(char::is_ascii_alphanumeric)

@@ -187,6 +187,53 @@ async fn current_user(st: &AppState, headers: &HeaderMap) -> Option<(String, Use
     st.identity.user_from_session(&s).await.ok().map(|u| (s, u))
 }
 
+/// A Scribase-authenticated user with no Toolgate membership gets a starter
+/// org the same shape `routes::signup`'s self-serve `/v1/auth/signup` already
+/// creates for itself (one default project, no caps) -- so a first-time OAuth
+/// sign-in reaches the consent screen instead of dead-ending on "ask an owner
+/// to add you". `/v1/auth/signup` never links the org it creates to any
+/// identity, so without this a Scribase-authenticated user has no path to a
+/// project at all; this closes that gap the same "on by default, not an
+/// operator step" way `signup_enabled` and `default_adapter_url` already do.
+async fn ensure_starter_org(st: &AppState, user: &User) -> Result<(), switchyard_core::ApiError> {
+    use switchyard_store::{Member, Org, StoreError};
+
+    let base_raw = if user.email.is_empty() { user.id.as_str() } else { user.email.as_str() };
+    let base = {
+        let s = super::signup::slugify(base_raw);
+        if s.is_empty() { "org".to_string() } else { s }
+    };
+    let owner_label = if user.email.is_empty() { &user.id } else { &user.email };
+
+    let mut attempt = 0u8;
+    let org = loop {
+        let slug = format!("{base}-{}", super::signup::random_suffix());
+        let org = Org {
+            id: switchyard_core::new_id("org"),
+            slug,
+            name: format!("{owner_label}'s org"),
+            mint_account_id: None,
+            rago_subscription_id: None,
+            created_at: Utc::now(),
+        };
+        match st.store.create_org(org).await {
+            Ok(saved) => break saved,
+            Err(StoreError::Conflict(_)) if attempt + 1 < 5 => attempt += 1,
+            Err(e) => return Err(switchyard_core::ApiError::new(500, "store_error", e.to_string())),
+        }
+    };
+    let project = super::admin::new_project(&org.id, "default", None, None);
+    st.store
+        .create_project(project)
+        .await
+        .map_err(|e| switchyard_core::ApiError::new(500, "store_error", e.to_string()))?;
+    st.store
+        .upsert_member(Member { org_id: org.id, user_id: user.id.clone(), role: "owner".into() })
+        .await
+        .map_err(|e| switchyard_core::ApiError::new(500, "store_error", e.to_string()))?;
+    Ok(())
+}
+
 /// Projects the user can grant, as `(org_id, project)`.
 async fn memberships(st: &AppState, user: &User) -> Vec<(String, String, Project)> {
     let mut out = Vec::new();
@@ -379,9 +426,13 @@ pub async fn authorize_page(
     let Some((session, user)) = current_user(&st, &headers).await else {
         return sign_in_page(&st, &uri.to_string());
     };
-    let ms = memberships(&st, &user).await;
+    let mut ms = memberships(&st, &user).await;
     if ms.is_empty() {
-        return page("No project", "<h1>No project yet</h1><p>Your account is not a member of any Toolgate org. Ask an owner to add you.</p>").into_response();
+        if let Err(e) = ensure_starter_org(&st, &user).await {
+            tracing::error!(error = %e.message, user = %user.id, "could not auto-provision a starter org for a new Scribase sign-in");
+            return page("No project", "<h1>No project yet</h1><p>Your account is not a member of any Toolgate org. Ask an owner to add you.</p>").into_response();
+        }
+        ms = memberships(&st, &user).await;
     }
     let hidden: String = [
         ("response_type", Some(p.response_type.clone())),
@@ -508,13 +559,17 @@ pub async fn device_page(
             .into_response()
         }
     };
-    let ms = memberships(&st, &user).await;
+    let mut ms = memberships(&st, &user).await;
     if ms.is_empty() {
-        return page(
-            "No project",
-            "<h1>No project yet</h1><p>Ask an owner to add you to an org.</p>",
-        )
-        .into_response();
+        if let Err(e) = ensure_starter_org(&st, &user).await {
+            tracing::error!(error = %e.message, user = %user.id, "could not auto-provision a starter org for a new Scribase sign-in");
+            return page(
+                "No project",
+                "<h1>No project yet</h1><p>Ask an owner to add you to an org.</p>",
+            )
+            .into_response();
+        }
+        ms = memberships(&st, &user).await;
     }
     page(
         "Connect the CLI",
