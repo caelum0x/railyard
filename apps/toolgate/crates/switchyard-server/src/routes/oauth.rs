@@ -470,7 +470,10 @@ pub async fn authorize_page(
 <p class=\"muted\">Send and spend tools also ask once per tool before their first use.</p>
 <div class=\"row\"><button class=\"secondary\" name=\"decision\" value=\"deny\">Deny</button><button class=\"primary\" name=\"decision\" value=\"approve\">Allow</button></div></form>",
             client_card(&client, &p.redirect_uri),
-            esc(&user.email),
+            // Scribase's `/v1/account` never returns an email (only `subject`),
+            // so every real sign-in has an empty `user.email`; without this the
+            // page reads "Signed in as ." -- fall back to the id.
+            esc(if user.email.is_empty() { &user.id } else { &user.email }),
             project_select(&ms),
             scope_boxes(&requested)
         ),
