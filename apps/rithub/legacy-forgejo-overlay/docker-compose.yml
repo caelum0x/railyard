@@ -1,0 +1,194 @@
+# docker-compose.yml — Rithub full stack.
+#
+# Services:
+#   rithub-forge   — Forgejo fork (branded, metered)
+#   rithub-db      — Postgres for the forge
+#   bridge         — webhook->Rago->Mint billing bridge (integrations/railyard/webhook-bridge/bridge.mjs)
+#   quota-guard    — pre-repo-create quota enforcement sidecar (integrations/railyard/quota-guard/quota-guard.mjs)
+#
+# All secrets are supplied via env vars or a .env file — never hardcoded here.
+# Copy .env.example to .env and fill in the values before first run.
+#
+# Usage:
+#   docker compose up -d
+#   docker compose logs -f rithub-forge
+#   docker compose down -v   # remove volumes (DESTROYS DATA)
+
+version: "3.9"
+
+# ---------------------------------------------------------------------------
+# Top-level default env values (overridden by .env or shell environment).
+# ---------------------------------------------------------------------------
+x-rithub-defaults: &rithub-defaults
+  RITHUB_DOMAIN: ${RITHUB_DOMAIN:-localhost}
+  RITHUB_ROOT_URL: ${RITHUB_ROOT_URL:-http://localhost:3000/}
+  RITHUB_DB_HOST: rithub-db:5432
+  RITHUB_DB_NAME: ${RITHUB_DB_NAME:-rithub}
+  RITHUB_DB_USER: ${RITHUB_DB_USER:-rithub}
+  RITHUB_DB_SSL_MODE: ${RITHUB_DB_SSL_MODE:-disable}
+  RITHUB_RUN_USER: ${RITHUB_RUN_USER:-git}
+  RITHUB_LOG_LEVEL: ${RITHUB_LOG_LEVEL:-Info}
+  RITHUB_WEBHOOK_ALLOWED_HOSTS: ${RITHUB_WEBHOOK_ALLOWED_HOSTS:-loopback,bridge,quota-guard,*.railyard.local}
+  RITHUB_SMTP_HOST: ${RITHUB_SMTP_HOST:-localhost}
+  RITHUB_SMTP_PORT: ${RITHUB_SMTP_PORT:-587}
+  RITHUB_SMTP_USER: ${RITHUB_SMTP_USER:-}
+  RITHUB_MAIL_FROM: ${RITHUB_MAIL_FROM:-noreply@${RITHUB_DOMAIN:-localhost}}
+
+services:
+  # -------------------------------------------------------------------------
+  # rithub-forge — the branded Forgejo instance.
+  # Build with: docker compose build rithub-forge
+  # Or pull an already-built image: image: ghcr.io/caelum0x/rithub-forge:latest
+  # -------------------------------------------------------------------------
+  rithub-forge:
+    build:
+      context: .
+      dockerfile: Dockerfile.rithub
+      args:
+        FORGEJO_VERSION: ${FORGEJO_VERSION:-11}
+    image: rithub-forge:${RITHUB_VERSION:-latest}
+    container_name: rithub-forge
+    restart: unless-stopped
+    depends_on:
+      rithub-db:
+        condition: service_healthy
+    ports:
+      - "${RITHUB_HTTP_PORT:-3000}:3000"
+      - "${RITHUB_SSH_PORT:-2222}:2222"
+    volumes:
+      # Persist Forgejo data (repos, LFS, avatars, etc.)
+      - rithub-data:/data/gitea
+      # Mount the custom overlay read-only so it can be updated without rebuild.
+      - ./custom:/data/gitea/custom:ro
+    environment:
+      <<: *rithub-defaults
+      # Secrets — supply via .env or CI secrets, never hard-code here.
+      # Forgejo's native env-to-ini bridge: GITEA__<section>__KEY=value
+      GITEA__database__PASSWD: ${GITEA__database__PASSWD:?GITEA__database__PASSWD is required}
+      GITEA__security__SECRET_KEY: ${GITEA__security__SECRET_KEY:?GITEA__security__SECRET_KEY is required — run: forgejo generate secret SECRET_KEY}
+      GITEA__security__INTERNAL_TOKEN: ${GITEA__security__INTERNAL_TOKEN:?GITEA__security__INTERNAL_TOKEN is required — run: forgejo generate secret INTERNAL_TOKEN}
+      GITEA__mailer__PASSWD: ${GITEA__mailer__PASSWD:-}
+    networks:
+      - rithub-internal
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3000/healthz"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+
+  # -------------------------------------------------------------------------
+  # rithub-db — Postgres for the forge.
+  # -------------------------------------------------------------------------
+  rithub-db:
+    image: postgres:16-alpine
+    container_name: rithub-db
+    restart: unless-stopped
+    volumes:
+      - rithub-db-data:/var/lib/postgresql/data
+    environment:
+      POSTGRES_DB: ${RITHUB_DB_NAME:-rithub}
+      POSTGRES_USER: ${RITHUB_DB_USER:-rithub}
+      POSTGRES_PASSWORD: ${GITEA__database__PASSWD:?GITEA__database__PASSWD is required}
+    networks:
+      - rithub-internal
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${RITHUB_DB_USER:-rithub} -d ${RITHUB_DB_NAME:-rithub}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # -------------------------------------------------------------------------
+  # bridge — webhook->Rago usage->Mint settlement bridge.
+  # Receives Forgejo webhooks, maps events to Rago billable metrics, and
+  # settles finalized Rago invoices via Mint.
+  # Dependency-free Node.js (stdlib only); no build step required.
+  # -------------------------------------------------------------------------
+  bridge:
+    image: node:20-alpine
+    container_name: rithub-bridge
+    restart: unless-stopped
+    working_dir: /app
+    command: ["node", "bridge.mjs"]
+    volumes:
+      - ./integrations/railyard/webhook-bridge:/app:ro
+    ports:
+      - "${BRIDGE_PORT:-8091}:8091"
+    environment:
+      PORT: ${BRIDGE_PORT:-8091}
+      # Forgejo webhook HMAC secret (set on the org/repo webhook in the forge UI).
+      RITHUB_WEBHOOK_SECRET: ${RITHUB_WEBHOOK_SECRET:-}
+      # Rago outbound webhook signing key (org.hmac_key in Rago). REQUIRED for
+      # the /rago/invoice settlement route; bridge fails closed when unset.
+      RAGO_WEBHOOK_SECRET: ${RAGO_WEBHOOK_SECRET:?RAGO_WEBHOOK_SECRET is required for settlement}
+      # Rago (Lago-compatible billing API).
+      RAGO_BASE_URL: ${RAGO_BASE_URL:-http://host.docker.internal:8080}
+      RAGO_API_KEY: ${RAGO_API_KEY:-}
+      # Mint settlement (AIT transfers). Optional — omit to disable fund moves.
+      MINT_BASE_URL: ${MINT_BASE_URL:-}
+      MINT_API_KEY: ${MINT_API_KEY:-}
+      # Multi-tenant org->Mint account map: '{"<org>":"<mint_acct_id>","…":"…"}'
+      MINT_ORG_ACCT_MAP: ${MINT_ORG_ACCT_MAP:-}
+      MINT_PLATFORM_ACCT: ${MINT_PLATFORM_ACCT:-}
+      DRY_RUN: ${BRIDGE_DRY_RUN:-0}
+    networks:
+      - rithub-internal
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:${BRIDGE_PORT:-8091}/healthz 2>&1 | grep -q . || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  # -------------------------------------------------------------------------
+  # quota-guard — pre-create enforcement sidecar.
+  # Fronts the repo-create / visibility-change surfaces, reads entitlements
+  # from Rago, returns HTTP 402 when the org is over their plan limit, then
+  # proxies the request to rithub-forge.
+  # -------------------------------------------------------------------------
+  quota-guard:
+    image: node:20-alpine
+    container_name: rithub-quota-guard
+    restart: unless-stopped
+    working_dir: /app
+    command: ["node", "quota-guard.mjs"]
+    volumes:
+      - ./integrations/railyard/quota-guard:/app:ro
+    ports:
+      - "${QUOTA_GUARD_PORT:-8092}:8092"
+    environment:
+      PORT: ${QUOTA_GUARD_PORT:-8092}
+      # Forward allowed requests to the forge.
+      FORGE_BASE_URL: ${QUOTA_GUARD_FORGE_URL:-http://rithub-forge:3000}
+      # Admin/org token for the rithub API (repo:create + org:read scopes).
+      FORGE_TOKEN: ${QUOTA_GUARD_FORGE_TOKEN:-}
+      # Rago entitlement API.
+      RAGO_BASE_URL: ${RAGO_BASE_URL:-http://host.docker.internal:8080}
+      RAGO_API_KEY: ${RAGO_API_KEY:-}
+      SUB_PREFIX: ${QUOTA_GUARD_SUB_PREFIX:-sub_}
+    networks:
+      - rithub-internal
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:${QUOTA_GUARD_PORT:-8092}/healthz 2>&1 | grep -q . || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+# ---------------------------------------------------------------------------
+# Volumes
+# ---------------------------------------------------------------------------
+volumes:
+  rithub-data:
+    name: rithub-data
+  rithub-db-data:
+    name: rithub-db-data
+
+# ---------------------------------------------------------------------------
+# Networks
+# ---------------------------------------------------------------------------
+networks:
+  rithub-internal:
+    name: rithub-internal
+    # Allows bridge and quota-guard to reach railyard services on the host.
+    driver: bridge

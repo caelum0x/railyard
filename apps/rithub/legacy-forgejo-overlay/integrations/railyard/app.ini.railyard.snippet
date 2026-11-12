@@ -1,0 +1,44 @@
+# ---------------------------------------------------------------------------
+# rithub <> railyard integration snippet for app.ini
+# Merge these sections into run/custom/conf/app.ini (or the deployed app.ini).
+# Values with REPLACE_* are provisioned per-environment.
+# ---------------------------------------------------------------------------
+
+# Branding (config-level rebrand)
+APP_NAME = rithub
+APP_SLOGAN = the railyard forge
+
+[oauth2_client]
+# Let rithub act as an OAuth2/OIDC *client* of the railyard identity provider.
+ENABLE_AUTO_REGISTRATION = true
+# New SSO users get their username from this OIDC claim.
+USERNAME = preferred_username
+# Update avatar/email from the IdP on every login.
+UPDATE_AVATAR = true
+ACCOUNT_LINKING = auto
+
+# The actual OIDC login *source* is not stored in app.ini; it lives in the DB
+# and is created via the CLI (idempotent to re-run against a live IdP):
+#
+#   ./rithub --config <conf> admin auth add-oauth \
+#     --name "railyard-id" \
+#     --provider openidConnect \
+#     --key   rithub-forge \
+#     --secret REPLACE_WITH_RAILYARD_CLIENT_SECRET \
+#     --auto-discover-url https://id.railyard.local/.well-known/openid-configuration \
+#     --scopes "openid email profile" \
+#     --group-claim-name groups \
+#     --admin-group railyard-admins
+#
+# To update an existing source use `admin auth update-oauth --id <n> ...`.
+
+[webhook]
+# Allow rithub to call the internal railyard bridge / Rago / Mint hosts.
+ALLOWED_HOST_LIST = 127.0.0.1,loopback,*.railyard.local
+DELIVER_TIMEOUT = 15
+
+[service]
+# When SSO is the only sanctioned entry point, disable local registration and
+# require the OIDC provider:
+# DISABLE_REGISTRATION = true
+# ALLOW_ONLY_EXTERNAL_REGISTRATION = true

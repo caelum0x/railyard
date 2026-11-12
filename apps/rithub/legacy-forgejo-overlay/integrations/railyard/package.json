@@ -1,0 +1,17 @@
+{
+  "name": "rithub-railyard-integrations",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Rithub -> railyard integration layer: billing bridge + quota-guard middleware",
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "start:bridge": "node webhook-bridge/bridge.mjs",
+    "start:quota-guard": "node quota-guard/quota-guard.mjs",
+    "test": "node --test tests/overlay.test.mjs",
+    "test:watch": "node --test --watch tests/overlay.test.mjs"
+  },
+  "workspaces": [
+    "webhook-bridge"
+  ]
+}

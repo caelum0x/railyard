@@ -1,0 +1,43 @@
+# Dockerfile.rithub — Rithub image (Forgejo fork, railyard-branded).
+#
+# Uses the upstream Forgejo image as base and layers the Rithub overlay on top:
+#   - custom/  (brand CSS, templates, conf scaffold) → /data/gitea/custom/
+#   - docker/rithub-entrypoint.sh → /usr/local/bin/rithub-entrypoint.sh
+#
+# No Go source is modified. The custom/ overlay uses Forgejo's supported
+# GITEA_CUSTOM mechanism so it survives upstream upgrades.
+#
+# Build:
+#   docker build -f Dockerfile.rithub -t rithub-forge:latest .
+#
+# Run (minimal):
+#   docker run --rm -p 3000:3000 \
+#     -e RITHUB_DOMAIN=rithub.example.com \
+#     -e RITHUB_ROOT_URL=https://rithub.example.com/ \
+#     -e RITHUB_DB_HOST=db:5432 -e RITHUB_DB_NAME=rithub \
+#     -e RITHUB_DB_USER=rithub \
+#     -e GITEA__database__PASSWD=<secret> \
+#     -e GITEA__security__SECRET_KEY=<secret> \
+#     -e GITEA__security__INTERNAL_TOKEN=<secret> \
+#     rithub-forge:latest
+#
+# See custom/RITHUB.md for the full env-var reference.
+
+ARG FORGEJO_VERSION=11
+FROM codeberg.org/forgejo/forgejo:${FORGEJO_VERSION}
+
+# Rithub custom overlay — brand, config template, integrations assets.
+# Mounted read-only in docker-compose but baked in here for standalone deploys.
+COPY --chown=git:git custom/ /data/gitea/custom/
+
+# Entry-point: renders envsubst config then exec's forgejo.
+COPY docker/rithub-entrypoint.sh /usr/local/bin/rithub-entrypoint.sh
+RUN chmod +x /usr/local/bin/rithub-entrypoint.sh
+
+# Tell Forgejo where the custom overlay lives.
+ENV GITEA_CUSTOM=/data/gitea/custom
+
+# Expose the HTTP and SSH ports (same as upstream).
+EXPOSE 3000 2222
+
+ENTRYPOINT ["/usr/local/bin/rithub-entrypoint.sh"]

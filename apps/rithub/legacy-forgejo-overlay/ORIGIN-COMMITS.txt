@@ -1,0 +1,5 @@
+409433bc1d fix: point footer links at the instance AppUrl instead of railyard.local
+be3e883b73 docs: clarify shipped Rithub, fix integrations path, ignore local binary
+6d163de572 feat(rithub): rago/mint seed scripts (metrics/plan/accounts, idempotent, env-driven)
+331026b5b4 feat(rithub): deepen Rithub overlay + docker packaging
+51502d684e feat: brand + wire as Rithub (Forgejo custom/ overlay, force-tracked)
