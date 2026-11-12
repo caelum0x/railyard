@@ -39,8 +39,18 @@ fn render_llms_txt(st: &AppState) -> String {
     let base = &st.settings.public_url;
     let mut caps = String::new();
     for c in st.catalog.capabilities() {
-        let tools: Vec<String> = st.catalog.tools_for_capability(&c.id).iter().map(|t| format!("{} ({} µ$ {:?})", t.id, t.price.micros, t.price.basis)).collect();
-        caps.push_str(&format!("- `{}`: {} Tools: {}\n", c.id, c.description, tools.join(", ")));
+        let tools: Vec<String> = st
+            .catalog
+            .tools_for_capability(&c.id)
+            .iter()
+            .map(|t| format!("{} ({} µ$ {:?})", t.id, t.price.micros, t.price.basis))
+            .collect();
+        caps.push_str(&format!(
+            "- `{}`: {} Tools: {}\n",
+            c.id,
+            c.description,
+            tools.join(", ")
+        ));
     }
     format!(
         "# Scribase Toolgate
@@ -128,7 +138,10 @@ llms-full.txt: {base}/llms-full.txt
 /// per-operator console, not a marketing page search engines should crawl.
 pub async fn sitemap_xml(State(st): State<AppState>) -> Response {
     let base = &st.settings.public_url;
-    let urls: String = ["/", "/pricing", "/docs", "/catalog"].iter().map(|p| format!("  <url>\n    <loc>{base}{p}</loc>\n  </url>\n")).collect();
+    let urls: String = ["/", "/pricing", "/docs", "/catalog"]
+        .iter()
+        .map(|p| format!("  <url>\n    <loc>{base}{p}</loc>\n  </url>\n"))
+        .collect();
     let body = format!("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n{urls}</urlset>\n");
     ([("content-type", "application/xml; charset=utf-8")], body).into_response()
 }

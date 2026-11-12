@@ -33,7 +33,9 @@ impl From<sqlx::Error> for StoreError {
     fn from(e: sqlx::Error) -> Self {
         match e {
             sqlx::Error::RowNotFound => StoreError::NotFound("row".into()),
-            sqlx::Error::Database(d) if d.is_unique_violation() => StoreError::Conflict(d.message().to_string()),
+            sqlx::Error::Database(d) if d.is_unique_violation() => {
+                StoreError::Conflict(d.message().to_string())
+            }
             other => StoreError::Db(other.to_string()),
         }
     }
@@ -70,7 +72,11 @@ pub trait Store: Send + Sync {
     async fn get_credential(&self, org_id: &str, id: &str) -> StoreResult<Option<CredentialRow>>;
     async fn list_credentials(&self, org_id: &str) -> StoreResult<Vec<CredentialRow>>;
     /// The newest credential for a provider.
-    async fn find_credential(&self, org_id: &str, provider_id: &str) -> StoreResult<Option<CredentialRow>>;
+    async fn find_credential(
+        &self,
+        org_id: &str,
+        provider_id: &str,
+    ) -> StoreResult<Option<CredentialRow>>;
     async fn delete_credential(&self, org_id: &str, id: &str) -> StoreResult<bool>;
     async fn mark_credential(&self, id: &str, ok: bool, error: Option<String>) -> StoreResult<()>;
 
@@ -85,23 +91,65 @@ pub trait Store: Send + Sync {
     async fn list_byo_tools(&self, org_id: Option<&str>) -> StoreResult<Vec<ByoTool>>;
 
     // ---- calls, idempotency, outbox (one atomic write) ----
-    async fn record_call(&self, call: NewCall, outbox: Vec<OutboxItem>, idem: Option<IdempotencyRow>) -> StoreResult<CallRow>;
+    async fn record_call(
+        &self,
+        call: NewCall,
+        outbox: Vec<OutboxItem>,
+        idem: Option<IdempotencyRow>,
+    ) -> StoreResult<CallRow>;
     async fn get_call(&self, project_id: &str, id: &str) -> StoreResult<Option<CallRow>>;
     /// Newest first; `before` is a call id cursor.
-    async fn list_calls(&self, project_id: &str, before: Option<&str>, limit: i64) -> StoreResult<Vec<CallRow>>;
+    async fn list_calls(
+        &self,
+        project_id: &str,
+        before: Option<&str>,
+        limit: i64,
+    ) -> StoreResult<Vec<CallRow>>;
     /// Oldest first, for chain verification up to and including `upto_seq`.
     async fn chain(&self, project_id: &str, upto_seq: i64) -> StoreResult<Vec<CallRow>>;
     async fn spend_since(&self, filter: SpendFilter) -> StoreResult<i64>;
-    async fn usage(&self, project_id: &str, from: DateTime<Utc>, to: DateTime<Utc>, group_by: GroupBy) -> StoreResult<Vec<UsageRow>>;
-    async fn get_idempotency(&self, project_id: &str, key: &str, now: DateTime<Utc>) -> StoreResult<Option<IdempotencyRow>>;
+    async fn usage(
+        &self,
+        project_id: &str,
+        from: DateTime<Utc>,
+        to: DateTime<Utc>,
+        group_by: GroupBy,
+    ) -> StoreResult<Vec<UsageRow>>;
+    async fn get_idempotency(
+        &self,
+        project_id: &str,
+        key: &str,
+        now: DateTime<Utc>,
+    ) -> StoreResult<Option<IdempotencyRow>>;
     async fn due_outbox(&self, now: DateTime<Utc>, limit: i64) -> StoreResult<Vec<OutboxItem>>;
-    async fn mark_outbox(&self, id: &str, delivered: bool, error: Option<String>, next_attempt_at: DateTime<Utc>) -> StoreResult<()>;
-    async fn record_stat(&self, tool_id: &str, success: bool, latency_ms: i64, cost_micros: i64) -> StoreResult<()>;
+    async fn mark_outbox(
+        &self,
+        id: &str,
+        delivered: bool,
+        error: Option<String>,
+        next_attempt_at: DateTime<Utc>,
+    ) -> StoreResult<()>;
+    async fn record_stat(
+        &self,
+        tool_id: &str,
+        success: bool,
+        latency_ms: i64,
+        cost_micros: i64,
+    ) -> StoreResult<()>;
     async fn stats(&self) -> StoreResult<Vec<ToolStat>>;
 
     // ---- OAuth 2.1 ----
     async fn insert_client(&self, c: OAuthClient) -> StoreResult<OAuthClient>;
     async fn get_client(&self, client_id: &str) -> StoreResult<Option<OAuthClient>>;
+    /// Remove a client (operator cleanup). Returns whether it existed.
+    async fn delete_client(&self, client_id: &str) -> StoreResult<bool>;
+    /// Drop self-registered (`dcr`) clients created before `created_before`
+    /// that have no grant newer than `grant_since`. Returns how many went.
+    async fn prune_dcr_clients(
+        &self,
+        created_before: DateTime<Utc>,
+        grant_since: DateTime<Utc>,
+    ) -> StoreResult<u64>;
     async fn insert_code(&self, c: OAuthCode) -> StoreResult<()>;
     /// Single use: returns and deletes.
     async fn take_code(&self, code_hash: &str) -> StoreResult<Option<OAuthCode>>;

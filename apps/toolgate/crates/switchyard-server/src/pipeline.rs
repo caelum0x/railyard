@@ -12,7 +12,9 @@ use serde_json::{json, Value};
 use switchyard_auth::scopes;
 use switchyard_cache::CachedResponse;
 use switchyard_core::hash::request_hash;
-use switchyard_core::{new_id, AdapterError, ApiError, CallCtx, ErrorClass, ProviderKind, SideEffect};
+use switchyard_core::{
+    new_id, AdapterError, ApiError, CallCtx, ErrorClass, ProviderKind, SideEffect,
+};
 use switchyard_meter::{CapScope, MintError};
 use switchyard_store::{IdempotencyRow, NewCall, OutboxItem};
 
@@ -96,27 +98,50 @@ fn topup_url(st: &AppState) -> String {
 }
 
 async fn stats_map(st: &AppState) -> HashMap<String, (f64, f64)> {
-    st.store.stats().await.unwrap_or_default().into_iter().map(|s| (s.tool_id.clone(), (s.success_rate(), s.avg_latency_ms()))).collect()
+    st.store
+        .stats()
+        .await
+        .unwrap_or_default()
+        .into_iter()
+        .map(|s| (s.tool_id.clone(), (s.success_rate(), s.avg_latency_ms())))
+        .collect()
 }
 
 /// Run one call.
-pub async fn call(st: &AppState, p: &Principal, target: &str, input: Value, opts: CallOptions, idem: Option<String>, mode: HoldMode) -> Result<Outcome, ApiError> {
+pub async fn call(
+    st: &AppState,
+    p: &Principal,
+    target: &str,
+    input: Value,
+    opts: CallOptions,
+    idem: Option<String>,
+    mode: HoldMode,
+) -> Result<Outcome, ApiError> {
     let now = Utc::now();
     p.require(scopes::CALL)?;
     // Validate before any money moves.
-    st.catalog.validate_input(target, &input).map_err(ApiError::validation)?;
+    st.catalog
+        .validate_input(target, &input)
+        .map_err(ApiError::validation)?;
     let req_hash = request_hash(target, &input);
 
     // Idempotent replay.
     let mut _claim = None;
     if let Some(k) = &idem {
         if k.len() > 200 {
-            return Err(ApiError::bad_request("Idempotency-Key is too long (max 200)"));
+            return Err(ApiError::bad_request(
+                "Idempotency-Key is too long (max 200)",
+            ));
         }
         _claim = Some(st.idem_inflight.claim(&p.project.id, k).ok_or_else(|| {
             ApiError::new(409, "idempotency_in_progress", "A request with this Idempotency-Key is still running; retry after it finishes to get its stored result.")
         })?);
-        if let Some(prev) = st.store.get_idempotency(&p.project.id, k, now).await.map_err(|e| ApiError::internal(e.to_string()))? {
+        if let Some(prev) = st
+            .store
+            .get_idempotency(&p.project.id, k, now)
+            .await
+            .map_err(|e| ApiError::internal(e.to_string()))?
+        {
             if prev.request_hash != req_hash {
                 return Err(ApiError::idempotency_conflict());
             }
@@ -127,28 +152,59 @@ pub async fn call(st: &AppState, p: &Principal, target: &str, input: Value, opts
     let stats = stats_map(st).await;
     let plan = routing::plan(st, p, target, &input, opts.provider.as_deref(), &stats).await?;
     if plan.candidates.is_empty() {
-        let all_scope = !plan.skipped.is_empty() && plan.skipped.iter().all(|s| s.reason.starts_with("needs scope") || s.reason == "not in this key's tool allowlist");
+        let all_scope = !plan.skipped.is_empty()
+            && plan.skipped.iter().all(|s| {
+                s.reason.starts_with("needs scope")
+                    || s.reason == "not in this key's tool allowlist"
+            });
         let details = json!({ "skipped": plan.skipped });
         return Err(if all_scope {
-            ApiError::forbidden("your credential is not allowed to use this tool (scope or tool allowlist)").with_details(details)
+            ApiError::forbidden(
+                "your credential is not allowed to use this tool (scope or tool allowlist)",
+            )
+            .with_details(details)
         } else {
-            ApiError::new(422, "no_provider", "No provider can serve this input with your credentials.").with_details(details)
+            ApiError::new(
+                422,
+                "no_provider",
+                "No provider can serve this input with your credentials.",
+            )
+            .with_details(details)
         });
     }
     let side = plan.side_effect();
     if let Via::OAuth { family, .. } = &p.via {
         if matches!(side, SideEffect::Send | SideEffect::Spend) {
             let tool = &plan.candidates[0].tool.id;
-            if !st.store.has_consent(family, tool).await.map_err(|e| ApiError::internal(e.to_string()))? {
-                let url = format!("{}/oauth/consent?tool={}&grant={}&org={}", st.settings.public_url, tool, family, p.org.id);
-                return Err(ApiError::new(403, "consent_required", format!("{tool} can {} on your behalf; approve it once at the consent URL.", side.as_str()))
-                    .with_details(json!({ "consent_url": url, "tool": tool })));
+            if !st
+                .store
+                .has_consent(family, tool)
+                .await
+                .map_err(|e| ApiError::internal(e.to_string()))?
+            {
+                let url = format!(
+                    "{}/oauth/consent?tool={}&grant={}&org={}",
+                    st.settings.public_url, tool, family, p.org.id
+                );
+                return Err(ApiError::new(
+                    403,
+                    "consent_required",
+                    format!(
+                        "{tool} can {} on your behalf; approve it once at the consent URL.",
+                        side.as_str()
+                    ),
+                )
+                .with_details(json!({ "consent_url": url, "tool": tool })));
             }
         }
     }
 
     let any_metered = plan.candidates.iter().any(|c| c.metered);
-    let hold_amount = plan.hold_amount().max(if any_metered { opts.max_cost_micros.unwrap_or(0) } else { 0 });
+    let hold_amount = plan.hold_amount().max(if any_metered {
+        opts.max_cost_micros.unwrap_or(0)
+    } else {
+        0
+    });
     if opts.dry_run {
         return Ok(Outcome {
             body: json!({ "ok": true, "data": null, "meta": {
@@ -164,9 +220,24 @@ pub async fn call(st: &AppState, p: &Principal, target: &str, input: Value, opts
     }
 
     let cache_mode = opts.cache.as_deref().unwrap_or("default");
-    let cacheable = side == SideEffect::Read && matches!(mode, HoldMode::Own) && cache_mode != "bypass" && plan.candidates.iter().all(|c| c.tool.cache_ttl_s > 0);
-    let shared_scope = plan.candidates.iter().all(|c| c.kind == ProviderKind::Public && c.credential.is_none());
-    let cache_key = format!("{}|{}|{}", if shared_scope { "pub" } else { p.org.id.as_str() }, opts.provider.as_deref().unwrap_or("*"), req_hash);
+    let cacheable = side == SideEffect::Read
+        && matches!(mode, HoldMode::Own)
+        && cache_mode != "bypass"
+        && plan.candidates.iter().all(|c| c.tool.cache_ttl_s > 0);
+    let shared_scope = plan
+        .candidates
+        .iter()
+        .all(|c| c.kind == ProviderKind::Public && c.credential.is_none());
+    let cache_key = format!(
+        "{}|{}|{}",
+        if shared_scope {
+            "pub"
+        } else {
+            p.org.id.as_str()
+        },
+        opts.provider.as_deref().unwrap_or("*"),
+        req_hash
+    );
     if cacheable || cache_mode == "only" {
         if let Some(hit) = st.cache.get(&cache_key) {
             let call_id = new_id("call");
@@ -186,32 +257,89 @@ pub async fn call(st: &AppState, p: &Principal, target: &str, input: Value, opts
             return Ok(to_outcome(ex));
         }
         if cache_mode == "only" {
-            return Err(ApiError::not_found("no cached response for this input (cache: only)").with_details(json!({ "code": "cache_miss" })));
+            return Err(
+                ApiError::not_found("no cached response for this input (cache: only)")
+                    .with_details(json!({ "code": "cache_miss" })),
+            );
         }
     }
 
     if cacheable {
-        let (res, deduped) = st.flights.run(&cache_key, || execute(st, p, &plan, &input, hold_amount, idem.clone(), &req_hash, mode.clone(), Some(&cache_key), "miss")).await;
+        let (res, deduped) = st
+            .flights
+            .run(&cache_key, || {
+                execute(
+                    st,
+                    p,
+                    &plan,
+                    &input,
+                    hold_amount,
+                    idem.clone(),
+                    &req_hash,
+                    mode.clone(),
+                    Some(&cache_key),
+                    "miss",
+                )
+            })
+            .await;
         let ex = res?;
         if deduped {
-            let mine = Executed { call_id: new_id("call"), cost_micros: 0, cache: "dedupe", hold_id: None, receipt_id: None, ..ex };
+            let mine = Executed {
+                call_id: new_id("call"),
+                cost_micros: 0,
+                cache: "dedupe",
+                hold_id: None,
+                receipt_id: None,
+                ..ex
+            };
             let mine = serve_cached(st, p, &plan, target, &req_hash, mine, side).await?;
             return Ok(to_outcome(mine));
         }
         return Ok(to_outcome(ex));
     }
-    let label = if cache_mode == "bypass" { "bypass" } else { "none" };
-    let ex = execute(st, p, &plan, &input, hold_amount, idem, &req_hash, mode, None, label).await?;
+    let label = if cache_mode == "bypass" {
+        "bypass"
+    } else {
+        "none"
+    };
+    let ex = execute(
+        st,
+        p,
+        &plan,
+        &input,
+        hold_amount,
+        idem,
+        &req_hash,
+        mode,
+        None,
+        label,
+    )
+    .await?;
     Ok(to_outcome(ex))
 }
 
 fn to_outcome(ex: Executed) -> Outcome {
-    Outcome { body: ex.body(), call_id: ex.call_id.clone(), provider: Some(ex.provider.clone()), cost_micros: ex.cost_micros }
+    Outcome {
+        body: ex.body(),
+        call_id: ex.call_id.clone(),
+        provider: Some(ex.provider.clone()),
+        cost_micros: ex.cost_micros,
+    }
 }
 
-async fn replay(st: &AppState, p: &Principal, target: &str, req_hash: &str, key: &str, stored: Value) -> Result<Outcome, ApiError> {
+async fn replay(
+    st: &AppState,
+    p: &Principal,
+    target: &str,
+    req_hash: &str,
+    key: &str,
+    stored: Value,
+) -> Result<Outcome, ApiError> {
     let call_id = new_id("call");
-    let original = stored.pointer("/meta/call_id").cloned().unwrap_or(Value::Null);
+    let original = stored
+        .pointer("/meta/call_id")
+        .cloned()
+        .unwrap_or(Value::Null);
     let mut body = stored;
     if let Some(meta) = body.get_mut("meta").and_then(Value::as_object_mut) {
         meta.insert("replayed_call_id".into(), original);
@@ -219,9 +347,19 @@ async fn replay(st: &AppState, p: &Principal, target: &str, req_hash: &str, key:
         meta.insert("cache".into(), json!("replay"));
         meta.insert("cost_micros".into(), json!(0));
     }
-    let provider = body.pointer("/meta/provider").and_then(Value::as_str).map(str::to_string);
-    let tool = body.pointer("/meta/tool").and_then(Value::as_str).map(str::to_string);
-    let side = tool.as_deref().and_then(|t| st.catalog.tool(t)).map(|t| t.side_effect.as_str()).unwrap_or("read");
+    let provider = body
+        .pointer("/meta/provider")
+        .and_then(Value::as_str)
+        .map(str::to_string);
+    let tool = body
+        .pointer("/meta/tool")
+        .and_then(Value::as_str)
+        .map(str::to_string);
+    let side = tool
+        .as_deref()
+        .and_then(|t| st.catalog.tool(t))
+        .map(|t| t.side_effect.as_str())
+        .unwrap_or("read");
     st.store
         .record_call(
             NewCall {
@@ -252,7 +390,12 @@ async fn replay(st: &AppState, p: &Principal, target: &str, req_hash: &str, key:
         )
         .await
         .map_err(|e| ApiError::internal(e.to_string()))?;
-    Ok(Outcome { body, call_id, provider, cost_micros: 0 })
+    Ok(Outcome {
+        body,
+        call_id,
+        provider,
+        cost_micros: 0,
+    })
 }
 
 /// The cache-hit price a caller pays for a stored answer of `tool_id`: the
@@ -270,27 +413,62 @@ pub fn cache_hit_price(plan: &Plan, tool_id: &str) -> i64 {
 /// Serve a stored answer (cache hit or single-flight follower): charge the
 /// tool's cache price when it has one (caps, then a hold captured at once,
 /// then a Rago event through the outbox), and write the audit row.
-async fn serve_cached(st: &AppState, p: &Principal, plan: &Plan, target: &str, req_hash: &str, ex: Executed, side: SideEffect) -> Result<Executed, ApiError> {
+async fn serve_cached(
+    st: &AppState,
+    p: &Principal,
+    plan: &Plan,
+    target: &str,
+    req_hash: &str,
+    ex: Executed,
+    side: SideEffect,
+) -> Result<Executed, ApiError> {
     let price = cache_hit_price(plan, &ex.tool_id);
     if price == 0 {
         record_shadow(st, p, target, req_hash, &ex, side, Vec::new()).await?;
         return Ok(ex);
     }
-    let scope = CapScope { money: true, tools: tool_cap_scope(st, p, plan), sends: 0 };
-    let _guard = st.caps.check_scope(st.store.as_ref(), &p.project, &p.key, &scope, price, Utc::now()).await?;
+    let scope = CapScope {
+        money: true,
+        tools: tool_cap_scope(st, p, plan),
+        sends: 0,
+    };
+    let _guard = st
+        .caps
+        .check_scope(
+            st.store.as_ref(),
+            &p.project,
+            &p.key,
+            &scope,
+            price,
+            Utc::now(),
+        )
+        .await?;
     let hold = place_hold(st, p, price, &ex.call_id).await?;
     let mut outbox = Vec::new();
     let receipt = settle_hold(st, &hold, price, &ex.call_id, &mut outbox).await;
     if let Some(ev) = rago_event(p, &ex.call_id, &ex.tool_id, &ex.provider, price) {
         outbox.push(ev);
     }
-    let charged = Executed { cost_micros: price, hold_id: Some(hold), receipt_id: receipt.filter(|r| !r.is_empty()), ..ex };
+    let charged = Executed {
+        cost_micros: price,
+        hold_id: Some(hold),
+        receipt_id: receipt.filter(|r| !r.is_empty()),
+        ..ex
+    };
     record_shadow(st, p, target, req_hash, &charged, side, outbox).await?;
     Ok(charged)
 }
 
 /// Audit row for a cache hit or single-flight follower (with its charge, if any).
-async fn record_shadow(st: &AppState, p: &Principal, target: &str, req_hash: &str, ex: &Executed, side: SideEffect, outbox: Vec<OutboxItem>) -> Result<(), ApiError> {
+async fn record_shadow(
+    st: &AppState,
+    p: &Principal,
+    target: &str,
+    req_hash: &str,
+    ex: &Executed,
+    side: SideEffect,
+    outbox: Vec<OutboxItem>,
+) -> Result<(), ApiError> {
     st.store
         .record_call(
             NewCall {
@@ -311,7 +489,8 @@ async fn record_shadow(st: &AppState, p: &Principal, target: &str, req_hash: &st
                 price_basis: ex.cache.into(),
                 mint_hold_id: ex.hold_id.clone(),
                 mint_receipt: ex.receipt_id.clone(),
-                rago_event_id: (ex.cost_micros > 0 && p.org.rago_subscription_id.is_some()).then(|| ex.call_id.clone()),
+                rago_event_id: (ex.cost_micros > 0 && p.org.rago_subscription_id.is_some())
+                    .then(|| ex.call_id.clone()),
                 cache: ex.cache.into(),
                 fallback_chain: json!([]),
                 created_at: Utc::now(),
@@ -326,22 +505,41 @@ async fn record_shadow(st: &AppState, p: &Principal, target: &str, req_hash: &st
 
 pub fn mint_error(st: &AppState, e: MintError, amount: i64, balance: Option<i64>) -> ApiError {
     match e {
-        MintError::InsufficientFunds => ApiError::payment_required(balance.unwrap_or(0), amount, &topup_url(st)),
-        MintError::AccountFrozen => ApiError::new(402, "account_frozen", "The billing account is frozen. Contact support."),
+        MintError::InsufficientFunds => {
+            ApiError::payment_required(balance.unwrap_or(0), amount, &topup_url(st))
+        }
+        MintError::AccountFrozen => ApiError::new(
+            402,
+            "account_frozen",
+            "The billing account is frozen. Contact support.",
+        ),
         MintError::AccountNotFound => ApiError::payment_required(0, amount, &topup_url(st)),
         MintError::Unavailable(m) => {
             tracing::error!(error = %m, "mint unavailable");
-            ApiError::new(503, "billing_unavailable", "Billing is temporarily unavailable; nothing was charged. Retry shortly.")
+            ApiError::new(
+                503,
+                "billing_unavailable",
+                "Billing is temporarily unavailable; nothing was charged. Retry shortly.",
+            )
         }
         other => {
             tracing::error!(error = %other, "mint error");
-            ApiError::new(502, "billing_error", "Billing rejected the hold; nothing was charged.")
+            ApiError::new(
+                502,
+                "billing_error",
+                "Billing rejected the hold; nothing was charged.",
+            )
         }
     }
 }
 
 /// Place a Mint hold for `amount` against the org's account.
-pub async fn place_hold(st: &AppState, p: &Principal, amount: i64, idem: &str) -> Result<String, ApiError> {
+pub async fn place_hold(
+    st: &AppState,
+    p: &Principal,
+    amount: i64,
+    idem: &str,
+) -> Result<String, ApiError> {
     let (Some(mint), Some(account)) = (&st.mint, &p.org.mint_account_id) else {
         return Err(ApiError::payment_required(0, amount, &topup_url(st)));
     };
@@ -356,7 +554,13 @@ pub async fn place_hold(st: &AppState, p: &Principal, amount: i64, idem: &str) -
 }
 
 /// Capture (cost > 0) or release a hold; failures become outbox retries.
-pub async fn settle_hold(st: &AppState, hold_id: &str, cost: i64, idem: &str, outbox: &mut Vec<OutboxItem>) -> Option<String> {
+pub async fn settle_hold(
+    st: &AppState,
+    hold_id: &str,
+    cost: i64,
+    idem: &str,
+    outbox: &mut Vec<OutboxItem>,
+) -> Option<String> {
     let mint = st.mint.as_ref()?;
     let to = st.settings.mint_revenue_account.clone().unwrap_or_default();
     if cost > 0 {
@@ -373,14 +577,25 @@ pub async fn settle_hold(st: &AppState, hold_id: &str, cost: i64, idem: &str, ou
             Ok(r) => Some(r.receipt_id),
             Err(e) => {
                 tracing::warn!(error = %e, hold_id, "release failed; queued for retry");
-                outbox.push(OutboxItem::new(new_id("obx"), "mint_release", json!({ "hold_id": hold_id, "idem_key": idem }), Utc::now()));
+                outbox.push(OutboxItem::new(
+                    new_id("obx"),
+                    "mint_release",
+                    json!({ "hold_id": hold_id, "idem_key": idem }),
+                    Utc::now(),
+                ));
                 None
             }
         }
     }
 }
 
-pub fn rago_event(p: &Principal, call_id: &str, tool: &str, provider: &str, cost: i64) -> Option<OutboxItem> {
+pub fn rago_event(
+    p: &Principal,
+    call_id: &str,
+    tool: &str,
+    provider: &str,
+    cost: i64,
+) -> Option<OutboxItem> {
     let sub = p.org.rago_subscription_id.as_ref()?;
     Some(OutboxItem::new(
         new_id("obx"),
@@ -401,7 +616,11 @@ pub fn rago_event(p: &Principal, call_id: &str, tool: &str, provider: &str, cost
 fn redact_secrets(text: &str, ctx: &CallCtx) -> String {
     use secrecy::ExposeSecret;
     let mut out = text.to_string();
-    let secrets = ctx.credential.iter().map(|c| c.expose()).chain(ctx.caller_key.iter().map(|k| k.expose_secret()));
+    let secrets = ctx
+        .credential
+        .iter()
+        .map(|c| c.expose())
+        .chain(ctx.caller_key.iter().map(|k| k.expose_secret()));
     for secret in secrets {
         if secret.len() >= 8 && out.contains(secret) {
             out = out.replace(secret, "[redacted]");
@@ -431,7 +650,12 @@ fn tool_cap_scope(st: &AppState, p: &Principal, plan: &Plan) -> Vec<(String, Vec
         .map(|n| {
             let mut covers = vec![n.clone()];
             if st.catalog.capability(&n).is_some() {
-                covers.extend(st.catalog.tools_for_capability(&n).into_iter().map(|t| t.id.clone()));
+                covers.extend(
+                    st.catalog
+                        .tools_for_capability(&n)
+                        .into_iter()
+                        .map(|t| t.id.clone()),
+                );
             }
             (n, covers)
         })
@@ -458,8 +682,22 @@ async fn execute(
     // Caps and hold (a batch already did both for all of its calls).
     // A batch reserved the money caps for all of its calls; per-tool caps and
     // the send limit are still checked call by call.
-    let scope = CapScope { money: matches!(mode, HoldMode::Own), tools: tool_cap_scope(st, p, plan), sends: i64::from(side == SideEffect::Send) };
-    let _guard = st.caps.check_scope(st.store.as_ref(), &p.project, &p.key, &scope, hold_amount, Utc::now()).await?;
+    let scope = CapScope {
+        money: matches!(mode, HoldMode::Own),
+        tools: tool_cap_scope(st, p, plan),
+        sends: i64::from(side == SideEffect::Send),
+    };
+    let _guard = st
+        .caps
+        .check_scope(
+            st.store.as_ref(),
+            &p.project,
+            &p.key,
+            &scope,
+            hold_amount,
+            Utc::now(),
+        )
+        .await?;
     let hold_id = match &mode {
         HoldMode::Own if hold_amount > 0 => Some(place_hold(st, p, hold_amount, &call_id).await?),
         HoldMode::Own => None,
@@ -471,9 +709,20 @@ async fn execute(
     let mut success = None;
     let mut last_err: Option<(usize, AdapterError)> = None;
     for (i, c) in plan.candidates.iter().enumerate() {
-        if !st.flow.acquire(&c.tool.provider, Duration::from_secs(2)).await {
+        if !st
+            .flow
+            .acquire(&c.tool.provider, Duration::from_secs(2))
+            .await
+        {
             chain.push(json!({ "tool": c.tool.id, "provider": c.tool.provider, "outcome": "rate_limited" }));
-            last_err = Some((i, AdapterError::retryable(format!("{} is rate limited; try again shortly", c.tool.provider)).with_status(429)));
+            last_err = Some((
+                i,
+                AdapterError::retryable(format!(
+                    "{} is rate limited; try again shortly",
+                    c.tool.provider
+                ))
+                .with_status(429),
+            ));
             if plan.fallback {
                 continue;
             }
@@ -493,13 +742,22 @@ async fn execute(
         let t0 = Instant::now();
         // An upstream may echo the injected credential back in an error body;
         // scrub it before the text reaches the caller, the audit log or logs.
-        let res = c.adapter.call(&ctx, &c.tool.id, input.clone()).await.map_err(|mut e| {
-            e.message = redact_secrets(&e.message, &ctx);
-            e
-        });
+        let res = c
+            .adapter
+            .call(&ctx, &c.tool.id, input.clone())
+            .await
+            .map_err(|mut e| {
+                e.message = redact_secrets(&e.message, &ctx);
+                e
+            });
         let ms = t0.elapsed().as_millis() as i64;
         let ok = res.is_ok();
-        st.flow.record(&c.tool.provider, &c.tool.id, ok || matches!(&res, Err(e) if e.class == ErrorClass::InputRejected), ms as u32);
+        st.flow.record(
+            &c.tool.provider,
+            &c.tool.id,
+            ok || matches!(&res, Err(e) if e.class == ErrorClass::InputRejected),
+            ms as u32,
+        );
         let _ = st.store.record_stat(&c.tool.id, ok, ms, 0).await;
         if let Some(cred) = c.credential.as_ref().filter(|c| !c.platform) {
             match &res {
@@ -507,7 +765,14 @@ async fn execute(
                     let _ = st.store.mark_credential(&cred.id, true, None).await;
                 }
                 Err(e) if matches!(e.status, Some(401) | Some(403)) => {
-                    let _ = st.store.mark_credential(&cred.id, false, Some(e.message.chars().take(300).collect())).await;
+                    let _ = st
+                        .store
+                        .mark_credential(
+                            &cred.id,
+                            false,
+                            Some(e.message.chars().take(300).collect()),
+                        )
+                        .await;
                 }
                 _ => {}
             }
@@ -533,16 +798,44 @@ async fn execute(
     let (status_str, http_status, cost, used, data, units) = match (&success, &last_err) {
         (Some((i, out)), _) => {
             let c = &plan.candidates[*i];
-            let cost = if c.metered { c.tool.price.settle(out.status, out.units, out.reported_cost_micros, c.tool.bill_on_4xx, hold_amount) } else { 0 };
-            ("ok", out.status as i32, cost, Some(*i), out.data.clone(), out.units)
+            let cost = if c.metered {
+                c.tool.price.settle(
+                    out.status,
+                    out.units,
+                    out.reported_cost_micros,
+                    c.tool.bill_on_4xx,
+                    hold_amount,
+                )
+            } else {
+                0
+            };
+            (
+                "ok",
+                out.status as i32,
+                cost,
+                Some(*i),
+                out.data.clone(),
+                out.units,
+            )
         }
         (None, Some((i, e))) if e.class == ErrorClass::ProviderBilled4xx => {
             let c = &plan.candidates[*i];
             let status = e.status.unwrap_or(400);
-            let cost = if c.metered { c.tool.price.settle(status, None, None, true, hold_amount) } else { 0 };
+            let cost = if c.metered {
+                c.tool.price.settle(status, None, None, true, hold_amount)
+            } else {
+                0
+            };
             ("rejected", status as i32, cost, Some(*i), Value::Null, None)
         }
-        (None, Some((i, e))) => ("failed", e.status.unwrap_or(0) as i32, 0, Some(*i), Value::Null, None),
+        (None, Some((i, e))) => (
+            "failed",
+            e.status.unwrap_or(0) as i32,
+            0,
+            Some(*i),
+            Value::Null,
+            None,
+        ),
         (None, None) => ("failed", 0, 0, None, Value::Null, None),
     };
     let cost = cost.min(hold_amount.max(0));
@@ -556,7 +849,9 @@ async fn execute(
         _ => None,
     };
     let used_tool = used.map(|i| &plan.candidates[i].tool);
-    let tool_id = used_tool.map(|t| t.id.clone()).unwrap_or_else(|| plan.target.clone());
+    let tool_id = used_tool
+        .map(|t| t.id.clone())
+        .unwrap_or_else(|| plan.target.clone());
     let provider = used_tool.map(|t| t.provider.clone()).unwrap_or_default();
     if cost > 0 {
         if let Some(ev) = rago_event(p, &call_id, &tool_id, &provider, cost) {
@@ -603,10 +898,18 @@ async fn execute(
                 http_status,
                 latency_ms: started.elapsed().as_millis() as i64,
                 cost_micros: cost,
-                price_basis: used_tool.map(|t| serde_json::to_value(t.price.basis).ok().and_then(|v| v.as_str().map(str::to_string)).unwrap_or_default()).unwrap_or_default(),
+                price_basis: used_tool
+                    .map(|t| {
+                        serde_json::to_value(t.price.basis)
+                            .ok()
+                            .and_then(|v| v.as_str().map(str::to_string))
+                            .unwrap_or_default()
+                    })
+                    .unwrap_or_default(),
                 mint_hold_id: hold_id.clone(),
                 mint_receipt: ex.receipt_id.clone(),
-                rago_event_id: (cost > 0 && p.org.rago_subscription_id.is_some()).then(|| call_id.clone()),
+                rago_event_id: (cost > 0 && p.org.rago_subscription_id.is_some())
+                    .then(|| call_id.clone()),
                 cache: ex.cache.into(),
                 fallback_chain: Value::Array(chain.clone()),
                 created_at: Utc::now(),
@@ -620,7 +923,15 @@ async fn execute(
     match status_str {
         "ok" => {
             if let (Some(k), Some(t)) = (cache_key, used_tool) {
-                st.cache.put(k, CachedResponse { tool_id: t.id.clone(), provider: t.provider.clone(), data: ex.data.clone() }, Duration::from_secs(t.cache_ttl_s));
+                st.cache.put(
+                    k,
+                    CachedResponse {
+                        tool_id: t.id.clone(),
+                        provider: t.provider.clone(),
+                        data: ex.data.clone(),
+                    },
+                    Duration::from_secs(t.cache_ttl_s),
+                );
             }
             Ok(ex)
         }
@@ -628,10 +939,19 @@ async fn execute(
             let (_, e) = last_err.expect("failure has an error");
             let details = json!({ "call_id": call_id, "fallback_chain": chain, "billed_micros": cost, "upstream_status": e.status });
             Err(match e.class {
-                ErrorClass::Retryable => ApiError::chain_failed(Value::Array(chain.clone())).with_details(details),
-                ErrorClass::InputRejected => ApiError::new(422, "provider_rejected_input", e.message).with_details(details),
-                ErrorClass::ProviderBilled4xx => ApiError::new(422, "provider_rejected_input_billed", e.message).with_details(details),
-                ErrorClass::Fatal => ApiError::new(502, "provider_unavailable", e.message).with_details(details),
+                ErrorClass::Retryable => {
+                    ApiError::chain_failed(Value::Array(chain.clone())).with_details(details)
+                }
+                ErrorClass::InputRejected => {
+                    ApiError::new(422, "provider_rejected_input", e.message).with_details(details)
+                }
+                ErrorClass::ProviderBilled4xx => {
+                    ApiError::new(422, "provider_rejected_input_billed", e.message)
+                        .with_details(details)
+                }
+                ErrorClass::Fatal => {
+                    ApiError::new(502, "provider_unavailable", e.message).with_details(details)
+                }
             })
         }
     }

@@ -9,19 +9,39 @@ use axum::extract::{Query, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{Html, IntoResponse, Redirect, Response};
 use axum::{Form, Json};
+use chrono::Utc;
 use serde_json::{json, Value};
 use switchyard_auth::oauth::{AuthorizeParams, OAuthError, TokenRequest};
 use switchyard_auth::{hash_token, scopes, User};
-use switchyard_store::Project;
+use switchyard_store::{OAuthClient, Project};
 
 use crate::http_util::html_escape as esc;
 use crate::state::AppState;
 
 pub const SESSION_COOKIE: &str = "scribase_session";
+/// A registration document is a name and a handful of URLs.
+pub const REGISTER_BODY_LIMIT: usize = 16 * 1024;
+
+/// The caller's address as Caddy reports it (`X-Forwarded-For` is rewritten
+/// to the real client IP there; Cloudflare's header is the fallback).
+fn client_ip(headers: &HeaderMap) -> String {
+    ["x-forwarded-for", "cf-connecting-ip"]
+        .iter()
+        .filter_map(|n| headers.get(*n).and_then(|v| v.to_str().ok()))
+        .filter_map(|v| v.split(',').next().map(str::trim).filter(|s| !s.is_empty()))
+        .next()
+        .unwrap_or("unknown")
+        .to_string()
+}
 
 fn oauth_error(e: OAuthError) -> Response {
     let status = StatusCode::from_u16(e.status).unwrap_or(StatusCode::BAD_REQUEST);
-    (status, [("cache-control", "no-store")], Json(json!({ "error": e.error, "error_description": e.error_description }))).into_response()
+    (
+        status,
+        [("cache-control", "no-store")],
+        Json(json!({ "error": e.error, "error_description": e.error_description })),
+    )
+        .into_response()
 }
 
 pub async fn as_metadata(State(st): State<AppState>) -> Response {
@@ -29,7 +49,11 @@ pub async fn as_metadata(State(st): State<AppState>) -> Response {
 }
 
 pub async fn pr_metadata_mcp(State(st): State<AppState>) -> Response {
-    Json(st.oauth.protected_resource_metadata(&st.oauth.cfg.mcp_resource())).into_response()
+    Json(
+        st.oauth
+            .protected_resource_metadata(&st.oauth.cfg.mcp_resource()),
+    )
+    .into_response()
 }
 
 pub async fn pr_metadata_api(State(st): State<AppState>) -> Response {
@@ -40,10 +64,25 @@ pub async fn jwks(State(st): State<AppState>) -> Response {
     Json(st.signer.jwks()).into_response()
 }
 
-pub async fn register(State(st): State<AppState>, body: Bytes) -> Response {
+pub async fn register(State(st): State<AppState>, headers: HeaderMap, body: Bytes) -> Response {
+    if let Err(wait) = st.register_limiter.hit(&client_ip(&headers)) {
+        let secs = wait.as_secs().max(1);
+        return (
+            StatusCode::TOO_MANY_REQUESTS,
+            [("retry-after", secs.to_string()), ("cache-control", "no-store".to_string())],
+            Json(json!({ "error": "too_many_registrations", "error_description": format!("too many client registrations from this address; retry in {secs}s") })),
+        )
+            .into_response();
+    }
     let v: Value = match serde_json::from_slice(&body) {
         Ok(v) => v,
-        Err(e) => return oauth_error(OAuthError::new(400, "invalid_client_metadata", e.to_string())),
+        Err(e) => {
+            return oauth_error(OAuthError::new(
+                400,
+                "invalid_client_metadata",
+                e.to_string(),
+            ))
+        }
     };
     match st.oauth.register(&v).await {
         Ok(c) => (
@@ -65,7 +104,11 @@ pub async fn register(State(st): State<AppState>, body: Bytes) -> Response {
 
 /// Form-encoded (standard) or JSON token requests.
 pub async fn token(State(st): State<AppState>, headers: HeaderMap, body: Bytes) -> Response {
-    let is_json = headers.get("content-type").and_then(|v| v.to_str().ok()).map(|c| c.contains("json")).unwrap_or(false);
+    let is_json = headers
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .map(|c| c.contains("json"))
+        .unwrap_or(false);
     let req: Result<TokenRequest, String> = if is_json {
         serde_json::from_slice(&body).map_err(|e| e.to_string())
     } else {
@@ -83,15 +126,24 @@ pub async fn token(State(st): State<AppState>, headers: HeaderMap, body: Bytes) 
 
 fn serde_urlencoded_like(body: &[u8]) -> Result<TokenRequest, String> {
     let map: HashMap<String, String> = url::form_urlencoded::parse(body).into_owned().collect();
-    serde_json::from_value(serde_json::to_value(map).map_err(|e| e.to_string())?).map_err(|e| e.to_string())
+    serde_json::from_value(serde_json::to_value(map).map_err(|e| e.to_string())?)
+        .map_err(|e| e.to_string())
 }
 
 pub async fn device_code(State(st): State<AppState>, body: Bytes) -> Response {
     let map: HashMap<String, String> = url::form_urlencoded::parse(&body).into_owned().collect();
     let Some(client_id) = map.get("client_id") else {
-        return oauth_error(OAuthError::new(400, "invalid_request", "client_id is required"));
+        return oauth_error(OAuthError::new(
+            400,
+            "invalid_request",
+            "client_id is required",
+        ));
     };
-    match st.oauth.device_start(client_id, map.get("scope").map(String::as_str)).await {
+    match st
+        .oauth
+        .device_start(client_id, map.get("scope").map(String::as_str))
+        .await
+    {
         Ok((d, _)) => ([("cache-control", "no-store")], Json(d)).into_response(),
         Err(e) => oauth_error(e),
     }
@@ -100,10 +152,15 @@ pub async fn device_code(State(st): State<AppState>, body: Bytes) -> Response {
 // ----------------------------------------------------------- human pages
 
 fn cookie(headers: &HeaderMap, name: &str) -> Option<String> {
-    headers.get_all("cookie").iter().filter_map(|v| v.to_str().ok()).flat_map(|v| v.split(';')).find_map(|kv| {
-        let (k, v) = kv.trim().split_once('=')?;
-        (k == name).then(|| v.to_string())
-    })
+    headers
+        .get_all("cookie")
+        .iter()
+        .filter_map(|v| v.to_str().ok())
+        .flat_map(|v| v.split(';'))
+        .find_map(|kv| {
+            let (k, v) = kv.trim().split_once('=')?;
+            (k == name).then(|| v.to_string())
+        })
 }
 
 fn page(title: &str, body: &str) -> Html<String> {
@@ -113,7 +170,9 @@ fn page(title: &str, body: &str) -> Html<String> {
 main{{background:#fff;border-radius:16px;box-shadow:0 8px 30px rgba(20,30,50,.08);padding:32px;max-width:460px;width:100%}}
 h1{{font-size:20px;margin:0 0 12px}}p{{color:#4a5568}}label{{display:block;margin:8px 0}}select,input[type=text]{{width:100%;padding:10px;border:1px solid #d5dae1;border-radius:10px;font:inherit}}
 .row{{display:flex;gap:12px;margin-top:20px}}button{{flex:1;padding:12px;border-radius:10px;border:0;font:inherit;cursor:pointer}}
-.primary{{background:#2f5bea;color:#fff}}.secondary{{background:#edf0f5;color:#1c2330}}code{{background:#edf0f5;padding:2px 6px;border-radius:6px}}.muted{{font-size:13px;color:#718096}}</style>
+.primary{{background:#2f5bea;color:#fff}}.secondary{{background:#edf0f5;color:#1c2330}}code{{background:#edf0f5;padding:2px 6px;border-radius:6px}}.muted{{font-size:13px;color:#718096}}
+.card{{background:#fff7ed;border:1px solid #f5c48a;border-radius:12px;padding:12px 16px;margin:12px 0}}.card p{{margin:4px 0}}.badge{{display:inline-block;background:#b45309;color:#fff;font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;margin:0 0 6px}}
+.host{{font-size:18px;word-break:break-all}}.warn{{color:#9a3412}}</style>
 </head><body><main>{body}</main></body></html>",
         t = esc(title)
     ))
@@ -160,23 +219,51 @@ fn sign_in_page(st: &AppState, return_to: &str) -> Response {
     .into_response()
 }
 
-pub async fn set_session(State(st): State<AppState>, Form(f): Form<HashMap<String, String>>) -> Response {
+pub async fn set_session(
+    State(st): State<AppState>,
+    Form(f): Form<HashMap<String, String>>,
+) -> Response {
     let session = f.get("session").cloned().unwrap_or_default();
     let return_to = f.get("return_to").cloned().unwrap_or_else(|| "/".into());
     if !return_to.starts_with('/') || return_to.starts_with("//") {
         return (StatusCode::BAD_REQUEST, "bad return_to").into_response();
     }
     if st.identity.user_from_session(&session).await.is_err() {
-        return page("Sign in", "<h1>That session is not valid</h1><p>Sign in to Scribase again and retry.</p>").into_response();
+        return page(
+            "Sign in",
+            "<h1>That session is not valid</h1><p>Sign in to Scribase again and retry.</p>",
+        )
+        .into_response();
     }
-    let secure = if st.settings.public_url.starts_with("https://") { "; Secure" } else { "" };
-    ([("set-cookie", format!("{SESSION_COOKIE}={session}; Path=/; HttpOnly; SameSite=Lax; Max-Age=3600{secure}"))], Redirect::to(&return_to)).into_response()
+    let secure = if st.settings.public_url.starts_with("https://") {
+        "; Secure"
+    } else {
+        ""
+    };
+    (
+        [(
+            "set-cookie",
+            format!(
+                "{SESSION_COOKIE}={session}; Path=/; HttpOnly; SameSite=Lax; Max-Age=3600{secure}"
+            ),
+        )],
+        Redirect::to(&return_to),
+    )
+        .into_response()
 }
 
 fn project_select(ms: &[(String, String, Project)]) -> String {
     let opts: String = ms
         .iter()
-        .map(|(org, org_name, p)| format!("<option value=\"{}|{}\">{} / {}</option>", esc(org), esc(&p.id), esc(org_name), esc(&p.name)))
+        .map(|(org, org_name, p)| {
+            format!(
+                "<option value=\"{}|{}\">{} / {}</option>",
+                esc(org),
+                esc(&p.id),
+                esc(org_name),
+                esc(&p.name)
+            )
+        })
         .collect();
     format!("<label>Project<select name=\"project\">{opts}</select></label>")
 }
@@ -200,17 +287,94 @@ fn scope_boxes(requested: &[String]) -> String {
 }
 
 fn granted_from_form(f: &HashMap<String, String>, requested: &[String]) -> Vec<String> {
-    requested.iter().filter(|s| f.contains_key(&format!("scope_{s}"))).cloned().collect()
+    requested
+        .iter()
+        .filter(|s| f.contains_key(&format!("scope_{s}")))
+        .cloned()
+        .collect()
 }
 
 fn parse_project(f: &HashMap<String, String>) -> Option<(String, String)> {
-    f.get("project").and_then(|v| v.split_once('|')).map(|(a, b)| (a.to_string(), b.to_string()))
+    f.get("project")
+        .and_then(|v| v.split_once('|'))
+        .map(|(a, b)| (a.to_string(), b.to_string()))
 }
 
-pub async fn authorize_page(State(st): State<AppState>, headers: HeaderMap, uri: axum::http::Uri, Query(p): Query<AuthorizeParams>) -> Response {
+/// Where the code goes after Allow, in words a person can check against the
+/// app they are using: the host (and port) for https, "this computer" for
+/// loopback.
+fn redirect_target_label(uri: &str) -> String {
+    match url::Url::parse(uri) {
+        Ok(u) if u.scheme() == "http" => format!(
+            "an app on this computer ({})",
+            u.host_str().unwrap_or("localhost")
+        ),
+        Ok(u) => match (u.host_str(), u.port()) {
+            (Some(h), Some(p)) => format!("{h}:{p}"),
+            (Some(h), None) => h.to_string(),
+            (None, _) => uri.to_string(),
+        },
+        Err(_) => uri.to_string(),
+    }
+}
+
+fn registered_ago(client: &OAuthClient) -> String {
+    let age = Utc::now().signed_duration_since(client.created_at);
+    match (age.num_minutes(), age.num_hours(), age.num_days()) {
+        (m, _, _) if m < 60 => format!("{} min ago", m.max(0)),
+        (_, h, _) if h < 48 => format!("{h} h ago"),
+        (_, _, d) => format!("{d} days ago"),
+    }
+}
+
+/// The block that identifies the client. Self-registered and metadata-document
+/// clients are marked unverified and the redirect host, not the name the
+/// client chose for itself, is what the page asks the person to check.
+fn client_card(client: &OAuthClient, redirect_uri: &str) -> String {
+    let name = client
+        .metadata
+        .get("client_name")
+        .and_then(Value::as_str)
+        .filter(|n| !n.trim().is_empty())
+        .unwrap_or("(no name)");
+    if client.kind == "first_party" {
+        return format!("<p><strong>{}</strong> (Scribase Toolgate)</p>", esc(name));
+    }
+    let how = if client.kind == "cimd" {
+        "from its own metadata document"
+    } else {
+        "by itself, without review"
+    };
+    format!(
+        "<div class=\"card\"><p class=\"badge\">Unverified app</p>
+<p>Calls itself: <strong>{name}</strong></p>
+<p>Will receive the access code at: <strong class=\"host\">{target}</strong></p>
+<p class=\"muted\">Registered {ago} {how}. Scribase has not checked who runs it; any app can pick any name, including \"Claude\" or \"Scribase\". The address above is what to trust.</p></div>
+<p class=\"warn\">Only continue if you started this connection yourself a moment ago and the address matches the app you used. If not, choose Deny.</p>",
+        name = esc(name),
+        target = esc(&redirect_target_label(redirect_uri)),
+        ago = registered_ago(client),
+    )
+}
+
+pub async fn authorize_page(
+    State(st): State<AppState>,
+    headers: HeaderMap,
+    uri: axum::http::Uri,
+    Query(p): Query<AuthorizeParams>,
+) -> Response {
     let (client, requested, _) = match st.oauth.validate_authorize(&p).await {
         Ok(v) => v,
-        Err(e) => return page("Authorization error", &format!("<h1>This sign-in link is not valid</h1><p>{}</p>", esc(&e.error_description))).into_response(),
+        Err(e) => {
+            return page(
+                "Authorization error",
+                &format!(
+                    "<h1>This sign-in link is not valid</h1><p>{}</p>",
+                    esc(&e.error_description)
+                ),
+            )
+            .into_response()
+        }
     };
     let Some((session, user)) = current_user(&st, &headers).await else {
         return sign_in_page(&st, &uri.to_string());
@@ -219,7 +383,6 @@ pub async fn authorize_page(State(st): State<AppState>, headers: HeaderMap, uri:
     if ms.is_empty() {
         return page("No project", "<h1>No project yet</h1><p>Your account is not a member of any Toolgate org. Ask an owner to add you.</p>").into_response();
     }
-    let client_name = client.metadata.get("client_name").and_then(Value::as_str).unwrap_or(&client.client_id).to_string();
     let hidden: String = [
         ("response_type", Some(p.response_type.clone())),
         ("client_id", Some(p.client_id.clone())),
@@ -229,19 +392,33 @@ pub async fn authorize_page(State(st): State<AppState>, headers: HeaderMap, uri:
         ("code_challenge", p.code_challenge.clone()),
         ("code_challenge_method", p.code_challenge_method.clone()),
         ("resource", p.resource.clone()),
-        ("csrf", Some(csrf(&st, &session, &format!("{}|{}", p.client_id, p.code_challenge.clone().unwrap_or_default())))),
+        (
+            "csrf",
+            Some(csrf(
+                &st,
+                &session,
+                &format!(
+                    "{}|{}",
+                    p.client_id,
+                    p.code_challenge.clone().unwrap_or_default()
+                ),
+            )),
+        ),
     ]
     .iter()
-    .filter_map(|(k, v)| v.as_ref().map(|v| format!("<input type=\"hidden\" name=\"{k}\" value=\"{}\">", esc(v))))
+    .filter_map(|(k, v)| {
+        v.as_ref()
+            .map(|v| format!("<input type=\"hidden\" name=\"{k}\" value=\"{}\">", esc(v)))
+    })
     .collect();
     page(
         "Allow access",
         &format!(
-            "<h1>Allow {} to use your tools?</h1><p>Signed in as {}. Pick the project whose balance and caps apply.</p>
+            "<h1>Allow this app to use your Scribase Toolgate tools?</h1>{}<p>Signed in as {}. Pick the project whose balance and caps apply.</p>
 <form method=\"post\" action=\"/oauth/authorize\">{hidden}{}{}
 <p class=\"muted\">Send and spend tools also ask once per tool before their first use.</p>
 <div class=\"row\"><button class=\"secondary\" name=\"decision\" value=\"deny\">Deny</button><button class=\"primary\" name=\"decision\" value=\"approve\">Allow</button></div></form>",
-            esc(&client_name),
+            client_card(&client, &p.redirect_uri),
             esc(&user.email),
             project_select(&ms),
             scope_boxes(&requested)
@@ -250,19 +427,40 @@ pub async fn authorize_page(State(st): State<AppState>, headers: HeaderMap, uri:
     .into_response()
 }
 
-pub async fn authorize_submit(State(st): State<AppState>, headers: HeaderMap, Form(f): Form<HashMap<String, String>>) -> Response {
+pub async fn authorize_submit(
+    State(st): State<AppState>,
+    headers: HeaderMap,
+    Form(f): Form<HashMap<String, String>>,
+) -> Response {
     let p: AuthorizeParams = match serde_json::from_value(json!(f)) {
         Ok(p) => p,
         Err(e) => return (StatusCode::BAD_REQUEST, e.to_string()).into_response(),
     };
     let (_, requested, _) = match st.oauth.validate_authorize(&p).await {
         Ok(v) => v,
-        Err(e) => return page("Authorization error", &format!("<h1>Request not valid</h1><p>{}</p>", esc(&e.error_description))).into_response(),
+        Err(e) => {
+            return page(
+                "Authorization error",
+                &format!(
+                    "<h1>Request not valid</h1><p>{}</p>",
+                    esc(&e.error_description)
+                ),
+            )
+            .into_response()
+        }
     };
     let Some((session, user)) = current_user(&st, &headers).await else {
         return (StatusCode::UNAUTHORIZED, "sign in first").into_response();
     };
-    let expected = csrf(&st, &session, &format!("{}|{}", p.client_id, p.code_challenge.clone().unwrap_or_default()));
+    let expected = csrf(
+        &st,
+        &session,
+        &format!(
+            "{}|{}",
+            p.client_id,
+            p.code_challenge.clone().unwrap_or_default()
+        ),
+    );
     if f.get("csrf") != Some(&expected) {
         return (StatusCode::FORBIDDEN, "invalid form token").into_response();
     }
@@ -272,17 +470,30 @@ pub async fn authorize_submit(State(st): State<AppState>, headers: HeaderMap, Fo
     let Some((org, project)) = parse_project(&f) else {
         return (StatusCode::BAD_REQUEST, "pick a project").into_response();
     };
-    if !memberships(&st, &user).await.iter().any(|(o, _, pr)| o == &org && pr.id == project) {
+    if !memberships(&st, &user)
+        .await
+        .iter()
+        .any(|(o, _, pr)| o == &org && pr.id == project)
+    {
         return (StatusCode::FORBIDDEN, "not a member of that project").into_response();
     }
     let granted = granted_from_form(&f, &requested);
-    match st.oauth.issue_code(&p, &user.id, &org, &project, granted).await {
+    match st
+        .oauth
+        .issue_code(&p, &user.id, &org, &project, granted)
+        .await
+    {
         Ok(url) => Redirect::to(&url).into_response(),
         Err(e) => oauth_error(e),
     }
 }
 
-pub async fn device_page(State(st): State<AppState>, headers: HeaderMap, uri: axum::http::Uri, Query(q): Query<HashMap<String, String>>) -> Response {
+pub async fn device_page(
+    State(st): State<AppState>,
+    headers: HeaderMap,
+    uri: axum::http::Uri,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let Some((session, user)) = current_user(&st, &headers).await else {
         return sign_in_page(&st, &uri.to_string());
     };
@@ -299,7 +510,11 @@ pub async fn device_page(State(st): State<AppState>, headers: HeaderMap, uri: ax
     };
     let ms = memberships(&st, &user).await;
     if ms.is_empty() {
-        return page("No project", "<h1>No project yet</h1><p>Ask an owner to add you to an org.</p>").into_response();
+        return page(
+            "No project",
+            "<h1>No project yet</h1><p>Ask an owner to add you to an org.</p>",
+        )
+        .into_response();
     }
     page(
         "Connect the CLI",
@@ -317,41 +532,98 @@ pub async fn device_page(State(st): State<AppState>, headers: HeaderMap, uri: ax
     .into_response()
 }
 
-pub async fn device_submit(State(st): State<AppState>, headers: HeaderMap, Form(f): Form<HashMap<String, String>>) -> Response {
+pub async fn device_submit(
+    State(st): State<AppState>,
+    headers: HeaderMap,
+    Form(f): Form<HashMap<String, String>>,
+) -> Response {
     let Some((session, user)) = current_user(&st, &headers).await else {
         return (StatusCode::UNAUTHORIZED, "sign in first").into_response();
     };
-    let code = f.get("user_code").cloned().unwrap_or_default().to_uppercase();
+    let code = f
+        .get("user_code")
+        .cloned()
+        .unwrap_or_default()
+        .to_uppercase();
     if f.get("csrf") != Some(&csrf(&st, &session, &code)) {
         return (StatusCode::FORBIDDEN, "invalid form token").into_response();
     }
     let requested = match st.oauth.device_pending(&code).await {
         Ok(d) => d.scopes,
-        Err(e) => return page("Code expired", &format!("<h1>Code not valid</h1><p>{}</p>", esc(&e.error_description))).into_response(),
+        Err(e) => {
+            return page(
+                "Code expired",
+                &format!(
+                    "<h1>Code not valid</h1><p>{}</p>",
+                    esc(&e.error_description)
+                ),
+            )
+            .into_response()
+        }
     };
     let approve = f.get("decision").map(String::as_str) == Some("approve");
     let (org, project) = parse_project(&f).unwrap_or_default();
-    if approve && !memberships(&st, &user).await.iter().any(|(o, _, pr)| o == &org && pr.id == project) {
+    if approve
+        && !memberships(&st, &user)
+            .await
+            .iter()
+            .any(|(o, _, pr)| o == &org && pr.id == project)
+    {
         return (StatusCode::FORBIDDEN, "not a member of that project").into_response();
     }
     let granted = granted_from_form(&f, &requested);
-    match st.oauth.device_decide(&code, &user.id, &org, &project, granted, approve).await {
-        Ok(()) if approve => page("Connected", "<h1>Connected</h1><p>Return to your terminal; the CLI is signed in.</p>").into_response(),
-        Ok(()) => page("Denied", "<h1>Request denied</h1><p>The CLI was not connected.</p>").into_response(),
-        Err(e) => page("Error", &format!("<h1>Could not complete</h1><p>{}</p>", esc(&e.error_description))).into_response(),
+    match st
+        .oauth
+        .device_decide(&code, &user.id, &org, &project, granted, approve)
+        .await
+    {
+        Ok(()) if approve => page(
+            "Connected",
+            "<h1>Connected</h1><p>Return to your terminal; the CLI is signed in.</p>",
+        )
+        .into_response(),
+        Ok(()) => page(
+            "Denied",
+            "<h1>Request denied</h1><p>The CLI was not connected.</p>",
+        )
+        .into_response(),
+        Err(e) => page(
+            "Error",
+            &format!(
+                "<h1>Could not complete</h1><p>{}</p>",
+                esc(&e.error_description)
+            ),
+        )
+        .into_response(),
     }
 }
 
 /// One-time consent for a send/spend tool used through an OAuth grant.
-pub async fn tool_consent_page(State(st): State<AppState>, headers: HeaderMap, uri: axum::http::Uri, Query(q): Query<HashMap<String, String>>) -> Response {
+pub async fn tool_consent_page(
+    State(st): State<AppState>,
+    headers: HeaderMap,
+    uri: axum::http::Uri,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let Some((session, user)) = current_user(&st, &headers).await else {
         return sign_in_page(&st, &uri.to_string());
     };
-    let (tool, grant, org) = (q.get("tool").cloned().unwrap_or_default(), q.get("grant").cloned().unwrap_or_default(), q.get("org").cloned().unwrap_or_default());
+    let (tool, grant, org) = (
+        q.get("tool").cloned().unwrap_or_default(),
+        q.get("grant").cloned().unwrap_or_default(),
+        q.get("org").cloned().unwrap_or_default(),
+    );
     let Some(t) = st.catalog.tool(&tool) else {
         return page("Unknown tool", "<h1>Unknown tool</h1>").into_response();
     };
-    if st.store.get_member(&org, &user.id).await.ok().flatten().is_none() {
+    if st
+        .store
+        .get_member(&org, &user.id)
+        .await
+        .ok()
+        .flatten()
+        .is_none()
+    {
         return page("Not allowed", "<h1>Not a member of this org</h1>").into_response();
     }
     page(
@@ -374,19 +646,39 @@ pub async fn tool_consent_page(State(st): State<AppState>, headers: HeaderMap, u
     .into_response()
 }
 
-pub async fn tool_consent_submit(State(st): State<AppState>, headers: HeaderMap, Form(f): Form<HashMap<String, String>>) -> Response {
+pub async fn tool_consent_submit(
+    State(st): State<AppState>,
+    headers: HeaderMap,
+    Form(f): Form<HashMap<String, String>>,
+) -> Response {
     let Some((session, user)) = current_user(&st, &headers).await else {
         return (StatusCode::UNAUTHORIZED, "sign in first").into_response();
     };
-    let (tool, grant, org) = (f.get("tool").cloned().unwrap_or_default(), f.get("grant").cloned().unwrap_or_default(), f.get("org").cloned().unwrap_or_default());
+    let (tool, grant, org) = (
+        f.get("tool").cloned().unwrap_or_default(),
+        f.get("grant").cloned().unwrap_or_default(),
+        f.get("org").cloned().unwrap_or_default(),
+    );
     if f.get("csrf") != Some(&csrf(&st, &session, &format!("{tool}|{grant}"))) {
         return (StatusCode::FORBIDDEN, "invalid form token").into_response();
     }
-    if st.catalog.tool(&tool).is_none() || st.store.get_member(&org, &user.id).await.ok().flatten().is_none() {
+    if st.catalog.tool(&tool).is_none()
+        || st
+            .store
+            .get_member(&org, &user.id)
+            .await
+            .ok()
+            .flatten()
+            .is_none()
+    {
         return (StatusCode::FORBIDDEN, "not allowed").into_response();
     }
     match st.store.add_consent(&grant, &tool).await {
-        Ok(()) => page("Approved", "<h1>Approved</h1><p>Return to your agent and retry the call.</p>").into_response(),
+        Ok(()) => page(
+            "Approved",
+            "<h1>Approved</h1><p>Return to your agent and retry the call.</p>",
+        )
+        .into_response(),
         Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()).into_response(),
     }
 }

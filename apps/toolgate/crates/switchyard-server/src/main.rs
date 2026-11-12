@@ -10,7 +10,10 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use anyhow::{bail, Context};
-use switchyard_auth::{IdentityProvider, KeyVerifier, MemRelayKeys, PgRelayKeys, ScribaseIdentity, StaticIdentity, TokenSigner};
+use switchyard_auth::{
+    IdentityProvider, KeyVerifier, MemRelayKeys, PgRelayKeys, ScribaseIdentity, StaticIdentity,
+    TokenSigner,
+};
 use switchyard_catalog::Catalog;
 use switchyard_core::HttpTransport;
 use switchyard_egress::{EgressConfig, SafeClient};
@@ -35,21 +38,31 @@ fn vault() -> anyhow::Result<Vault> {
 }
 
 async fn pg_store(catalog: &Catalog) -> anyhow::Result<PgStore> {
-    let url = env("SWITCHYARD_DATABASE_URL").context("SWITCHYARD_DATABASE_URL is required (or SWITCHYARD_STORE=memory for dev)")?;
-    let pg = PgStore::connect(&url).await.context("connect/migrate Postgres")?;
+    let url = env("SWITCHYARD_DATABASE_URL")
+        .context("SWITCHYARD_DATABASE_URL is required (or SWITCHYARD_STORE=memory for dev)")?;
+    let pg = PgStore::connect(&url)
+        .await
+        .context("connect/migrate Postgres")?;
     let providers: Vec<_> = catalog.providers().cloned().collect();
     let caps: Vec<_> = catalog.capabilities().cloned().collect();
     let tools: Vec<_> = catalog.tools().cloned().collect();
-    pg.sync_catalog(&providers, &caps, &tools).await.context("sync catalog")?;
+    pg.sync_catalog(&providers, &caps, &tools)
+        .await
+        .context("sync catalog")?;
     Ok(pg)
 }
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
-    tracing_subscriber::fmt().with_env_filter(tracing_subscriber::EnvFilter::try_from_default_env().unwrap_or_else(|_| "info".into())).init();
+    tracing_subscriber::fmt()
+        .with_env_filter(
+            tracing_subscriber::EnvFilter::try_from_default_env().unwrap_or_else(|_| "info".into()),
+        )
+        .init();
     let cmd = std::env::args().nth(1).unwrap_or_else(|| "serve".into());
     let catalog_dir = env("SWITCHYARD_CATALOG_DIR").unwrap_or_else(|| "catalog".into());
-    let catalog = Catalog::load_dir(&catalog_dir).with_context(|| format!("load catalog from {catalog_dir}"))?;
+    let catalog = Catalog::load_dir(&catalog_dir)
+        .with_context(|| format!("load catalog from {catalog_dir}"))?;
 
     match cmd.as_str() {
         "gen-kek" => {
@@ -58,7 +71,10 @@ async fn main() -> anyhow::Result<()> {
         }
         "migrate" => {
             pg_store(&catalog).await?;
-            println!("migrations applied and catalog synced ({} tools)", catalog.tools().count());
+            println!(
+                "migrations applied and catalog synced ({} tools)",
+                catalog.tools().count()
+            );
             return Ok(());
         }
         "rotate-kek" => {
@@ -66,14 +82,27 @@ async fn main() -> anyhow::Result<()> {
             let v = vault()?;
             let mut n = 0;
             for k in pg.list_org_keys().await? {
-                let w = WrappedDek { wrapped: k.dek_wrapped.clone(), kek_version: k.kek_version as u32 };
-                let r = v.rewrap(&w, &k.org_id).map_err(|e| anyhow::anyhow!("org {}: {e}", k.org_id))?;
+                let w = WrappedDek {
+                    wrapped: k.dek_wrapped.clone(),
+                    kek_version: k.kek_version as u32,
+                };
+                let r = v
+                    .rewrap(&w, &k.org_id)
+                    .map_err(|e| anyhow::anyhow!("org {}: {e}", k.org_id))?;
                 if r.kek_version != w.kek_version {
-                    pg.update_org_key(switchyard_store::OrgKey { dek_wrapped: r.wrapped, kek_version: r.kek_version as i32, ..k }).await?;
+                    pg.update_org_key(switchyard_store::OrgKey {
+                        dek_wrapped: r.wrapped,
+                        kek_version: r.kek_version as i32,
+                        ..k
+                    })
+                    .await?;
                     n += 1;
                 }
             }
-            println!("re-wrapped {n} org data keys under KEK v{}", v.current_version());
+            println!(
+                "re-wrapped {n} org data keys under KEK v{}",
+                v.current_version()
+            );
             return Ok(());
         }
         "serve" => {}
@@ -88,19 +117,36 @@ async fn main() -> anyhow::Result<()> {
     } else {
         let pg = pg_store(&catalog).await?;
         let relay_pool = match env("RELAY_DATABASE_URL") {
-            Some(u) => sqlx::postgres::PgPoolOptions::new().max_connections(3).connect(&u).await.context("connect RELAY_DATABASE_URL")?,
+            Some(u) => sqlx::postgres::PgPoolOptions::new()
+                .max_connections(3)
+                .connect(&u)
+                .await
+                .context("connect RELAY_DATABASE_URL")?,
             None => pg.pool().clone(),
         };
         (Arc::new(pg), Arc::new(PgRelayKeys::new(relay_pool)))
     };
     let identity: Arc<dyn IdentityProvider> = match env("SWITCHYARD_SCRIBASE_API_URL") {
-        Some(u) => Arc::new(ScribaseIdentity::new(&u, env("SWITCHYARD_SCRIBASE_LOGIN_URL").as_deref())),
-        None => Arc::new(StaticIdentity::parse(&env("SWITCHYARD_DEV_SESSIONS").unwrap_or_default())),
+        Some(u) => Arc::new(ScribaseIdentity::new(
+            &u,
+            env("SWITCHYARD_SCRIBASE_LOGIN_URL").as_deref(),
+        )),
+        None => Arc::new(StaticIdentity::parse(
+            &env("SWITCHYARD_DEV_SESSIONS").unwrap_or_default(),
+        )),
     };
-    let contact = settings.adapter_config.get("contact_email").cloned().unwrap_or_else(|| "ops@railyard.dev".into());
+    let contact = settings
+        .adapter_config
+        .get("contact_email")
+        .cloned()
+        .unwrap_or_else(|| "ops@railyard.dev".into());
     let egress = SafeClient::new(EgressConfig {
         allow_hosts: egress_allowlist(&catalog, &settings.adapter_config),
-        user_agent: format!("Switchyard/{} (+{}/llms.txt; {contact})", env!("CARGO_PKG_VERSION"), settings.public_url),
+        user_agent: format!(
+            "Switchyard/{} (+{}/llms.txt; {contact})",
+            env!("CARGO_PKG_VERSION"),
+            settings.public_url
+        ),
         ..Default::default()
     })?;
     let http: Arc<dyn HttpTransport> = Arc::new(egress);
@@ -120,18 +166,61 @@ async fn main() -> anyhow::Result<()> {
         (Some(u), Some(k)) => Some(Arc::new(RagoClient::new(&u, &k))),
         _ => None,
     };
-    let signer = TokenSigner::new(env("SWITCHYARD_JWT_SEED").as_deref()).map_err(anyhow::Error::msg)?;
-    let st = AppState::new(Deps { settings, catalog, store: store.clone(), keys, identity, vault: vault()?, http, mint: mint.clone(), rago: rago.clone(), signer })?;
+    let signer =
+        TokenSigner::new(env("SWITCHYARD_JWT_SEED").as_deref()).map_err(anyhow::Error::msg)?;
+    let st = AppState::new(Deps {
+        settings,
+        catalog,
+        store: store.clone(),
+        keys,
+        identity,
+        vault: vault()?,
+        http,
+        mint: mint.clone(),
+        rago: rago.clone(),
+        signer,
+    })?;
 
-    let worker = Arc::new(OutboxWorker { store, rago, mint });
+    let worker = Arc::new(OutboxWorker {
+        store: store.clone(),
+        rago,
+        mint,
+    });
     tokio::spawn(worker.run(Duration::from_secs(5)));
 
+    // Self-registered OAuth clients that never completed a consent within 7
+    // days, or whose last grant is older than any refresh token can live
+    // (60 days), are dropped. Runs at start and every 6 hours.
+    tokio::spawn(async move {
+        let mut tick = tokio::time::interval(Duration::from_secs(6 * 3600));
+        loop {
+            tick.tick().await;
+            let now = chrono::Utc::now();
+            match store
+                .prune_dcr_clients(
+                    now - chrono::Duration::days(7),
+                    now - chrono::Duration::days(60),
+                )
+                .await
+            {
+                Ok(n) if n > 0 => {
+                    tracing::info!(pruned = n, "dropped unused self-registered OAuth clients")
+                }
+                Ok(_) => {}
+                Err(e) => tracing::warn!(error = %e, "oauth client prune failed"),
+            }
+        }
+    });
+
     let bind = env("SWITCHYARD_BIND").unwrap_or_else(|| "0.0.0.0:8130".into());
-    let listener = tokio::net::TcpListener::bind(&bind).await.with_context(|| format!("bind {bind}"))?;
+    let listener = tokio::net::TcpListener::bind(&bind)
+        .await
+        .with_context(|| format!("bind {bind}"))?;
     tracing::info!(%bind, tools = st.catalog.tools().count(), "switchyard listening");
-    axum::serve(listener, router(st)).with_graceful_shutdown(async {
-        let _ = tokio::signal::ctrl_c().await;
-    })
-    .await?;
+    axum::serve(listener, router(st))
+        .with_graceful_shutdown(async {
+            let _ = tokio::signal::ctrl_c().await;
+        })
+        .await?;
     Ok(())
 }

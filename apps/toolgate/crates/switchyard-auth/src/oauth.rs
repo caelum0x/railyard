@@ -28,7 +28,11 @@ pub struct OAuthError {
 
 impl OAuthError {
     pub fn new(status: u16, error: &str, description: impl Into<String>) -> Self {
-        OAuthError { status, error: error.into(), error_description: description.into() }
+        OAuthError {
+            status,
+            error: error.into(),
+            error_description: description.into(),
+        }
     }
     fn invalid_request(d: impl Into<String>) -> Self {
         Self::new(400, "invalid_request", d)
@@ -129,14 +133,51 @@ pub fn pkce_s256_matches(verifier: &str, challenge: &str) -> bool {
 }
 
 fn is_loopback_http(u: &url::Url) -> bool {
-    u.scheme() == "http" && matches!(u.host_str(), Some("127.0.0.1") | Some("localhost") | Some("[::1]"))
+    u.scheme() == "http"
+        && matches!(
+            u.host_str(),
+            Some("127.0.0.1") | Some("localhost") | Some("[::1]")
+        )
 }
 
-/// Redirect URIs: https, or http on loopback (native apps / CLIs).
+/// Longest redirect URI a client may register.
+pub const MAX_REDIRECT_URI_LEN: usize = 2048;
+/// Most redirect URIs one client may register.
+pub const MAX_REDIRECT_URIS: usize = 10;
+/// Longest `client_name` kept; the consent page shows it.
+pub const MAX_CLIENT_NAME_LEN: usize = 100;
+
+/// Redirect URIs: absolute https, or http on loopback (native apps / CLIs).
+/// No fragment, no userinfo (`https://scribase.com@evil.example/cb` must not
+/// read as scribase.com on the consent page), a real host (the URL parser
+/// already refuses `*` wildcards), bounded length.
 pub fn valid_redirect_uri(uri: &str) -> bool {
+    if uri.len() > MAX_REDIRECT_URI_LEN {
+        return false;
+    }
     match url::Url::parse(uri) {
-        Ok(u) => u.fragment().is_none() && (u.scheme() == "https" || is_loopback_http(&u)),
+        Ok(u) => {
+            u.fragment().is_none()
+                && u.username().is_empty()
+                && u.password().is_none()
+                && u.host_str().is_some()
+                && (u.scheme() == "https" || is_loopback_http(&u))
+        }
         Err(_) => false,
+    }
+}
+
+/// Scopes a client may be granted. `admin` (keys, credentials, caps,
+/// top-ups) is for the first-party CLI only; self-registered (`dcr`) and
+/// metadata-document (`cimd`) clients get tool scopes at most.
+fn allowed_for(client: &OAuthClient, requested: Vec<String>) -> Vec<String> {
+    if client.kind == "first_party" {
+        requested
+    } else {
+        requested
+            .into_iter()
+            .filter(|s| s != scopes::ADMIN)
+            .collect()
     }
 }
 
@@ -147,7 +188,9 @@ fn redirect_matches(registered: &[String], given: &str) -> bool {
         }
         // Loopback redirects may use any port (RFC 8252 §7.3).
         match (url::Url::parse(r), url::Url::parse(given)) {
-            (Ok(a), Ok(b)) if is_loopback_http(&a) && is_loopback_http(&b) => a.host_str() == b.host_str() && a.path() == b.path(),
+            (Ok(a), Ok(b)) if is_loopback_http(&a) && is_loopback_http(&b) => {
+                a.host_str() == b.host_str() && a.path() == b.path()
+            }
             _ => false,
         }
     })
@@ -204,20 +247,51 @@ impl AuthServer {
 
     /// Dynamic client registration (RFC 7591), public clients only.
     pub async fn register(&self, body: &Value) -> Result<OAuthClient, OAuthError> {
-        let uris: Vec<String> = body
+        let mut uris: Vec<String> = body
             .get("redirect_uris")
             .and_then(Value::as_array)
-            .map(|a| a.iter().filter_map(Value::as_str).map(str::to_string).collect())
+            .map(|a| {
+                a.iter()
+                    .filter_map(Value::as_str)
+                    .map(str::to_string)
+                    .collect()
+            })
             .unwrap_or_default();
-        if uris.is_empty() || uris.len() > 10 || !uris.iter().all(|u| valid_redirect_uri(u)) {
-            return Err(OAuthError::new(400, "invalid_redirect_uri", "redirect_uris must be https or http loopback"));
+        uris.sort();
+        uris.dedup();
+        if uris.is_empty()
+            || uris.len() > MAX_REDIRECT_URIS
+            || !uris.iter().all(|u| valid_redirect_uri(u))
+        {
+            return Err(OAuthError::new(
+                400,
+                "invalid_redirect_uri",
+                format!("redirect_uris: 1-{MAX_REDIRECT_URIS} absolute https URLs (or http on 127.0.0.1/localhost), no fragment or userinfo, at most {MAX_REDIRECT_URI_LEN} chars each"),
+            ));
         }
-        if let Some(m) = body.get("token_endpoint_auth_method").and_then(Value::as_str) {
+        if let Some(m) = body
+            .get("token_endpoint_auth_method")
+            .and_then(Value::as_str)
+        {
             if m != "none" {
-                return Err(OAuthError::new(400, "invalid_client_metadata", "only public clients (token_endpoint_auth_method=none)"));
+                return Err(OAuthError::new(
+                    400,
+                    "invalid_client_metadata",
+                    "only public clients (token_endpoint_auth_method=none)",
+                ));
             }
         }
-        let name = body.get("client_name").and_then(Value::as_str).unwrap_or("MCP client").chars().take(100).collect::<String>();
+        let name = body
+            .get("client_name")
+            .and_then(Value::as_str)
+            .map(|n| {
+                n.chars()
+                    .filter(|c| !c.is_control())
+                    .take(MAX_CLIENT_NAME_LEN)
+                    .collect::<String>()
+            })
+            .filter(|n| !n.trim().is_empty())
+            .unwrap_or_else(|| "MCP client".into());
         let client = OAuthClient {
             client_id: new_id("dcr"),
             kind: "dcr".into(),
@@ -225,75 +299,147 @@ impl AuthServer {
             redirect_uris: uris,
             created_at: Utc::now(),
         };
-        self.store.insert_client(client.clone()).await.map_err(OAuthError::server)
+        self.store
+            .insert_client(client.clone())
+            .await
+            .map_err(OAuthError::server)
     }
 
     /// Look a client up; an `https://` client id is a client ID metadata
     /// document, fetched through egress and cached for 24 h.
     pub async fn resolve_client(&self, client_id: &str) -> Result<OAuthClient, OAuthError> {
         if client_id == CLI_CLIENT_ID {
-            return Ok(OAuthClient { client_id: CLI_CLIENT_ID.into(), kind: "first_party".into(), metadata: json!({"client_name": "Switchyard CLI"}), redirect_uris: vec![], created_at: Utc::now() });
+            return Ok(OAuthClient {
+                client_id: CLI_CLIENT_ID.into(),
+                kind: "first_party".into(),
+                metadata: json!({"client_name": "Scribase Toolgate CLI"}),
+                redirect_uris: vec![],
+                created_at: Utc::now(),
+            });
         }
-        let cached = self.store.get_client(client_id).await.map_err(OAuthError::server)?;
+        let cached = self
+            .store
+            .get_client(client_id)
+            .await
+            .map_err(OAuthError::server)?;
         let is_cimd = client_id.starts_with("https://");
         match cached {
             Some(c) if !is_cimd || c.created_at > Utc::now() - Duration::hours(24) => return Ok(c),
             None if !is_cimd => return Err(OAuthError::invalid_client("unknown client_id")),
             _ => {}
         }
-        let http = self.http.as_ref().ok_or_else(|| OAuthError::invalid_client("client metadata documents are disabled"))?;
-        let url = url::Url::parse(client_id).map_err(|_| OAuthError::invalid_client("client_id is not a URL"))?;
+        let http = self
+            .http
+            .as_ref()
+            .ok_or_else(|| OAuthError::invalid_client("client metadata documents are disabled"))?;
+        let url = url::Url::parse(client_id)
+            .map_err(|_| OAuthError::invalid_client("client_id is not a URL"))?;
         if url.path() == "/" || url.fragment().is_some() {
-            return Err(OAuthError::invalid_client("client_id metadata URL must have a path"));
+            return Err(OAuthError::invalid_client(
+                "client_id metadata URL must have a path",
+            ));
         }
         let mut req = HttpRequest::get(client_id).header("accept", "application/json");
         req.extra_hosts = vec![url.host_str().unwrap_or_default().to_string()];
         req.max_body_bytes = 64 * 1024;
         req.timeout = std::time::Duration::from_secs(5);
-        let resp = http.send(req).await.map_err(|e| OAuthError::invalid_client(format!("client metadata fetch failed: {e}")))?;
+        let resp = http.send(req).await.map_err(|e| {
+            OAuthError::invalid_client(format!("client metadata fetch failed: {e}"))
+        })?;
         if resp.status != 200 {
-            return Err(OAuthError::invalid_client(format!("client metadata returned {}", resp.status)));
+            return Err(OAuthError::invalid_client(format!(
+                "client metadata returned {}",
+                resp.status
+            )));
         }
         let doc = resp.json().map_err(OAuthError::invalid_client)?;
         if doc.get("client_id").and_then(Value::as_str) != Some(client_id) {
-            return Err(OAuthError::invalid_client("metadata client_id must equal the document URL"));
+            return Err(OAuthError::invalid_client(
+                "metadata client_id must equal the document URL",
+            ));
         }
         let uris: Vec<String> = doc
             .get("redirect_uris")
             .and_then(Value::as_array)
-            .map(|a| a.iter().filter_map(Value::as_str).map(str::to_string).collect())
+            .map(|a| {
+                a.iter()
+                    .filter_map(Value::as_str)
+                    .map(str::to_string)
+                    .collect()
+            })
             .unwrap_or_default();
         if uris.is_empty() || !uris.iter().all(|u| valid_redirect_uri(u)) {
-            return Err(OAuthError::invalid_client("metadata redirect_uris must be https or http loopback"));
+            return Err(OAuthError::invalid_client(
+                "metadata redirect_uris must be https or http loopback",
+            ));
         }
-        let client = OAuthClient { client_id: client_id.into(), kind: "cimd".into(), metadata: doc, redirect_uris: uris, created_at: Utc::now() };
-        self.store.insert_client(client.clone()).await.map_err(OAuthError::server)
+        let client = OAuthClient {
+            client_id: client_id.into(),
+            kind: "cimd".into(),
+            metadata: doc,
+            redirect_uris: uris,
+            created_at: Utc::now(),
+        };
+        self.store
+            .insert_client(client.clone())
+            .await
+            .map_err(OAuthError::server)
     }
 
     /// Validate an authorization request before showing consent. Returns the
     /// client and the requested (known) scopes.
-    pub async fn validate_authorize(&self, p: &AuthorizeParams) -> Result<(OAuthClient, Vec<String>, String), OAuthError> {
+    pub async fn validate_authorize(
+        &self,
+        p: &AuthorizeParams,
+    ) -> Result<(OAuthClient, Vec<String>, String), OAuthError> {
         if p.response_type != "code" {
-            return Err(OAuthError::new(400, "unsupported_response_type", "response_type must be code"));
+            return Err(OAuthError::new(
+                400,
+                "unsupported_response_type",
+                "response_type must be code",
+            ));
         }
         let client = self.resolve_client(&p.client_id).await?;
         if !redirect_matches(&client.redirect_uris, &p.redirect_uri) {
-            return Err(OAuthError::invalid_request("redirect_uri is not registered for this client"));
+            return Err(OAuthError::invalid_request(
+                "redirect_uri is not registered for this client",
+            ));
         }
         match (&p.code_challenge, p.code_challenge_method.as_deref()) {
             (Some(c), Some("S256")) if c.len() >= 43 => {}
-            _ => return Err(OAuthError::invalid_request("PKCE with code_challenge_method=S256 is required")),
+            _ => {
+                return Err(OAuthError::invalid_request(
+                    "PKCE with code_challenge_method=S256 is required",
+                ))
+            }
         }
-        let resource = p.resource.clone().unwrap_or_else(|| self.cfg.mcp_resource());
+        let resource = p
+            .resource
+            .clone()
+            .unwrap_or_else(|| self.cfg.mcp_resource());
         if !self.cfg.resources.contains(&resource) {
-            return Err(OAuthError::new(400, "invalid_target", "resource is not served by this authorization server"));
+            return Err(OAuthError::new(
+                400,
+                "invalid_target",
+                "resource is not served by this authorization server",
+            ));
         }
-        let requested = scopes::parse(p.scope.as_deref().unwrap_or("tools:read tools:call"));
+        let requested = allowed_for(
+            &client,
+            scopes::parse(p.scope.as_deref().unwrap_or("tools:read tools:call")),
+        );
         Ok((client, requested, resource))
     }
 
     /// After the human approves: store a code and build the redirect.
-    pub async fn issue_code(&self, p: &AuthorizeParams, user_id: &str, org_id: &str, project_id: &str, granted: Vec<String>) -> Result<String, OAuthError> {
+    pub async fn issue_code(
+        &self,
+        p: &AuthorizeParams,
+        user_id: &str,
+        org_id: &str,
+        project_id: &str,
+        granted: Vec<String>,
+    ) -> Result<String, OAuthError> {
         let (_, _, resource) = self.validate_authorize(p).await?;
         let code = random_token();
         self.store
@@ -311,7 +457,8 @@ impl AuthServer {
             })
             .await
             .map_err(OAuthError::server)?;
-        let mut u = url::Url::parse(&p.redirect_uri).map_err(|_| OAuthError::invalid_request("redirect_uri"))?;
+        let mut u = url::Url::parse(&p.redirect_uri)
+            .map_err(|_| OAuthError::invalid_request("redirect_uri"))?;
         u.query_pairs_mut().append_pair("code", &code);
         if let Some(s) = &p.state {
             u.query_pairs_mut().append_pair("state", s);
@@ -322,7 +469,8 @@ impl AuthServer {
 
     /// The error redirect for a denied consent.
     pub fn denied_redirect(&self, p: &AuthorizeParams) -> String {
-        let mut u = url::Url::parse(&p.redirect_uri).unwrap_or_else(|_| url::Url::parse("http://127.0.0.1/").expect("static url"));
+        let mut u = url::Url::parse(&p.redirect_uri)
+            .unwrap_or_else(|_| url::Url::parse("http://127.0.0.1/").expect("static url"));
         u.query_pairs_mut().append_pair("error", "access_denied");
         if let Some(s) = &p.state {
             u.query_pairs_mut().append_pair("state", s);
@@ -374,7 +522,13 @@ impl AuthServer {
             fam: family_id.into(),
             cid: client_id.into(),
         };
-        Ok(TokenResponse { access_token: self.signer.sign(&claims), token_type: "Bearer".into(), expires_in: self.cfg.access_ttl.num_seconds(), refresh_token: refresh, scope })
+        Ok(TokenResponse {
+            access_token: self.signer.sign(&claims),
+            token_type: "Bearer".into(),
+            expires_in: self.cfg.access_ttl.num_seconds(),
+            refresh_token: refresh,
+            scope,
+        })
     }
 
     /// The token endpoint.
@@ -383,19 +537,36 @@ impl AuthServer {
             "authorization_code" => self.exchange_code(req).await,
             "refresh_token" => self.refresh(req).await,
             DEVICE_GRANT => self.device_poll(req).await,
-            other => Err(OAuthError::new(400, "unsupported_grant_type", format!("{other} is not supported"))),
+            other => Err(OAuthError::new(
+                400,
+                "unsupported_grant_type",
+                format!("{other} is not supported"),
+            )),
         }
     }
 
     async fn exchange_code(&self, req: &TokenRequest) -> Result<TokenResponse, OAuthError> {
-        let code = req.code.as_deref().ok_or_else(|| OAuthError::invalid_request("code is required"))?;
-        let verifier = req.code_verifier.as_deref().ok_or_else(|| OAuthError::invalid_request("code_verifier is required"))?;
-        let c = self.store.take_code(&hash_token(code)).await.map_err(OAuthError::server)?.ok_or_else(|| OAuthError::invalid_grant("unknown or used code"))?;
+        let code = req
+            .code
+            .as_deref()
+            .ok_or_else(|| OAuthError::invalid_request("code is required"))?;
+        let verifier = req
+            .code_verifier
+            .as_deref()
+            .ok_or_else(|| OAuthError::invalid_request("code_verifier is required"))?;
+        let c = self
+            .store
+            .take_code(&hash_token(code))
+            .await
+            .map_err(OAuthError::server)?
+            .ok_or_else(|| OAuthError::invalid_grant("unknown or used code"))?;
         if c.expires_at <= Utc::now() {
             return Err(OAuthError::invalid_grant("code expired"));
         }
         if req.client_id.as_deref() != Some(c.client_id.as_str()) {
-            return Err(OAuthError::invalid_grant("code was issued to another client"));
+            return Err(OAuthError::invalid_grant(
+                "code was issued to another client",
+            ));
         }
         if req.redirect_uri.as_deref() != Some(c.redirect_uri.as_str()) {
             return Err(OAuthError::invalid_grant("redirect_uri mismatch"));
@@ -405,38 +576,92 @@ impl AuthServer {
         }
         if let Some(r) = &req.resource {
             if r != &c.resource {
-                return Err(OAuthError::new(400, "invalid_target", "resource differs from the authorization request"));
+                return Err(OAuthError::new(
+                    400,
+                    "invalid_target",
+                    "resource differs from the authorization request",
+                ));
             }
         }
-        self.issue_tokens(&new_id("fam"), &c.client_id, &c.user_id, &c.org_id, &c.project_id, &c.scopes, &c.resource).await
+        self.issue_tokens(
+            &new_id("fam"),
+            &c.client_id,
+            &c.user_id,
+            &c.org_id,
+            &c.project_id,
+            &c.scopes,
+            &c.resource,
+        )
+        .await
     }
 
     async fn refresh(&self, req: &TokenRequest) -> Result<TokenResponse, OAuthError> {
-        let rt = req.refresh_token.as_deref().ok_or_else(|| OAuthError::invalid_request("refresh_token is required"))?;
-        let g = self.store.find_grant_by_refresh(&hash_token(rt)).await.map_err(OAuthError::server)?.ok_or_else(|| OAuthError::invalid_grant("unknown refresh token"))?;
-        if self.store.family_revoked(&g.family_id).await.map_err(OAuthError::server)? {
+        let rt = req
+            .refresh_token
+            .as_deref()
+            .ok_or_else(|| OAuthError::invalid_request("refresh_token is required"))?;
+        let g = self
+            .store
+            .find_grant_by_refresh(&hash_token(rt))
+            .await
+            .map_err(OAuthError::server)?
+            .ok_or_else(|| OAuthError::invalid_grant("unknown refresh token"))?;
+        if self
+            .store
+            .family_revoked(&g.family_id)
+            .await
+            .map_err(OAuthError::server)?
+        {
             return Err(OAuthError::invalid_grant("grant revoked"));
         }
         if req.client_id.as_deref() != Some(g.client_id.as_str()) {
-            return Err(OAuthError::invalid_grant("refresh token was issued to another client"));
+            return Err(OAuthError::invalid_grant(
+                "refresh token was issued to another client",
+            ));
         }
-        if !self.store.consume_grant(&g.id).await.map_err(OAuthError::server)? {
+        if !self
+            .store
+            .consume_grant(&g.id)
+            .await
+            .map_err(OAuthError::server)?
+        {
             // Reuse of a rotated refresh token: assume theft, kill the family.
-            self.store.revoke_family(&g.family_id).await.map_err(OAuthError::server)?;
-            return Err(OAuthError::invalid_grant("refresh token reuse detected; all tokens for this grant are revoked"));
+            self.store
+                .revoke_family(&g.family_id)
+                .await
+                .map_err(OAuthError::server)?;
+            return Err(OAuthError::invalid_grant(
+                "refresh token reuse detected; all tokens for this grant are revoked",
+            ));
         }
         if g.expires_at <= Utc::now() {
             return Err(OAuthError::invalid_grant("refresh token expired"));
         }
-        self.issue_tokens(&g.family_id, &g.client_id, &g.user_id, &g.org_id, &g.project_id, &g.scopes, &g.resource).await
+        self.issue_tokens(
+            &g.family_id,
+            &g.client_id,
+            &g.user_id,
+            &g.org_id,
+            &g.project_id,
+            &g.scopes,
+            &g.resource,
+        )
+        .await
     }
 
     /// Device authorization request (RFC 8628).
-    pub async fn device_start(&self, client_id: &str, scope: Option<&str>) -> Result<(DeviceStart, String), OAuthError> {
-        self.resolve_client(client_id).await?;
+    pub async fn device_start(
+        &self,
+        client_id: &str,
+        scope: Option<&str>,
+    ) -> Result<(DeviceStart, String), OAuthError> {
+        let client = self.resolve_client(client_id).await?;
         let device_code = random_token();
         let code = user_code();
-        let requested = scopes::parse(scope.unwrap_or("tools:read tools:call"));
+        let requested = allowed_for(
+            &client,
+            scopes::parse(scope.unwrap_or("tools:read tools:call")),
+        );
         let interval = 5;
         self.store
             .insert_device(DeviceCode {
@@ -469,7 +694,15 @@ impl AuthServer {
     }
 
     /// The human approved or denied `user_code` at `/device`.
-    pub async fn device_decide(&self, user_code: &str, user_id: &str, org_id: &str, project_id: &str, granted: Vec<String>, approve: bool) -> Result<(), OAuthError> {
+    pub async fn device_decide(
+        &self,
+        user_code: &str,
+        user_id: &str,
+        org_id: &str,
+        project_id: &str,
+        granted: Vec<String>,
+        approve: bool,
+    ) -> Result<(), OAuthError> {
         let mut d = self
             .store
             .get_device_by_user_code(&user_code.trim().to_uppercase())
@@ -479,14 +712,21 @@ impl AuthServer {
         if d.status != "pending" || d.expires_at <= Utc::now() {
             return Err(OAuthError::invalid_request("this code is no longer valid"));
         }
-        d.status = if approve { "approved".into() } else { "denied".into() };
+        d.status = if approve {
+            "approved".into()
+        } else {
+            "denied".into()
+        };
         d.user_id = Some(user_id.into());
         d.org_id = Some(org_id.into());
         d.project_id = Some(project_id.into());
         if approve {
             d.scopes = granted;
         }
-        self.store.update_device(d).await.map_err(OAuthError::server)
+        self.store
+            .update_device(d)
+            .await
+            .map_err(OAuthError::server)
     }
 
     pub async fn device_pending(&self, user_code: &str) -> Result<DeviceCode, OAuthError> {
@@ -503,38 +743,85 @@ impl AuthServer {
     }
 
     async fn device_poll(&self, req: &TokenRequest) -> Result<TokenResponse, OAuthError> {
-        let dc = req.device_code.as_deref().ok_or_else(|| OAuthError::invalid_request("device_code is required"))?;
-        let mut d = self.store.get_device(&hash_token(dc)).await.map_err(OAuthError::server)?.ok_or_else(|| OAuthError::invalid_grant("unknown device_code"))?;
+        let dc = req
+            .device_code
+            .as_deref()
+            .ok_or_else(|| OAuthError::invalid_request("device_code is required"))?;
+        let mut d = self
+            .store
+            .get_device(&hash_token(dc))
+            .await
+            .map_err(OAuthError::server)?
+            .ok_or_else(|| OAuthError::invalid_grant("unknown device_code"))?;
         if req.client_id.as_deref() != Some(d.client_id.as_str()) {
-            return Err(OAuthError::invalid_grant("device_code was issued to another client"));
+            return Err(OAuthError::invalid_grant(
+                "device_code was issued to another client",
+            ));
         }
         let now = Utc::now();
         if d.expires_at <= now {
-            return Err(OAuthError::new(400, "expired_token", "the device code expired; run login again"));
+            return Err(OAuthError::new(
+                400,
+                "expired_token",
+                "the device code expired; run login again",
+            ));
         }
         match d.status.as_str() {
             "pending" => {
-                let too_fast = d.last_poll_at.map(|t| now - t < Duration::seconds(d.interval_s as i64)).unwrap_or(false);
+                let too_fast = d
+                    .last_poll_at
+                    .map(|t| now - t < Duration::seconds(d.interval_s as i64))
+                    .unwrap_or(false);
                 d.last_poll_at = Some(now);
-                self.store.update_device(d).await.map_err(OAuthError::server)?;
+                self.store
+                    .update_device(d)
+                    .await
+                    .map_err(OAuthError::server)?;
                 if too_fast {
                     Err(OAuthError::new(400, "slow_down", "polling too fast"))
                 } else {
-                    Err(OAuthError::new(400, "authorization_pending", "waiting for approval"))
+                    Err(OAuthError::new(
+                        400,
+                        "authorization_pending",
+                        "waiting for approval",
+                    ))
                 }
             }
-            "denied" => Err(OAuthError::new(400, "access_denied", "the request was denied")),
+            "denied" => Err(OAuthError::new(
+                400,
+                "access_denied",
+                "the request was denied",
+            )),
             "approved" => {
-                let (user, org, project) = (d.user_id.clone().unwrap_or_default(), d.org_id.clone().unwrap_or_default(), d.project_id.clone().unwrap_or_default());
+                let (user, org, project) = (
+                    d.user_id.clone().unwrap_or_default(),
+                    d.org_id.clone().unwrap_or_default(),
+                    d.project_id.clone().unwrap_or_default(),
+                );
                 let granted = d.scopes.clone();
                 let client = d.client_id.clone();
                 d.status = "used".into();
-                self.store.update_device(d).await.map_err(OAuthError::server)?;
-                let resource = req.resource.clone().unwrap_or_else(|| self.cfg.issuer.clone());
+                self.store
+                    .update_device(d)
+                    .await
+                    .map_err(OAuthError::server)?;
+                let resource = req
+                    .resource
+                    .clone()
+                    .unwrap_or_else(|| self.cfg.issuer.clone());
                 if !self.cfg.resources.contains(&resource) {
                     return Err(OAuthError::new(400, "invalid_target", "unknown resource"));
                 }
-                self.issue_tokens(&new_id("fam"), &client, &user, &org, &project, &granted, &resource).await
+                self.issue_tokens(
+                    &new_id("fam"),
+                    &client,
+                    &user,
+                    &org,
+                    &project,
+                    &granted,
+                    &resource,
+                )
+                .await
             }
             _ => Err(OAuthError::invalid_grant("device code already used")),
         }
@@ -578,10 +865,27 @@ mod tests {
         };
         let (_, requested, _) = s.validate_authorize(&p).await.unwrap();
         assert_eq!(requested.len(), 3);
-        let redirect = s.issue_code(&p, "u1", "org_1", "prj_1", vec!["tools:call".into(), "tools:read".into()]).await.unwrap();
+        let redirect = s
+            .issue_code(
+                &p,
+                "u1",
+                "org_1",
+                "prj_1",
+                vec!["tools:call".into(), "tools:read".into()],
+            )
+            .await
+            .unwrap();
         let u = url::Url::parse(&redirect).unwrap();
-        let code = u.query_pairs().find(|(k, _)| k == "code").unwrap().1.to_string();
-        assert_eq!(u.query_pairs().find(|(k, _)| k == "state").unwrap().1, "xyz");
+        let code = u
+            .query_pairs()
+            .find(|(k, _)| k == "code")
+            .unwrap()
+            .1
+            .to_string();
+        assert_eq!(
+            u.query_pairs().find(|(k, _)| k == "state").unwrap().1,
+            "xyz"
+        );
         (code, p, v)
     }
 
@@ -589,8 +893,14 @@ mod tests {
     fn pkce_s256() {
         let v = verifier();
         assert!(pkce_s256_matches(&v, &challenge(&v)));
-        assert!(!pkce_s256_matches(&v, &challenge("other-verifier-other-verifier-other-verifier")));
-        assert!(!pkce_s256_matches("short", &challenge("short")), "verifier length enforced");
+        assert!(!pkce_s256_matches(
+            &v,
+            &challenge("other-verifier-other-verifier-other-verifier")
+        ));
+        assert!(
+            !pkce_s256_matches("short", &challenge("short")),
+            "verifier length enforced"
+        );
     }
 
     #[tokio::test]
@@ -605,25 +915,65 @@ mod tests {
             client_id: Some(p.client_id.clone()),
             ..Default::default()
         };
-        assert_eq!(s.token(&req).await.unwrap_err().error, "invalid_grant", "bad verifier");
+        assert_eq!(
+            s.token(&req).await.unwrap_err().error,
+            "invalid_grant",
+            "bad verifier"
+        );
         // The code was consumed by the failed attempt too (single use).
         let (code, p, v2) = authorized(&s).await;
         let _ = v;
         let ok = s
-            .token(&TokenRequest { code: Some(code.clone()), code_verifier: Some(v2.clone()), client_id: Some(p.client_id.clone()), redirect_uri: Some(p.redirect_uri.clone()), ..req.clone() })
+            .token(&TokenRequest {
+                code: Some(code.clone()),
+                code_verifier: Some(v2.clone()),
+                client_id: Some(p.client_id.clone()),
+                redirect_uri: Some(p.redirect_uri.clone()),
+                ..req.clone()
+            })
             .await
             .unwrap();
-        let claims = s.signer.verify(&ok.access_token, &["https://sy.test/mcp"], Utc::now().timestamp()).unwrap();
-        assert_eq!((claims.prj.as_str(), claims.scope.as_str()), ("prj_1", "tools:call tools:read"));
-        assert!(s.signer.verify(&ok.access_token, &["https://sy.test"], Utc::now().timestamp()).is_err(), "bound to the MCP resource");
-        let again = s.token(&TokenRequest { code: Some(code), code_verifier: Some(v2), client_id: Some(p.client_id.clone()), redirect_uri: Some(p.redirect_uri), ..req }).await;
+        let claims = s
+            .signer
+            .verify(
+                &ok.access_token,
+                &["https://sy.test/mcp"],
+                Utc::now().timestamp(),
+            )
+            .unwrap();
+        assert_eq!(
+            (claims.prj.as_str(), claims.scope.as_str()),
+            ("prj_1", "tools:call tools:read")
+        );
+        assert!(
+            s.signer
+                .verify(
+                    &ok.access_token,
+                    &["https://sy.test"],
+                    Utc::now().timestamp()
+                )
+                .is_err(),
+            "bound to the MCP resource"
+        );
+        let again = s
+            .token(&TokenRequest {
+                code: Some(code),
+                code_verifier: Some(v2),
+                client_id: Some(p.client_id.clone()),
+                redirect_uri: Some(p.redirect_uri),
+                ..req
+            })
+            .await;
         assert!(again.is_err(), "codes are single use");
     }
 
     #[tokio::test]
     async fn authorize_rejects_bad_requests() {
         let s = server();
-        let c = s.register(&json!({"redirect_uris": ["https://app.example/cb"]})).await.unwrap();
+        let c = s
+            .register(&json!({"redirect_uris": ["https://app.example/cb"]}))
+            .await
+            .unwrap();
         let base = AuthorizeParams {
             response_type: "code".into(),
             client_id: c.client_id.clone(),
@@ -635,13 +985,33 @@ mod tests {
             resource: None,
         };
         assert!(s.validate_authorize(&base).await.is_ok());
-        let plain = AuthorizeParams { code_challenge_method: Some("plain".into()), ..base.clone() };
+        let plain = AuthorizeParams {
+            code_challenge_method: Some("plain".into()),
+            ..base.clone()
+        };
         assert!(s.validate_authorize(&plain).await.is_err(), "S256 only");
-        let other_redirect = AuthorizeParams { redirect_uri: "https://evil.example/cb".into(), ..base.clone() };
+        let other_redirect = AuthorizeParams {
+            redirect_uri: "https://evil.example/cb".into(),
+            ..base.clone()
+        };
         assert!(s.validate_authorize(&other_redirect).await.is_err());
-        let wrong_resource = AuthorizeParams { resource: Some("https://other.example/mcp".into()), ..base.clone() };
-        assert_eq!(s.validate_authorize(&wrong_resource).await.unwrap_err().error, "invalid_target");
-        assert!(s.register(&json!({"redirect_uris": ["http://evil.example/cb"]})).await.is_err(), "non-loopback http refused");
+        let wrong_resource = AuthorizeParams {
+            resource: Some("https://other.example/mcp".into()),
+            ..base.clone()
+        };
+        assert_eq!(
+            s.validate_authorize(&wrong_resource)
+                .await
+                .unwrap_err()
+                .error,
+            "invalid_target"
+        );
+        assert!(
+            s.register(&json!({"redirect_uris": ["http://evil.example/cb"]}))
+                .await
+                .is_err(),
+            "non-loopback http refused"
+        );
         assert!(s.register(&json!({"redirect_uris": ["https://a/cb"], "token_endpoint_auth_method": "client_secret_basic"})).await.is_err());
     }
 
@@ -650,48 +1020,109 @@ mod tests {
         let s = server();
         let (code, p, v) = authorized(&s).await;
         let t1 = s
-            .token(&TokenRequest { grant_type: "authorization_code".into(), code: Some(code), code_verifier: Some(v), client_id: Some(p.client_id.clone()), redirect_uri: Some(p.redirect_uri.clone()), ..Default::default() })
+            .token(&TokenRequest {
+                grant_type: "authorization_code".into(),
+                code: Some(code),
+                code_verifier: Some(v),
+                client_id: Some(p.client_id.clone()),
+                redirect_uri: Some(p.redirect_uri.clone()),
+                ..Default::default()
+            })
             .await
             .unwrap();
-        let r = |rt: &str| TokenRequest { grant_type: "refresh_token".into(), refresh_token: Some(rt.into()), client_id: Some(p.client_id.clone()), ..Default::default() };
+        let r = |rt: &str| TokenRequest {
+            grant_type: "refresh_token".into(),
+            refresh_token: Some(rt.into()),
+            client_id: Some(p.client_id.clone()),
+            ..Default::default()
+        };
         let t2 = s.token(&r(&t1.refresh_token)).await.unwrap();
         assert_ne!(t2.refresh_token, t1.refresh_token, "rotates");
         // Attacker replays the old refresh token.
         let e = s.token(&r(&t1.refresh_token)).await.unwrap_err();
         assert!(e.error_description.contains("reuse"));
         // The legitimate newer token is now dead too.
-        assert_eq!(s.token(&r(&t2.refresh_token)).await.unwrap_err().error_description, "grant revoked");
+        assert_eq!(
+            s.token(&r(&t2.refresh_token))
+                .await
+                .unwrap_err()
+                .error_description,
+            "grant revoked"
+        );
     }
 
     #[tokio::test]
     async fn device_flow() {
         let s = server();
-        let (start, user_code) = s.device_start(CLI_CLIENT_ID, Some("tools:read tools:call")).await.unwrap();
+        let (start, user_code) = s
+            .device_start(CLI_CLIENT_ID, Some("tools:read tools:call"))
+            .await
+            .unwrap();
         assert_eq!(user_code.len(), 9);
-        let poll = TokenRequest { grant_type: DEVICE_GRANT.into(), device_code: Some(start.device_code.clone()), client_id: Some(CLI_CLIENT_ID.into()), ..Default::default() };
-        assert_eq!(s.token(&poll).await.unwrap_err().error, "authorization_pending");
+        let poll = TokenRequest {
+            grant_type: DEVICE_GRANT.into(),
+            device_code: Some(start.device_code.clone()),
+            client_id: Some(CLI_CLIENT_ID.into()),
+            ..Default::default()
+        };
+        assert_eq!(
+            s.token(&poll).await.unwrap_err().error,
+            "authorization_pending"
+        );
         assert_eq!(s.token(&poll).await.unwrap_err().error, "slow_down");
-        s.device_decide(&user_code.to_lowercase(), "u1", "org_1", "prj_1", vec!["tools:read".into()], true).await.unwrap();
+        s.device_decide(
+            &user_code.to_lowercase(),
+            "u1",
+            "org_1",
+            "prj_1",
+            vec!["tools:read".into()],
+            true,
+        )
+        .await
+        .unwrap();
         let t = s.token(&poll).await.unwrap();
-        let c = s.signer.verify(&t.access_token, &["https://sy.test"], Utc::now().timestamp()).unwrap();
-        assert_eq!((c.sub.as_str(), c.scope.as_str(), c.cid.as_str()), ("u1", "tools:read", CLI_CLIENT_ID));
+        let c = s
+            .signer
+            .verify(
+                &t.access_token,
+                &["https://sy.test"],
+                Utc::now().timestamp(),
+            )
+            .unwrap();
+        assert_eq!(
+            (c.sub.as_str(), c.scope.as_str(), c.cid.as_str()),
+            ("u1", "tools:read", CLI_CLIENT_ID)
+        );
         assert!(s.token(&poll).await.is_err(), "device codes are single use");
         let (start2, code2) = s.device_start(CLI_CLIENT_ID, None).await.unwrap();
-        s.device_decide(&code2, "u1", "org_1", "prj_1", vec![], false).await.unwrap();
-        let denied = TokenRequest { device_code: Some(start2.device_code), ..poll };
+        s.device_decide(&code2, "u1", "org_1", "prj_1", vec![], false)
+            .await
+            .unwrap();
+        let denied = TokenRequest {
+            device_code: Some(start2.device_code),
+            ..poll
+        };
         assert_eq!(s.token(&denied).await.unwrap_err().error, "access_denied");
     }
 
     struct FakeCimd;
     #[async_trait::async_trait]
     impl HttpTransport for FakeCimd {
-        async fn send(&self, req: HttpRequest) -> Result<switchyard_core::HttpResponse, switchyard_core::EgressError> {
+        async fn send(
+            &self,
+            req: HttpRequest,
+        ) -> Result<switchyard_core::HttpResponse, switchyard_core::EgressError> {
             let body = if req.url.contains("good") {
                 json!({"client_id": req.url, "client_name": "Good", "redirect_uris": ["http://127.0.0.1/cb"]})
             } else {
                 json!({"client_id": "https://someone-else/meta.json", "redirect_uris": ["http://127.0.0.1/cb"]})
             };
-            Ok(switchyard_core::HttpResponse { status: 200, headers: vec![], body: body.to_string().into_bytes(), final_url: req.url })
+            Ok(switchyard_core::HttpResponse {
+                status: 200,
+                headers: vec![],
+                body: body.to_string().into_bytes(),
+                final_url: req.url,
+            })
         }
     }
 
@@ -699,10 +1130,21 @@ mod tests {
     async fn client_id_metadata_documents() {
         let mut s = server();
         s.http = Some(Arc::new(FakeCimd));
-        let c = s.resolve_client("https://good.example/oauth/client.json").await.unwrap();
+        let c = s
+            .resolve_client("https://good.example/oauth/client.json")
+            .await
+            .unwrap();
         assert_eq!(c.kind, "cimd");
         assert_eq!(c.redirect_uris, vec!["http://127.0.0.1/cb".to_string()]);
-        assert!(s.resolve_client("https://bad.example/oauth/client.json").await.is_err(), "client_id must match URL");
-        assert!(s.resolve_client("https://good.example/").await.is_err(), "needs a path");
+        assert!(
+            s.resolve_client("https://bad.example/oauth/client.json")
+                .await
+                .is_err(),
+            "client_id must match URL"
+        );
+        assert!(
+            s.resolve_client("https://good.example/").await.is_err(),
+            "needs a path"
+        );
     }
 }

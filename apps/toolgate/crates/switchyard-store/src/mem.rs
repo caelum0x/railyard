@@ -48,7 +48,11 @@ impl MemStore {
 
     /// Test helper: pending outbox items.
     pub fn outbox_len(&self) -> usize {
-        self.lock().outbox.iter().filter(|o| o.delivered_at.is_none()).count()
+        self.lock()
+            .outbox
+            .iter()
+            .filter(|o| o.delivered_at.is_none())
+            .count()
     }
 }
 
@@ -58,9 +62,21 @@ fn nf(what: &str) -> StoreError {
 
 fn matches(c: &NewCall, f: &SpendFilter) -> bool {
     f.since.map(|s| c.created_at >= s).unwrap_or(true)
-        && f.key_public_id.as_ref().map(|k| &c.key_public_id == k).unwrap_or(true)
-        && f.targets.as_ref().map(|ts| ts.iter().any(|t| &c.target == t || c.tool_id.as_ref() == Some(t))).unwrap_or(true)
-        && f.side_effect.as_ref().map(|s| &c.side_effect == s).unwrap_or(true)
+        && f.key_public_id
+            .as_ref()
+            .map(|k| &c.key_public_id == k)
+            .unwrap_or(true)
+        && f.targets
+            .as_ref()
+            .map(|ts| {
+                ts.iter()
+                    .any(|t| &c.target == t || c.tool_id.as_ref() == Some(t))
+            })
+            .unwrap_or(true)
+        && f.side_effect
+            .as_ref()
+            .map(|s| &c.side_effect == s)
+            .unwrap_or(true)
 }
 
 #[async_trait]
@@ -84,7 +100,11 @@ impl Store for MemStore {
         Ok(p)
     }
     async fn get_project(&self, id: &str) -> StoreResult<Project> {
-        self.lock().projects.get(id).cloned().ok_or_else(|| nf("project"))
+        self.lock()
+            .projects
+            .get(id)
+            .cloned()
+            .ok_or_else(|| nf("project"))
     }
     async fn update_project(&self, p: Project) -> StoreResult<Project> {
         let mut s = self.lock();
@@ -95,14 +115,26 @@ impl Store for MemStore {
         Ok(p)
     }
     async fn list_projects(&self, org_id: &str) -> StoreResult<Vec<Project>> {
-        Ok(self.lock().projects.values().filter(|p| p.org_id == org_id).cloned().collect())
+        Ok(self
+            .lock()
+            .projects
+            .values()
+            .filter(|p| p.org_id == org_id)
+            .cloned()
+            .collect())
     }
     async fn upsert_member(&self, m: Member) -> StoreResult<()> {
-        self.lock().members.insert((m.org_id.clone(), m.user_id.clone()), m);
+        self.lock()
+            .members
+            .insert((m.org_id.clone(), m.user_id.clone()), m);
         Ok(())
     }
     async fn get_member(&self, org_id: &str, user_id: &str) -> StoreResult<Option<Member>> {
-        Ok(self.lock().members.get(&(org_id.to_string(), user_id.to_string())).cloned())
+        Ok(self
+            .lock()
+            .members
+            .get(&(org_id.to_string(), user_id.to_string()))
+            .cloned())
     }
 
     async fn insert_api_key(&self, k: ApiKey) -> StoreResult<ApiKey> {
@@ -117,7 +149,13 @@ impl Store for MemStore {
         Ok(self.lock().keys.get(public_id).cloned())
     }
     async fn list_api_keys(&self, project_id: &str) -> StoreResult<Vec<ApiKey>> {
-        Ok(self.lock().keys.values().filter(|k| k.project_id == project_id).cloned().collect())
+        Ok(self
+            .lock()
+            .keys
+            .values()
+            .filter(|k| k.project_id == project_id)
+            .cloned()
+            .collect())
     }
     async fn update_api_key(&self, k: ApiKey) -> StoreResult<ApiKey> {
         let mut s = self.lock();
@@ -147,12 +185,27 @@ impl Store for MemStore {
         Ok(c)
     }
     async fn get_credential(&self, org_id: &str, id: &str) -> StoreResult<Option<CredentialRow>> {
-        Ok(self.lock().credentials.iter().find(|c| c.org_id == org_id && c.id == id).cloned())
+        Ok(self
+            .lock()
+            .credentials
+            .iter()
+            .find(|c| c.org_id == org_id && c.id == id)
+            .cloned())
     }
     async fn list_credentials(&self, org_id: &str) -> StoreResult<Vec<CredentialRow>> {
-        Ok(self.lock().credentials.iter().filter(|c| c.org_id == org_id).cloned().collect())
+        Ok(self
+            .lock()
+            .credentials
+            .iter()
+            .filter(|c| c.org_id == org_id)
+            .cloned()
+            .collect())
     }
-    async fn find_credential(&self, org_id: &str, provider_id: &str) -> StoreResult<Option<CredentialRow>> {
+    async fn find_credential(
+        &self,
+        org_id: &str,
+        provider_id: &str,
+    ) -> StoreResult<Option<CredentialRow>> {
         Ok(self
             .lock()
             .credentials
@@ -164,7 +217,8 @@ impl Store for MemStore {
     async fn delete_credential(&self, org_id: &str, id: &str) -> StoreResult<bool> {
         let mut s = self.lock();
         let before = s.credentials.len();
-        s.credentials.retain(|c| !(c.org_id == org_id && c.id == id));
+        s.credentials
+            .retain(|c| !(c.org_id == org_id && c.id == id));
         Ok(s.credentials.len() != before)
     }
     async fn mark_credential(&self, id: &str, ok: bool, error: Option<String>) -> StoreResult<()> {
@@ -191,30 +245,65 @@ impl Store for MemStore {
         Ok(b)
     }
     async fn list_bundles(&self, org_id: &str) -> StoreResult<Vec<BundleRow>> {
-        Ok(self.lock().bundles.values().filter(|b| b.org_id == org_id).cloned().collect())
+        Ok(self
+            .lock()
+            .bundles
+            .values()
+            .filter(|b| b.org_id == org_id)
+            .cloned()
+            .collect())
     }
     async fn get_bundle(&self, org_id: &str, id: &str) -> StoreResult<Option<BundleRow>> {
-        Ok(self.lock().bundles.get(&(org_id.to_string(), id.to_string())).cloned())
+        Ok(self
+            .lock()
+            .bundles
+            .get(&(org_id.to_string(), id.to_string()))
+            .cloned())
     }
 
     async fn upsert_byo_tool(&self, t: ByoTool) -> StoreResult<ByoTool> {
-        self.lock().byo.insert((t.org_id.clone(), t.id.clone()), t.clone());
+        self.lock()
+            .byo
+            .insert((t.org_id.clone(), t.id.clone()), t.clone());
         Ok(t)
     }
     async fn get_byo_tool(&self, org_id: &str, id: &str) -> StoreResult<Option<ByoTool>> {
-        Ok(self.lock().byo.get(&(org_id.to_string(), id.to_string())).cloned())
+        Ok(self
+            .lock()
+            .byo
+            .get(&(org_id.to_string(), id.to_string()))
+            .cloned())
     }
     async fn list_byo_tools(&self, org_id: Option<&str>) -> StoreResult<Vec<ByoTool>> {
-        Ok(self.lock().byo.values().filter(|t| org_id.map(|o| t.org_id == o).unwrap_or(true)).cloned().collect())
+        Ok(self
+            .lock()
+            .byo
+            .values()
+            .filter(|t| org_id.map(|o| t.org_id == o).unwrap_or(true))
+            .cloned()
+            .collect())
     }
 
-    async fn record_call(&self, call: NewCall, outbox: Vec<OutboxItem>, idem: Option<IdempotencyRow>) -> StoreResult<CallRow> {
+    async fn record_call(
+        &self,
+        call: NewCall,
+        outbox: Vec<OutboxItem>,
+        idem: Option<IdempotencyRow>,
+    ) -> StoreResult<CallRow> {
         let mut s = self.lock();
         let rows = s.calls.entry(call.project_id.clone()).or_default();
         let seq = rows.len() as i64 + 1;
-        let prev_hash = rows.last().map(|r| r.row_hash.clone()).unwrap_or_else(|| GENESIS_HASH.to_string());
+        let prev_hash = rows
+            .last()
+            .map(|r| r.row_hash.clone())
+            .unwrap_or_else(|| GENESIS_HASH.to_string());
         let row_hash = chain_hash(&prev_hash, &call.hash_payload(seq));
-        let row = CallRow { call, seq, prev_hash, row_hash };
+        let row = CallRow {
+            call,
+            seq,
+            prev_hash,
+            row_hash,
+        };
         rows.push(row.clone());
         s.outbox.extend(outbox);
         if let Some(i) = idem {
@@ -223,19 +312,42 @@ impl Store for MemStore {
         Ok(row)
     }
     async fn get_call(&self, project_id: &str, id: &str) -> StoreResult<Option<CallRow>> {
-        Ok(self.lock().calls.get(project_id).and_then(|rows| rows.iter().find(|r| r.call.id == id).cloned()))
+        Ok(self
+            .lock()
+            .calls
+            .get(project_id)
+            .and_then(|rows| rows.iter().find(|r| r.call.id == id).cloned()))
     }
-    async fn list_calls(&self, project_id: &str, before: Option<&str>, limit: i64) -> StoreResult<Vec<CallRow>> {
+    async fn list_calls(
+        &self,
+        project_id: &str,
+        before: Option<&str>,
+        limit: i64,
+    ) -> StoreResult<Vec<CallRow>> {
         let s = self.lock();
         let rows = match s.calls.get(project_id) {
             Some(r) => r,
             None => return Ok(vec![]),
         };
-        let upto = before.and_then(|b| rows.iter().find(|r| r.call.id == b)).map(|r| r.seq).unwrap_or(i64::MAX);
-        Ok(rows.iter().rev().filter(|r| r.seq < upto).take(limit.max(0) as usize).cloned().collect())
+        let upto = before
+            .and_then(|b| rows.iter().find(|r| r.call.id == b))
+            .map(|r| r.seq)
+            .unwrap_or(i64::MAX);
+        Ok(rows
+            .iter()
+            .rev()
+            .filter(|r| r.seq < upto)
+            .take(limit.max(0) as usize)
+            .cloned()
+            .collect())
     }
     async fn chain(&self, project_id: &str, upto_seq: i64) -> StoreResult<Vec<CallRow>> {
-        Ok(self.lock().calls.get(project_id).map(|rows| rows.iter().filter(|r| r.seq <= upto_seq).cloned().collect()).unwrap_or_default())
+        Ok(self
+            .lock()
+            .calls
+            .get(project_id)
+            .map(|rows| rows.iter().filter(|r| r.seq <= upto_seq).cloned().collect())
+            .unwrap_or_default())
     }
     async fn spend_since(&self, f: SpendFilter) -> StoreResult<i64> {
         let s = self.lock();
@@ -244,9 +356,20 @@ impl Store for MemStore {
             None => return Ok(0),
         };
         let it = rows.iter().map(|r| &r.call).filter(|c| matches(c, &f));
-        Ok(if f.count_calls { it.filter(|c| c.status == "ok" && c.cache != "replay").count() as i64 } else { it.map(|c| c.cost_micros).sum() })
+        Ok(if f.count_calls {
+            it.filter(|c| c.status == "ok" && c.cache != "replay")
+                .count() as i64
+        } else {
+            it.map(|c| c.cost_micros).sum()
+        })
     }
-    async fn usage(&self, project_id: &str, from: DateTime<Utc>, to: DateTime<Utc>, group_by: GroupBy) -> StoreResult<Vec<UsageRow>> {
+    async fn usage(
+        &self,
+        project_id: &str,
+        from: DateTime<Utc>,
+        to: DateTime<Utc>,
+        group_by: GroupBy,
+    ) -> StoreResult<Vec<UsageRow>> {
         let s = self.lock();
         let mut groups: BTreeMap<String, UsageRow> = BTreeMap::new();
         for r in s.calls.get(project_id).into_iter().flatten() {
@@ -260,7 +383,12 @@ impl Store for MemStore {
                 GroupBy::Key => c.key_public_id.clone(),
                 GroupBy::Day => c.created_at.format("%Y-%m-%d").to_string(),
             };
-            let e = groups.entry(g.clone()).or_insert(UsageRow { group: g, calls: 0, billed_calls: 0, cost_micros: 0 });
+            let e = groups.entry(g.clone()).or_insert(UsageRow {
+                group: g,
+                calls: 0,
+                billed_calls: 0,
+                cost_micros: 0,
+            });
             e.calls += 1;
             if c.cost_micros > 0 {
                 e.billed_calls += 1;
@@ -269,13 +397,36 @@ impl Store for MemStore {
         }
         Ok(groups.into_values().collect())
     }
-    async fn get_idempotency(&self, project_id: &str, key: &str, now: DateTime<Utc>) -> StoreResult<Option<IdempotencyRow>> {
-        Ok(self.lock().idem.get(&(project_id.to_string(), key.to_string())).filter(|i| i.expires_at > now).cloned())
+    async fn get_idempotency(
+        &self,
+        project_id: &str,
+        key: &str,
+        now: DateTime<Utc>,
+    ) -> StoreResult<Option<IdempotencyRow>> {
+        Ok(self
+            .lock()
+            .idem
+            .get(&(project_id.to_string(), key.to_string()))
+            .filter(|i| i.expires_at > now)
+            .cloned())
     }
     async fn due_outbox(&self, now: DateTime<Utc>, limit: i64) -> StoreResult<Vec<OutboxItem>> {
-        Ok(self.lock().outbox.iter().filter(|o| o.delivered_at.is_none() && o.next_attempt_at <= now).take(limit.max(0) as usize).cloned().collect())
+        Ok(self
+            .lock()
+            .outbox
+            .iter()
+            .filter(|o| o.delivered_at.is_none() && o.next_attempt_at <= now)
+            .take(limit.max(0) as usize)
+            .cloned()
+            .collect())
     }
-    async fn mark_outbox(&self, id: &str, delivered: bool, error: Option<String>, next_attempt_at: DateTime<Utc>) -> StoreResult<()> {
+    async fn mark_outbox(
+        &self,
+        id: &str,
+        delivered: bool,
+        error: Option<String>,
+        next_attempt_at: DateTime<Utc>,
+    ) -> StoreResult<()> {
         let mut s = self.lock();
         if let Some(o) = s.outbox.iter_mut().find(|o| o.id == id) {
             o.attempts += 1;
@@ -288,7 +439,13 @@ impl Store for MemStore {
         }
         Ok(())
     }
-    async fn record_stat(&self, tool_id: &str, success: bool, latency_ms: i64, cost_micros: i64) -> StoreResult<()> {
+    async fn record_stat(
+        &self,
+        tool_id: &str,
+        success: bool,
+        latency_ms: i64,
+        cost_micros: i64,
+    ) -> StoreResult<()> {
         let mut s = self.lock();
         let e = s.stats.entry(tool_id.to_string()).or_insert(ToolStat {
             tool_id: tool_id.to_string(),
@@ -314,6 +471,34 @@ impl Store for MemStore {
     async fn get_client(&self, client_id: &str) -> StoreResult<Option<OAuthClient>> {
         Ok(self.lock().clients.get(client_id).cloned())
     }
+    async fn delete_client(&self, client_id: &str) -> StoreResult<bool> {
+        Ok(self.lock().clients.remove(client_id).is_some())
+    }
+    async fn prune_dcr_clients(
+        &self,
+        created_before: chrono::DateTime<chrono::Utc>,
+        grant_since: chrono::DateTime<chrono::Utc>,
+    ) -> StoreResult<u64> {
+        let mut s = self.lock();
+        let active: std::collections::HashSet<String> = s
+            .grants
+            .values()
+            .filter(|g| g.created_at >= grant_since)
+            .map(|g| g.client_id.clone())
+            .collect();
+        let doomed: Vec<String> = s
+            .clients
+            .values()
+            .filter(|c| {
+                c.kind == "dcr" && c.created_at < created_before && !active.contains(&c.client_id)
+            })
+            .map(|c| c.client_id.clone())
+            .collect();
+        for id in &doomed {
+            s.clients.remove(id);
+        }
+        Ok(doomed.len() as u64)
+    }
     async fn insert_code(&self, c: OAuthCode) -> StoreResult<()> {
         self.lock().codes.insert(c.code_hash.clone(), c);
         Ok(())
@@ -326,7 +511,12 @@ impl Store for MemStore {
         Ok(())
     }
     async fn find_grant_by_refresh(&self, refresh_hash: &str) -> StoreResult<Option<OAuthGrant>> {
-        Ok(self.lock().grants.values().find(|g| g.refresh_hash == refresh_hash).cloned())
+        Ok(self
+            .lock()
+            .grants
+            .values()
+            .find(|g| g.refresh_hash == refresh_hash)
+            .cloned())
     }
     async fn consume_grant(&self, id: &str) -> StoreResult<bool> {
         let mut s = self.lock();
@@ -347,18 +537,28 @@ impl Store for MemStore {
         Ok(self.lock().revoked_families.contains(family_id))
     }
     async fn add_consent(&self, family_id: &str, tool_id: &str) -> StoreResult<()> {
-        self.lock().consents.insert((family_id.to_string(), tool_id.to_string()));
+        self.lock()
+            .consents
+            .insert((family_id.to_string(), tool_id.to_string()));
         Ok(())
     }
     async fn has_consent(&self, family_id: &str, tool_id: &str) -> StoreResult<bool> {
-        Ok(self.lock().consents.contains(&(family_id.to_string(), tool_id.to_string())))
+        Ok(self
+            .lock()
+            .consents
+            .contains(&(family_id.to_string(), tool_id.to_string())))
     }
     async fn insert_device(&self, d: DeviceCode) -> StoreResult<()> {
         self.lock().devices.insert(d.device_hash.clone(), d);
         Ok(())
     }
     async fn get_device_by_user_code(&self, user_code: &str) -> StoreResult<Option<DeviceCode>> {
-        Ok(self.lock().devices.values().find(|d| d.user_code == user_code).cloned())
+        Ok(self
+            .lock()
+            .devices
+            .values()
+            .find(|d| d.user_code == user_code)
+            .cloned())
     }
     async fn get_device(&self, device_hash: &str) -> StoreResult<Option<DeviceCode>> {
         Ok(self.lock().devices.get(device_hash).cloned())

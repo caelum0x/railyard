@@ -17,6 +17,7 @@ use switchyard_vault::Vault;
 
 use crate::config::Settings;
 use crate::pipeline::Shared;
+use crate::ratelimit::{SlidingLimiter, REGISTER_GLOBAL, REGISTER_PER_ADDRESS};
 
 #[derive(Clone)]
 pub struct AppState(pub Arc<Inner>);
@@ -47,6 +48,8 @@ pub struct Inner {
     /// `(project, Idempotency-Key)` pairs currently executing.
     pub idem_inflight: IdemInflight,
     pub flow: FlowControl,
+    /// Caps unauthenticated `POST /oauth/register` per address and overall.
+    pub register_limiter: SlidingLimiter,
     pub adapter_config: Arc<BTreeMap<String, String>>,
     pub started: Instant,
 }
@@ -95,6 +98,7 @@ impl AppState {
             flights: SingleFlight::default(),
             idem_inflight: IdemInflight::default(),
             flow,
+            register_limiter: SlidingLimiter::new(REGISTER_PER_ADDRESS, REGISTER_GLOBAL),
             adapter_config,
             started: Instant::now(),
         })))
@@ -127,7 +131,15 @@ impl FlowControl {
         for p in catalog.providers() {
             if let Some(rate) = p.rate_per_s {
                 let burst = p.burst.unwrap_or(1).max(1) as f64;
-                buckets.insert(p.id.clone(), Bucket { tokens: burst, last: Instant::now(), rate, burst });
+                buckets.insert(
+                    p.id.clone(),
+                    Bucket {
+                        tokens: burst,
+                        last: Instant::now(),
+                        rate,
+                        burst,
+                    },
+                );
             }
         }
         FlowControl {
@@ -146,9 +158,13 @@ impl FlowControl {
         loop {
             let wait = {
                 let mut b = self.buckets.lock().expect("buckets poisoned");
-                let Some(bucket) = b.get_mut(provider) else { return true };
+                let Some(bucket) = b.get_mut(provider) else {
+                    return true;
+                };
                 let now = Instant::now();
-                bucket.tokens = (bucket.tokens + now.duration_since(bucket.last).as_secs_f64() * bucket.rate).min(bucket.burst);
+                bucket.tokens = (bucket.tokens
+                    + now.duration_since(bucket.last).as_secs_f64() * bucket.rate)
+                    .min(bucket.burst);
                 bucket.last = now;
                 if bucket.tokens >= 1.0 {
                     bucket.tokens -= 1.0;
@@ -165,13 +181,19 @@ impl FlowControl {
 
     pub fn is_open(&self, provider: &str) -> bool {
         let b = self.breakers.lock().expect("breakers poisoned");
-        b.get(provider).and_then(|x| x.open_until).map(|t| t > Instant::now()).unwrap_or(false)
+        b.get(provider)
+            .and_then(|x| x.open_until)
+            .map(|t| t > Instant::now())
+            .unwrap_or(false)
     }
 
     pub fn record(&self, provider: &str, tool: &str, success: bool, latency_ms: u32) {
         {
             let mut b = self.breakers.lock().expect("breakers poisoned");
-            let e = b.entry(provider.to_string()).or_insert(Breaker { consecutive_failures: 0, open_until: None });
+            let e = b.entry(provider.to_string()).or_insert(Breaker {
+                consecutive_failures: 0,
+                open_until: None,
+            });
             if success {
                 e.consecutive_failures = 0;
                 e.open_until = None;
@@ -220,7 +242,11 @@ pub struct IdemClaim<'a> {
 impl IdemInflight {
     pub fn claim(&self, project_id: &str, key: &str) -> Option<IdemClaim<'_>> {
         let k = format!("{project_id}\u{1f}{key}");
-        let fresh = self.0.lock().expect("idempotency claims poisoned").insert(k.clone());
+        let fresh = self
+            .0
+            .lock()
+            .expect("idempotency claims poisoned")
+            .insert(k.clone());
         // Build the claim only after the lock is released: its Drop re-locks.
         if fresh {
             Some(IdemClaim { set: self, key: k })
@@ -232,6 +258,10 @@ impl IdemInflight {
 
 impl Drop for IdemClaim<'_> {
     fn drop(&mut self) {
-        self.set.0.lock().expect("idempotency claims poisoned").remove(&self.key);
+        self.set
+            .0
+            .lock()
+            .expect("idempotency claims poisoned")
+            .remove(&self.key);
     }
 }

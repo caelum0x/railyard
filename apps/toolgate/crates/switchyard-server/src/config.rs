@@ -41,7 +41,9 @@ pub struct OAuthClient {
 
 impl std::fmt::Debug for OAuthClient {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("OAuthClient").field("client_id", &self.client_id).finish_non_exhaustive()
+        f.debug_struct("OAuthClient")
+            .field("client_id", &self.client_id)
+            .finish_non_exhaustive()
     }
 }
 
@@ -49,7 +51,8 @@ impl std::fmt::Debug for OAuthClient {
 pub fn parse_oauth_clients(raw: Option<&str>) -> Result<BTreeMap<String, OAuthClient>, String> {
     match raw {
         None => Ok(BTreeMap::new()),
-        Some(v) => serde_json::from_str(v).map_err(|e| format!("SWITCHYARD_OAUTH_CLIENTS is not valid JSON: {e}")),
+        Some(v) => serde_json::from_str(v)
+            .map_err(|e| format!("SWITCHYARD_OAUTH_CLIENTS is not valid JSON: {e}")),
     }
 }
 
@@ -80,7 +83,10 @@ fn env(k: &str) -> Option<String> {
 pub const ADAPTER_ENV: &[(&str, &str)] = &[
     ("relay_url", "SWITCHYARD_RELAY_URL"),
     ("scribase_url", "SWITCHYARD_SCRIBASE_URL"),
-    ("scribase_project_domain", "SWITCHYARD_SCRIBASE_PROJECT_DOMAIN"),
+    (
+        "scribase_project_domain",
+        "SWITCHYARD_SCRIBASE_PROJECT_DOMAIN",
+    ),
     ("rally_url", "SWITCHYARD_RALLY_URL"),
     ("menivor_url", "SWITCHYARD_MENIVOR_URL"),
     ("searxng_url", "SWITCHYARD_SEARXNG_URL"),
@@ -88,7 +94,10 @@ pub const ADAPTER_ENV: &[(&str, &str)] = &[
 ];
 
 /// Platform credentials for own products (used when a team has none stored).
-pub const PLATFORM_ENV: &[(&str, &str)] = &[("rally", "SWITCHYARD_RALLY_TOKEN"), ("menivor", "SWITCHYARD_MENIVOR_TOKEN")];
+pub const PLATFORM_ENV: &[(&str, &str)] = &[
+    ("rally", "SWITCHYARD_RALLY_TOKEN"),
+    ("menivor", "SWITCHYARD_MENIVOR_TOKEN"),
+];
 
 /// Real production base URLs for the "own product" catalog tools
 /// (`scribase.*`, `rally.*`, `menivor.*`) when the operator has not set an
@@ -128,7 +137,8 @@ fn build_adapter_config(env: impl Fn(&str) -> Option<String>) -> BTreeMap<String
 
 impl Settings {
     pub fn from_env() -> Self {
-        let public_url = env("SWITCHYARD_PUBLIC_URL").unwrap_or_else(|| "http://127.0.0.1:8130".into());
+        let public_url =
+            env("SWITCHYARD_PUBLIC_URL").unwrap_or_else(|| "http://127.0.0.1:8130".into());
         let adapter_config = build_adapter_config(env);
         let mut platform_credentials = BTreeMap::new();
         for (p, e) in PLATFORM_ENV {
@@ -142,15 +152,21 @@ impl Settings {
             topup_provider: env("SWITCHYARD_TOPUP_PROVIDER").unwrap_or_else(|| "dodo".into()),
             topup_success_url: env("SWITCHYARD_TOPUP_SUCCESS_URL"),
             admin_token: env("SWITCHYARD_ADMIN_TOKEN"),
-            form_secret: env("SWITCHYARD_FORM_SECRET").unwrap_or_else(switchyard_auth::random_token),
+            form_secret: env("SWITCHYARD_FORM_SECRET")
+                .unwrap_or_else(switchyard_auth::random_token),
             adapter_config,
             platform_credentials,
-            cache_bytes: env("SWITCHYARD_CACHE_MB").and_then(|v| v.parse::<usize>().ok()).unwrap_or(32) * 1024 * 1024,
+            cache_bytes: env("SWITCHYARD_CACHE_MB")
+                .and_then(|v| v.parse::<usize>().ok())
+                .unwrap_or(32)
+                * 1024
+                * 1024,
             idempotency_hours: 24,
-            oauth_clients: parse_oauth_clients(env("SWITCHYARD_OAUTH_CLIENTS").as_deref()).unwrap_or_else(|e| {
-                tracing::error!(error = %e, "OAuth connect disabled");
-                BTreeMap::new()
-            }),
+            oauth_clients: parse_oauth_clients(env("SWITCHYARD_OAUTH_CLIENTS").as_deref())
+                .unwrap_or_else(|e| {
+                    tracing::error!(error = %e, "OAuth connect disabled");
+                    BTreeMap::new()
+                }),
             signup_enabled: env("SWITCHYARD_SIGNUP_DISABLED").as_deref() != Some("1"),
         }
     }
@@ -167,9 +183,18 @@ mod tests {
     #[test]
     fn own_product_tools_default_on_with_no_env_set() {
         let config = build_adapter_config(no_env);
-        assert_eq!(config.get("scribase_url").map(String::as_str), Some("https://api.scribase.com"));
-        assert_eq!(config.get("rally_url").map(String::as_str), Some("https://vcpeer.com"));
-        assert_eq!(config.get("menivor_url").map(String::as_str), Some("https://api.menivor.com"));
+        assert_eq!(
+            config.get("scribase_url").map(String::as_str),
+            Some("https://api.scribase.com")
+        );
+        assert_eq!(
+            config.get("rally_url").map(String::as_str),
+            Some("https://vcpeer.com")
+        );
+        assert_eq!(
+            config.get("menivor_url").map(String::as_str),
+            Some("https://api.menivor.com")
+        );
     }
 
     #[test]
@@ -183,17 +208,31 @@ mod tests {
 
     #[test]
     fn an_explicit_env_override_wins_over_the_default() {
-        let config = build_adapter_config(|k| (k == "SWITCHYARD_SCRIBASE_URL").then(|| "https://scribase.internal.test".to_owned()));
-        assert_eq!(config.get("scribase_url").map(String::as_str), Some("https://scribase.internal.test"));
+        let config = build_adapter_config(|k| {
+            (k == "SWITCHYARD_SCRIBASE_URL").then(|| "https://scribase.internal.test".to_owned())
+        });
+        assert_eq!(
+            config.get("scribase_url").map(String::as_str),
+            Some("https://scribase.internal.test")
+        );
         // the other two still fall back to their own defaults independently.
-        assert_eq!(config.get("rally_url").map(String::as_str), Some("https://vcpeer.com"));
+        assert_eq!(
+            config.get("rally_url").map(String::as_str),
+            Some("https://vcpeer.com")
+        );
     }
 
     #[test]
     fn default_adapter_url_only_covers_the_three_own_product_urls() {
-        assert_eq!(default_adapter_url("scribase_url"), Some("https://api.scribase.com"));
+        assert_eq!(
+            default_adapter_url("scribase_url"),
+            Some("https://api.scribase.com")
+        );
         assert_eq!(default_adapter_url("rally_url"), Some("https://vcpeer.com"));
-        assert_eq!(default_adapter_url("menivor_url"), Some("https://api.menivor.com"));
+        assert_eq!(
+            default_adapter_url("menivor_url"),
+            Some("https://api.menivor.com")
+        );
         assert_eq!(default_adapter_url("relay_url"), None);
         assert_eq!(default_adapter_url("searxng_url"), None);
         assert_eq!(default_adapter_url("contact_email"), None);

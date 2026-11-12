@@ -17,7 +17,7 @@ use serde_json::{json, Value};
 use switchyard_core::ApiError;
 
 pub const PROTOCOL_VERSIONS: &[&str] = &["2025-06-18", "2025-03-26", "2024-11-05"];
-pub const SERVER_NAME: &str = "switchyard";
+pub const SERVER_NAME: &str = "scribase-toolgate";
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct ToolDef {
@@ -69,7 +69,12 @@ pub async fn handle_message(backend: &dyn McpBackend, msg: &Value) -> Option<Val
     let method = msg.get("method").and_then(Value::as_str);
     let params = msg.get("params").cloned().unwrap_or(json!({}));
     let Some(method) = method else {
-        return Some(rpc_error(id.unwrap_or(Value::Null), -32600, "invalid request", None));
+        return Some(rpc_error(
+            id.unwrap_or(Value::Null),
+            -32600,
+            "invalid request",
+            None,
+        ));
     };
     let id = match id {
         Some(i) => i,
@@ -77,12 +82,19 @@ pub async fn handle_message(backend: &dyn McpBackend, msg: &Value) -> Option<Val
     };
     let result = match method {
         "initialize" => {
-            let asked = params.get("protocolVersion").and_then(Value::as_str).unwrap_or(PROTOCOL_VERSIONS[0]);
-            let version = if PROTOCOL_VERSIONS.contains(&asked) { asked } else { PROTOCOL_VERSIONS[0] };
+            let asked = params
+                .get("protocolVersion")
+                .and_then(Value::as_str)
+                .unwrap_or(PROTOCOL_VERSIONS[0]);
+            let version = if PROTOCOL_VERSIONS.contains(&asked) {
+                asked
+            } else {
+                PROTOCOL_VERSIONS[0]
+            };
             Ok(json!({
                 "protocolVersion": version,
                 "capabilities": { "tools": { "listChanged": false }, "resources": { "listChanged": false } },
-                "serverInfo": { "name": SERVER_NAME, "title": "Switchyard tool rail", "version": env!("CARGO_PKG_VERSION") },
+                "serverInfo": { "name": SERVER_NAME, "title": "Scribase Toolgate", "version": env!("CARGO_PKG_VERSION") },
                 "instructions": "Search tools by task with search_tools, read the price and schema with describe_tool, then call_tool. Every response names the provider and the cost in micro-USD. Never ask the user for provider API keys: credentials are injected server-side.",
             }))
         }
@@ -116,20 +128,40 @@ pub async fn handle_message(backend: &dyn McpBackend, msg: &Value) -> Option<Val
                 }),
             }
         }
-        "resources/list" => backend.list_resources().await.map(|r| json!({ "resources": r })),
+        "resources/list" => backend
+            .list_resources()
+            .await
+            .map(|r| json!({ "resources": r })),
         "resources/read" => {
             let Some(uri) = params.get("uri").and_then(Value::as_str) else {
-                return Some(rpc_error(id, -32602, "resources/read needs params.uri", None));
+                return Some(rpc_error(
+                    id,
+                    -32602,
+                    "resources/read needs params.uri",
+                    None,
+                ));
             };
             backend.read_resource(uri).await.map(|(mime, text)| json!({ "contents": [{ "uri": uri, "mimeType": mime, "text": text }] }))
         }
         "resources/templates/list" => Ok(json!({ "resourceTemplates": [] })),
         "prompts/list" => Ok(json!({ "prompts": [] })),
-        other => return Some(rpc_error(id, -32601, &format!("method not found: {other}"), None)),
+        other => {
+            return Some(rpc_error(
+                id,
+                -32601,
+                &format!("method not found: {other}"),
+                None,
+            ))
+        }
     };
     Some(match result {
         Ok(r) => rpc_ok(id, r),
-        Err(e) => rpc_error(id, -32000 - (e.status as i64 % 1000), &e.message, Some(e.body())),
+        Err(e) => rpc_error(
+            id,
+            -32000 - (e.status as i64 % 1000),
+            &e.message,
+            Some(e.body()),
+        ),
     })
 }
 
@@ -186,17 +218,40 @@ mod tests {
     async fn lifecycle_and_calls() {
         let init = handle_message(&Echo, &json!({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2025-03-26"}})).await.unwrap();
         assert_eq!(init["result"]["protocolVersion"], "2025-03-26");
-        assert!(handle_message(&Echo, &json!({"jsonrpc": "2.0", "method": "notifications/initialized"})).await.is_none());
-        let list = handle_message(&Echo, &json!({"jsonrpc": "2.0", "id": 2, "method": "tools/list"})).await.unwrap();
+        assert!(handle_message(
+            &Echo,
+            &json!({"jsonrpc": "2.0", "method": "notifications/initialized"})
+        )
+        .await
+        .is_none());
+        let list = handle_message(
+            &Echo,
+            &json!({"jsonrpc": "2.0", "id": 2, "method": "tools/list"}),
+        )
+        .await
+        .unwrap();
         assert_eq!(list["result"]["tools"][0]["inputSchema"]["type"], "object");
         let call = handle_message(&Echo, &json!({"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "echo", "arguments": {"a": 1}}})).await.unwrap();
         assert_eq!(call["result"]["structuredContent"]["a"], 1);
         let failed = handle_message(&Echo, &json!({"jsonrpc": "2.0", "id": 4, "method": "tools/call", "params": {"name": "echo", "arguments": {"fail": true}}})).await.unwrap();
         assert_eq!(failed["result"]["isError"], true);
-        assert_eq!(failed["result"]["structuredContent"]["error"]["code"], "insufficient_balance");
-        let unknown = handle_message(&Echo, &json!({"jsonrpc": "2.0", "id": 5, "method": "tools/call", "params": {"name": "nope"}})).await.unwrap();
+        assert_eq!(
+            failed["result"]["structuredContent"]["error"]["code"],
+            "insufficient_balance"
+        );
+        let unknown = handle_message(
+            &Echo,
+            &json!({"jsonrpc": "2.0", "id": 5, "method": "tools/call", "params": {"name": "nope"}}),
+        )
+        .await
+        .unwrap();
         assert_eq!(unknown["error"]["code"], -32602);
-        let missing = handle_message(&Echo, &json!({"jsonrpc": "2.0", "id": 6, "method": "bogus"})).await.unwrap();
+        let missing = handle_message(
+            &Echo,
+            &json!({"jsonrpc": "2.0", "id": 6, "method": "bogus"}),
+        )
+        .await
+        .unwrap();
         assert_eq!(missing["error"]["code"], -32601);
         let res = handle_message(&Echo, &json!({"jsonrpc": "2.0", "id": 7, "method": "resources/read", "params": {"uri": "skill://x"}})).await.unwrap();
         assert!(res["error"].is_object());
@@ -206,6 +261,11 @@ mod tests {
     async fn batches() {
         let out = handle_http_body(&Echo, &json!([{"jsonrpc": "2.0", "id": 1, "method": "ping"}, {"jsonrpc": "2.0", "method": "notifications/initialized"}])).await.unwrap();
         assert_eq!(out.as_array().unwrap().len(), 1);
-        assert!(handle_http_body(&Echo, &json!({"jsonrpc": "2.0", "method": "notifications/initialized"})).await.is_none());
+        assert!(handle_http_body(
+            &Echo,
+            &json!({"jsonrpc": "2.0", "method": "notifications/initialized"})
+        )
+        .await
+        .is_none());
     }
 }

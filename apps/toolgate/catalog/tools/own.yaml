@@ -4,15 +4,15 @@
   capability: llm.chat
   provider: relay
   title: LLM completion through Relay
-  description: Any Relay model with your same sk-t0 key. Relay bills the tokens on the shared balance, so Switchyard adds no charge.
+  description: Any Relay model with your same sk-t0 key. Model names are `tensorzero::model_name::<model>`; `openai/gpt-oss-20b` and `openai/gpt-oss-120b` run on Groq's free tier with OpenRouter failover. Relay bills the tokens on the shared balance, so Toolgate adds no charge.
   side_effect: read
   auth: caller_key
   price: { basis: per_call, micros: 0 }
   timeout_s: 120
   native: relay.chat.complete
   example:
-    input: { model: "openrouter::meta-llama/llama-3.3-70b-instruct:free", messages: [{ role: user, content: "Say hi" }], max_tokens: 16 }
-    output: { content: "Hi!", model: "openrouter::meta-llama/llama-3.3-70b-instruct:free", usage: { prompt_tokens: 9, completion_tokens: 3 } }
+    input: { model: "tensorzero::model_name::openai/gpt-oss-20b", messages: [{ role: user, content: "Say hi" }], max_tokens: 64 }
+    output: { content: "Hi!", model: "tensorzero::model_name::openai/gpt-oss-20b", usage: { prompt_tokens: 73, completion_tokens: 5 } }
 
 - id: scribase.db.query
   capability: db.query

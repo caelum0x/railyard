@@ -24,7 +24,10 @@ impl PgStore {
     /// Connect with a small pool (RAM budget: 5 connections) and migrate.
     pub async fn connect(url: &str) -> StoreResult<Self> {
         let pool = PgPoolOptions::new().max_connections(5).connect(url).await?;
-        MIGRATOR.run(&pool).await.map_err(|e| StoreError::Db(e.to_string()))?;
+        MIGRATOR
+            .run(&pool)
+            .await
+            .map_err(|e| StoreError::Db(e.to_string()))?;
         Ok(PgStore { pool })
     }
 
@@ -141,7 +144,12 @@ fn api_key(r: &PgRow) -> ApiKey {
 }
 
 fn org_key(r: &PgRow) -> OrgKey {
-    OrgKey { org_id: r.get("org_id"), dek_wrapped: r.get("dek_wrapped"), kek_version: r.get("kek_version"), created_at: r.get("created_at") }
+    OrgKey {
+        org_id: r.get("org_id"),
+        dek_wrapped: r.get("dek_wrapped"),
+        kek_version: r.get("kek_version"),
+        created_at: r.get("created_at"),
+    }
 }
 
 fn credential(r: &PgRow) -> CredentialRow {
@@ -290,32 +298,49 @@ impl Store for PgStore {
         Ok(o)
     }
     async fn get_org(&self, id: &str) -> StoreResult<Org> {
-        let r = sqlx::query("SELECT * FROM orgs WHERE id = $1").bind(id).fetch_optional(&self.pool).await?;
-        r.map(|r| org(&r)).ok_or_else(|| StoreError::NotFound("org".into()))
+        let r = sqlx::query("SELECT * FROM orgs WHERE id = $1")
+            .bind(id)
+            .fetch_optional(&self.pool)
+            .await?;
+        r.map(|r| org(&r))
+            .ok_or_else(|| StoreError::NotFound("org".into()))
     }
     async fn list_orgs(&self) -> StoreResult<Vec<Org>> {
-        Ok(sqlx::query("SELECT * FROM orgs ORDER BY created_at").fetch_all(&self.pool).await?.iter().map(org).collect())
+        Ok(sqlx::query("SELECT * FROM orgs ORDER BY created_at")
+            .fetch_all(&self.pool)
+            .await?
+            .iter()
+            .map(org)
+            .collect())
     }
     async fn create_project(&self, p: Project) -> StoreResult<Project> {
-        sqlx::query(&format!("INSERT INTO projects ({PROJECT_COLS}) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)"))
-            .bind(&p.id)
-            .bind(&p.org_id)
-            .bind(&p.name)
-            .bind(p.monthly_cap_micros)
-            .bind(p.daily_cap_micros)
-            .bind(serde_json::to_value(&p.tool_daily_caps).unwrap_or(Value::Null))
-            .bind(&p.routing_policy)
-            .bind(serde_json::to_value(&p.egress_extra_hosts).unwrap_or(Value::Null))
-            .bind(&p.pinned_tools)
-            .bind(p.daily_send_limit)
-            .bind(p.created_at)
-            .execute(&self.pool)
-            .await?;
+        sqlx::query(&format!(
+            "INSERT INTO projects ({PROJECT_COLS}) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)"
+        ))
+        .bind(&p.id)
+        .bind(&p.org_id)
+        .bind(&p.name)
+        .bind(p.monthly_cap_micros)
+        .bind(p.daily_cap_micros)
+        .bind(serde_json::to_value(&p.tool_daily_caps).unwrap_or(Value::Null))
+        .bind(&p.routing_policy)
+        .bind(serde_json::to_value(&p.egress_extra_hosts).unwrap_or(Value::Null))
+        .bind(&p.pinned_tools)
+        .bind(p.daily_send_limit)
+        .bind(p.created_at)
+        .execute(&self.pool)
+        .await?;
         Ok(p)
     }
     async fn get_project(&self, id: &str) -> StoreResult<Project> {
-        let r = sqlx::query(&format!("SELECT {PROJECT_COLS} FROM projects WHERE id = $1")).bind(id).fetch_optional(&self.pool).await?;
-        r.map(|r| project(&r)).ok_or_else(|| StoreError::NotFound("project".into()))
+        let r = sqlx::query(&format!(
+            "SELECT {PROJECT_COLS} FROM projects WHERE id = $1"
+        ))
+        .bind(id)
+        .fetch_optional(&self.pool)
+        .await?;
+        r.map(|r| project(&r))
+            .ok_or_else(|| StoreError::NotFound("project".into()))
     }
     async fn update_project(&self, p: Project) -> StoreResult<Project> {
         let n = sqlx::query(
@@ -340,13 +365,15 @@ impl Store for PgStore {
         Ok(p)
     }
     async fn list_projects(&self, org_id: &str) -> StoreResult<Vec<Project>> {
-        Ok(sqlx::query(&format!("SELECT {PROJECT_COLS} FROM projects WHERE org_id = $1 ORDER BY created_at"))
-            .bind(org_id)
-            .fetch_all(&self.pool)
-            .await?
-            .iter()
-            .map(project)
-            .collect())
+        Ok(sqlx::query(&format!(
+            "SELECT {PROJECT_COLS} FROM projects WHERE org_id = $1 ORDER BY created_at"
+        ))
+        .bind(org_id)
+        .fetch_all(&self.pool)
+        .await?
+        .iter()
+        .map(project)
+        .collect())
     }
     async fn upsert_member(&self, m: Member) -> StoreResult<()> {
         sqlx::query("INSERT INTO members (org_id, user_id, role) VALUES ($1,$2,$3) ON CONFLICT (org_id, user_id) DO UPDATE SET role = $3")
@@ -358,12 +385,17 @@ impl Store for PgStore {
         Ok(())
     }
     async fn get_member(&self, org_id: &str, user_id: &str) -> StoreResult<Option<Member>> {
-        let r = sqlx::query("SELECT org_id, user_id, role FROM members WHERE org_id=$1 AND user_id=$2")
-            .bind(org_id)
-            .bind(user_id)
-            .fetch_optional(&self.pool)
-            .await?;
-        Ok(r.map(|r| Member { org_id: r.get("org_id"), user_id: r.get("user_id"), role: r.get("role") }))
+        let r =
+            sqlx::query("SELECT org_id, user_id, role FROM members WHERE org_id=$1 AND user_id=$2")
+                .bind(org_id)
+                .bind(user_id)
+                .fetch_optional(&self.pool)
+                .await?;
+        Ok(r.map(|r| Member {
+            org_id: r.get("org_id"),
+            user_id: r.get("user_id"),
+            role: r.get("role"),
+        }))
     }
 
     async fn insert_api_key(&self, k: ApiKey) -> StoreResult<ApiKey> {
@@ -385,16 +417,22 @@ impl Store for PgStore {
         Ok(k)
     }
     async fn get_api_key(&self, public_id: &str) -> StoreResult<Option<ApiKey>> {
-        Ok(sqlx::query("SELECT * FROM api_keys WHERE public_id = $1").bind(public_id).fetch_optional(&self.pool).await?.map(|r| api_key(&r)))
+        Ok(sqlx::query("SELECT * FROM api_keys WHERE public_id = $1")
+            .bind(public_id)
+            .fetch_optional(&self.pool)
+            .await?
+            .map(|r| api_key(&r)))
     }
     async fn list_api_keys(&self, project_id: &str) -> StoreResult<Vec<ApiKey>> {
-        Ok(sqlx::query("SELECT * FROM api_keys WHERE project_id = $1 ORDER BY created_at")
-            .bind(project_id)
-            .fetch_all(&self.pool)
-            .await?
-            .iter()
-            .map(api_key)
-            .collect())
+        Ok(
+            sqlx::query("SELECT * FROM api_keys WHERE project_id = $1 ORDER BY created_at")
+                .bind(project_id)
+                .fetch_all(&self.pool)
+                .await?
+                .iter()
+                .map(api_key)
+                .collect(),
+        )
     }
     async fn update_api_key(&self, k: ApiKey) -> StoreResult<ApiKey> {
         let n = sqlx::query(
@@ -424,13 +462,24 @@ impl Store for PgStore {
             .bind(k.created_at)
             .execute(&self.pool)
             .await?;
-        self.get_org_key(&k.org_id).await?.ok_or_else(|| StoreError::NotFound("org key".into()))
+        self.get_org_key(&k.org_id)
+            .await?
+            .ok_or_else(|| StoreError::NotFound("org key".into()))
     }
     async fn get_org_key(&self, org_id: &str) -> StoreResult<Option<OrgKey>> {
-        Ok(sqlx::query("SELECT * FROM org_keys WHERE org_id = $1").bind(org_id).fetch_optional(&self.pool).await?.map(|r| org_key(&r)))
+        Ok(sqlx::query("SELECT * FROM org_keys WHERE org_id = $1")
+            .bind(org_id)
+            .fetch_optional(&self.pool)
+            .await?
+            .map(|r| org_key(&r)))
     }
     async fn list_org_keys(&self) -> StoreResult<Vec<OrgKey>> {
-        Ok(sqlx::query("SELECT * FROM org_keys").fetch_all(&self.pool).await?.iter().map(org_key).collect())
+        Ok(sqlx::query("SELECT * FROM org_keys")
+            .fetch_all(&self.pool)
+            .await?
+            .iter()
+            .map(org_key)
+            .collect())
     }
     async fn update_org_key(&self, k: OrgKey) -> StoreResult<()> {
         sqlx::query("UPDATE org_keys SET dek_wrapped=$2, kek_version=$3 WHERE org_id=$1")
@@ -459,23 +508,31 @@ impl Store for PgStore {
         Ok(c)
     }
     async fn get_credential(&self, org_id: &str, id: &str) -> StoreResult<Option<CredentialRow>> {
-        Ok(sqlx::query("SELECT * FROM credentials WHERE org_id=$1 AND id=$2")
-            .bind(org_id)
-            .bind(id)
-            .fetch_optional(&self.pool)
-            .await?
-            .map(|r| credential(&r)))
+        Ok(
+            sqlx::query("SELECT * FROM credentials WHERE org_id=$1 AND id=$2")
+                .bind(org_id)
+                .bind(id)
+                .fetch_optional(&self.pool)
+                .await?
+                .map(|r| credential(&r)),
+        )
     }
     async fn list_credentials(&self, org_id: &str) -> StoreResult<Vec<CredentialRow>> {
-        Ok(sqlx::query("SELECT * FROM credentials WHERE org_id=$1 ORDER BY created_at")
-            .bind(org_id)
-            .fetch_all(&self.pool)
-            .await?
-            .iter()
-            .map(credential)
-            .collect())
+        Ok(
+            sqlx::query("SELECT * FROM credentials WHERE org_id=$1 ORDER BY created_at")
+                .bind(org_id)
+                .fetch_all(&self.pool)
+                .await?
+                .iter()
+                .map(credential)
+                .collect(),
+        )
     }
-    async fn find_credential(&self, org_id: &str, provider_id: &str) -> StoreResult<Option<CredentialRow>> {
+    async fn find_credential(
+        &self,
+        org_id: &str,
+        provider_id: &str,
+    ) -> StoreResult<Option<CredentialRow>> {
         Ok(sqlx::query("SELECT * FROM credentials WHERE org_id=$1 AND provider_id=$2 ORDER BY created_at DESC, id DESC LIMIT 1")
             .bind(org_id)
             .bind(provider_id)
@@ -484,13 +541,28 @@ impl Store for PgStore {
             .map(|r| credential(&r)))
     }
     async fn delete_credential(&self, org_id: &str, id: &str) -> StoreResult<bool> {
-        Ok(sqlx::query("DELETE FROM credentials WHERE org_id=$1 AND id=$2").bind(org_id).bind(id).execute(&self.pool).await?.rows_affected() > 0)
+        Ok(
+            sqlx::query("DELETE FROM credentials WHERE org_id=$1 AND id=$2")
+                .bind(org_id)
+                .bind(id)
+                .execute(&self.pool)
+                .await?
+                .rows_affected()
+                > 0,
+        )
     }
     async fn mark_credential(&self, id: &str, ok: bool, error: Option<String>) -> StoreResult<()> {
         if ok {
-            sqlx::query("UPDATE credentials SET last_ok_at = now(), last_error = NULL WHERE id=$1").bind(id).execute(&self.pool).await?;
+            sqlx::query("UPDATE credentials SET last_ok_at = now(), last_error = NULL WHERE id=$1")
+                .bind(id)
+                .execute(&self.pool)
+                .await?;
         } else {
-            sqlx::query("UPDATE credentials SET last_error = $2 WHERE id=$1").bind(id).bind(error).execute(&self.pool).await?;
+            sqlx::query("UPDATE credentials SET last_error = $2 WHERE id=$1")
+                .bind(id)
+                .bind(error)
+                .execute(&self.pool)
+                .await?;
         }
         Ok(())
     }
@@ -516,10 +588,25 @@ impl Store for PgStore {
         Ok(bundle(&r))
     }
     async fn list_bundles(&self, org_id: &str) -> StoreResult<Vec<BundleRow>> {
-        Ok(sqlx::query("SELECT * FROM bundles WHERE org_id=$1 ORDER BY id").bind(org_id).fetch_all(&self.pool).await?.iter().map(bundle).collect())
+        Ok(
+            sqlx::query("SELECT * FROM bundles WHERE org_id=$1 ORDER BY id")
+                .bind(org_id)
+                .fetch_all(&self.pool)
+                .await?
+                .iter()
+                .map(bundle)
+                .collect(),
+        )
     }
     async fn get_bundle(&self, org_id: &str, id: &str) -> StoreResult<Option<BundleRow>> {
-        Ok(sqlx::query("SELECT * FROM bundles WHERE org_id=$1 AND id=$2").bind(org_id).bind(id).fetch_optional(&self.pool).await?.map(|r| bundle(&r)))
+        Ok(
+            sqlx::query("SELECT * FROM bundles WHERE org_id=$1 AND id=$2")
+                .bind(org_id)
+                .bind(id)
+                .fetch_optional(&self.pool)
+                .await?
+                .map(|r| bundle(&r)),
+        )
     }
 
     async fn upsert_byo_tool(&self, t: ByoTool) -> StoreResult<ByoTool> {
@@ -539,26 +626,45 @@ impl Store for PgStore {
         Ok(t)
     }
     async fn get_byo_tool(&self, org_id: &str, id: &str) -> StoreResult<Option<ByoTool>> {
-        Ok(sqlx::query("SELECT * FROM byo_tools WHERE org_id=$1 AND id=$2").bind(org_id).bind(id).fetch_optional(&self.pool).await?.map(|r| byo(&r)))
+        Ok(
+            sqlx::query("SELECT * FROM byo_tools WHERE org_id=$1 AND id=$2")
+                .bind(org_id)
+                .bind(id)
+                .fetch_optional(&self.pool)
+                .await?
+                .map(|r| byo(&r)),
+        )
     }
     async fn list_byo_tools(&self, org_id: Option<&str>) -> StoreResult<Vec<ByoTool>> {
-        Ok(sqlx::query("SELECT * FROM byo_tools WHERE ($1::text IS NULL OR org_id = $1) ORDER BY id")
-            .bind(org_id)
-            .fetch_all(&self.pool)
-            .await?
-            .iter()
-            .map(byo)
-            .collect())
+        Ok(sqlx::query(
+            "SELECT * FROM byo_tools WHERE ($1::text IS NULL OR org_id = $1) ORDER BY id",
+        )
+        .bind(org_id)
+        .fetch_all(&self.pool)
+        .await?
+        .iter()
+        .map(byo)
+        .collect())
     }
 
-    async fn record_call(&self, c: NewCall, items: Vec<OutboxItem>, idem: Option<IdempotencyRow>) -> StoreResult<CallRow> {
+    async fn record_call(
+        &self,
+        c: NewCall,
+        items: Vec<OutboxItem>,
+        idem: Option<IdempotencyRow>,
+    ) -> StoreResult<CallRow> {
         let mut tx = self.pool.begin().await?;
         // Serialise appends per project so the chain never forks.
-        sqlx::query("SELECT pg_advisory_xact_lock(hashtext($1))").bind(&c.project_id).execute(&mut *tx).await?;
-        let last = sqlx::query("SELECT seq, row_hash FROM calls WHERE project_id=$1 ORDER BY seq DESC LIMIT 1")
+        sqlx::query("SELECT pg_advisory_xact_lock(hashtext($1))")
             .bind(&c.project_id)
-            .fetch_optional(&mut *tx)
+            .execute(&mut *tx)
             .await?;
+        let last = sqlx::query(
+            "SELECT seq, row_hash FROM calls WHERE project_id=$1 ORDER BY seq DESC LIMIT 1",
+        )
+        .bind(&c.project_id)
+        .fetch_optional(&mut *tx)
+        .await?;
         let (seq, prev_hash) = match last {
             Some(r) => (r.get::<i64, _>("seq") + 1, r.get::<String, _>("row_hash")),
             None => (1, GENESIS_HASH.to_string()),
@@ -621,12 +727,29 @@ impl Store for PgStore {
             .await?;
         }
         tx.commit().await?;
-        Ok(CallRow { call: c, seq, prev_hash, row_hash })
+        Ok(CallRow {
+            call: c,
+            seq,
+            prev_hash,
+            row_hash,
+        })
     }
     async fn get_call(&self, project_id: &str, id: &str) -> StoreResult<Option<CallRow>> {
-        Ok(sqlx::query("SELECT * FROM calls WHERE project_id=$1 AND id=$2").bind(project_id).bind(id).fetch_optional(&self.pool).await?.map(|r| call(&r)))
+        Ok(
+            sqlx::query("SELECT * FROM calls WHERE project_id=$1 AND id=$2")
+                .bind(project_id)
+                .bind(id)
+                .fetch_optional(&self.pool)
+                .await?
+                .map(|r| call(&r)),
+        )
     }
-    async fn list_calls(&self, project_id: &str, before: Option<&str>, limit: i64) -> StoreResult<Vec<CallRow>> {
+    async fn list_calls(
+        &self,
+        project_id: &str,
+        before: Option<&str>,
+        limit: i64,
+    ) -> StoreResult<Vec<CallRow>> {
         Ok(sqlx::query(
             "SELECT * FROM calls WHERE project_id=$1
                AND seq < COALESCE((SELECT seq FROM calls WHERE project_id=$1 AND id=$2), 9223372036854775807)
@@ -642,17 +765,23 @@ impl Store for PgStore {
         .collect())
     }
     async fn chain(&self, project_id: &str, upto_seq: i64) -> StoreResult<Vec<CallRow>> {
-        Ok(sqlx::query("SELECT * FROM calls WHERE project_id=$1 AND seq <= $2 ORDER BY seq")
-            .bind(project_id)
-            .bind(upto_seq)
-            .fetch_all(&self.pool)
-            .await?
-            .iter()
-            .map(call)
-            .collect())
+        Ok(
+            sqlx::query("SELECT * FROM calls WHERE project_id=$1 AND seq <= $2 ORDER BY seq")
+                .bind(project_id)
+                .bind(upto_seq)
+                .fetch_all(&self.pool)
+                .await?
+                .iter()
+                .map(call)
+                .collect(),
+        )
     }
     async fn spend_since(&self, f: SpendFilter) -> StoreResult<i64> {
-        let agg = if f.count_calls { "COUNT(*) FILTER (WHERE status = 'ok' AND cache <> 'replay')" } else { "COALESCE(SUM(cost_micros), 0)" };
+        let agg = if f.count_calls {
+            "COUNT(*) FILTER (WHERE status = 'ok' AND cache <> 'replay')"
+        } else {
+            "COALESCE(SUM(cost_micros), 0)"
+        };
         let r = sqlx::query(&format!(
             "SELECT ({agg})::bigint AS v FROM calls WHERE project_id=$1
                AND ($2::timestamptz IS NULL OR created_at >= $2)
@@ -669,7 +798,13 @@ impl Store for PgStore {
         .await?;
         Ok(r.get("v"))
     }
-    async fn usage(&self, project_id: &str, from: DateTime<Utc>, to: DateTime<Utc>, group_by: GroupBy) -> StoreResult<Vec<UsageRow>> {
+    async fn usage(
+        &self,
+        project_id: &str,
+        from: DateTime<Utc>,
+        to: DateTime<Utc>,
+        group_by: GroupBy,
+    ) -> StoreResult<Vec<UsageRow>> {
         let g = match group_by {
             GroupBy::Tool => "COALESCE(tool_id, target)",
             GroupBy::Provider => "COALESCE(provider_id, '-')",
@@ -688,16 +823,28 @@ impl Store for PgStore {
         .await?;
         Ok(rows
             .iter()
-            .map(|r| UsageRow { group: r.get("grp"), calls: r.get("calls"), billed_calls: r.get("billed"), cost_micros: r.get("cost") })
+            .map(|r| UsageRow {
+                group: r.get("grp"),
+                calls: r.get("calls"),
+                billed_calls: r.get("billed"),
+                cost_micros: r.get("cost"),
+            })
             .collect())
     }
-    async fn get_idempotency(&self, project_id: &str, key: &str, now: DateTime<Utc>) -> StoreResult<Option<IdempotencyRow>> {
-        let r = sqlx::query("SELECT * FROM idempotency WHERE project_id=$1 AND key=$2 AND expires_at > $3")
-            .bind(project_id)
-            .bind(key)
-            .bind(now)
-            .fetch_optional(&self.pool)
-            .await?;
+    async fn get_idempotency(
+        &self,
+        project_id: &str,
+        key: &str,
+        now: DateTime<Utc>,
+    ) -> StoreResult<Option<IdempotencyRow>> {
+        let r = sqlx::query(
+            "SELECT * FROM idempotency WHERE project_id=$1 AND key=$2 AND expires_at > $3",
+        )
+        .bind(project_id)
+        .bind(key)
+        .bind(now)
+        .fetch_optional(&self.pool)
+        .await?;
         Ok(r.map(|r| IdempotencyRow {
             project_id: r.get("project_id"),
             key: r.get("key"),
@@ -717,9 +864,20 @@ impl Store for PgStore {
             .map(outbox)
             .collect())
     }
-    async fn mark_outbox(&self, id: &str, delivered: bool, error: Option<String>, next_attempt_at: DateTime<Utc>) -> StoreResult<()> {
+    async fn mark_outbox(
+        &self,
+        id: &str,
+        delivered: bool,
+        error: Option<String>,
+        next_attempt_at: DateTime<Utc>,
+    ) -> StoreResult<()> {
         if delivered {
-            sqlx::query("UPDATE outbox SET attempts = attempts + 1, delivered_at = now() WHERE id=$1").bind(id).execute(&self.pool).await?;
+            sqlx::query(
+                "UPDATE outbox SET attempts = attempts + 1, delivered_at = now() WHERE id=$1",
+            )
+            .bind(id)
+            .execute(&self.pool)
+            .await?;
         } else {
             sqlx::query("UPDATE outbox SET attempts = attempts + 1, last_error=$2, next_attempt_at=$3 WHERE id=$1")
                 .bind(id)
@@ -730,7 +888,13 @@ impl Store for PgStore {
         }
         Ok(())
     }
-    async fn record_stat(&self, tool_id: &str, success: bool, latency_ms: i64, cost_micros: i64) -> StoreResult<()> {
+    async fn record_stat(
+        &self,
+        tool_id: &str,
+        success: bool,
+        latency_ms: i64,
+        cost_micros: i64,
+    ) -> StoreResult<()> {
         sqlx::query(
             "INSERT INTO provider_stats (tool_id, calls, successes, total_latency_ms, observed_cost_micros) VALUES ($1, 1, $2, $3, $4)
              ON CONFLICT (tool_id) DO UPDATE SET calls = provider_stats.calls + 1, successes = provider_stats.successes + $2,
@@ -774,7 +938,36 @@ impl Store for PgStore {
         Ok(c)
     }
     async fn get_client(&self, client_id: &str) -> StoreResult<Option<OAuthClient>> {
-        Ok(sqlx::query("SELECT * FROM oauth_clients WHERE client_id=$1").bind(client_id).fetch_optional(&self.pool).await?.map(|r| client(&r)))
+        Ok(
+            sqlx::query("SELECT * FROM oauth_clients WHERE client_id=$1")
+                .bind(client_id)
+                .fetch_optional(&self.pool)
+                .await?
+                .map(|r| client(&r)),
+        )
+    }
+    async fn delete_client(&self, client_id: &str) -> StoreResult<bool> {
+        Ok(sqlx::query("DELETE FROM oauth_clients WHERE client_id=$1")
+            .bind(client_id)
+            .execute(&self.pool)
+            .await?
+            .rows_affected()
+            > 0)
+    }
+    async fn prune_dcr_clients(
+        &self,
+        created_before: DateTime<Utc>,
+        grant_since: DateTime<Utc>,
+    ) -> StoreResult<u64> {
+        Ok(sqlx::query(
+            "DELETE FROM oauth_clients c WHERE c.kind='dcr' AND c.created_at < $1
+             AND NOT EXISTS (SELECT 1 FROM oauth_grants g WHERE g.client_id=c.client_id AND g.created_at >= $2)",
+        )
+        .bind(created_before)
+        .bind(grant_since)
+        .execute(&self.pool)
+        .await?
+        .rows_affected())
     }
     async fn insert_code(&self, c: OAuthCode) -> StoreResult<()> {
         sqlx::query(
@@ -796,7 +989,10 @@ impl Store for PgStore {
         Ok(())
     }
     async fn take_code(&self, code_hash: &str) -> StoreResult<Option<OAuthCode>> {
-        let r = sqlx::query("DELETE FROM oauth_codes WHERE code_hash=$1 RETURNING *").bind(code_hash).fetch_optional(&self.pool).await?;
+        let r = sqlx::query("DELETE FROM oauth_codes WHERE code_hash=$1 RETURNING *")
+            .bind(code_hash)
+            .fetch_optional(&self.pool)
+            .await?;
         Ok(r.map(|r| OAuthCode {
             code_hash: r.get("code_hash"),
             client_id: r.get("client_id"),
@@ -832,33 +1028,61 @@ impl Store for PgStore {
         Ok(())
     }
     async fn find_grant_by_refresh(&self, refresh_hash: &str) -> StoreResult<Option<OAuthGrant>> {
-        Ok(sqlx::query("SELECT * FROM oauth_grants WHERE refresh_hash=$1").bind(refresh_hash).fetch_optional(&self.pool).await?.map(|r| grant(&r)))
+        Ok(
+            sqlx::query("SELECT * FROM oauth_grants WHERE refresh_hash=$1")
+                .bind(refresh_hash)
+                .fetch_optional(&self.pool)
+                .await?
+                .map(|r| grant(&r)),
+        )
     }
     async fn consume_grant(&self, id: &str) -> StoreResult<bool> {
-        Ok(sqlx::query("UPDATE oauth_grants SET used_at = now() WHERE id=$1 AND used_at IS NULL").bind(id).execute(&self.pool).await?.rows_affected() == 1)
+        Ok(
+            sqlx::query("UPDATE oauth_grants SET used_at = now() WHERE id=$1 AND used_at IS NULL")
+                .bind(id)
+                .execute(&self.pool)
+                .await?
+                .rows_affected()
+                == 1,
+        )
     }
     async fn revoke_family(&self, family_id: &str) -> StoreResult<()> {
-        sqlx::query("INSERT INTO oauth_revoked_families (family_id) VALUES ($1) ON CONFLICT DO NOTHING").bind(family_id).execute(&self.pool).await?;
+        sqlx::query(
+            "INSERT INTO oauth_revoked_families (family_id) VALUES ($1) ON CONFLICT DO NOTHING",
+        )
+        .bind(family_id)
+        .execute(&self.pool)
+        .await?;
         Ok(())
     }
     async fn family_revoked(&self, family_id: &str) -> StoreResult<bool> {
-        Ok(sqlx::query("SELECT 1 FROM oauth_revoked_families WHERE family_id=$1").bind(family_id).fetch_optional(&self.pool).await?.is_some())
+        Ok(
+            sqlx::query("SELECT 1 FROM oauth_revoked_families WHERE family_id=$1")
+                .bind(family_id)
+                .fetch_optional(&self.pool)
+                .await?
+                .is_some(),
+        )
     }
     async fn add_consent(&self, family_id: &str, tool_id: &str) -> StoreResult<()> {
-        sqlx::query("INSERT INTO oauth_consents (family_id, tool_id) VALUES ($1,$2) ON CONFLICT DO NOTHING")
-            .bind(family_id)
-            .bind(tool_id)
-            .execute(&self.pool)
-            .await?;
+        sqlx::query(
+            "INSERT INTO oauth_consents (family_id, tool_id) VALUES ($1,$2) ON CONFLICT DO NOTHING",
+        )
+        .bind(family_id)
+        .bind(tool_id)
+        .execute(&self.pool)
+        .await?;
         Ok(())
     }
     async fn has_consent(&self, family_id: &str, tool_id: &str) -> StoreResult<bool> {
-        Ok(sqlx::query("SELECT 1 FROM oauth_consents WHERE family_id=$1 AND tool_id=$2")
-            .bind(family_id)
-            .bind(tool_id)
-            .fetch_optional(&self.pool)
-            .await?
-            .is_some())
+        Ok(
+            sqlx::query("SELECT 1 FROM oauth_consents WHERE family_id=$1 AND tool_id=$2")
+                .bind(family_id)
+                .bind(tool_id)
+                .fetch_optional(&self.pool)
+                .await?
+                .is_some(),
+        )
     }
     async fn insert_device(&self, d: DeviceCode) -> StoreResult<()> {
         sqlx::query(
@@ -881,10 +1105,20 @@ impl Store for PgStore {
         Ok(())
     }
     async fn get_device_by_user_code(&self, user_code: &str) -> StoreResult<Option<DeviceCode>> {
-        Ok(sqlx::query("SELECT * FROM device_codes WHERE user_code=$1").bind(user_code).fetch_optional(&self.pool).await?.map(|r| device(&r)))
+        Ok(sqlx::query("SELECT * FROM device_codes WHERE user_code=$1")
+            .bind(user_code)
+            .fetch_optional(&self.pool)
+            .await?
+            .map(|r| device(&r)))
     }
     async fn get_device(&self, device_hash: &str) -> StoreResult<Option<DeviceCode>> {
-        Ok(sqlx::query("SELECT * FROM device_codes WHERE device_hash=$1").bind(device_hash).fetch_optional(&self.pool).await?.map(|r| device(&r)))
+        Ok(
+            sqlx::query("SELECT * FROM device_codes WHERE device_hash=$1")
+                .bind(device_hash)
+                .fetch_optional(&self.pool)
+                .await?
+                .map(|r| device(&r)),
+        )
     }
     async fn update_device(&self, d: DeviceCode) -> StoreResult<()> {
         sqlx::query("UPDATE device_codes SET status=$2, user_id=$3, org_id=$4, project_id=$5, last_poll_at=$6 WHERE device_hash=$1")

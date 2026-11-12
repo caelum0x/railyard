@@ -716,7 +716,7 @@ async fn oauth_code_flow_then_mcp_meta_tools() {
     assert_eq!(t["scope"], "tools:call tools:read");
     let init = mcp(&h, at, json!({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "t", "version": "1"}}})).await;
     assert_eq!(init.status, 200, "{}", init.text);
-    assert_eq!(init.body["result"]["serverInfo"]["name"], "switchyard");
+    assert_eq!(init.body["result"]["serverInfo"]["name"], "scribase-toolgate");
     let note = mcp(&h, at, json!({"jsonrpc": "2.0", "method": "notifications/initialized"})).await;
     assert_eq!(note.status, 202);
     let list = mcp(&h, at, json!({"jsonrpc": "2.0", "id": 2, "method": "tools/list"})).await;
