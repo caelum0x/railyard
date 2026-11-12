@@ -28,7 +28,17 @@ pub fn router() -> Router<AppState> {
 
 async fn healthz(State(state): State<AppState>) -> Response {
     match state.store.ping().await {
-        Ok(()) => Json(json!({ "ok": true, "service": "scribase-mail" })).into_response(),
+        Ok(()) => {
+            let relays = state.relay_pool.as_ref().map(|p| p.health());
+            Json(json!({
+                "ok": true,
+                "service": "scribase-mail",
+                "transport": if relays.is_some() { "relay-pool" } else { "relay" },
+                "relays": relays,
+                "oci_onboarding": state.oci.is_some(),
+            }))
+            .into_response()
+        }
         Err(e) => {
             tracing::error!(error = %e, "healthz: database unreachable");
             (

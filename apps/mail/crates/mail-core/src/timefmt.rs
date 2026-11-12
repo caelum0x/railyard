@@ -30,6 +30,11 @@ pub fn rfc2822(t: OffsetDateTime) -> String {
         .unwrap_or_else(|_| t.unix_timestamp().to_string())
 }
 
+/// `Date:` header value for right now (for callers that do not depend on `time`).
+pub fn now_rfc2822() -> String {
+    rfc2822(OffsetDateTime::now_utc())
+}
+
 /// Parse an ISO 8601 / RFC 3339 `scheduled_at` value. Natural-language
 /// values ("in 1 min") are rejected with a clear message.
 pub fn parse_scheduled_at(raw: &str) -> Result<OffsetDateTime> {

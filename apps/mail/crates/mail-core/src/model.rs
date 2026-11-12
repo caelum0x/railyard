@@ -148,6 +148,9 @@ pub struct DnsRecord {
     pub value: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub priority: Option<u16>,
+    /// What the record is for, in plain words (shown next to the record).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub purpose: Option<String>,
 }
 
 #[derive(Debug, Clone, sqlx::FromRow)]

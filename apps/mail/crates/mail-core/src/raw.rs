@@ -10,7 +10,7 @@ use crate::address::{normalize, Mailbox};
 use crate::config::CoreConfig;
 use crate::enqueue::{check_account, Caller};
 use crate::error::{CoreError, Result};
-use crate::model::Email;
+use crate::model::{Email, Tag};
 use crate::store::{NewEmailRow, PgStore};
 
 /// Largest raw message accepted (headers + body), matching the attachment
@@ -106,13 +106,15 @@ fn header_mailboxes(headers: &[(String, String)], name: &str) -> Vec<String> {
         .collect()
 }
 
-/// Validate and queue a finished message for `envelope_rcpts`.
+/// Validate and queue a finished message for `envelope_rcpts`. `tags` are
+/// recorded on the email (e.g. `source=smtp`) and show up in webhooks.
 pub async fn enqueue_raw(
     store: &PgStore,
     cfg: &CoreConfig,
     caller: &Caller,
     raw: &[u8],
     envelope_rcpts: &[String],
+    tags: Vec<Tag>,
 ) -> Result<Email> {
     if raw.is_empty() {
         return Err(CoreError::validation("message is empty"));
@@ -191,7 +193,7 @@ pub async fn enqueue_raw(
         html: None,
         text: None,
         headers: serde_json::Map::new(),
-        tags: Vec::new(),
+        tags,
         attachments: Vec::new(),
         message_id,
         pending_rcpts: pending,

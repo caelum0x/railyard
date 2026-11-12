@@ -7,9 +7,11 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use mail_core::{CoreConfig, PgStore, SigningSecret};
+use mail_mta::RelayPool;
 use uuid::Uuid;
 
 use crate::jwt::JwtVerifier;
+use crate::oci::Oci;
 
 #[derive(Clone)]
 pub struct AppState {
@@ -22,6 +24,11 @@ pub struct AppState {
     /// `From` for invitation emails, on a domain of the system account.
     pub system_from: Option<String>,
     pub invite_ttl: Duration,
+    /// OCI Email Delivery onboarding (`OCI_ONBOARDING=on`); `None` means
+    /// domains get only our own DKIM/SPF/DMARC records.
+    pub oci: Option<Arc<Oci>>,
+    /// The relay pool when `MAIL_TRANSPORT=relay-pool`, for `/healthz`.
+    pub relay_pool: Option<Arc<RelayPool>>,
 }
 
 /// In-memory token bucket per caller id (API key id, or account / user id

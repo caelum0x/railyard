@@ -1,34 +1,39 @@
 ---
 title: Test mode
 nav: Test mode
-description: How to test Scribase Mail without sending real email. Test API keys (sm_test_), sandbox recipient addresses that simulate delivery, bounce and complaint, and what works today.
+description: How to test Scribase Mail without sending real email. Test API keys (sk_test_), sandbox recipient addresses that simulate delivery, bounce, delay and complaint, and what is metered.
 ---
 
-Test mode lets you run your whole integration (send, webhooks, suppression) without any message leaving our system. It is being finished alongside the SMTP listener. {soon}
+Test mode lets you run your whole integration (send, webhooks, suppression handling) without any message leaving our system.
 
-## What test mode will do
+## Test API keys
 
-- **Test API keys** start with `sm_test_`. Every request with a test key is accepted, validated and logged exactly like production, and webhooks fire, but nothing is handed to a mail server.
-- **Sandbox recipients** simulate outcomes so you can exercise every webhook branch:
+Test keys start with `sk_test_`. Create one with `POST /api-keys` and `{ "name": "ci", "mode": "test" }` (or `mail-server create-key --test` on your own install). Every request made with a test key is accepted, validated and logged exactly like production, and your webhooks fire, but nothing is handed to a mail server:
+
+- No domain is required: send from any address on `test.scribase.dev`.
+- Sends are stored with `"test": true` (visible in `GET /emails` and `GET /emails/{id}`) and go through a simulated transport.
+- Test traffic is not metered against your limits; it only bumps the `emails_test` counter in `GET /usage`.
+- Test sends never touch the suppression lists, so a simulated bounce cannot block a real customer later.
+- Webhook payloads carry `"test": true` at the top level and inside `data`.
+- Test keys work on the SMTP submission port too (username `scribase`, password the `sk_test_` key).
+
+## Sandbox recipients
+
+Recipients on `test.scribase.dev` (alias: `sandbox.scribase.com`) script the outcome so you can exercise every webhook branch:
 
 | Recipient | Result within 5 seconds |
 |---|---|
-| `delivered@sandbox.scribase.com` | `email.sent` then `email.delivered` |
-| `bounced@sandbox.scribase.com` | `email.bounced`, address added to the suppression list |
-| `complained@sandbox.scribase.com` | `email.complained`, address added to the suppression list |
-| `delayed@sandbox.scribase.com` | `email.delivery_delayed`, then `email.delivered` |
+| `delivered@test.scribase.dev` | `email.sent` then `email.delivered` |
+| `bounced@test.scribase.dev` | `email.bounced` (550 5.1.1); `last_event` becomes `bounced` |
+| `soft-bounce@test.scribase.dev` (alias `delayed@`) | `email.delivery_delayed` (451), then `email.delivered` after the retry |
+| `complained@test.scribase.dev` | `email.delivered`, then `email.complained` |
+| `suppressed@test.scribase.dev` | `email.suppressed`; nothing is sent |
 
-- Test sends appear in `GET /emails` with `last_event` set as above, so your dashboard and reconciliation code see realistic data.
-- Test mode traffic does not count toward your monthly quota.
+Any other recipient with a test key behaves like `delivered@`.
 
-## How to test today
+## Rehearsing the bounce path on a real message
 
-Until test keys ship, use a real `sending_access` key restricted to a verified domain and send to your own inbox. Everything else below already works:
-
-- **Validation without sending**: `POST /emails` with a `from` on an unverified domain returns `403 validation_error` after the full body validation has run, so malformed payloads fail with the real `422` messages first.
-- **Idempotency**: reuse an `Idempotency-Key` to check that your retry logic receives the same `id`.
-- **Webhooks**: create an endpoint with `POST /webhooks`, send one email, verify the signature with [`webhooks.verify`](../webhooks/). Reporting `POST /emails/{id}/events` with `{ "type": "bounced" }` from a full-access key triggers `email.bounced` and the suppression, so you can rehearse the bounce path on a real message to yourself.
-- **Auth flows**: the auth endpoints always answer `200` to well-formed requests, so you can drive sign-up pages against a real project with your own address.
+With a live full-access key you can also report `POST /emails/{id}/events` with `{ "type": "bounced" }` (or `complained`, `delivered`, `delayed`) on a message you sent to yourself. That triggers the same `email.bounced` webhook and suppression as a real DSN, which is how the inbound bounce pipeline reports asynchronous bounces internally.
 
 ## Local development
 

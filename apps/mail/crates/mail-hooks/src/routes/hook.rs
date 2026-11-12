@@ -8,6 +8,7 @@ use mail_types::SendError;
 use serde_json::{json, Value};
 use time::OffsetDateTime;
 
+use crate::core_adapter::send_for_account;
 use crate::error::{HookError, Result};
 use crate::payload::HookPayload;
 use crate::projects::{self, DeliveryRecord};
@@ -58,7 +59,7 @@ pub async fn receive(
 
     let mut email_ids = Vec::with_capacity(planned.len());
     for p in planned {
-        match state.sender.send(project.account_id, p.email).await {
+        match send_for_account(&state.store, &state.core_cfg, project.account_id, p.email).await {
             Ok(id) => email_ids.push(id),
             Err(e) => {
                 let err = send_error(e);

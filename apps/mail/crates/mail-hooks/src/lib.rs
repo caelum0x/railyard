@@ -25,11 +25,10 @@ use std::sync::Arc;
 
 use axum::extract::DefaultBodyLimit;
 use axum::Router;
-use mail_core::PgStore;
+use mail_core::{CoreConfig, PgStore};
 use sqlx::PgPool;
 
 pub use config::HooksConfig;
-pub use core_adapter::{CoreHookSender, HookSender};
 pub use error::HookError;
 
 /// Shared state; cheap to clone.
@@ -37,16 +36,17 @@ pub use error::HookError;
 pub struct HookState {
     pub pool: PgPool,
     pub store: PgStore,
-    pub sender: Arc<dyn HookSender>,
+    /// mail-core settings the per-account sends run with.
+    pub core_cfg: Arc<CoreConfig>,
     pub cfg: Arc<HooksConfig>,
 }
 
 impl HookState {
-    pub fn new(pool: PgPool, sender: Arc<dyn HookSender>, cfg: HooksConfig) -> Self {
+    pub fn new(store: PgStore, core_cfg: Arc<CoreConfig>, cfg: HooksConfig) -> Self {
         Self {
-            store: PgStore::new(pool.clone()),
-            pool,
-            sender,
+            pool: store.pool().clone(),
+            store,
+            core_cfg,
             cfg: Arc::new(cfg),
         }
     }

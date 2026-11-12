@@ -42,7 +42,14 @@ pub async fn onboard_domain(
     dmarc_rua: &str,
 ) -> Result<DomainOnboarding, OciError> {
     let email_domain = client.ensure_email_domain(domain).await?;
-    let dkim = client.create_dkim(&email_domain.id, dkim_selector).await?;
+    // A domain that already signs with an active OCI key keeps it: creating a
+    // second selector would make OCI switch keys before the customer has
+    // published the new CNAME (the scribase.com case, selector
+    // `scribase-fra-20260926`).
+    let dkim = match &email_domain.active_dkim_id {
+        Some(active) => client.get_dkim(active).await?,
+        None => client.create_dkim(&email_domain.id, dkim_selector).await?,
+    };
     let return_path = match return_path_subdomain {
         Some(sub) => Some(
             client

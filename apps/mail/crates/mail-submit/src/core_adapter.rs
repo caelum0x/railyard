@@ -1,36 +1,22 @@
-//! The one place this crate touches `mail-core`. If mail-core's key or
-//! enqueue API moves again (e.g. a public `authenticate_api_key(pool, raw)`),
-//! only this file changes.
+//! The one place this crate touches `mail-core`: key authentication, the
+//! sender-domain policy check at `MAIL FROM`, and handing the finished
+//! message to the queue through `mail_core::enqueue_raw`.
 
 use std::sync::Arc;
 
-use mail_core::apikey::{hash_token, KEY_PREFIX};
-use mail_core::enqueue::SendRequest;
-use mail_core::{enqueue, Caller, CoreConfig, CoreError, PgStore};
+use mail_core::model::Tag;
+use mail_core::{authenticate_api_key, enqueue_raw, CoreConfig, CoreError, PgStore};
 use uuid::Uuid;
+
+pub use mail_core::KeyContext;
 
 use crate::error::Reply;
 
-/// What an authenticated SMTP session knows about its API key.
-#[derive(Debug, Clone)]
-pub struct KeyContext {
-    pub account_id: Uuid,
-    pub api_key_id: Uuid,
-    pub key_name: String,
-    /// `sending_access` keys bound to one domain may only send from it.
-    pub restricted_domain: Option<String>,
-    /// `sk_test_` keys: any From domain, simulated delivery, not metered.
-    pub test: bool,
-}
-
-impl KeyContext {
-    pub fn caller(&self) -> Caller {
-        Caller {
-            account_id: self.account_id,
-            api_key_id: Some(self.api_key_id),
-            restricted_domain: self.restricted_domain.clone(),
-            test: self.test,
-        }
+/// Tag every SMTP submission carries (`source=smtp`).
+pub fn source_tag() -> Tag {
+    Tag {
+        name: "source".into(),
+        value: "smtp".into(),
     }
 }
 
@@ -43,38 +29,16 @@ pub struct CoreDeps {
 
 impl CoreDeps {
     /// Verify an `sk_` key exactly like `Authorization: Bearer` does on the
-    /// HTTP API: SHA-256 of the token looked up among non-revoked keys.
+    /// HTTP API (shared `mail_core::authenticate_api_key`).
     pub async fn authenticate_api_key(&self, raw: &str) -> Result<Option<KeyContext>, CoreError> {
-        let token = raw.trim();
-        if !token.starts_with(KEY_PREFIX) {
-            return Ok(None);
-        }
-        let Some(key) = self.store.api_key_by_hash(&hash_token(token)).await? else {
-            return Ok(None);
-        };
-        let restricted_domain = match (key.is_full_access(), key.domain_id) {
-            (false, Some(domain_id)) => Some(self.store.domain_by_id(domain_id).await?.name),
-            _ => None,
-        };
-        let store = self.store.clone();
-        let key_id = key.id;
-        tokio::spawn(async move {
-            if let Err(e) = store.touch_api_key(key_id).await {
-                tracing::debug!(error = %e, "last_used_at update failed");
-            }
-        });
-        Ok(Some(KeyContext {
-            account_id: key.account_id,
-            api_key_id: key.id,
-            key_name: key.name,
-            restricted_domain,
-            test: key.is_test,
-        }))
+        authenticate_api_key(&self.store, raw).await
     }
 
     /// May this key send from `domain`? Restricted keys: exact match. Test
     /// keys: anything. Other keys: the domain must be registered to the
-    /// key's account and verified (or trusted in dev).
+    /// key's account and verified (or trusted in dev). Checked at `MAIL FROM`
+    /// so a wrong sender is refused before the client uploads the body;
+    /// `enqueue_raw` repeats the check on the `From:` header.
     pub async fn sender_domain_allowed(
         &self,
         key: &KeyContext,
@@ -93,10 +57,17 @@ impl CoreDeps {
         })
     }
 
-    /// Put a parsed message on the normal queue (same DKIM signing,
-    /// suppression, tracking, webhooks, metering and logs as `POST /emails`).
-    pub async fn enqueue(&self, key: &KeyContext, req: SendRequest) -> Result<Uuid, Reply> {
-        match enqueue::enqueue(&self.store, &self.cfg, &key.caller(), req).await {
+    /// Queue the finished RFC 5322 bytes verbatim for the envelope
+    /// recipients (same DKIM signing, suppression, webhooks, metering and
+    /// logs as `POST /emails`; the client's `Message-ID` is kept).
+    pub async fn enqueue(
+        &self,
+        key: &KeyContext,
+        raw: &[u8],
+        rcpts: &[String],
+    ) -> Result<Uuid, Reply> {
+        match enqueue_raw(&self.store, &self.cfg, &key.caller(), raw, rcpts, vec![source_tag()]).await
+        {
             Ok(email) => Ok(email.id),
             Err(e) => Err(map_core_error(e)),
         }

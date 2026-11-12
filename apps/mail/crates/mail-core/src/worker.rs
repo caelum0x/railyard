@@ -33,6 +33,9 @@ pub(crate) struct Sorted<'a> {
     accepted: Vec<&'a RecipientResult>,
     deferred: Vec<&'a RecipientResult>,
     bounced: Vec<&'a RecipientResult>,
+    /// The relay refused the whole message (`[relay-rejected] …`): terminal
+    /// `failed`, never a retry, never a recipient suppression.
+    rejected: Vec<&'a RecipientResult>,
 }
 
 /// Everything a worker needs; cheap to clone. Build with [`Worker::new`].
@@ -220,6 +223,12 @@ impl Worker {
         final_hop: bool,
     ) -> Result<()> {
         let sorted = self.record_outcomes(email, &results).await?;
+        if let Some(rejected) = sorted.rejected.first() {
+            // The relay (not a recipient) refused the message: the sender must
+            // act (approve the address, shrink the message), so retrying or
+            // suppressing anyone would be wrong.
+            return self.fail(email, &rejected.message).await;
+        }
         self.handle_bounces(email, &sorted.bounced).await?;
 
         let attempts_after = email.attempts + 1;
@@ -238,6 +247,10 @@ impl Worker {
         let mut sorted = Sorted::default();
         for r in results {
             self.store.insert_delivery(email, r).await?;
+            if r.is_relay_rejection() {
+                sorted.rejected.push(r);
+                continue;
+            }
             match r.outcome {
                 DeliveryOutcome::Delivered => sorted.accepted.push(r),
                 DeliveryOutcome::Deferred => sorted.deferred.push(r),

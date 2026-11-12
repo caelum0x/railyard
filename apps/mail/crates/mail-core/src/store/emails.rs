@@ -109,6 +109,22 @@ impl PgStore {
             .map_err(|e| CoreError::from_sqlx("email", e))
     }
 
+    /// Distinct `From` addresses (bare, lowercased) ever used on a domain, so
+    /// the relay control plane can approve each one.
+    pub async fn from_addresses_for_domain(&self, domain_id: Uuid) -> Result<Vec<String>> {
+        let rows: Vec<(String,)> = sqlx::query_as(
+            "SELECT DISTINCT from_address FROM mail_emails WHERE domain_id = $1 AND test = false",
+        )
+        .bind(domain_id)
+        .fetch_all(&self.pool)
+        .await?;
+        Ok(rows
+            .into_iter()
+            .filter_map(|(f,)| crate::address::Mailbox::parse(&f).ok())
+            .map(|m| m.address.to_ascii_lowercase())
+            .collect())
+    }
+
     /// Newest-first keyset pagination on `(created_at, id)` within an account.
     pub async fn list_emails(
         &self,

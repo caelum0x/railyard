@@ -1,20 +1,29 @@
 //! `/domains`: register a sending domain (generates its DKIM key and the DNS
 //! records to publish), list/get/update/delete, and real DNS verification.
 //! A name can be held `verified` by one account only.
+//!
+//! With `OCI_ONBOARDING=on` the create and verify calls also onboard the
+//! domain on OCI Email Delivery (email domain, DKIM, approved senders) and
+//! `records[]` becomes OCI's list: the OCI DKIM CNAME, our DKIM TXT, SPF and
+//! DMARC (plus the return-path CNAME when enabled). A domain is `verified`
+//! only when our DNS checks pass and OCI reports its DKIM key ACTIVE.
 
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
 use axum::routing::{get, post};
 use axum::{Json, Router};
-use mail_core::address::validate_domain;
+use mail_core::address::{validate_domain, Mailbox};
+use mail_core::model::Domain;
 use mail_core::store::{AuditRecord, NewDomainRow};
 use mail_core::{dkim, dns, CoreError};
+use mail_oci::DomainOnboarding;
 use serde::Deserialize;
 use serde_json::{json, Value};
 use uuid::Uuid;
 
 use crate::auth::{Auth, Capability};
 use crate::error::ApiError;
+use crate::oci::Oci;
 use crate::state::AppState;
 use crate::views;
 
@@ -34,6 +43,10 @@ struct CreateDomain {
     open_tracking: bool,
     #[serde(default)]
     click_tracking: bool,
+    /// From addresses to approve on the relay right away (optional; every
+    /// address used later is approved on the next verify).
+    #[serde(default)]
+    senders: Vec<String>,
 }
 
 fn validate_label(label: &str, field: &str) -> Result<(), ApiError> {
@@ -49,6 +62,17 @@ fn validate_label(label: &str, field: &str) -> Result<(), ApiError> {
             "`{field}` must be a single DNS label"
         )))
     }
+}
+
+fn validate_senders(senders: &[String]) -> Result<Vec<String>, ApiError> {
+    senders
+        .iter()
+        .map(|s| {
+            Mailbox::parse(s)
+                .map(|m| m.address.to_ascii_lowercase())
+                .map_err(|e| ApiError::validation(format!("`senders`: {e}")))
+        })
+        .collect()
 }
 
 async fn audit(
@@ -70,6 +94,55 @@ async fn audit(
         })
         .await?;
     Ok(())
+}
+
+/// With OCI enabled: onboard the domain and store OCI's record list (ours
+/// included) on the row. An OCI failure is logged, not fatal: the customer
+/// keeps our records and the next verify retries.
+async fn onboard_on_relay(
+    state: &AppState,
+    domain: Domain,
+    senders: &[String],
+) -> Result<(Domain, Option<DomainOnboarding>), ApiError> {
+    let Some(oci) = &state.oci else {
+        return Ok((domain, None));
+    };
+    match oci.onboard(&domain, senders).await {
+        Ok(onboarding) => {
+            let records = Oci::records(&domain, &onboarding);
+            let updated = state
+                .store
+                .update_domain_records(domain.id, &records)
+                .await?;
+            tracing::info!(domain = %updated.name, dkim = %onboarding.dkim.lifecycle_state, senders = onboarding.senders.len(), sender_failures = onboarding.sender_failures.len(), "domain onboarded on OCI");
+            Ok((updated, Some(onboarding)))
+        }
+        Err(e) => {
+            tracing::warn!(domain = %domain.name, error = %e, "OCI onboarding failed; keeping our own records");
+            Ok((domain, None))
+        }
+    }
+}
+
+/// What the relay side knows, for the API response.
+fn relay_view(onboarding: Option<&DomainOnboarding>) -> Value {
+    match onboarding {
+        None => Value::Null,
+        Some(ob) => json!({
+            "provider": "oci",
+            "dkim_state": ob.dkim.lifecycle_state,
+            "dkim_selector": ob.dkim.name,
+            "senders": ob.senders.iter().map(|s| json!({ "address": s.email_address, "state": s.lifecycle_state })).collect::<Vec<_>>(),
+            "sender_failures": ob.sender_failures.iter().map(|(a, e)| json!({ "address": a, "error": e })).collect::<Vec<_>>(),
+        }),
+    }
+}
+
+fn with_relay(mut domain_json: Value, onboarding: Option<&DomainOnboarding>) -> Value {
+    if let Some(obj) = domain_json.as_object_mut() {
+        obj.insert("relay".into(), relay_view(onboarding));
+    }
+    domain_json
 }
 
 async fn create(
@@ -98,6 +171,7 @@ async fn create(
         .region
         .clone()
         .unwrap_or_else(|| "eu-frankfurt-1".into());
+    let senders = validate_senders(&body.0.senders)?;
 
     let keys = dkim::generate_keypair()?;
     let selector = state.cfg.dkim_selector.clone();
@@ -118,15 +192,19 @@ async fn create(
         })
         .await?;
     tracing::info!(domain = %domain.name, id = %domain.id, account = %domain.account_id, "domain created");
+    let (domain, onboarding) = onboard_on_relay(&state, domain, &senders).await?;
     audit(
         &state,
         &auth,
         "domain.created",
         domain.id,
-        json!({ "name": domain.name }),
+        json!({ "name": domain.name, "relay_onboarded": onboarding.is_some() }),
     )
     .await?;
-    Ok((StatusCode::CREATED, Json(views::domain_full(&domain))))
+    Ok((
+        StatusCode::CREATED,
+        Json(with_relay(views::domain_full(&domain), onboarding.as_ref())),
+    ))
 }
 
 async fn list(State(state): State<AppState>, auth: Auth) -> Result<Json<Value>, ApiError> {
@@ -200,7 +278,9 @@ async fn delete(
     Ok(Json(views::deleted("domain", id)))
 }
 
-/// Real DNS lookups; the result is persisted and visible on `GET /domains/{id}`.
+/// Real DNS lookups (after refreshing the relay onboarding, which also
+/// approves every From address the account has used on this domain). The
+/// result is persisted and visible on `GET /domains/{id}`.
 async fn verify(
     State(state): State<AppState>,
     auth: Auth,
@@ -208,13 +288,24 @@ async fn verify(
 ) -> Result<Json<Value>, ApiError> {
     auth.require(Capability::Manage)?;
     let domain = state.store.account_domain(auth.account_id(), id).await?;
+    let senders = state.store.from_addresses_for_domain(domain.id).await?;
+    let (domain, onboarding) = onboard_on_relay(&state, domain, &senders).await?;
     let outcome = dns::verify_domain(&domain).await.map_err(|e| match e {
         CoreError::Dns(m) => ApiError::new(StatusCode::SERVICE_UNAVAILABLE, "dns_lookup_failed", m),
         other => ApiError::from(other),
     })?;
+    let mut status = outcome.status;
+    if state.oci.is_some() && status == dns::STATUS_VERIFIED {
+        // Our records resolve, but the relay must also be ready to sign.
+        let relay_ready = onboarding.as_ref().is_some_and(DomainOnboarding::dkim_active);
+        if !relay_ready {
+            tracing::info!(domain = %domain.name, "DNS verified but OCI DKIM not ACTIVE yet; keeping pending");
+            status = dns::STATUS_PENDING.into();
+        }
+    }
     let updated = state
         .store
-        .update_domain_verification(id, &outcome.status, &outcome.records)
+        .update_domain_verification(id, &status, &outcome.records)
         .await?;
     tracing::info!(domain = %updated.name, status = %updated.status, "domain verification ran");
     audit(
@@ -222,8 +313,15 @@ async fn verify(
         &auth,
         "domain.verified",
         id,
-        json!({ "name": updated.name, "status": updated.status }),
+        json!({
+            "name": updated.name,
+            "status": updated.status,
+            "relay_dkim": onboarding.as_ref().map(|o| o.dkim.lifecycle_state.clone()),
+        }),
     )
     .await?;
-    Ok(Json(views::object_ref("domain", updated.id)))
+    Ok(Json(with_relay(
+        views::domain_full(&updated),
+        onboarding.as_ref(),
+    )))
 }

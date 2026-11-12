@@ -61,11 +61,18 @@ All variables: `src/config.rs`. mail-server owns migrations and the delivery
 workers; this process only authenticates and enqueues. To embed it, call
 `mail_submit::serve(SubmitConfig, CoreDeps { store, cfg })`.
 
+## What happens to the message
+
+Since 2026-11-13 submissions go through `mail_core::enqueue_raw`: the bytes
+are queued verbatim and the worker only adds our DKIM signature. The client's
+`Message-ID`, `To:`/`Cc:` (including header-only addresses), `In-Reply-To`,
+`References`, `List-*` and any `X-*` headers are kept. We remove `Bcc`,
+`Return-Path`, `Received`, `Delivered-To`, `X-Original-To`, `DKIM-Signature`,
+`ARC-*`, `Authentication-Results` and `X-Scribase-Source`, and add `Date` /
+`Message-ID` when missing (RFC 6409 §8). The email is tagged `source=smtp`.
+Authentication uses `mail_core::authenticate_api_key`, the same lookup as
+`Authorization: Bearer`.
+
 ## Known gaps
 
-- The client's `Message-ID` is replaced by ours (mail-core generates it);
-  `In-Reply-To`/`References` are kept.
-- `To:`/`Cc:` header addresses that are not envelope recipients are dropped
-  from the stored headers (we cannot store a header-only address without
-  mail-core also delivering to it).
 - No `CHUNKING`/`BDAT`, no `DSN` parameters.

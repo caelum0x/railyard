@@ -66,7 +66,7 @@ async fn verify_credentials(
     match key {
         Some(k) => {
             ctx.limits.record_auth_success(peer.ip());
-            tracing::info!(peer = %peer, key = %k.key_name, "smtp auth ok");
+            tracing::info!(peer = %peer, key = %k.name, "smtp auth ok");
             state.key = Some(k);
             Step::Reply(Reply::new(235, "2.7.0", "Authentication succeeded"))
         }

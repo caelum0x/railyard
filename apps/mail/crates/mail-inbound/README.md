@@ -39,7 +39,11 @@ server source. Licence: MIT (workspace).
   - Anything else on an `INBOUND_RECEIVE_DOMAINS` domain → stored (Postgres
     `inb_messages` or a directory) and delivered to `InboundSink::received`.
 - **Sink**: `InboundSink { bounce, complaint, received }` trait; `LoggingSink`
-  for development. `mail-core` wires it to `record_inbound_event`.
+  for development. `mail-server` (`src/inbound.rs`, `CoreInboundSink`) wires it
+  to `mail_core::record_inbound_event`: hard DSN → `bounced` + suppression,
+  `Action: delayed` → `delivery_delayed`, ARF → `complained` + suppression,
+  each firing the account's webhooks. The ingest runs inside mail-server when
+  `INBOUND_HTTP_SECRET` is set.
 - **Storage**: `DATABASE_URL` → Postgres (`inb_*` tables, migrations in
   `migrations/`, tracked in this crate's own `_inb_migrations` table), or
   `INBOUND_STORE_DIR` → files, or neither (sink only).

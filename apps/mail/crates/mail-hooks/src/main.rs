@@ -9,7 +9,7 @@ use std::sync::Arc;
 
 use anyhow::Context;
 use mail_core::{CoreConfig, PgStore};
-use mail_hooks::{core_adapter, HookState, HooksConfig};
+use mail_hooks::{HookState, HooksConfig};
 use sqlx::postgres::PgPoolOptions;
 use tower_http::trace::TraceLayer;
 
@@ -79,8 +79,7 @@ async fn main() -> anyhow::Result<()> {
         .map_err(|e| anyhow::anyhow!("hook migrations: {e}"))?;
 
     let core_cfg = Arc::new(core_config());
-    let sender = core_adapter::CoreHookSender::shared(store, core_cfg.clone());
-    let state = HookState::new(pool, sender, HooksConfig::from_env());
+    let state = HookState::new(store, core_cfg.clone(), HooksConfig::from_env());
     let app = mail_hooks::router(state).layer(TraceLayer::new_for_http());
 
     let bind = env_or("HOOKS_BIND_ADDR", "127.0.0.1:8793");

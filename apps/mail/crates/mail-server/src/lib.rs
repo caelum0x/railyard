@@ -4,9 +4,12 @@
 //! JSON API (`/emails`, `/domains`, `/api-keys`, `/webhooks`,
 //! `/suppressions`), account management (`/accounts`, members, invitations,
 //! `/usage`, `/audit-log`), the hosted unsubscribe and tracking endpoints,
-//! `/healthz`, the mounted `mail-auth` login router, and the background send
-//! and webhook workers. Independent implementation, written without
-//! reference to useSend source.
+//! `/healthz`, the mounted `mail-auth` login router and `mail-hooks` Supabase
+//! hook router, the embedded SMTP submission listeners (`mail-submit`), the
+//! inbound HTTPS ingest (`mail-inbound`), the OCI control plane (`mail-oci`:
+//! domain onboarding + suppression mirror), the `RelayPool` transport
+//! (`mail-mta`) and the background send and webhook workers. Independent
+//! implementation, written without reference to useSend source.
 //!
 //! Credentials: `Authorization: Bearer sk_...` (API key, live or `sk_test_`)
 //! or `Bearer <mail-auth session JWT>` + `X-Account-Id`.
@@ -27,10 +30,15 @@
 //! | `GET /healthz`, `GET|POST /unsubscribe/{token}`, `GET /track/...` | public | none |
 
 pub mod auth;
+pub mod env;
 pub mod error;
+pub mod inbound;
 pub mod jwt;
+pub mod oci;
 pub mod routes;
 pub mod state;
+pub mod submit;
+pub mod transport;
 pub mod views;
 
 use axum::extract::DefaultBodyLimit;

@@ -120,6 +120,20 @@ impl PgStore {
             .map_err(|e| CoreError::from_sqlx("domain", e))
     }
 
+    /// Replace the records to publish (e.g. after the relay control plane
+    /// handed us its DKIM CNAME) without touching the verification status.
+    pub async fn update_domain_records(&self, id: Uuid, records: &[DnsRecord]) -> Result<Domain> {
+        let sql = format!(
+            "UPDATE mail_domains SET records = $2, updated_at = now() WHERE id = $1 RETURNING {COLS}"
+        );
+        sqlx::query_as::<_, Domain>(&sql)
+            .bind(id)
+            .bind(Json(records))
+            .fetch_one(&self.pool)
+            .await
+            .map_err(|e| CoreError::from_sqlx("domain", e))
+    }
+
     /// Persist a verification pass: per-record statuses and the roll-up.
     /// Becoming `verified` while another account already holds the name
     /// verified is a conflict.

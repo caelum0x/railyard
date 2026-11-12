@@ -1,17 +1,65 @@
 //! The DNS records a sending domain must publish, and their real verification
 //! through the system resolver (hickory).
 
-use hickory_resolver::proto::rr::RData;
+use hickory_resolver::proto::rr::{RData, RecordType};
 use hickory_resolver::{Resolver, TokioResolver};
 
 use crate::config::CoreConfig;
 use crate::error::{CoreError, Result};
 use crate::model::{DnsRecord, Domain};
 
-const STATUS_NOT_STARTED: &str = "not_started";
-const STATUS_VERIFIED: &str = "verified";
-const STATUS_FAILED: &str = "failed";
-const STATUS_PENDING: &str = "pending";
+pub const STATUS_NOT_STARTED: &str = "not_started";
+pub const STATUS_VERIFIED: &str = "verified";
+pub const STATUS_FAILED: &str = "failed";
+pub const STATUS_PENDING: &str = "pending";
+
+/// Record name meaning "the domain itself" (Resend shows the bare domain;
+/// we use the conventional `@`).
+pub const APEX: &str = "@";
+
+/// Build a `DnsRecord` in the `not_started` state.
+pub fn record(
+    kind: &str,
+    name: &str,
+    rtype: &str,
+    value: String,
+    priority: Option<u16>,
+    purpose: Option<&str>,
+) -> DnsRecord {
+    DnsRecord {
+        record: kind.into(),
+        name: name.into(),
+        record_type: rtype.into(),
+        ttl: "Auto".into(),
+        status: STATUS_NOT_STARTED.into(),
+        value,
+        priority,
+        purpose: purpose.map(str::to_owned),
+    }
+}
+
+/// Turn a fully qualified owner name into the relative form we store
+/// (`scribase._domainkey.example.com` → `scribase._domainkey`, apex → `@`).
+pub fn relative_name(fqdn: &str, domain: &str) -> String {
+    let owner = fqdn.trim_end_matches('.').to_ascii_lowercase();
+    let domain = domain.trim_end_matches('.').to_ascii_lowercase();
+    if owner == domain {
+        return APEX.into();
+    }
+    owner
+        .strip_suffix(&format!(".{domain}"))
+        .map(str::to_owned)
+        .unwrap_or(owner)
+}
+
+/// Absolute owner name (trailing dot) for a stored record.
+fn fqdn(record_name: &str, domain: &str) -> String {
+    if record_name.is_empty() || record_name == APEX {
+        format!("{domain}.")
+    } else {
+        format!("{record_name}.{domain}.")
+    }
+}
 
 /// Records for a new domain, all `not_started`.
 pub fn initial_records(
@@ -20,16 +68,9 @@ pub fn initial_records(
     selector: &str,
     public_key_b64: &str,
 ) -> Vec<DnsRecord> {
-    let rec =
-        |record: &str, name: &str, rtype: &str, value: String, priority: Option<u16>| DnsRecord {
-            record: record.into(),
-            name: name.into(),
-            record_type: rtype.into(),
-            ttl: "Auto".into(),
-            status: STATUS_NOT_STARTED.into(),
-            value,
-            priority,
-        };
+    let rec = |kind: &str, name: &str, rtype: &str, value: String, priority: Option<u16>| {
+        record(kind, name, rtype, value, priority, None)
+    };
     let mut records = vec![rec(
         "DKIM",
         &format!("{selector}._domainkey"),
@@ -67,10 +108,11 @@ pub async fn verify_domain(domain: &Domain) -> Result<Verification> {
 
     let mut records = domain.records.0.clone();
     for record in &mut records {
-        let fqdn = format!("{}.{}.", record.name, domain.name);
+        let fqdn = fqdn(&record.name, &domain.name);
         let ok = match record.record_type.as_str() {
             "TXT" => txt_matches(&resolver, &fqdn, record).await?,
             "MX" => mx_matches(&resolver, &fqdn, &record.value).await?,
+            "CNAME" => cname_matches(&resolver, &fqdn, &record.value).await?,
             _ => false,
         };
         record.status = if ok { STATUS_VERIFIED } else { STATUS_FAILED }.into();
@@ -128,11 +170,44 @@ async fn txt_matches(resolver: &TokioResolver, fqdn: &str, record: &DnsRecord) -
         }
         "SPF" => {
             let want = squash(&record.value);
-            found.iter().any(|v| squash(v) == want)
+            found.iter().any(|v| spf_satisfies(&squash(v), &want))
         }
         "DMARC" => found.iter().any(|v| squash(v).starts_with("v=dmarc1")),
         _ => false,
     })
+}
+
+/// A published SPF record satisfies ours when it is identical, or when it is
+/// a valid `v=spf1` record that carries every `include:` we asked for (the
+/// customer merged our include into an existing record, which is what we
+/// tell them to do).
+fn spf_satisfies(published: &str, wanted: &str) -> bool {
+    if published == wanted {
+        return true;
+    }
+    if !published.starts_with("v=spf1") {
+        return false;
+    }
+    let includes: Vec<&str> = wanted
+        .split([' ', '~', '-', '?', '+'])
+        .filter(|tok| tok.starts_with("include:"))
+        .collect();
+    !includes.is_empty() && includes.iter().all(|inc| published.contains(inc))
+}
+
+async fn cname_matches(resolver: &TokioResolver, fqdn: &str, target: &str) -> Result<bool> {
+    let want = target.trim_end_matches('.').to_ascii_lowercase();
+    match resolver.lookup(fqdn, RecordType::CNAME).await {
+        Ok(lookup) => Ok(lookup.answers().iter().any(|r| match &r.data {
+            RData::CNAME(c) => c
+                .to_utf8()
+                .trim_end_matches('.')
+                .eq_ignore_ascii_case(&want),
+            _ => false,
+        })),
+        Err(e) if e.is_no_records_found() => Ok(false),
+        Err(e) => Err(CoreError::Dns(format!("{fqdn}: {e}"))),
+    }
 }
 
 async fn mx_matches(resolver: &TokioResolver, fqdn: &str, host: &str) -> Result<bool> {

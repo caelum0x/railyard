@@ -52,6 +52,28 @@ impl PgStore {
         Ok(())
     }
 
+    /// Add an address straight to the global list (every account). Used by
+    /// the OCI suppression mirror: the relay sees bounces and complaints for
+    /// all tenants, so its entries protect everyone. Returns `true` when the
+    /// address was new.
+    pub async fn upsert_global_suppression(
+        &self,
+        address: &str,
+        reason: &str,
+        detail: Option<&str>,
+    ) -> Result<bool> {
+        let done = sqlx::query(
+            "INSERT INTO mail_global_suppressions (address, reason, detail)
+             VALUES ($1, $2, $3) ON CONFLICT (address) DO NOTHING",
+        )
+        .bind(normalize(address))
+        .bind(reason)
+        .bind(detail)
+        .execute(&self.pool)
+        .await?;
+        Ok(done.rows_affected() > 0)
+    }
+
     /// Which of `addresses` are suppressed for this account (its own list or
     /// the global one), lowercased.
     pub async fn suppressed_among(

@@ -74,6 +74,9 @@ pub enum InboundEventKind {
     Bounce,
     Complaint,
     Delivered,
+    /// Soft bounce / delay notice (DSN `Action: delayed`, 4.x.x): the remote
+    /// side keeps retrying, so nothing is suppressed.
+    Delayed,
 }
 
 impl InboundEventKind {
@@ -82,6 +85,7 @@ impl InboundEventKind {
             "bounce" | "bounced" => Some(Self::Bounce),
             "complaint" | "complained" => Some(Self::Complaint),
             "delivered" | "delivery" => Some(Self::Delivered),
+            "delayed" | "delivery_delayed" | "soft_bounce" => Some(Self::Delayed),
             _ => None,
         }
     }
@@ -126,6 +130,11 @@ pub async fn record_inbound_event(
             Some("complaint"),
         ),
         InboundEventKind::Delivered => (EmailStatus::Delivered, "email.delivered", None),
+        InboundEventKind::Delayed => (
+            EmailStatus::DeliveryDelayed,
+            "email.delivery_delayed",
+            None,
+        ),
     };
     // Test-mode sends never touch the suppression lists.
     if let (Some(reason), false) = (reason, email.test) {
@@ -151,6 +160,9 @@ pub async fn record_inbound_event(
         }
         InboundEventKind::Delivered => {
             json!({ "delivery": { "message": detail.message, "recipients": targets } })
+        }
+        InboundEventKind::Delayed => {
+            json!({ "delayed": { "message": detail.message, "code": detail.code, "recipients": targets } })
         }
     };
     emit(&store, &email, event_type, extra).await

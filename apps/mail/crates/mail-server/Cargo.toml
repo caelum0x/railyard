@@ -16,7 +16,14 @@ path = "src/main.rs"
 [dependencies]
 mail-core = { path = "../mail-core" }
 mail-auth = { path = "../mail-auth" }
+# Mounted routers and embedded services (one binary, one Postgres).
+mail-hooks = { path = "../mail-hooks" }
+mail-submit = { path = "../mail-submit" }
+mail-inbound = { path = "../mail-inbound" }
+mail-mta = { path = "../mail-mta" }
+mail-oci = { path = "../mail-oci" }
 mail-types.workspace = true
+async-trait.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
@@ -30,6 +37,8 @@ tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 uuid = { version = "1", features = ["v4", "serde"] }
 time = { version = "0.3", features = ["serde", "formatting", "parsing", "macros"] }
+# `since` timestamps for the OCI suppression mirror (mail-oci speaks chrono).
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 sha2 = "0.10"
 
 # Dashboard session JWTs (EdDSA / Ed25519, RFC 8037) verified against mail-auth's JWKS.

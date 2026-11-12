@@ -57,6 +57,20 @@ pub struct RecipientResult {
     pub remote_host: Option<String>,
 }
 
+/// Prefix a relay transport puts on `RecipientResult::message` when the
+/// *relay* refused the whole message (unapproved sender, size, content).
+/// Such a result is not the recipient's fault: the sending pipeline marks the
+/// email `failed` and never suppresses the recipient.
+pub const RELAY_REJECTED_PREFIX: &str = "[relay-rejected]";
+
+impl RecipientResult {
+    /// `true` when this result describes a relay-side rejection rather than a
+    /// recipient outcome (see [`RELAY_REJECTED_PREFIX`]).
+    pub fn is_relay_rejection(&self) -> bool {
+        self.message.starts_with(RELAY_REJECTED_PREFIX)
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum DeliveryOutcome {
     Delivered,

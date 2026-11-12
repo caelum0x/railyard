@@ -22,7 +22,7 @@ which DNS records to publish. This crate does exactly that.
 | Function | OCI resource | Notes |
 |---|---|---|
 | `ensure_email_domain(domain)` | `POST/GET /20170907/emailDomains` | Idempotent (find-by-name first, `opc-retry-token` on create). |
-| `create_dkim(email_domain_id, selector)` | `POST/GET /dkims` | Returns `dns_subdomain_name` → `cname_record_value`, the CNAME the customer adds. Re-uses an existing key with the same selector. |
+| `create_dkim(email_domain_id, selector)` | `POST/GET /dkims` | Returns `dns_subdomain_name` → `cname_record_value`, the CNAME the customer adds. Re-uses an existing key with the same selector. `onboard_domain` first reuses the domain's `active_dkim_id` (if any) so an already-signing domain never gets a second selector. |
 | `ensure_approved_sender(address)` | `POST/GET /senders` | One exact address per Sender. **There is no domain-wide / wildcard sender in the OCI API** (`CreateSenderDetails { compartmentId, emailAddress }`), so we approve each From address a customer uses. Tenancy limit: `approved-sender-count` (10 000 in ours). |
 | `ensure_email_return_path(email_domain_id, "bounce.<domain>")` | `POST/GET /emailReturnPaths` | Optional custom return path (CNAME) so the envelope sender aligns with the customer domain for SPF/DMARC. |
 | `list_suppressions` / `sync_suppressions(client, mirror, since)` | `GET /suppressions` (tenancy-scoped) | OCI keeps its own hard-bounce/complaint/unsubscribe list because the relay rewrites the envelope sender to its own return path and sees the bounces. We mirror it into ours through the `SuppressionMirror` trait (mail-core implements it on its suppression table; `MemoryMirror` is for dry runs). `create_suppression` pushes our unsubscribes back. |
@@ -77,6 +77,14 @@ When a customer adds `example.com` and clicks verify:
    - `TXT _dmarc.example.com → v=DMARC1; p=none; rua=mailto:dmarc@example.com; fo=1` — the `rua` points at our inbound (`dmarc@` on the customer domain, or our collector domain) so the DMARC aggregate parser in `mail-inbound` sees the reports.
 4. Each new From address the customer uses goes through `ensure_approved_sender`; a send with an unapproved address is surfaced by `mail-mta`'s `RelayPool` as a `[relay-rejected]` result (never a recipient bounce).
 5. `sync_suppressions` runs on a schedule with `since = last run` and pushes OCI's hard bounces / complaints into our suppression table.
+
+Wired in `mail-server` (2026-11-13): `src/oci.rs` holds the client
+(`OCI_ONBOARDING=on`), calls `onboard_domain` from `POST /domains` and
+`POST /domains/{id}/verify`, maps `CustomerDnsRecords` onto the Resend-shaped
+`records[]`, implements `SuppressionMirror` on `mail_global_suppressions`
+(`GlobalSuppressionMirror`) and runs the sync every
+`OCI_SUPPRESSION_SYNC_SECS` (default 900) with the last run kept in
+`mail_settings.oci_suppression_sync_since`.
 
 Verification status for the customer = our DNS checks (SPF/DKIM/DMARC) **and**
 OCI's `Dkim.lifecycle_state == ACTIVE` and every `Sender.lifecycle_state == ACTIVE`.

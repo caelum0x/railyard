@@ -1,13 +1,11 @@
-//! The one place this crate touches `mail-core`: admin API-key checks and
-//! the per-account sender that hands messages to the queue. If mail-core
-//! grows a public `authenticate_api_key(pool, raw)`, only this file changes.
+//! The one place this crate touches `mail-core`: the admin API-key check
+//! (shared `mail_core::authenticate_api_key`) and the per-account send
+//! through `mail_core::CoreSender` (the same queue as `POST /emails`).
 
 use std::sync::Arc;
 
-use async_trait::async_trait;
 use axum::http::HeaderMap;
-use mail_core::apikey::{hash_token, KEY_PREFIX};
-use mail_core::{CoreConfig, CoreSender, PgStore};
+use mail_core::{authenticate_api_key, CoreConfig, CoreSender, PgStore};
 use mail_types::{EmailSender, OutgoingEmail, SendError};
 use uuid::Uuid;
 
@@ -21,7 +19,7 @@ pub struct AdminKey {
     pub name: String,
 }
 
-/// `Authorization: Bearer sk_...` with `full_access`, checked the same way
+/// `Authorization: Bearer sk_...` with `full_access`, resolved exactly like
 /// the HTTP API does.
 pub async fn authenticate_admin(store: &PgStore, headers: &HeaderMap) -> Result<AdminKey> {
     let header = headers
@@ -32,10 +30,9 @@ pub async fn authenticate_admin(store: &PgStore, headers: &HeaderMap) -> Result<
         .strip_prefix("Bearer ")
         .or_else(|| header.strip_prefix("bearer "))
         .map(str::trim)
-        .filter(|t| !t.is_empty() && t.starts_with(KEY_PREFIX))
+        .filter(|t| !t.is_empty())
         .ok_or_else(|| HookError::Unauthorized("API key is invalid".into()))?;
-    let key = store
-        .api_key_by_hash(&hash_token(token))
+    let key = authenticate_api_key(store, token)
         .await?
         .ok_or_else(|| HookError::Unauthorized("API key is invalid".into()))?;
     if !key.is_full_access() {
@@ -45,36 +42,21 @@ pub async fn authenticate_admin(store: &PgStore, headers: &HeaderMap) -> Result<
     }
     Ok(AdminKey {
         account_id: key.account_id,
-        api_key_id: key.id,
+        api_key_id: key.api_key_id,
         name: key.name,
     })
 }
 
-/// Sends a hook email on behalf of the project's account.
-#[async_trait]
-pub trait HookSender: Send + Sync {
-    async fn send(&self, account_id: Uuid, email: OutgoingEmail) -> std::result::Result<String, SendError>;
-}
-
-/// The default: mail-core's own queue, `CoreSender::for_account`.
-pub struct CoreHookSender {
-    store: PgStore,
-    cfg: Arc<CoreConfig>,
-}
-
-impl CoreHookSender {
-    pub fn shared(store: PgStore, cfg: Arc<CoreConfig>) -> Arc<dyn HookSender> {
-        Arc::new(Self { store, cfg })
-    }
-}
-
-#[async_trait]
-impl HookSender for CoreHookSender {
-    async fn send(&self, account_id: Uuid, email: OutgoingEmail) -> std::result::Result<String, SendError> {
-        CoreSender::for_account(self.store.clone(), self.cfg.clone(), account_id)
-            .send(email)
-            .await
-    }
+/// Enqueue a hook email on behalf of the project's account.
+pub async fn send_for_account(
+    store: &PgStore,
+    cfg: &Arc<CoreConfig>,
+    account_id: Uuid,
+    email: OutgoingEmail,
+) -> std::result::Result<String, SendError> {
+    CoreSender::for_account(store.clone(), cfg.clone(), account_id)
+        .send(email)
+        .await
 }
 
 /// Validate a `from` mailbox with mail-core's parser.

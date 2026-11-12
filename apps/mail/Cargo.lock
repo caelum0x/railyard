@@ -1725,7 +1725,6 @@ name = "mail-hooks"
 version = "0.1.0"
 dependencies = [
  "anyhow",
- "async-trait",
  "axum",
  "base64 0.22.1",
  "hmac 0.12.1",
@@ -1841,11 +1840,18 @@ name = "mail-server"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "async-trait",
  "axum",
  "base64 0.22.1",
+ "chrono",
  "ed25519-dalek 2.2.0",
  "mail-auth 0.1.0",
  "mail-core",
+ "mail-hooks",
+ "mail-inbound",
+ "mail-mta",
+ "mail-oci",
+ "mail-submit",
  "mail-types",
  "reqwest",
  "serde",
@@ -1868,7 +1874,6 @@ dependencies = [
  "anyhow",
  "base64 0.22.1",
  "mail-core",
- "mail-parser",
  "mail-types",
  "rustls",
  "rustls-pemfile",

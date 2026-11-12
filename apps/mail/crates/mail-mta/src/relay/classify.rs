@@ -8,8 +8,9 @@ use crate::reply::Reply;
 
 /// Prefix on every result message that describes a relay-side rejection of
 /// the whole message (sender/content), so `mail-core` can tell it apart from
-/// a recipient bounce and must NOT suppress the recipient.
-pub const RELAY_REJECTED_PREFIX: &str = "[relay-rejected]";
+/// a recipient bounce and must NOT suppress the recipient. Defined in
+/// `mail-types` so the pipeline needs no dependency on this crate.
+pub use mail_types::RELAY_REJECTED_PREFIX;
 
 /// Why a relay refused the whole transaction.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -118,5 +119,5 @@ pub fn unavailable_results(rcpts: &[String], detail: &str) -> Vec<RecipientResul
 
 /// `true` when a result carries a relay rejection rather than a recipient outcome.
 pub fn is_relay_rejection(result: &RecipientResult) -> bool {
-    result.message.starts_with(RELAY_REJECTED_PREFIX)
+    result.is_relay_rejection()
 }

@@ -57,6 +57,7 @@ export HOOKS_BIND_ADDR=127.0.0.1:8793 DEV_TRUST_UNVERIFIED_DOMAINS=on
 cargo run -p mail-hooks
 ```
 
-Embed: `mail_hooks::migrate(&pool).await?; app.merge(mail_hooks::router(HookState::new(pool, CoreHookSender::shared(store, cfg), HooksConfig::from_env())))`.
+Embed (what mail-server does): `mail_hooks::migrate(&pool).await?; app.merge(mail_hooks::router(HookState::new(store, core_cfg, HooksConfig::from_env())))`.
+Admin keys are resolved with `mail_core::authenticate_api_key`; sends go through `mail_core::CoreSender::for_account` (the same queue as `POST /emails`).
 Tables are `hook_projects` and `hook_deliveries` (idempotent SQL in
 `migrations/`, applied by `migrate`, independent of `_sqlx_migrations`).

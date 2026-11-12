@@ -311,7 +311,7 @@ where
     Step::Reply(submit(&body, &rcpts, &key, ctx, peer).await)
 }
 
-/// Parse, policy-check the From header, enqueue.
+/// Sanitize, policy-check the From header, enqueue the bytes verbatim.
 async fn submit(
     raw: &[u8],
     rcpts: &[String],
@@ -319,16 +319,16 @@ async fn submit(
     ctx: &SessionContext,
     peer: SocketAddr,
 ) -> Reply {
-    let converted = match message::convert(raw, rcpts) {
-        Ok(c) => c,
+    let prepared = match message::prepare(raw, rcpts) {
+        Ok(p) => p,
         Err(r) => return r,
     };
-    match ctx.deps.sender_domain_allowed(key, &converted.from_domain).await {
+    match ctx.deps.sender_domain_allowed(key, &prepared.from_domain).await {
         Ok(true) => {}
         Ok(false) => {
             return Reply::sender_rejected(&format!(
                 "From header domain {} is not verified for this API key",
-                converted.from_domain
+                prepared.from_domain
             ))
         }
         Err(e) => {
@@ -336,13 +336,13 @@ async fn submit(
             return Reply::temp_failure("Temporary failure checking sender domain");
         }
     }
-    match ctx.deps.enqueue(key, converted.request).await {
+    match ctx.deps.enqueue(key, &prepared.raw, rcpts).await {
         Ok(id) => {
-            tracing::info!(peer = %peer, key = %key.key_name, email = %id, rcpts = rcpts.len(), bytes = raw.len(), "smtp submission accepted");
+            tracing::info!(peer = %peer, key = %key.name, email = %id, rcpts = rcpts.len(), bytes = prepared.raw.len(), "smtp submission accepted");
             Reply::ok(id.to_string())
         }
         Err(r) => {
-            tracing::warn!(peer = %peer, key = %key.key_name, code = r.code, reason = %r.text, "smtp submission rejected");
+            tracing::warn!(peer = %peer, key = %key.name, code = r.code, reason = %r.text, "smtp submission rejected");
             r
         }
     }

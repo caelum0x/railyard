@@ -114,12 +114,13 @@ approved` → secondary takes it, or with primary only →
 same for a header-From rejection at end-of-data; wrong AUTH password →
 probe fails, traffic goes to secondary.
 
-**mail-core hook needed** (not editable from this crate): in `Worker`, when
-`mail_mta::is_relay_rejection(&result)` is true, set the email status to
-`failed` with the result message (no retry, no recipient suppression), and
-wire `MAIL_TRANSPORT=relay-pool` → `Arc::new(RelayPool::from_env()?)` in
-`mail-server/main.rs`, spawning `pool.spawn_health_checks()` and exposing
-`pool.health()` on the status page.
+**Wired (2026-11-13).** `RELAY_REJECTED_PREFIX` now lives in `mail-types`
+(`RecipientResult::is_relay_rejection()`, re-exported here); `mail-core`'s
+`Worker` marks such emails `failed` with the relay's text, no retry and no
+recipient suppression (`email.failed` webhook carries the reason).
+`mail-server` builds the pool for `MAIL_TRANSPORT=relay-pool` (the default,
+`src/transport.rs`), runs `probe_all()` at start-up, spawns
+`spawn_health_checks()` and returns `pool.health()` in `GET /healthz`.
 
 ## Configuration (environment)
 

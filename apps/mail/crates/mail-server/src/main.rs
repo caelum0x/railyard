@@ -1,17 +1,22 @@
-//! Binary entry point: sending API + workers + the mounted mail-auth router,
-//! one Postgres pool, both migration sets.
+//! Binary entry point: the sending API, the mounted mail-auth and mail-hooks
+//! routers, the SMTP submission listeners, the inbound HTTPS ingest, the OCI
+//! control plane and the send + webhook workers. One process, one Postgres.
 //!
 //! | Var | Meaning | Default |
 //! |-----|---------|---------|
 //! | `DATABASE_URL` | Postgres connection string | *required* |
 //! | `PUBLIC_BASE_URL` | external base URL for unsubscribe/tracking/invite links | *required* |
 //! | `BIND_ADDR` | listen address | `127.0.0.1:8790` |
-//! | `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASS` | relay smarthost (STARTTLS) | host required when `MAIL_TRANSPORT=relay`; port `587` |
-//! | `SMTP_TLS` | `off` disables STARTTLS (dev sink only) | `on` |
-//! | `MAIL_TRANSPORT` | `relay` (lettre smarthost) or `direct` (mail-mta, mounted by the integrator) | `relay` |
+//! | `MAIL_TRANSPORT` | `relay-pool` (mail-mta `RelayPool`, `RELAY_*`), `relay` (lettre, `SMTP_*`) or `direct` (parked, no port 25) | `relay-pool` |
+//! | `RELAY_PRIMARY_*` … | relay pool slots; primary defaults to OCI in `OCI_REGION`, credentials fall back to `SMTP_USER/PASS` (see `mail-mta` README) | |
+//! | `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASS` / `SMTP_TLS` | legacy smarthost for `MAIL_TRANSPORT=relay`; also the relay pool's fallback | |
+//! | `OCI_ONBOARDING` | `on`: create/verify domains on OCI Email Delivery and mirror its suppressions (`OCI_*`, see `src/oci.rs`) | off |
+//! | `SUBMIT_TLS_CERT` / `SUBMIT_TLS_KEY` / `SUBMIT_*` | set the cert to enable SMTP submission on 587/465 (see `mail-submit`) | off |
+//! | `INBOUND_HTTP_SECRET` / `INBOUND_HTTP_LISTEN` / `INBOUND_DOMAINS` / `INBOUND_*` | set the secret to enable the inbound HTTPS ingest (see `mail-inbound`) | off |
+//! | `HOOKS_*` | Supabase Send Email Hook settings (see `mail-hooks`) | |
 //! | `PUBLIC_BOUNCE_DOMAIN` | VERP return-path domain | `<return_path>.<sender domain>` |
 //! | `DKIM_SELECTOR` | DKIM selector | `scribase` |
-//! | `SPF_VALUE` | SPF TXT customers publish on the return-path subdomain | `v=spf1 include:rp.oracleemaildelivery.com ~all` |
+//! | `SPF_VALUE` | SPF TXT customers publish on the return-path subdomain (no-OCI mode) | `v=spf1 include:rp.oracleemaildelivery.com ~all` |
 //! | `RETURN_PATH_MX` | MX host for the return-path subdomain (our inbound) | *(no MX record)* |
 //! | `RATE_LIMIT_PER_SECOND` | per-caller request budget | `10` |
 //! | `DEV_TRUST_UNVERIFIED_DOMAINS` | `on` sends from unverified domains (dev) | `off` |
@@ -32,33 +37,16 @@ use std::time::Duration;
 use anyhow::{bail, Context};
 use mail_auth::{AuthConfig, AuthState, SigningKeys};
 use mail_core::store::NewApiKeyRow;
-use mail_core::{apikey, CoreConfig, CoreSender, PgStore, RelayTransport, SmtpConfig, Worker};
-use mail_server::build_app;
+use mail_core::{apikey, CoreConfig, CoreSender, PgStore, Worker};
+use mail_hooks::{HookState, HooksConfig};
+use mail_server::env::{flag as env_flag, opt as env_opt, or as env_or, required as env_required};
 use mail_server::jwt::JwtVerifier;
 use mail_server::state::{AppState, RateLimiter};
-use mail_types::{EmailSender, Transport};
+use mail_server::{build_app, inbound, oci, submit, transport};
+use mail_types::EmailSender;
 use sqlx::postgres::PgPoolOptions;
 
-fn env_required(name: &str) -> anyhow::Result<String> {
-    std::env::var(name).with_context(|| format!("{name} must be set"))
-}
-
-fn env_opt(name: &str) -> Option<String> {
-    std::env::var(name).ok().filter(|v| !v.is_empty())
-}
-
-fn env_or(name: &str, default: &str) -> String {
-    env_opt(name).unwrap_or_else(|| default.to_string())
-}
-
-fn env_flag(name: &str) -> bool {
-    matches!(
-        env_opt(name).map(|v| v.to_ascii_lowercase()).as_deref(),
-        Some("on" | "true" | "1" | "yes")
-    )
-}
-
-fn core_config(transport: &str) -> anyhow::Result<CoreConfig> {
+fn core_config(final_hop: bool) -> anyhow::Result<CoreConfig> {
     let public_base_url = env_required("PUBLIC_BASE_URL")?
         .trim_end_matches('/')
         .to_string();
@@ -76,49 +64,8 @@ fn core_config(transport: &str) -> anyhow::Result<CoreConfig> {
         return_path_mx: env_opt("RETURN_PATH_MX"),
         trust_unverified_domains: env_flag("DEV_TRUST_UNVERIFIED_DOMAINS"),
         allow_private_webhooks: env_flag("WEBHOOK_ALLOW_PRIVATE"),
-        transport_is_final_hop: transport == "direct",
+        transport_is_final_hop: final_hop,
     })
-}
-
-fn smtp_config() -> anyhow::Result<SmtpConfig> {
-    let host = env_required("SMTP_HOST")?;
-    let port = env_or("SMTP_PORT", "587")
-        .parse::<u16>()
-        .context("SMTP_PORT must be a port number")?;
-    let tls = !matches!(
-        std::env::var("SMTP_TLS").ok().as_deref(),
-        Some("off" | "false" | "0")
-    );
-    let username = env_opt("SMTP_USER");
-    let password = env_opt("SMTP_PASS");
-    if tls && (username.is_none() || password.is_none()) {
-        bail!("SMTP_USER and SMTP_PASS must be set for the relay (or SMTP_TLS=off for a local dev sink)");
-    }
-    Ok(SmtpConfig {
-        host,
-        port,
-        username,
-        password,
-        tls,
-    })
-}
-
-/// Pick the outbound transport. `direct` is the slot for `mail-mta`, which the
-/// integrating session wires in; until then it is a clear startup error.
-fn build_transport(kind: &str) -> anyhow::Result<Arc<dyn Transport>> {
-    match kind {
-        "relay" => {
-            let cfg = smtp_config()?;
-            tracing::info!(host = %cfg.host, port = cfg.port, tls = cfg.tls, "transport = relay (lettre STARTTLS smarthost)");
-            Ok(Arc::new(
-                RelayTransport::new(&cfg).map_err(|e| anyhow::anyhow!(e.to_string()))?,
-            ))
-        }
-        "direct" => {
-            bail!("MAIL_TRANSPORT=direct requires the mail-mta transport to be mounted in main.rs")
-        }
-        other => bail!("MAIL_TRANSPORT must be `relay` or `direct`, got `{other}`"),
-    }
 }
 
 /// `create-key --name X [--permission P] [--domain-id D] [--account-id A] [--test]`
@@ -175,7 +122,8 @@ fn init_tracing() {
     tracing_subscriber::fmt().with_env_filter(filter).init();
 }
 
-/// Connect to Postgres and run both migration sets (mail-core, mail-auth).
+/// Connect to Postgres and run every migration set that shares the pool
+/// (mail-core, mail-auth, mail-hooks).
 async fn connect_store() -> anyhow::Result<PgStore> {
     let database_url = env_required("DATABASE_URL")?;
     let pool = PgPoolOptions::new()
@@ -191,6 +139,9 @@ async fn connect_store() -> anyhow::Result<PgStore> {
     mail_auth::migrate(&pool)
         .await
         .context("running mail-auth migrations")?;
+    mail_hooks::migrate(&pool)
+        .await
+        .map_err(|e| anyhow::anyhow!("running mail-hooks migrations: {e}"))?;
     Ok(store)
 }
 
@@ -227,12 +178,13 @@ async fn jwt_verifier(
     Ok(Arc::new(verifier))
 }
 
-/// Build state from env, spawning the send and webhook workers, and the
-/// mail-auth router sharing the same pool and `CoreSender`.
+/// Build state from env; spawn the send/webhook workers, SMTP submission,
+/// the inbound ingest and the OCI suppression mirror; build the extra
+/// routers (mail-auth, mail-hooks) that share the pool.
 async fn build_state(store: PgStore) -> anyhow::Result<(AppState, axum::Router)> {
-    let transport_kind = env_or("MAIL_TRANSPORT", "relay");
-    let cfg = Arc::new(core_config(&transport_kind)?);
-    let transport = build_transport(&transport_kind)?;
+    let transport_kind = env_or("MAIL_TRANSPORT", "relay-pool");
+    let outbound = transport::build(&transport_kind)?;
+    let cfg = Arc::new(core_config(outbound.final_hop)?);
     let secret = mail_core::load_signing_secret(&store)
         .await
         .map_err(|e| anyhow::anyhow!(e.to_string()))?;
@@ -243,8 +195,19 @@ async fn build_state(store: PgStore) -> anyhow::Result<(AppState, axum::Router)>
         .parse::<u64>()
         .context("INVITE_TTL_HOURS must be a number")?;
 
-    tokio::spawn(Worker::new(store.clone(), cfg.clone(), secret.clone(), transport).run());
+    tokio::spawn(Worker::new(store.clone(), cfg.clone(), secret.clone(), outbound.transport).run());
     tokio::spawn(mail_core::webhooks::run_delivery_worker(store.clone()));
+
+    if let Some(summary) = submit::spawn(store.clone(), cfg.clone())? {
+        tracing::info!(%summary, "SMTP submission enabled");
+    }
+    if let Some(addr) = inbound::spawn_http_ingest(store.pool().clone()).await? {
+        tracing::info!(%addr, "inbound HTTPS ingest enabled (POST /inbound/raw)");
+    }
+    let oci = oci::Oci::from_env(&cfg)?;
+    if let Some(oci) = &oci {
+        oci::spawn_suppression_sync(oci.clone(), store.clone());
+    }
 
     let auth_cfg = auth_config(&cfg)?;
     let keys = SigningKeys::from_env_or_generate(AuthConfig::is_production())
@@ -253,6 +216,11 @@ async fn build_state(store: PgStore) -> anyhow::Result<(AppState, axum::Router)>
     let sender: Arc<dyn EmailSender> = Arc::new(CoreSender::new(store.clone(), cfg.clone()));
     let auth_router =
         mail_auth::router(AuthState::new(store.pool().clone(), sender, keys, auth_cfg));
+    let hooks_router = mail_hooks::router(HookState::new(
+        store.clone(),
+        cfg.clone(),
+        HooksConfig::from_env(),
+    ));
 
     let state = AppState {
         store,
@@ -262,8 +230,10 @@ async fn build_state(store: PgStore) -> anyhow::Result<(AppState, axum::Router)>
         jwt: Some(jwt),
         system_from: env_opt("SYSTEM_FROM_ADDRESS"),
         invite_ttl: Duration::from_secs(invite_hours * 3600),
+        oci,
+        relay_pool: outbound.relay_pool,
     };
-    Ok((state, auth_router))
+    Ok((state, auth_router.merge(hooks_router)))
 }
 
 #[tokio::main]
@@ -276,15 +246,15 @@ async fn main() -> anyhow::Result<()> {
         return create_key(&store, &args[1..]).await;
     }
 
-    let (state, auth_router) = build_state(store).await?;
+    let (state, extra) = build_state(store).await?;
     let cfg = state.cfg.clone();
-    let app = build_app(state, auth_router);
+    let app = build_app(state, extra);
 
     let bind = env_or("BIND_ADDR", "127.0.0.1:8790");
     let listener = tokio::net::TcpListener::bind(&bind)
         .await
         .with_context(|| format!("binding {bind}"))?;
-    tracing::info!(%bind, public_base_url = %cfg.public_base_url, dev_trust_unverified = cfg.trust_unverified_domains, "scribase mail listening (api + auth)");
+    tracing::info!(%bind, public_base_url = %cfg.public_base_url, dev_trust_unverified = cfg.trust_unverified_domains, "scribase mail listening (api + auth + hooks)");
     axum::serve(
         listener,
         app.into_make_service_with_connect_info::<SocketAddr>(),

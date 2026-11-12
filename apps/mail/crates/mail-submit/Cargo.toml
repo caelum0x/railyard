@@ -23,9 +23,8 @@ tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "io-uti
 tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "tls12", "logging"] }
 rustls = { version = "0.23", default-features = false, features = ["ring", "tls12", "std", "logging"] }
 rustls-pemfile = "2"
-# SMTP command parsing (MIT OR Apache-2.0) and RFC 5322 / MIME parsing (Apache-2.0 OR MIT).
+# SMTP command parsing (MIT OR Apache-2.0). Header handling uses mail-core's parser.
 smtp-proto = "0.2"
-mail-parser = "1.0"
 sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio-rustls", "postgres"] }
 base64 = "0.22"
 uuid = { version = "1", features = ["v4"] }
