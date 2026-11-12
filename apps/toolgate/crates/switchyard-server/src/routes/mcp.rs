@@ -31,15 +31,9 @@ pub fn mcp_name(id: &str) -> String {
 
 fn annotations(side: SideEffect, idempotent: bool, title: &str) -> Value {
     match side {
-        SideEffect::Read => {
-            json!({ "title": title, "readOnlyHint": true, "openWorldHint": true, "idempotentHint": idempotent })
-        }
-        SideEffect::Write => {
-            json!({ "title": title, "readOnlyHint": false, "destructiveHint": false, "openWorldHint": true, "idempotentHint": idempotent })
-        }
-        SideEffect::Send | SideEffect::Spend => {
-            json!({ "title": title, "readOnlyHint": false, "destructiveHint": true, "openWorldHint": true, "idempotentHint": false })
-        }
+        SideEffect::Read => json!({ "title": title, "readOnlyHint": true, "openWorldHint": true, "idempotentHint": idempotent }),
+        SideEffect::Write => json!({ "title": title, "readOnlyHint": false, "destructiveHint": false, "openWorldHint": true, "idempotentHint": idempotent }),
+        SideEffect::Send | SideEffect::Spend => json!({ "title": title, "readOnlyHint": false, "destructiveHint": true, "openWorldHint": true, "idempotentHint": false }),
     }
 }
 
@@ -114,35 +108,14 @@ impl McpCtx {
             .take(20)
             .filter_map(|id| {
                 let (title, description, side, idem) = match self.st.catalog.tool(id) {
-                    Some(t) => (
-                        t.title.clone(),
-                        format!(
-                            "{} Price: {} µ$ ({:?}).",
-                            t.description, t.price.micros, t.price.basis
-                        ),
-                        t.side_effect,
-                        t.idempotent,
-                    ),
+                    Some(t) => (t.title.clone(), format!("{} Price: {} µ$ ({:?}).", t.description, t.price.micros, t.price.basis), t.side_effect, t.idempotent),
                     None => {
                         let c = self.st.catalog.capability(id)?;
-                        let side = self
-                            .st
-                            .catalog
-                            .tools_for_capability(id)
-                            .first()
-                            .map(|t| t.side_effect)
-                            .unwrap_or(SideEffect::Read);
-                        (
-                            c.title.clone(),
-                            format!("{} Routed free-first across providers.", c.description),
-                            side,
-                            false,
-                        )
+                        let side = self.st.catalog.tools_for_capability(id).first().map(|t| t.side_effect).unwrap_or(SideEffect::Read);
+                        (c.title.clone(), format!("{} Routed free-first across providers.", c.description), side, false)
                     }
                 };
-                if !scopes::has(&self.p.scopes, side.required_scope())
-                    || !scopes::has(&self.p.scopes, scopes::CALL)
-                {
+                if !scopes::has(&self.p.scopes, side.required_scope()) || !scopes::has(&self.p.scopes, scopes::CALL) {
                     return None;
                 }
                 Some(ToolDef {
@@ -157,13 +130,7 @@ impl McpCtx {
             .collect()
     }
 
-    async fn run(
-        &self,
-        id: &str,
-        input: Value,
-        options: CallOptions,
-        idem: Option<String>,
-    ) -> Result<Value, ApiError> {
+    async fn run(&self, id: &str, input: Value, options: CallOptions, idem: Option<String>) -> Result<Value, ApiError> {
         let o = pipeline::call(&self.st, &self.p, id, input, options, idem, HoldMode::Own).await?;
         Ok(o.body)
     }
@@ -180,56 +147,20 @@ impl McpBackend for McpCtx {
     async fn call_tool(&self, name: &str, args: Value) -> Result<Value, ApiError> {
         let s = |k: &str| args.get(k).and_then(Value::as_str).map(str::to_string);
         match name {
-            "search_tools" => {
-                search_value(
-                    &self.st,
-                    &s("q").unwrap_or_default(),
-                    s("side_effect").as_deref(),
-                    args.get("max_price").and_then(Value::as_i64),
-                    Some(8),
-                )
-                .await
-            }
-            "describe_tool" => {
-                describe_value(&self.st, &self.p, &s("id").unwrap_or_default()).await
-            }
+            "search_tools" => search_value(&self.st, &s("q").unwrap_or_default(), s("side_effect").as_deref(), args.get("max_price").and_then(Value::as_i64), Some(8)).await,
+            "describe_tool" => describe_value(&self.st, &self.p, &s("id").unwrap_or_default()).await,
             "balance" => balance_value(&self.st, &self.p).await,
             "usage" => {
-                let parse = |k: &str| {
-                    s(k).and_then(|v| chrono::DateTime::parse_from_rfc3339(&v).ok())
-                        .map(|d| d.with_timezone(&chrono::Utc))
-                };
-                usage_value(
-                    &self.st,
-                    &self.p,
-                    parse("from"),
-                    parse("to"),
-                    s("group_by").as_deref(),
-                )
-                .await
+                let parse = |k: &str| s(k).and_then(|v| chrono::DateTime::parse_from_rfc3339(&v).ok()).map(|d| d.with_timezone(&chrono::Utc));
+                usage_value(&self.st, &self.p, parse("from"), parse("to"), s("group_by").as_deref()).await
             }
             "call_tool" => {
                 let id = s("id").ok_or_else(|| ApiError::bad_request("call_tool needs `id`"))?;
-                let options: CallOptions =
-                    serde_json::from_value(args.get("options").cloned().unwrap_or(json!({})))
-                        .map_err(|e| ApiError::bad_request(e.to_string()))?;
-                self.run(
-                    &id,
-                    args.get("input").cloned().unwrap_or(json!({})),
-                    options,
-                    s("idempotency_key"),
-                )
-                .await
+                let options: CallOptions = serde_json::from_value(args.get("options").cloned().unwrap_or(json!({}))).map_err(|e| ApiError::bad_request(e.to_string()))?;
+                self.run(&id, args.get("input").cloned().unwrap_or(json!({})), options, s("idempotency_key")).await
             }
             other => {
-                let id = self
-                    .p
-                    .project
-                    .pinned_tools
-                    .iter()
-                    .find(|id| mcp_name(id) == other)
-                    .cloned()
-                    .ok_or_else(|| ApiError::not_found(format!("unknown tool {other}")))?;
+                let id = self.p.project.pinned_tools.iter().find(|id| mcp_name(id) == other).cloned().ok_or_else(|| ApiError::not_found(format!("unknown tool {other}")))?;
                 self.run(&id, args, CallOptions::default(), None).await
             }
         }
@@ -243,34 +174,19 @@ impl McpBackend for McpCtx {
             .await
             .map_err(|e| ApiError::internal(e.to_string()))?
             .into_iter()
-            .map(|b| ResourceDef {
-                uri: format!("skill://{}", b.id),
-                name: b.name,
-                description: b.description,
-                mime_type: "text/markdown".into(),
-            })
+            .map(|b| ResourceDef { uri: format!("skill://{}", b.id), name: b.name, description: b.description, mime_type: "text/markdown".into() })
             .collect();
         for b in self.st.catalog.bundles() {
             if !out.iter().any(|r| r.uri == format!("skill://{}", b.id)) {
-                out.push(ResourceDef {
-                    uri: format!("skill://{}", b.id),
-                    name: b.name.clone(),
-                    description: b.description.clone(),
-                    mime_type: "text/markdown".into(),
-                });
+                out.push(ResourceDef { uri: format!("skill://{}", b.id), name: b.name.clone(), description: b.description.clone(), mime_type: "text/markdown".into() });
             }
         }
         Ok(out)
     }
 
     async fn read_resource(&self, uri: &str) -> Result<(String, String), ApiError> {
-        let id = uri
-            .strip_prefix("skill://")
-            .ok_or_else(|| ApiError::not_found("only skill:// resources exist"))?;
-        Ok((
-            "text/markdown".into(),
-            bundle_skill_text(&self.st, &self.p.org.id, id).await?,
-        ))
+        let id = uri.strip_prefix("skill://").ok_or_else(|| ApiError::not_found("only skill:// resources exist"))?;
+        Ok(("text/markdown".into(), bundle_skill_text(&self.st, &self.p.org.id, id).await?))
     }
 }
 
@@ -279,16 +195,9 @@ pub async fn post(State(st): State<AppState>, headers: HeaderMap, body: Bytes) -
     let p = match authenticate(&st, &headers, &[resource.as_str()]).await {
         Ok(p) => p,
         Err(e) => {
-            let mut r = (
-                StatusCode::from_u16(e.status).unwrap_or(StatusCode::UNAUTHORIZED),
-                Json(e.body()),
-            )
-                .into_response();
+            let mut r = (StatusCode::from_u16(e.status).unwrap_or(StatusCode::UNAUTHORIZED), Json(e.body())).into_response();
             if e.status == 401 {
-                let v = format!(
-                    "Bearer resource_metadata=\"{}/.well-known/oauth-protected-resource/mcp\"",
-                    st.settings.public_url
-                );
+                let v = format!("Bearer resource_metadata=\"{}/.well-known/oauth-protected-resource/mcp\"", st.settings.public_url);
                 if let Ok(h) = HeaderValue::from_str(&v) {
                     r.headers_mut().insert("www-authenticate", h);
                 }
@@ -308,10 +217,5 @@ pub async fn post(State(st): State<AppState>, headers: HeaderMap, body: Bytes) -
 }
 
 pub async fn not_streaming() -> Response {
-    (
-        StatusCode::METHOD_NOT_ALLOWED,
-        [("allow", "POST")],
-        "this server answers MCP requests with JSON over POST; no SSE stream is offered",
-    )
-        .into_response()
+    (StatusCode::METHOD_NOT_ALLOWED, [("allow", "POST")], "this server answers MCP requests with JSON over POST; no SSE stream is offered").into_response()
 }

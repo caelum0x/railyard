@@ -137,8 +137,7 @@ pub async fn markdown(State(st): State<AppState>) -> Response {
     if let Ok(location) = axum::http::HeaderValue::from_str(&html_url) {
         headers.insert("Content-Location", location);
     }
-    if let Ok(link) = axum::http::HeaderValue::from_str(&format!("<{html_url}>; rel=\"canonical\""))
-    {
+    if let Ok(link) = axum::http::HeaderValue::from_str(&format!("<{html_url}>; rel=\"canonical\"")) {
         headers.insert("Link", link);
     }
     resp

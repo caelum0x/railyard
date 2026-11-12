@@ -199,15 +199,7 @@ pub struct OutboxItem {
 
 impl OutboxItem {
     pub fn new(id: String, kind: &str, payload: Value, now: DateTime<Utc>) -> Self {
-        OutboxItem {
-            id,
-            kind: kind.into(),
-            payload,
-            attempts: 0,
-            next_attempt_at: now,
-            delivered_at: None,
-            last_error: None,
-        }
+        OutboxItem { id, kind: kind.into(), payload, attempts: 0, next_attempt_at: now, delivered_at: None, last_error: None }
     }
 }
 

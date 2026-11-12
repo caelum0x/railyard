@@ -18,7 +18,7 @@ use switchyard_store::Org;
 
 use super::account::{create_key_for, project_view, CreateKey};
 use super::admin::new_project;
-use crate::http_util::{html_escape as esc, ApiResult, AppError};
+use crate::http_util::{html_escape as esc, AppError, ApiResult};
 use crate::state::AppState;
 
 const MAX_ORG_NAME: usize = 80;
@@ -35,8 +35,7 @@ pub struct SignupReq {
 }
 
 fn parse(body: &Bytes) -> Result<SignupReq, ApiError> {
-    serde_json::from_slice(body)
-        .map_err(|e| ApiError::bad_request(format!("invalid JSON body: {e}")))
+    serde_json::from_slice(body).map_err(|e| ApiError::bad_request(format!("invalid JSON body: {e}")))
 }
 
 /// `my-cool-team!! Inc.` -> `my-cool-team-inc` (trimmed, lower-cased,
@@ -77,19 +76,12 @@ fn looks_like_email(s: &str) -> bool {
 
 pub async fn signup(State(st): State<AppState>, body: Bytes) -> ApiResult {
     if !st.settings.signup_enabled {
-        return Err(ApiError::new(
-            404,
-            "signup_disabled",
-            "Self-serve signup is off; ask an operator to create your org.",
-        )
-        .into());
+        return Err(ApiError::new(404, "signup_disabled", "Self-serve signup is off; ask an operator to create your org.").into());
     }
     let b: SignupReq = parse(&body)?;
     let name = b.org_name.trim();
     if name.is_empty() || name.chars().count() > MAX_ORG_NAME {
-        return Err(
-            ApiError::bad_request(format!("org_name must be 1-{MAX_ORG_NAME} characters")).into(),
-        );
+        return Err(ApiError::bad_request(format!("org_name must be 1-{MAX_ORG_NAME} characters")).into());
     }
     if let Some(email) = b.email.as_deref() {
         if !looks_like_email(email) {
@@ -97,20 +89,9 @@ pub async fn signup(State(st): State<AppState>, body: Bytes) -> ApiResult {
         }
     }
     let base = slugify(name);
-    let base = if base.is_empty() {
-        "org".to_string()
-    } else {
-        base
-    };
+    let base = if base.is_empty() { "org".to_string() } else { base };
 
-    let mut org = Org {
-        id: new_id("org"),
-        slug: format!("{base}-{}", random_suffix()),
-        name: name.to_string(),
-        mint_account_id: None,
-        rago_subscription_id: None,
-        created_at: Utc::now(),
-    };
+    let mut org = Org { id: new_id("org"), slug: format!("{base}-{}", random_suffix()), name: name.to_string(), mint_account_id: None, rago_subscription_id: None, created_at: Utc::now() };
     let mut attempt = 0u8;
     let org = loop {
         match st.store.create_org(org.clone()).await {
@@ -123,26 +104,13 @@ pub async fn signup(State(st): State<AppState>, body: Bytes) -> ApiResult {
         }
     };
 
-    let project_name = b
-        .project_name
-        .as_deref()
-        .map(str::trim)
-        .filter(|s| !s.is_empty())
-        .unwrap_or("default");
-    let project = st
-        .store
-        .create_project(new_project(&org.id, project_name, None, None))
-        .await?;
+    let project_name = b.project_name.as_deref().map(str::trim).filter(|s| !s.is_empty()).unwrap_or("default");
+    let project = st.store.create_project(new_project(&org.id, project_name, None, None)).await?;
 
     // One full-scope key for the org's own first user: self-serve means no
     // separate operator step to grant admin before the team can manage its
     // own keys, credentials and caps.
-    let key_body = CreateKey {
-        description: "signup default key".into(),
-        scopes: vec![switchyard_auth::scopes::ADMIN.to_string()],
-        tool_allow: None,
-        per_key_daily_cap_micros: None,
-    };
+    let key_body = CreateKey { description: "signup default key".into(), scopes: vec![switchyard_auth::scopes::ADMIN.to_string()], tool_allow: None, per_key_daily_cap_micros: None };
     let (raw_key, key) = create_key_for(&st, &org.slug, &project.id, key_body).await?;
 
     tracing::info!(org = %org.slug, project = %project.id, "self-serve signup");

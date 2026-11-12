@@ -13,11 +13,7 @@ use crate::state::AppState;
 #[derive(Clone, Debug)]
 pub enum Via {
     Key,
-    OAuth {
-        family: String,
-        client_id: String,
-        user_id: String,
-    },
+    OAuth { family: String, client_id: String, user_id: String },
 }
 
 #[derive(Clone)]
@@ -37,10 +33,7 @@ impl Principal {
         if scopes::has(&self.scopes, scope) {
             Ok(())
         } else {
-            Err(
-                ApiError::forbidden(format!("this credential lacks the `{scope}` scope"))
-                    .with_details(serde_json::json!({ "missing_scope": scope })),
-            )
+            Err(ApiError::forbidden(format!("this credential lacks the `{scope}` scope")).with_details(serde_json::json!({ "missing_scope": scope })))
         }
     }
 
@@ -57,23 +50,14 @@ pub fn bearer(headers: &HeaderMap) -> Option<String> {
     headers
         .get("authorization")
         .and_then(|v| v.to_str().ok())
-        .and_then(|v| {
-            v.strip_prefix("Bearer ")
-                .or_else(|| v.strip_prefix("bearer "))
-        })
+        .and_then(|v| v.strip_prefix("Bearer ").or_else(|| v.strip_prefix("bearer ")))
         .map(|s| s.trim().to_string())
 }
 
 /// Authenticate a request. `audiences` are the resources an OAuth token may be
 /// bound to for this surface.
-pub async fn authenticate(
-    st: &AppState,
-    headers: &HeaderMap,
-    audiences: &[&str],
-) -> Result<Principal, ApiError> {
-    let token = bearer(headers).ok_or_else(|| {
-        ApiError::unauthorized("send Authorization: Bearer <sk-t0 key or OAuth token>")
-    })?;
+pub async fn authenticate(st: &AppState, headers: &HeaderMap, audiences: &[&str]) -> Result<Principal, ApiError> {
+    let token = bearer(headers).ok_or_else(|| ApiError::unauthorized("send Authorization: Bearer <sk-t0 key or OAuth token>"))?;
     if token.starts_with("sk-t0-") {
         let v = st.keys.verify(&token).await?;
         let key = st
@@ -94,64 +78,24 @@ pub async fn authenticate(
             }
             _ => key.project_id.clone(),
         };
-        let project = st
-            .store
-            .get_project(&project_id)
-            .await
-            .map_err(|_| ApiError::forbidden("project not found"))?;
-        let org = st
-            .store
-            .get_org(&project.org_id)
-            .await
-            .map_err(|_| ApiError::forbidden("org not found"))?;
+        let project = st.store.get_project(&project_id).await.map_err(|_| ApiError::forbidden("project not found"))?;
+        let org = st.store.get_org(&project.org_id).await.map_err(|_| ApiError::forbidden("org not found"))?;
         let scopes = key.scopes.clone();
-        return Ok(Principal {
-            via: Via::Key,
-            key,
-            org,
-            project,
-            scopes,
-            caller_key: Some(SecretString::from(token)),
-        });
+        return Ok(Principal { via: Via::Key, key, org, project, scopes, caller_key: Some(SecretString::from(token)) });
     }
-    let claims = st
-        .signer
-        .verify(&token, audiences, Utc::now().timestamp())?;
-    if st
-        .store
-        .family_revoked(&claims.fam)
-        .await
-        .map_err(|e| ApiError::internal(e.to_string()))?
-    {
+    let claims = st.signer.verify(&token, audiences, Utc::now().timestamp())?;
+    if st.store.family_revoked(&claims.fam).await.map_err(|e| ApiError::internal(e.to_string()))? {
         return Err(ApiError::unauthorized("this grant was revoked"));
     }
     // Removing someone from the org cuts their tokens off immediately.
-    if st
-        .store
-        .get_member(&claims.org, &claims.sub)
-        .await
-        .map_err(|e| ApiError::internal(e.to_string()))?
-        .is_none()
-    {
-        return Err(ApiError::unauthorized(
-            "you are no longer a member of this org",
-        ));
+    if st.store.get_member(&claims.org, &claims.sub).await.map_err(|e| ApiError::internal(e.to_string()))?.is_none() {
+        return Err(ApiError::unauthorized("you are no longer a member of this org"));
     }
-    let project = st
-        .store
-        .get_project(&claims.prj)
-        .await
-        .map_err(|_| ApiError::forbidden("project not found"))?;
+    let project = st.store.get_project(&claims.prj).await.map_err(|_| ApiError::forbidden("project not found"))?;
     if project.org_id != claims.org {
-        return Err(ApiError::forbidden(
-            "token project does not belong to its org",
-        ));
+        return Err(ApiError::forbidden("token project does not belong to its org"));
     }
-    let org = st
-        .store
-        .get_org(&claims.org)
-        .await
-        .map_err(|_| ApiError::forbidden("org not found"))?;
+    let org = st.store.get_org(&claims.org).await.map_err(|_| ApiError::forbidden("org not found"))?;
     let scopes = claims.scopes();
     let key = ApiKey {
         public_id: format!("oauth:{}", claims.fam),
@@ -165,11 +109,7 @@ pub async fn authenticate(
         created_at: Utc::now(),
     };
     Ok(Principal {
-        via: Via::OAuth {
-            family: claims.fam.clone(),
-            client_id: claims.cid.clone(),
-            user_id: claims.sub.clone(),
-        },
+        via: Via::OAuth { family: claims.fam.clone(), client_id: claims.cid.clone(), user_id: claims.sub.clone() },
         key,
         org,
         project,

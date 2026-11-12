@@ -30,22 +30,15 @@ mod subtle_eq {
 }
 
 fn admin_ok(st: &AppState, headers: &HeaderMap) -> bool {
-    let Some(expected) = st.settings.admin_token.as_deref() else {
-        return false;
-    };
-    let Some(h) = headers.get("authorization").and_then(|v| v.to_str().ok()) else {
-        return false;
-    };
+    let Some(expected) = st.settings.admin_token.as_deref() else { return false };
+    let Some(h) = headers.get("authorization").and_then(|v| v.to_str().ok()) else { return false };
     if let Some(b) = h.strip_prefix("Bearer ") {
         return ct_eq(b.trim(), expected);
     }
     if let Some(b) = h.strip_prefix("Basic ") {
         if let Ok(raw) = base64::engine::general_purpose::STANDARD.decode(b.trim()) {
             if let Ok(s) = String::from_utf8(raw) {
-                return s
-                    .split_once(':')
-                    .map(|(_, pw)| ct_eq(pw, expected))
-                    .unwrap_or(false);
+                return s.split_once(':').map(|(_, pw)| ct_eq(pw, expected)).unwrap_or(false);
             }
         }
     }
@@ -61,8 +54,7 @@ fn require_admin(st: &AppState, headers: &HeaderMap) -> Result<(), AppError> {
 }
 
 fn parse<T: for<'de> Deserialize<'de>>(body: &Bytes) -> Result<T, ApiError> {
-    serde_json::from_slice(body)
-        .map_err(|e| ApiError::bad_request(format!("invalid JSON body: {e}")))
+    serde_json::from_slice(body).map_err(|e| ApiError::bad_request(format!("invalid JSON body: {e}")))
 }
 
 #[derive(Deserialize)]
@@ -96,52 +88,18 @@ pub fn new_project(org_id: &str, name: &str, monthly: Option<i64>, daily: Option
 pub async fn create_org(State(st): State<AppState>, headers: HeaderMap, body: Bytes) -> ApiResult {
     require_admin(&st, &headers)?;
     let b: NewOrg = parse(&body)?;
-    if b.slug.is_empty()
-        || !b
-            .slug
-            .chars()
-            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
-    {
-        return Err(
-            ApiError::bad_request("slug must be lowercase letters, digits and dashes").into(),
-        );
+    if b.slug.is_empty() || !b.slug.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-') {
+        return Err(ApiError::bad_request("slug must be lowercase letters, digits and dashes").into());
     }
     let org = st
         .store
-        .create_org(Org {
-            id: new_id("org"),
-            slug: b.slug,
-            name: b.name,
-            mint_account_id: b.mint_account_id,
-            rago_subscription_id: b.rago_subscription_id,
-            created_at: Utc::now(),
-        })
+        .create_org(Org { id: new_id("org"), slug: b.slug, name: b.name, mint_account_id: b.mint_account_id, rago_subscription_id: b.rago_subscription_id, created_at: Utc::now() })
         .await?;
-    let project = st
-        .store
-        .create_project(new_project(
-            &org.id,
-            b.project_name.as_deref().unwrap_or("default"),
-            b.monthly_cap_micros,
-            b.daily_cap_micros,
-        ))
-        .await?;
+    let project = st.store.create_project(new_project(&org.id, b.project_name.as_deref().unwrap_or("default"), b.monthly_cap_micros, b.daily_cap_micros)).await?;
     if let Some(u) = b.owner_user_id {
-        st.store
-            .upsert_member(Member {
-                org_id: org.id.clone(),
-                user_id: u,
-                role: "owner".into(),
-            })
-            .await?;
+        st.store.upsert_member(Member { org_id: org.id.clone(), user_id: u, role: "owner".into() }).await?;
     }
-    Ok((
-        StatusCode::CREATED,
-        axum::Json(
-            json!({ "ok": true, "data": { "org": org, "project": project_view(&project) } }),
-        ),
-    )
-        .into_response())
+    Ok((StatusCode::CREATED, axum::Json(json!({ "ok": true, "data": { "org": org, "project": project_view(&project) } }))).into_response())
 }
 
 #[derive(Deserialize)]
@@ -152,23 +110,11 @@ pub struct NewProject {
     pub daily_cap_micros: Option<i64>,
 }
 
-pub async fn create_project(
-    State(st): State<AppState>,
-    headers: HeaderMap,
-    body: Bytes,
-) -> ApiResult {
+pub async fn create_project(State(st): State<AppState>, headers: HeaderMap, body: Bytes) -> ApiResult {
     require_admin(&st, &headers)?;
     let b: NewProject = parse(&body)?;
     st.store.get_org(&b.org_id).await?;
-    let p = st
-        .store
-        .create_project(new_project(
-            &b.org_id,
-            &b.name,
-            b.monthly_cap_micros,
-            b.daily_cap_micros,
-        ))
-        .await?;
+    let p = st.store.create_project(new_project(&b.org_id, &b.name, b.monthly_cap_micros, b.daily_cap_micros)).await?;
     Ok(ok(project_view(&p)))
 }
 
@@ -224,61 +170,27 @@ pub async fn create_byo(State(st): State<AppState>, headers: HeaderMap, body: By
         return Err(ApiError::bad_request("BYO base_url must be https").into());
     }
     if let Some(c) = &b.credential_id {
-        st.store
-            .get_credential(&b.org_id, c)
-            .await?
-            .ok_or_else(|| ApiError::bad_request("credential_id not found in that org"))?;
+        st.store.get_credential(&b.org_id, c).await?.ok_or_else(|| ApiError::bad_request("credential_id not found in that org"))?;
     }
     let t = st
         .store
-        .upsert_byo_tool(ByoTool {
-            id: b.id,
-            org_id: b.org_id,
-            base_url: b.base_url,
-            credential_id: b.credential_id,
-            header: b.header,
-            prefix: b.prefix,
-            created_at: Utc::now(),
-        })
+        .upsert_byo_tool(ByoTool { id: b.id, org_id: b.org_id, base_url: b.base_url, credential_id: b.credential_id, header: b.header, prefix: b.prefix, created_at: Utc::now() })
         .await?;
     Ok(ok(json!(t)))
 }
 
 async fn overview_value(st: &AppState) -> Result<Value, ApiError> {
-    let stats = st
-        .store
-        .stats()
-        .await
-        .map_err(|e| ApiError::internal(e.to_string()))?;
+    let stats = st.store.stats().await.map_err(|e| ApiError::internal(e.to_string()))?;
     let mut projects = Vec::new();
     let mut calls = Vec::new();
-    for org in st
-        .store
-        .list_orgs()
-        .await
-        .map_err(|e| ApiError::internal(e.to_string()))?
-    {
-        for p in st
-            .store
-            .list_projects(&org.id)
-            .await
-            .map_err(|e| ApiError::internal(e.to_string()))?
-        {
+    for org in st.store.list_orgs().await.map_err(|e| ApiError::internal(e.to_string()))? {
+        for p in st.store.list_projects(&org.id).await.map_err(|e| ApiError::internal(e.to_string()))? {
             let spent = st
                 .store
-                .spend_since(switchyard_store::SpendFilter {
-                    project_id: p.id.clone(),
-                    since: Some(switchyard_meter::caps::start_of_month(Utc::now())),
-                    ..Default::default()
-                })
+                .spend_since(switchyard_store::SpendFilter { project_id: p.id.clone(), since: Some(switchyard_meter::caps::start_of_month(Utc::now())), ..Default::default() })
                 .await
                 .unwrap_or(0);
-            for c in st
-                .store
-                .list_calls(&p.id, None, 10)
-                .await
-                .unwrap_or_default()
-            {
+            for c in st.store.list_calls(&p.id, None, 10).await.unwrap_or_default() {
                 calls.push(json!({ "org": org.slug, "project": p.name, "id": c.call.id, "tool": c.call.tool_id, "provider": c.call.provider_id, "status": c.call.status, "cost_micros": c.call.cost_micros, "cache": c.call.cache, "at": c.call.created_at }));
             }
             projects.push(json!({ "org": org.slug, "project": p.name, "id": p.id, "monthly_cap_micros": p.monthly_cap_micros, "daily_cap_micros": p.daily_cap_micros, "spent_this_month_micros": spent, "policy": p.routing_policy }));
@@ -297,9 +209,7 @@ async fn overview_value(st: &AppState) -> Result<Value, ApiError> {
                     "circuit_open": st.flow.is_open(&t.provider) })
         })
         .collect();
-    Ok(
-        json!({ "uptime_s": st.started.elapsed().as_secs(), "tools": tools, "projects": projects, "recent_calls": calls, "cache_bytes": st.cache.bytes() }),
-    )
+    Ok(json!({ "uptime_s": st.started.elapsed().as_secs(), "tools": tools, "projects": projects, "recent_calls": calls, "cache_bytes": st.cache.bytes() }))
 }
 
 pub async fn overview(State(st): State<AppState>, headers: HeaderMap) -> ApiResult {
@@ -308,10 +218,7 @@ pub async fn overview(State(st): State<AppState>, headers: HeaderMap) -> ApiResu
 }
 
 fn table(rows: &[Value], cols: &[(&str, &str)]) -> String {
-    let head: String = cols
-        .iter()
-        .map(|(_, h)| format!("<th>{}</th>", esc(h)))
-        .collect();
+    let head: String = cols.iter().map(|(_, h)| format!("<th>{}</th>", esc(h))).collect();
     let body: String = rows
         .iter()
         .map(|r| {
@@ -322,9 +229,7 @@ fn table(rows: &[Value], cols: &[(&str, &str)]) -> String {
                     let s = match v {
                         Value::Null => "-".to_string(),
                         Value::String(s) => s.clone(),
-                        Value::Number(n) if n.is_f64() => {
-                            format!("{:.2}", n.as_f64().unwrap_or(0.0))
-                        }
+                        Value::Number(n) if n.is_f64() => format!("{:.2}", n.as_f64().unwrap_or(0.0)),
                         other => other.to_string(),
                     };
                     format!("<td>{}</td>", esc(&s))
@@ -338,12 +243,7 @@ fn table(rows: &[Value], cols: &[(&str, &str)]) -> String {
 
 pub async fn console(State(st): State<AppState>, headers: HeaderMap) -> Response {
     if !admin_ok(&st, &headers) {
-        return (
-            StatusCode::UNAUTHORIZED,
-            [("www-authenticate", "Basic realm=\"switchyard-admin\"")],
-            "operator token required",
-        )
-            .into_response();
+        return (StatusCode::UNAUTHORIZED, [("www-authenticate", "Basic realm=\"switchyard-admin\"")], "operator token required").into_response();
     }
     let v = match overview_value(&st).await {
         Ok(v) => v,

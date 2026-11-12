@@ -17,9 +17,7 @@ impl From<ApiError> for AppError {
 impl From<switchyard_store::StoreError> for AppError {
     fn from(e: switchyard_store::StoreError) -> Self {
         AppError(match e {
-            switchyard_store::StoreError::NotFound(w) => {
-                ApiError::not_found(format!("{w} not found"))
-            }
+            switchyard_store::StoreError::NotFound(w) => ApiError::not_found(format!("{w} not found")),
             switchyard_store::StoreError::Conflict(w) => ApiError::new(409, "conflict", w),
             switchyard_store::StoreError::Db(w) => {
                 tracing::error!(error = %w, "store error");
@@ -31,14 +29,10 @@ impl From<switchyard_store::StoreError> for AppError {
 
 impl IntoResponse for AppError {
     fn into_response(self) -> Response {
-        let status =
-            StatusCode::from_u16(self.0.status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR);
+        let status = StatusCode::from_u16(self.0.status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR);
         let mut resp = (status, Json(self.0.body())).into_response();
         if self.0.status == 401 {
-            resp.headers_mut().insert(
-                "www-authenticate",
-                HeaderValue::from_static("Bearer realm=\"switchyard\""),
-            );
+            resp.headers_mut().insert("www-authenticate", HeaderValue::from_static("Bearer realm=\"switchyard\""));
         }
         resp
     }
@@ -61,9 +55,5 @@ pub fn with_headers(mut resp: Response, headers: &[(&'static str, String)]) -> R
 }
 
 pub fn html_escape(s: &str) -> String {
-    s.replace('&', "&amp;")
-        .replace('<', "&lt;")
-        .replace('>', "&gt;")
-        .replace('"', "&quot;")
-        .replace('\'', "&#39;")
+    s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;").replace('\'', "&#39;")
 }

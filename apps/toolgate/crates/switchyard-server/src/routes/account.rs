@@ -21,8 +21,7 @@ use crate::principal::Principal;
 use crate::state::AppState;
 
 fn parse<T: for<'de> Deserialize<'de>>(body: &Bytes) -> Result<T, ApiError> {
-    serde_json::from_slice(body)
-        .map_err(|e| ApiError::bad_request(format!("invalid JSON body: {e}")))
+    serde_json::from_slice(body).map_err(|e| ApiError::bad_request(format!("invalid JSON body: {e}")))
 }
 
 fn key_view(k: &ApiKey) -> Value {
@@ -61,10 +60,7 @@ pub struct CreateKey {
 fn check_scopes(requested: &[String]) -> Result<Vec<String>, ApiError> {
     let parsed = scopes::parse(&requested.join(" "));
     if parsed.len() != requested.len() || parsed.is_empty() {
-        return Err(ApiError::bad_request(format!(
-            "scopes must be a non-empty subset of {:?}",
-            scopes::ALL
-        )));
+        return Err(ApiError::bad_request(format!("scopes must be a non-empty subset of {:?}", scopes::ALL)));
     }
     Ok(parsed)
 }
@@ -72,27 +68,17 @@ fn check_scopes(requested: &[String]) -> Result<Vec<String>, ApiError> {
 fn check_tools(st: &AppState, ids: &Option<Vec<String>>) -> Result<(), ApiError> {
     for id in ids.iter().flatten() {
         if st.catalog.tool(id).is_none() && st.catalog.capability(id).is_none() {
-            return Err(ApiError::bad_request(format!(
-                "unknown tool or capability {id}"
-            )));
+            return Err(ApiError::bad_request(format!("unknown tool or capability {id}")));
         }
     }
     Ok(())
 }
 
 /// Mint a key in Relay's key store (one key for both rails) and bind it here.
-pub async fn create_key_for(
-    st: &AppState,
-    org_slug: &str,
-    project_id: &str,
-    body: CreateKey,
-) -> Result<(String, ApiKey), ApiError> {
+pub async fn create_key_for(st: &AppState, org_slug: &str, project_id: &str, body: CreateKey) -> Result<(String, ApiKey), ApiError> {
     let scopes = check_scopes(&body.scopes)?;
     check_tools(st, &body.tool_allow)?;
-    let (raw, public_id) = st
-        .keys
-        .mint(org_slug, project_id, &body.description)
-        .await?;
+    let (raw, public_id) = st.keys.mint(org_slug, project_id, &body.description).await?;
     let key = ApiKey {
         public_id,
         project_id: project_id.into(),
@@ -104,10 +90,7 @@ pub async fn create_key_for(
         revoked_at: None,
         created_at: Utc::now(),
     };
-    st.store
-        .insert_api_key(key.clone())
-        .await
-        .map_err(|e| ApiError::internal(e.to_string()))?;
+    st.store.insert_api_key(key.clone()).await.map_err(|e| ApiError::internal(e.to_string()))?;
     Ok((raw.expose_secret().to_string(), key))
 }
 
@@ -117,13 +100,8 @@ pub async fn create_key(State(st): State<AppState>, headers: HeaderMap, body: By
     let (raw, key) = create_key_for(&st, &p.org.slug, &p.project.id, parse(&body)?).await?;
     let mut v = key_view(&key);
     v["key"] = json!(raw);
-    v["note"] =
-        json!("Shown once. The same key works on Relay (/openai/v1) and Toolgate (/v1/tools).");
-    Ok((
-        axum::http::StatusCode::CREATED,
-        axum::Json(json!({ "ok": true, "data": v })),
-    )
-        .into_response())
+    v["note"] = json!("Shown once. The same key works on Relay (/openai/v1) and Toolgate (/v1/tools).");
+    Ok((axum::http::StatusCode::CREATED, axum::Json(json!({ "ok": true, "data": v }))).into_response())
 }
 
 async fn own_key(st: &AppState, p: &Principal, id: &str) -> Result<ApiKey, ApiError> {
@@ -135,11 +113,7 @@ async fn own_key(st: &AppState, p: &Principal, id: &str) -> Result<ApiKey, ApiEr
         .ok_or_else(|| ApiError::not_found("key not found in this project"))
 }
 
-pub async fn revoke_key(
-    State(st): State<AppState>,
-    headers: HeaderMap,
-    Path(id): Path<String>,
-) -> ApiResult {
+pub async fn revoke_key(State(st): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> ApiResult {
     let p = principal(&st, &headers).await?;
     p.require(scopes::ADMIN)?;
     let mut k = own_key(&st, &p, &id).await?;
@@ -157,12 +131,7 @@ pub struct PatchKey {
     pub per_key_daily_cap_micros: Option<Option<i64>>,
 }
 
-pub async fn patch_key(
-    State(st): State<AppState>,
-    headers: HeaderMap,
-    Path(id): Path<String>,
-    body: Bytes,
-) -> ApiResult {
+pub async fn patch_key(State(st): State<AppState>, headers: HeaderMap, Path(id): Path<String>, body: Bytes) -> ApiResult {
     let p = principal(&st, &headers).await?;
     p.require(scopes::ADMIN)?;
     let body: PatchKey = parse(&body)?;
@@ -202,35 +171,17 @@ fn cred_view(c: &switchyard_store::CredentialRow) -> Value {
     json!({ "id": c.id, "provider": c.provider_id, "name": c.name, "kind": c.kind, "meta": c.meta, "created_at": c.created_at, "last_ok_at": c.last_ok_at, "last_error": c.last_error })
 }
 
-pub async fn create_credential(
-    State(st): State<AppState>,
-    headers: HeaderMap,
-    body: Bytes,
-) -> ApiResult {
+pub async fn create_credential(State(st): State<AppState>, headers: HeaderMap, body: Bytes) -> ApiResult {
     let p = principal(&st, &headers).await?;
     p.require(scopes::ADMIN)?;
     let b: CreateCred = parse(&body)?;
     if st.catalog.provider(&b.provider).is_none() && b.provider != "byo" {
         return Err(ApiError::bad_request(format!("unknown provider {}", b.provider)).into());
     }
-    let kind = CredentialKind::parse(b.kind.as_deref().unwrap_or("api_key"))
-        .ok_or_else(|| ApiError::bad_request("kind must be api_key|oauth|basic|header_set"))?;
+    let kind = CredentialKind::parse(b.kind.as_deref().unwrap_or("api_key")).ok_or_else(|| ApiError::bad_request("kind must be api_key|oauth|basic|header_set"))?;
     let name = b.name.unwrap_or_else(|| b.provider.clone());
-    let row = crate::vaultops::store_credential(
-        &st,
-        &p.org.id,
-        &b.provider,
-        &name,
-        kind,
-        &b.value,
-        b.meta.unwrap_or(json!({})),
-    )
-    .await?;
-    Ok((
-        axum::http::StatusCode::CREATED,
-        axum::Json(json!({ "ok": true, "data": cred_view(&row) })),
-    )
-        .into_response())
+    let row = crate::vaultops::store_credential(&st, &p.org.id, &b.provider, &name, kind, &b.value, b.meta.unwrap_or(json!({}))).await?;
+    Ok((axum::http::StatusCode::CREATED, axum::Json(json!({ "ok": true, "data": cred_view(&row) }))).into_response())
 }
 
 pub async fn list_credentials(State(st): State<AppState>, headers: HeaderMap) -> ApiResult {
@@ -240,11 +191,7 @@ pub async fn list_credentials(State(st): State<AppState>, headers: HeaderMap) ->
     Ok(ok(json!(rows.iter().map(cred_view).collect::<Vec<_>>())))
 }
 
-pub async fn delete_credential(
-    State(st): State<AppState>,
-    headers: HeaderMap,
-    Path(id): Path<String>,
-) -> ApiResult {
+pub async fn delete_credential(State(st): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> ApiResult {
     let p = principal(&st, &headers).await?;
     p.require(scopes::ADMIN)?;
     if !st.store.delete_credential(&p.org.id, &id).await? {
@@ -281,10 +228,7 @@ pub fn looks_secret(text: &str) -> Option<&'static str> {
         ("scb_agt_", "Scribase agent token"),
         ("rly_", "Rally token"),
     ];
-    MARKERS
-        .iter()
-        .find(|(m, _)| text.contains(m))
-        .map(|(_, what)| *what)
+    MARKERS.iter().find(|(m, _)| text.contains(m)).map(|(_, what)| *what)
 }
 
 fn bundle_view(b: &BundleRow, public: bool) -> Value {
@@ -295,13 +239,7 @@ pub async fn push_bundle(State(st): State<AppState>, headers: HeaderMap, body: B
     let p = principal(&st, &headers).await?;
     p.require(scopes::ADMIN)?;
     let b: PushBundle = parse(&body)?;
-    if b.id.is_empty()
-        || b.id.len() > 64
-        || !b
-            .id
-            .chars()
-            .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
-    {
+    if b.id.is_empty() || b.id.len() > 64 || !b.id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_') {
         return Err(ApiError::bad_request("bundle id must be 1-64 chars of [A-Za-z0-9_-]").into());
     }
     if b.skill_md.len() > 256 * 1024 {
@@ -313,10 +251,7 @@ pub async fn push_bundle(State(st): State<AppState>, headers: HeaderMap, body: B
     check_tools(&st, &Some(b.tool_ids.clone()))?;
     for r in &b.credential_refs {
         if st.catalog.provider(r).is_none() {
-            return Err(ApiError::bad_request(format!(
-                "credential_refs names unknown provider {r}"
-            ))
-            .into());
+            return Err(ApiError::bad_request(format!("credential_refs names unknown provider {r}")).into());
         }
     }
     let row = st
@@ -339,13 +274,7 @@ pub async fn push_bundle(State(st): State<AppState>, headers: HeaderMap, body: B
 pub async fn list_bundles(State(st): State<AppState>, headers: HeaderMap) -> ApiResult {
     let p = principal(&st, &headers).await?;
     p.require(scopes::READ)?;
-    let mut out: Vec<Value> = st
-        .store
-        .list_bundles(&p.org.id)
-        .await?
-        .iter()
-        .map(|b| bundle_view(b, false))
-        .collect();
+    let mut out: Vec<Value> = st.store.list_bundles(&p.org.id).await?.iter().map(|b| bundle_view(b, false)).collect();
     for b in st.catalog.bundles() {
         if !out.iter().any(|x| x["id"] == json!(b.id)) {
             out.push(json!({ "id": b.id, "name": b.name, "description": b.description, "tool_ids": b.tool_ids, "credential_refs": b.credential_refs, "version": b.version, "public": true }));
@@ -355,25 +284,13 @@ pub async fn list_bundles(State(st): State<AppState>, headers: HeaderMap) -> Api
 }
 
 pub async fn bundle_skill_text(st: &AppState, org_id: &str, id: &str) -> Result<String, ApiError> {
-    if let Some(b) = st
-        .store
-        .get_bundle(org_id, id)
-        .await
-        .map_err(|e| ApiError::internal(e.to_string()))?
-    {
+    if let Some(b) = st.store.get_bundle(org_id, id).await.map_err(|e| ApiError::internal(e.to_string()))? {
         return Ok(b.skill_md);
     }
-    st.catalog
-        .bundle(id)
-        .map(|b| b.skill_md.clone())
-        .ok_or_else(|| ApiError::not_found(format!("no bundle {id}")))
+    st.catalog.bundle(id).map(|b| b.skill_md.clone()).ok_or_else(|| ApiError::not_found(format!("no bundle {id}")))
 }
 
-pub async fn bundle_skill(
-    State(st): State<AppState>,
-    headers: HeaderMap,
-    Path(id): Path<String>,
-) -> ApiResult {
+pub async fn bundle_skill(State(st): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> ApiResult {
     let p = principal(&st, &headers).await?;
     p.require(scopes::READ)?;
     let text = bundle_skill_text(&st, &p.org.id, &id).await?;
@@ -410,11 +327,7 @@ pub struct PatchProject {
 
 pub const MAX_PINNED: usize = 20;
 
-pub async fn patch_project(
-    State(st): State<AppState>,
-    headers: HeaderMap,
-    body: Bytes,
-) -> ApiResult {
+pub async fn patch_project(State(st): State<AppState>, headers: HeaderMap, body: Bytes) -> ApiResult {
     let p = principal(&st, &headers).await?;
     p.require(scopes::ADMIN)?;
     let b: PatchProject = parse(&body)?;
@@ -422,11 +335,7 @@ pub async fn patch_project(
     if let Some(n) = b.name {
         pr.name = n;
     }
-    for (v, _) in [
-        (&b.monthly_cap_micros, "monthly"),
-        (&b.daily_cap_micros, "daily"),
-        (&b.daily_send_limit, "sends"),
-    ] {
+    for (v, _) in [(&b.monthly_cap_micros, "monthly"), (&b.daily_cap_micros, "daily"), (&b.daily_send_limit, "sends")] {
         if let Some(Some(x)) = v {
             if *x < 0 {
                 return Err(ApiError::bad_request("caps must be >= 0").into());
@@ -448,10 +357,7 @@ pub async fn patch_project(
     }
     if let Some(pol) = b.routing_policy {
         if !["free_first", "cheapest", "fastest", "pinned"].contains(&pol.as_str()) {
-            return Err(ApiError::bad_request(
-                "routing_policy must be free_first|cheapest|fastest|pinned",
-            )
-            .into());
+            return Err(ApiError::bad_request("routing_policy must be free_first|cheapest|fastest|pinned").into());
         }
         pr.routing_policy = pol;
     }
@@ -475,44 +381,20 @@ pub struct UsageQ {
     pub group_by: Option<String>,
 }
 
-pub async fn usage_value(
-    st: &AppState,
-    p: &Principal,
-    from: Option<DateTime<Utc>>,
-    to: Option<DateTime<Utc>>,
-    group_by: Option<&str>,
-) -> Result<Value, ApiError> {
+pub async fn usage_value(st: &AppState, p: &Principal, from: Option<DateTime<Utc>>, to: Option<DateTime<Utc>>, group_by: Option<&str>) -> Result<Value, ApiError> {
     let to = to.unwrap_or_else(|| Utc::now() + Duration::seconds(1));
     let from = from.unwrap_or_else(|| to - Duration::days(30));
-    let g = GroupBy::parse(group_by.unwrap_or("tool"))
-        .ok_or_else(|| ApiError::bad_request("group_by must be tool|provider|key|day"))?;
-    let rows = st
-        .store
-        .usage(&p.project.id, from, to, g)
-        .await
-        .map_err(|e| ApiError::internal(e.to_string()))?;
+    let g = GroupBy::parse(group_by.unwrap_or("tool")).ok_or_else(|| ApiError::bad_request("group_by must be tool|provider|key|day"))?;
+    let rows = st.store.usage(&p.project.id, from, to, g).await.map_err(|e| ApiError::internal(e.to_string()))?;
     let total: i64 = rows.iter().map(|r| r.cost_micros).sum();
     let calls: i64 = rows.iter().map(|r| r.calls).sum();
-    Ok(
-        json!({ "project_id": p.project.id, "from": from, "to": to, "group_by": group_by.unwrap_or("tool"), "rows": rows, "total_cost_micros": total, "total_calls": calls }),
-    )
+    Ok(json!({ "project_id": p.project.id, "from": from, "to": to, "group_by": group_by.unwrap_or("tool"), "rows": rows, "total_cost_micros": total, "total_calls": calls }))
 }
 
-pub async fn usage(
-    State(st): State<AppState>,
-    headers: HeaderMap,
-    Query(q): Query<UsageQ>,
-) -> ApiResult {
+pub async fn usage(State(st): State<AppState>, headers: HeaderMap, Query(q): Query<UsageQ>) -> ApiResult {
     let p = principal(&st, &headers).await?;
     p.require(scopes::READ)?;
-    Ok(ok(usage_value(
-        &st,
-        &p,
-        q.from,
-        q.to,
-        q.group_by.as_deref(),
-    )
-    .await?))
+    Ok(ok(usage_value(&st, &p, q.from, q.to, q.group_by.as_deref()).await?))
 }
 
 #[derive(Deserialize)]
@@ -521,47 +403,23 @@ pub struct CallsQ {
     pub limit: Option<i64>,
 }
 
-pub async fn list_calls(
-    State(st): State<AppState>,
-    headers: HeaderMap,
-    Query(q): Query<CallsQ>,
-) -> ApiResult {
+pub async fn list_calls(State(st): State<AppState>, headers: HeaderMap, Query(q): Query<CallsQ>) -> ApiResult {
     let p = principal(&st, &headers).await?;
     p.require(scopes::READ)?;
     let limit = q.limit.unwrap_or(50).clamp(1, 200);
-    let rows = st
-        .store
-        .list_calls(&p.project.id, q.cursor.as_deref(), limit)
-        .await?;
-    let next = if rows.len() as i64 == limit {
-        rows.last().map(|r| r.call.id.clone())
-    } else {
-        None
-    };
+    let rows = st.store.list_calls(&p.project.id, q.cursor.as_deref(), limit).await?;
+    let next = if rows.len() as i64 == limit { rows.last().map(|r| r.call.id.clone()) } else { None };
     Ok(ok(json!({ "calls": rows, "next_cursor": next })))
 }
 
 /// One call with its receipt and a verified hash-chain proof.
-pub async fn get_call(
-    State(st): State<AppState>,
-    headers: HeaderMap,
-    Path(id): Path<String>,
-) -> ApiResult {
+pub async fn get_call(State(st): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> ApiResult {
     let p = principal(&st, &headers).await?;
     p.require(scopes::READ)?;
-    let row = st
-        .store
-        .get_call(&p.project.id, &id)
-        .await?
-        .ok_or_else(|| ApiError::not_found("call not found"))?;
+    let row = st.store.get_call(&p.project.id, &id).await?.ok_or_else(|| ApiError::not_found("call not found"))?;
     let chain = st.store.chain(&p.project.id, row.seq).await?;
     let payloads: Vec<Value> = chain.iter().map(|r| r.call.hash_payload(r.seq)).collect();
-    let verified = verify_chain(
-        chain
-            .iter()
-            .zip(payloads.iter())
-            .map(|(r, v)| (r.prev_hash.as_str(), r.row_hash.as_str(), v)),
-    );
+    let verified = verify_chain(chain.iter().zip(payloads.iter()).map(|(r, v)| (r.prev_hash.as_str(), r.row_hash.as_str(), v)));
     Ok(ok(json!({
         "call": row,
         "proof": {
@@ -579,27 +437,13 @@ pub async fn get_call(
 pub async fn balance_value(st: &AppState, p: &Principal) -> Result<Value, ApiError> {
     let now = Utc::now();
     let spent = |since| {
-        let f = SpendFilter {
-            project_id: p.project.id.clone(),
-            since: Some(since),
-            ..Default::default()
-        };
-        async move {
-            st.store
-                .spend_since(f)
-                .await
-                .map_err(|e| ApiError::internal(e.to_string()))
-        }
+        let f = SpendFilter { project_id: p.project.id.clone(), since: Some(since), ..Default::default() };
+        async move { st.store.spend_since(f).await.map_err(|e| ApiError::internal(e.to_string())) }
     };
-    let (month, day) = (
-        spent(start_of_month(now)).await?,
-        spent(start_of_day(now)).await?,
-    );
+    let (month, day) = (spent(start_of_month(now)).await?, spent(start_of_day(now)).await?);
     let mint = match (&st.mint, &p.org.mint_account_id) {
         (Some(m), Some(a)) => match m.balance(a).await {
-            Ok(b) => {
-                json!({ "account_id": a, "available_micros": b.available_micros, "held_micros": b.held_micros })
-            }
+            Ok(b) => json!({ "account_id": a, "available_micros": b.available_micros, "held_micros": b.held_micros }),
             Err(e) => json!({ "account_id": a, "error": e.to_string() }),
         },
         _ => json!(null),
@@ -635,29 +479,14 @@ pub async fn topup(State(st): State<AppState>, headers: HeaderMap, body: Bytes) 
     p.require(scopes::ADMIN)?;
     let b: Topup = parse(&body)?;
     if !(1_000_000..=10_000_000_000).contains(&b.amount_micros) {
-        return Err(ApiError::bad_request(
-            "amount_micros must be between 1000000 ($1) and 10000000000 ($10,000)",
-        )
-        .into());
+        return Err(ApiError::bad_request("amount_micros must be between 1000000 ($1) and 10000000000 ($10,000)").into());
     }
     let (Some(mint), Some(account)) = (&st.mint, &p.org.mint_account_id) else {
-        return Err(ApiError::new(
-            503,
-            "billing_unavailable",
-            "billing is not configured for this org",
-        )
-        .into());
+        return Err(ApiError::new(503, "billing_unavailable", "billing is not configured for this org").into());
     };
     let url = mint
-        .checkout(
-            account,
-            b.amount_micros,
-            &st.settings.topup_provider,
-            st.settings.topup_success_url.as_deref(),
-        )
+        .checkout(account, b.amount_micros, &st.settings.topup_provider, st.settings.topup_success_url.as_deref())
         .await
         .map_err(|e| crate::pipeline::mint_error(&st, e, b.amount_micros, None))?;
-    Ok(ok(
-        json!({ "checkout_url": url, "provider": st.settings.topup_provider, "amount_micros": b.amount_micros }),
-    ))
+    Ok(ok(json!({ "checkout_url": url, "provider": st.settings.topup_provider, "amount_micros": b.amount_micros })))
 }

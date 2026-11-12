@@ -127,22 +127,8 @@ fn fmt_price(micros: i64) -> String {
 /// use, so a crawler sees one consistent pattern across every Railyard app.
 fn markdown_response(base: &str, html_path: &str, body: String) -> Response {
     let html_url = format!("{base}{html_path}");
-    let resp = (
-        [(
-            axum::http::header::CONTENT_TYPE,
-            "text/markdown; charset=utf-8",
-        )],
-        body,
-    )
-        .into_response();
-    with_headers(
-        resp,
-        &[
-            ("X-Robots-Tag", "noindex, follow".to_string()),
-            ("Content-Location", html_url.clone()),
-            ("Link", format!("<{html_url}>; rel=\"canonical\"")),
-        ],
-    )
+    let resp = ([(axum::http::header::CONTENT_TYPE, "text/markdown; charset=utf-8")], body).into_response();
+    with_headers(resp, &[("X-Robots-Tag", "noindex, follow".to_string()), ("Content-Location", html_url.clone()), ("Link", format!("<{html_url}>; rel=\"canonical\""))])
 }
 
 /// Wraps a page's body in the shared head (SEO meta, `ld+json`, dark theme)
@@ -242,14 +228,7 @@ pub async fn landing_html(State(st): State<AppState>) -> Response {
         max = fmt_price(s.paid_max_micros),
         base = base,
     );
-    Html(page_shell(
-        base,
-        "/",
-        "Scribase Toolgate — one key, every AI tool, priced before it runs",
-        &desc,
-        &body,
-    ))
-    .into_response()
+    Html(page_shell(base, "/", "Scribase Toolgate — one key, every AI tool, priced before it runs", &desc, &body)).into_response()
 }
 
 pub async fn landing_markdown(State(st): State<AppState>) -> Response {
@@ -328,18 +307,8 @@ pub async fn pricing_html(State(st): State<AppState>) -> Response {
     let rows: String = pricing_table_rows(&s)
         .lines()
         .map(|l| {
-            let cells: Vec<&str> = l
-                .trim_start_matches('|')
-                .trim_end_matches('|')
-                .split('|')
-                .collect();
-            format!(
-                "<tr>{}</tr>",
-                cells
-                    .iter()
-                    .map(|c| format!("<td>{}</td>", c.trim()))
-                    .collect::<String>()
-            )
+            let cells: Vec<&str> = l.trim_start_matches('|').trim_end_matches('|').split('|').collect();
+            format!("<tr>{}</tr>", cells.iter().map(|c| format!("<td>{}</td>", c.trim())).collect::<String>())
         })
         .collect();
     let body = format!(
@@ -369,14 +338,7 @@ pub async fn pricing_html(State(st): State<AppState>) -> Response {
         base = base,
         rows = rows,
     );
-    Html(page_shell(
-        base,
-        "/pricing",
-        "Scribase Toolgate — pricing",
-        desc,
-        &body,
-    ))
-    .into_response()
+    Html(page_shell(base, "/pricing", "Scribase Toolgate — pricing", desc, &body)).into_response()
 }
 
 pub async fn pricing_markdown(State(st): State<AppState>) -> Response {
@@ -467,14 +429,7 @@ pub async fn docs_html(State(st): State<AppState>) -> Response {
         free = s.free_tools,
         paid = s.paid_tools,
     );
-    Html(page_shell(
-        base,
-        "/docs",
-        "Scribase Toolgate — docs",
-        desc,
-        &body,
-    ))
-    .into_response()
+    Html(page_shell(base, "/docs", "Scribase Toolgate — docs", desc, &body)).into_response()
 }
 
 pub async fn docs_markdown(State(st): State<AppState>) -> Response {
