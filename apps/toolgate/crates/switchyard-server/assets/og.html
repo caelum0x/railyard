@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT@9..144,600,100;9..144,700,100&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@600&display=block" rel="stylesheet">
+<style>
+  html, body { margin: 0; padding: 0; }
+  body {
+    width: 1200px; height: 630px; overflow: hidden; position: relative;
+    font-family: 'Instrument Sans', system-ui, sans-serif;
+    color: #15172b;
+    background:
+      radial-gradient(900px 520px at 100% 0%, #fbe6d8 0%, rgba(251,230,216,0) 60%),
+      radial-gradient(900px 560px at 0% 0%, #e9e7f8 0%, rgba(233,231,248,0) 60%),
+      linear-gradient(180deg, #f9f7f4 0%, #fdfbf8 100%);
+  }
+  .brand { position: absolute; left: 90px; top: 86px; display: flex; align-items: center; gap: 14px; }
+  .brand svg { width: 56px; height: 56px; }
+  .brand .word { font-family: 'Fraunces', Georgia, serif; font-weight: 600; font-size: 40px; letter-spacing: -0.02em; line-height: 1; }
+  .brand .sep { font-family: 'Instrument Sans', sans-serif; font-weight: 500; font-size: 28px; color: #8a8ba3; margin: 0 4px; }
+  .brand .product { font-family: 'Fraunces', Georgia, serif; font-weight: 600; font-size: 40px; letter-spacing: -0.02em; line-height: 1; color: #15172b; }
+  h1 { position: absolute; left: 90px; top: 184px; margin: 0; font-family: 'Fraunces', Georgia, serif; font-weight: 700; font-size: 84px; line-height: 1.02; letter-spacing: -0.03em; }
+  h1 .accent { color: #3f3fa8; }
+  .pill { position: absolute; left: 90px; top: 462px; display: inline-flex; align-items: center; gap: 12px; height: 78px; padding: 0 30px; border-radius: 18px; background: #fff; border: 1px solid #e6e3df; box-shadow: 0 10px 30px rgba(21,23,43,0.08); font-family: 'JetBrains Mono', ui-monospace, monospace; font-weight: 600; font-size: 30px; color: #15172b; }
+  .pill .dollar { color: #e2622b; }
+  .tag { position: absolute; right: 90px; top: 486px; font-family: 'Instrument Sans', sans-serif; font-weight: 500; font-size: 27px; color: #5b5c72; letter-spacing: -0.01em; }
+</style>
+</head>
+<body>
+  <div class="brand">
+    <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
+      <path d="M4.8 11C12 11 20.5 9 29 3.5C23.5 10.5 15 14.5 4.8 14.5A1.75 1.75 0 0 1 4.8 11Z" fill="#e2622b"/>
+      <rect x="3" y="17.6" width="18" height="4.4" rx="2.2" fill="#3f3fa8" fill-opacity="0.5"/>
+      <rect x="3" y="24" width="26" height="6" rx="2.2" fill="#3f3fa8"/>
+    </svg>
+    <span class="word">scribase</span>
+    <span class="sep">/</span>
+    <span class="product">toolgate</span>
+  </div>
+  <h1>One API key<br><span class="accent">for every AI tool.</span></h1>
+  <div class="pill"><span class="dollar">$</span><span>sk-t0 · 27 tools</span></div>
+  <div class="tag">18 free tools · priced before it runs</div>
+</body>
+</html>
