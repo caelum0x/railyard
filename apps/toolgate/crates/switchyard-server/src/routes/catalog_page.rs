@@ -172,6 +172,7 @@ pub async fn html(State(st): State<AppState>) -> Response {
     let desc = esc(
         "One API key reaches every AI tool: Scribase's own products first, then free and public routes, then your own keys. Every call prices in micro-USD up front; failures are never billed.",
     );
+    let og_alt = super::site::OG_IMAGE_ALT;
     let doc = format!(
         "<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">
 <meta name=\"description\" content=\"{desc}\">
@@ -183,9 +184,15 @@ pub async fn html(State(st): State<AppState>) -> Response {
 <meta property=\"og:title\" content=\"Scribase Toolgate catalog -- every tool and its live price\">
 <meta property=\"og:description\" content=\"{desc}\">
 <meta property=\"og:url\" content=\"{base}/catalog\">
-<meta name=\"twitter:card\" content=\"summary\">
+<meta property=\"og:image\" content=\"{base}/og.png\">
+<meta property=\"og:image:width\" content=\"1200\">
+<meta property=\"og:image:height\" content=\"630\">
+<meta property=\"og:image:alt\" content=\"{og_alt}\">
+<meta name=\"twitter:card\" content=\"summary_large_image\">
 <meta name=\"twitter:title\" content=\"Scribase Toolgate catalog -- every tool and its live price\">
 <meta name=\"twitter:description\" content=\"{desc}\">
+<meta name=\"twitter:image\" content=\"{base}/og.png\">
+<meta name=\"twitter:image:alt\" content=\"{og_alt}\">
 <title>Scribase Toolgate catalog -- every tool and its live price</title>
 <script type=\"application/ld+json\">
 {{

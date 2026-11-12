@@ -131,6 +131,20 @@ fn markdown_response(base: &str, html_path: &str, body: String) -> Response {
     with_headers(resp, &[("X-Robots-Tag", "noindex, follow".to_string()), ("Content-Location", html_url.clone()), ("Link", format!("<{html_url}>; rel=\"canonical\""))])
 }
 
+/// Alt text for the share card every public page points at.
+pub const OG_IMAGE_ALT: &str = "Scribase Toolgate — one API key for every AI tool · 18 free tools";
+
+/// The 1200×630 share card (`GET /og.png`), same visual style as
+/// scribase.com's own card. Compiled into the binary so the distroless
+/// image needs no extra file. Before this, every public page shipped
+/// `og:title`/`og:description` but no `og:image`, so X, Telegram, Slack and
+/// LinkedIn previews rendered text-only.
+pub async fn og_png() -> Response {
+    static OG_PNG: &[u8] = include_bytes!("../../assets/og.png");
+    let resp = ([(axum::http::header::CONTENT_TYPE, "image/png")], OG_PNG).into_response();
+    with_headers(resp, &[("Cache-Control", "public, max-age=86400".to_string())])
+}
+
 /// Wraps a page's body in the shared head (SEO meta, `ld+json`, dark theme)
 /// and the shared header/footer nav, identically for `/`, `/pricing` and
 /// `/docs`.
@@ -149,9 +163,15 @@ fn page_shell(base: &str, path: &str, title: &str, description: &str, body: &str
 <meta property=\"og:title\" content=\"{title}\">
 <meta property=\"og:description\" content=\"{desc}\">
 <meta property=\"og:url\" content=\"{canonical}\">
-<meta name=\"twitter:card\" content=\"summary\">
+<meta property=\"og:image\" content=\"{base}/og.png\">
+<meta property=\"og:image:width\" content=\"1200\">
+<meta property=\"og:image:height\" content=\"630\">
+<meta property=\"og:image:alt\" content=\"{OG_IMAGE_ALT}\">
+<meta name=\"twitter:card\" content=\"summary_large_image\">
 <meta name=\"twitter:title\" content=\"{title}\">
 <meta name=\"twitter:description\" content=\"{desc}\">
+<meta name=\"twitter:image\" content=\"{base}/og.png\">
+<meta name=\"twitter:image:alt\" content=\"{OG_IMAGE_ALT}\">
 <title>{title}</title>
 <script type=\"application/ld+json\">
 {{\"@context\":\"https://schema.org\",\"@type\":\"SoftwareApplication\",\"name\":\"Scribase Toolgate\",\"url\":\"{canonical}\",\"description\":\"{desc}\",\"applicationCategory\":\"DeveloperApplication\",\"operatingSystem\":\"Any\"}}

@@ -47,6 +47,7 @@ pub fn router(st: AppState) -> Router {
         // Public site: landing, pricing, docs -- Toolgate as a standalone
         // product a developer can find and try, not just the bare catalog.
         .route("/", get(site::landing_html))
+        .route("/og.png", get(site::og_png))
         .route("/index.md", get(site::landing_markdown))
         .route("/pricing", get(site::pricing_html))
         .route("/pricing.md", get(site::pricing_markdown))

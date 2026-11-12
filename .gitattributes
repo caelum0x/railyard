@@ -5,3 +5,6 @@
 *.webp filter=lfs diff=lfs merge=lfs -text
 *.mp4 filter=lfs diff=lfs merge=lfs -text
 *.mov filter=lfs diff=lfs merge=lfs -text
+
+# Toolgate share card: plain blob, not LFS -- the server embeds it with include_bytes and railyard-box builds from a plain git checkout
+apps/toolgate/crates/switchyard-server/assets/og.png -filter -diff -merge -text
