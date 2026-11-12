@@ -1,0 +1,38 @@
+[package]
+name = "mail-server"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "axum HTTP service exposing the Resend-compatible Scribase Mail API (multi-tenant accounts, API keys or mail-auth session JWTs), the mounted mail-auth login router, and the send + webhook workers. Independent implementation, written without reference to useSend source."
+
+[lib]
+path = "src/lib.rs"
+
+[[bin]]
+name = "mail-server"
+path = "src/main.rs"
+
+[dependencies]
+mail-core = { path = "../mail-core" }
+mail-auth = { path = "../mail-auth" }
+mail-types.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "signal", "time"] }
+axum = { version = "0.8", features = ["json", "query", "form"] }
+tower-http = { version = "0.6", features = ["trace"] }
+sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio-rustls", "postgres"] }
+anyhow = "1"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+uuid = { version = "1", features = ["v4", "serde"] }
+time = { version = "0.3", features = ["serde", "formatting", "parsing", "macros"] }
+sha2 = "0.10"
+
+# Dashboard session JWTs (EdDSA / Ed25519, RFC 8037) verified against mail-auth's JWKS.
+ed25519-dalek = "2"
+base64 = "0.22"
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json"] }

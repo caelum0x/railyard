@@ -1,0 +1,74 @@
+//! Shared contract between the sending pipeline (`mail-core`) and the
+//! auth module (`mail-auth`). Auth only ever enqueues mail through
+//! [`EmailSender`]; it never talks to SMTP directly.
+
+use async_trait::async_trait;
+use serde::{Deserialize, Serialize};
+
+/// One message to enqueue. Mirrors the subset of the Resend-compatible
+/// `POST /emails` body that internal callers need.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct OutgoingEmail {
+    pub from: String,
+    pub to: Vec<String>,
+    pub subject: String,
+    pub html: Option<String>,
+    pub text: Option<String>,
+    pub reply_to: Option<String>,
+    /// Free-form tags, e.g. `[("category", "magic_link")]`.
+    pub tags: Vec<(String, String)>,
+}
+
+#[derive(Debug, thiserror::Error)]
+pub enum SendError {
+    #[error("recipient is suppressed")]
+    Suppressed,
+    #[error("sender domain is not verified")]
+    UnverifiedDomain,
+    #[error("send failed: {0}")]
+    Other(String),
+}
+
+/// Enqueue a message for delivery and return its email id.
+#[async_trait]
+pub trait EmailSender: Send + Sync {
+    async fn send(&self, email: OutgoingEmail) -> Result<String, SendError>;
+}
+
+/// SMTP envelope for one delivery attempt (may differ from the headers).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Envelope {
+    /// MAIL FROM (return-path, VERP-encoded for bounce tracking).
+    pub mail_from: String,
+    pub rcpt_to: Vec<String>,
+}
+
+/// Outcome for one recipient of one delivery attempt.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct RecipientResult {
+    pub rcpt: String,
+    /// SMTP reply code, e.g. 250, 451, 550. 0 if no reply (connect failure).
+    pub code: u16,
+    /// Enhanced status code, e.g. "5.1.1", when the server gave one.
+    pub enhanced: Option<String>,
+    pub message: String,
+    pub outcome: DeliveryOutcome,
+    /// Host that answered, e.g. "gmail-smtp-in.l.google.com".
+    pub remote_host: Option<String>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum DeliveryOutcome {
+    Delivered,
+    /// Retry later (4xx, timeouts, connect failures).
+    Deferred,
+    /// Hard failure (5xx); suppress hard bounces.
+    Bounced,
+}
+
+/// How a fully-signed RFC 5322 message leaves the system: either a
+/// smarthost relay (OCI Email Delivery) or our own direct-to-MX MTA.
+#[async_trait]
+pub trait Transport: Send + Sync {
+    async fn deliver(&self, envelope: &Envelope, raw: &[u8]) -> Vec<RecipientResult>;
+}

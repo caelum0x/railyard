@@ -1,0 +1,44 @@
+{
+  "name": "@scribase/mail",
+  "version": "0.1.0",
+  "description": "TypeScript SDK for Scribase Mail: send email, manage domains, API keys and webhooks, verify webhook signatures, and run magic-link / OTP login. Resend-compatible { data, error } responses. Zero runtime dependencies.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "email",
+    "scribase",
+    "resend",
+    "magic-link",
+    "otp",
+    "webhooks",
+    "supabase",
+    "transactional-email"
+  ],
+  "homepage": "https://scribase.com/docs/mail/",
+  "scripts": {
+    "build": "tsup",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "tsup": "^9.0.0",
+    "typescript": "^5.6.0"
+  }
+}

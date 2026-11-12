@@ -1,0 +1,36 @@
+[package]
+name = "mail-hooks"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "Supabase Auth Send Email Hook endpoint for Scribase Mail: Standard Webhooks signature verification, per-project templates, sends through mail-core. Independent implementation, written without reference to useSend source."
+
+[lib]
+path = "src/lib.rs"
+
+[[bin]]
+name = "mail-hooks"
+path = "src/main.rs"
+
+[dependencies]
+mail-core = { path = "../mail-core" }
+mail-types.workspace = true
+async-trait.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+
+axum = { version = "0.8", features = ["json", "query"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "signal", "time"] }
+sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio-rustls", "postgres", "uuid", "time", "json"] }
+hmac = "0.12"
+sha2 = "0.10"
+base64 = "0.22"
+uuid = { version = "1", features = ["v4", "serde"] }
+time = { version = "0.3", features = ["serde", "formatting"] }
+url = "2"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+tower-http = { version = "0.6", features = ["trace"] }
+anyhow = "1"
