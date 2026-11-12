@@ -149,8 +149,9 @@ pub const MAX_CLIENT_NAME_LEN: usize = 100;
 
 /// Redirect URIs: absolute https, or http on loopback (native apps / CLIs).
 /// No fragment, no userinfo (`https://scribase.com@evil.example/cb` must not
-/// read as scribase.com on the consent page), a real host (the URL parser
-/// already refuses `*` wildcards), bounded length.
+/// read as scribase.com on the consent page), a real host with no `*`
+/// (the URL parser lets a literal `*` through, so wildcards are refused
+/// here by name), bounded length.
 pub fn valid_redirect_uri(uri: &str) -> bool {
     if uri.len() > MAX_REDIRECT_URI_LEN {
         return false;
@@ -160,7 +161,7 @@ pub fn valid_redirect_uri(uri: &str) -> bool {
             u.fragment().is_none()
                 && u.username().is_empty()
                 && u.password().is_none()
-                && u.host_str().is_some()
+                && u.host_str().is_some_and(|h| !h.is_empty() && !h.contains('*'))
                 && (u.scheme() == "https" || is_loopback_http(&u))
         }
         Err(_) => false,
