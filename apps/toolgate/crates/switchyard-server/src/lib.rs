@@ -36,6 +36,14 @@ pub fn router(st: AppState) -> Router {
         .route("/ai.txt", get(meta::ai_txt))
         .route("/openapi.json", get(meta::openapi))
         .route("/sitemap.xml", get(meta::sitemap_xml))
+        .route("/robots.txt", get(meta::robots_txt))
+        // Spelling/convention aliases -> 301 to the one real file.
+        .route("/llm.txt", get(meta::llms_txt_alias_llm))
+        .route("/LLMs.txt", get(meta::llms_txt_alias_caps))
+        .route("/llms", get(meta::llms_txt_alias_bare))
+        .route("/.well-known/llms.txt", get(meta::llms_txt_alias_wellknown))
+        .route("/llm-full.txt", get(meta::llms_full_txt_alias_hyphen))
+        .route("/.well-known/llms-full.txt", get(meta::llms_full_txt_alias_wellknown))
         // Public site: landing, pricing, docs -- Toolgate as a standalone
         // product a developer can find and try, not just the bare catalog.
         .route("/", get(site::landing_html))

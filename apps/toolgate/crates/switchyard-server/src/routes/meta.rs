@@ -1,7 +1,7 @@
 //! Health, readiness, `llms.txt` and `openapi.json`.
 
 use axum::extract::State;
-use axum::http::StatusCode;
+use axum::http::{HeaderValue, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::Json;
 use serde_json::json;
@@ -131,6 +131,83 @@ pub async fn sitemap_xml(State(st): State<AppState>) -> Response {
     let urls: String = ["/", "/pricing", "/docs", "/catalog"].iter().map(|p| format!("  <url>\n    <loc>{base}{p}</loc>\n  </url>\n")).collect();
     let body = format!("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n{urls}</urlset>\n");
     ([("content-type", "application/xml; charset=utf-8")], body).into_response()
+}
+
+/// 301 redirect helper for the `llms.txt` spelling aliases below -- a real
+/// permanent redirect (not axum's `Redirect::permanent`, which answers 308)
+/// since that's what crawlers that only normalize on `/llms.txt` and
+/// `/llms-full.txt` are checking for.
+fn redirect_301(location: &str) -> Response {
+    let mut res = StatusCode::MOVED_PERMANENTLY.into_response();
+    res.headers_mut().insert("location", HeaderValue::from_str(location).expect("static redirect target is valid header value"));
+    res
+}
+
+/// Common misspellings/variants of `/llms.txt` that crawlers and humans
+/// probe for -- all alias to the one real file so nobody hits a 404 chasing
+/// a convention that has several near-identical spellings in the wild.
+pub async fn llms_txt_alias_llm() -> Response {
+    redirect_301("/llms.txt")
+}
+pub async fn llms_txt_alias_caps() -> Response {
+    redirect_301("/llms.txt")
+}
+pub async fn llms_txt_alias_bare() -> Response {
+    redirect_301("/llms.txt")
+}
+pub async fn llms_txt_alias_wellknown() -> Response {
+    redirect_301("/llms.txt")
+}
+pub async fn llms_full_txt_alias_hyphen() -> Response {
+    redirect_301("/llms-full.txt")
+}
+pub async fn llms_full_txt_alias_wellknown() -> Response {
+    redirect_301("/llms-full.txt")
+}
+
+/// `GET /robots.txt` -- explicitly allows the AI crawlers Toolgate's
+/// `ai.txt`/`llms.txt` growth thesis depends on (same reasoning as
+/// `ai_txt`), disallows the operator-only `/admin` console and bare
+/// `/v1/` API noise (never meant to be crawled as content; nothing there
+/// is secret, `/admin` is already token-gated, this is just crawler
+/// hygiene), and points at `llms.txt`. Previously this path fell through
+/// to whatever the edge in front of this host was serving (a generic IETF
+/// "content signals" boilerplate with no real directives) because no app
+/// route claimed it.
+pub async fn robots_txt(State(st): State<AppState>) -> Response {
+    let base = &st.settings.public_url;
+    let text = format!(
+        "User-agent: GPTBot
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: Claude-SearchBot
+Allow: /
+
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
+User-agent: Applebot-Extended
+Allow: /
+
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /v1/
+
+Sitemap: {base}/sitemap.xml
+# llms.txt: {base}/llms.txt
+"
+    );
+    ([("content-type", "text/plain; charset=utf-8")], text).into_response()
 }
 
 pub async fn openapi(State(st): State<AppState>) -> Response {

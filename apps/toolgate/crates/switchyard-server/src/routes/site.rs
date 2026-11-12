@@ -143,6 +143,7 @@ fn page_shell(base: &str, path: &str, title: &str, description: &str, body: &str
 <meta name=\"ai-summary\" content=\"Scribase Toolgate is one API key for every AI tool: a schema-typed catalog priced per call before it runs, with keys scoped to your org, spend caps checked before each call and billing only on success. Part of Scribase (scribase.com).\">
 <link rel=\"canonical\" href=\"{canonical}\">
 <link rel=\"alternate\" type=\"text/markdown\" href=\"{canonical}.md\">
+<link rel=\"alternate\" type=\"text/markdown\" title=\"llms.txt\" href=\"{base}/llms.txt\">
 <meta property=\"og:type\" content=\"website\">
 <meta property=\"og:site_name\" content=\"Scribase Toolgate\">
 <meta property=\"og:title\" content=\"{title}\">
