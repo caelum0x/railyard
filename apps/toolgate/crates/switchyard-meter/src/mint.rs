@@ -55,6 +55,10 @@ pub trait MintTransport: Send + Sync {
     async fn balance(&self, account_id: &str) -> Result<MintBalance, MintError>;
     /// Start a credit top-up checkout (Dodo by default) and return its URL.
     async fn checkout(&self, account_id: &str, amount_micros: i64, provider: &str, success_url: Option<&str>) -> Result<String, MintError>;
+    /// Opens a new Mint account and returns its id. Self-serve orgs are
+    /// created with no Mint account at all (`routes::signup`); `routes::
+    /// account::topup` calls this lazily on an org's first top-up.
+    async fn create_account(&self, owner_ref: &str) -> Result<String, MintError>;
 }
 
 /// Decode Mint's `AITP-Receipt` header (base64url JSON) into `(receipt_id, json)`.
@@ -150,6 +154,20 @@ impl MintTransport for MintClient {
             .and_then(Value::as_str)
             .map(str::to_string)
             .ok_or_else(|| MintError::Unavailable("checkout response missing url".into()))
+    }
+
+    async fn create_account(&self, owner_ref: &str) -> Result<String, MintError> {
+        // Mint's `AccountKind` is a plain serde enum with no `rename_all`, so
+        // its wire contract is the PascalCase variant name ("Org"), not
+        // "org" -- confirmed against the real mint-server handler, and the
+        // same mismatch `vend-mint-client`'s own create_account already has
+        // to translate around (apps/vend/crates/vend-mint-client/src/lib.rs).
+        let body = json!({ "kind": "Org", "owner_ref": owner_ref });
+        let (data, _) = self.send(self.http.post(format!("{}/v1/accounts", self.base)).json(&body)).await?;
+        data.get("account_id")
+            .and_then(Value::as_str)
+            .map(str::to_string)
+            .ok_or_else(|| MintError::Unavailable("create account response missing account_id".into()))
     }
 }
 

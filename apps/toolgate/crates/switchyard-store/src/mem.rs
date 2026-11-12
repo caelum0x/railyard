@@ -95,6 +95,14 @@ impl Store for MemStore {
     async fn list_orgs(&self) -> StoreResult<Vec<Org>> {
         Ok(self.lock().orgs.values().cloned().collect())
     }
+    async fn set_org_mint_account(&self, org_id: &str, mint_account_id: &str) -> StoreResult<()> {
+        let mut s = self.lock();
+        let org = s.orgs.get_mut(org_id).ok_or_else(|| nf("org"))?;
+        if org.mint_account_id.is_none() {
+            org.mint_account_id = Some(mint_account_id.to_string());
+        }
+        Ok(())
+    }
     async fn create_project(&self, p: Project) -> StoreResult<Project> {
         self.lock().projects.insert(p.id.clone(), p.clone());
         Ok(p)

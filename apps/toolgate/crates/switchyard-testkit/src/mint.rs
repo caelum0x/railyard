@@ -133,4 +133,12 @@ impl MintTransport for FakeMint {
         self.checkouts.lock().unwrap().push((account_id.into(), amount_micros, provider.into()));
         Ok(format!("https://checkout.{provider}.test/pay?account={account_id}&amount={amount_micros}"))
     }
+
+    async fn create_account(&self, owner_ref: &str) -> Result<String, MintError> {
+        self.up()?;
+        let id = format!("acct_fake_{}", self.seq.fetch_add(1, Ordering::SeqCst) + 1);
+        self.accounts.lock().unwrap().entry(id.clone()).or_default();
+        let _ = owner_ref; // not modeled; the real Mint stores it, this fake doesn't need to.
+        Ok(id)
+    }
 }

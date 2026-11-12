@@ -49,6 +49,13 @@ pub trait Store: Send + Sync {
     async fn create_org(&self, org: Org) -> StoreResult<Org>;
     async fn get_org(&self, id: &str) -> StoreResult<Org>;
     async fn list_orgs(&self) -> StoreResult<Vec<Org>>;
+    /// Attaches a Mint account to an org that doesn't have one yet (self-serve
+    /// `/v1/auth/signup` creates every org with `mint_account_id: None`; only
+    /// the operator-only `/admin/api/orgs` sets one, by pasting in an id
+    /// created out of band). A no-op when the org already has one, so two
+    /// concurrent first top-ups racing to create an account both succeed and
+    /// only one id sticks -- never silently overwrites an existing account.
+    async fn set_org_mint_account(&self, org_id: &str, mint_account_id: &str) -> StoreResult<()>;
     async fn create_project(&self, p: Project) -> StoreResult<Project>;
     async fn get_project(&self, id: &str) -> StoreResult<Project>;
     async fn update_project(&self, p: Project) -> StoreResult<Project>;

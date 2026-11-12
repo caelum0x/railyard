@@ -313,6 +313,17 @@ impl Store for PgStore {
             .map(org)
             .collect())
     }
+    async fn set_org_mint_account(&self, org_id: &str, mint_account_id: &str) -> StoreResult<()> {
+        // `AND mint_account_id IS NULL` makes this race-safe at the DB level:
+        // two concurrent first top-ups can both attempt this and only one
+        // write lands, matching MemStore's mutex-guarded equivalent.
+        sqlx::query("UPDATE orgs SET mint_account_id = $2 WHERE id = $1 AND mint_account_id IS NULL")
+            .bind(org_id)
+            .bind(mint_account_id)
+            .execute(&self.pool)
+            .await?;
+        Ok(())
+    }
     async fn create_project(&self, p: Project) -> StoreResult<Project> {
         sqlx::query(&format!(
             "INSERT INTO projects ({PROJECT_COLS}) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)"

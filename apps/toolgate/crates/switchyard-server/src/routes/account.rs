@@ -481,11 +481,27 @@ pub async fn topup(State(st): State<AppState>, headers: HeaderMap, body: Bytes) 
     if !(1_000_000..=10_000_000_000).contains(&b.amount_micros) {
         return Err(ApiError::bad_request("amount_micros must be between 1000000 ($1) and 10000000000 ($10,000)").into());
     }
-    let (Some(mint), Some(account)) = (&st.mint, &p.org.mint_account_id) else {
+    let Some(mint) = &st.mint else {
         return Err(ApiError::new(503, "billing_unavailable", "billing is not configured for this org").into());
     };
+    let account = match &p.org.mint_account_id {
+        Some(a) => a.clone(),
+        None => {
+            // Self-serve orgs (`/v1/auth/signup`) are created with no Mint
+            // account at all -- the only path that ever set one was an
+            // operator pasting a pre-created id into `/admin/api/orgs`, so
+            // every self-serve org could reach this point but never pay.
+            // Open one now, on the org's first top-up, instead.
+            let new_account = mint
+                .create_account(&p.org.id)
+                .await
+                .map_err(|e| crate::pipeline::mint_error(&st, e, b.amount_micros, None))?;
+            st.store.set_org_mint_account(&p.org.id, &new_account).await?;
+            new_account
+        }
+    };
     let url = mint
-        .checkout(account, b.amount_micros, &st.settings.topup_provider, st.settings.topup_success_url.as_deref())
+        .checkout(&account, b.amount_micros, &st.settings.topup_provider, st.settings.topup_success_url.as_deref())
         .await
         .map_err(|e| crate::pipeline::mint_error(&st, e, b.amount_micros, None))?;
     Ok(ok(json!({ "checkout_url": url, "provider": st.settings.topup_provider, "amount_micros": b.amount_micros })))
