@@ -123,7 +123,7 @@ pub async fn signup(State(st): State<AppState>, body: Bytes) -> ApiResult {
                 "project": project_view(&project),
                 "key": raw_key,
                 "key_id": key.public_id,
-                "note": "Key shown once. It works on both Relay (/openai/v1) and Switchyard (/v1/tools) and already has admin scope for this project -- use it to add credentials, caps and teammates' keys. No Mint billing account yet: free/cached tools work now, paid tools answer 402 with a topup_url once one is attached (ask an operator, or see /docs).",
+                "note": "Key shown once. It works on both Relay (/openai/v1) and Toolgate (/v1/tools) and already has admin scope for this project -- use it to add credentials, caps and teammates' keys. No Mint billing account yet: free/cached tools work now, paid tools answer 402 with a topup_url once one is attached (ask an operator, or see /docs).",
                 "docs_url": format!("{}/docs", st.settings.public_url),
             }
         })),
@@ -150,7 +150,7 @@ pub async fn signup_info(State(st): State<AppState>) -> Response {
         format!(
             "<p>This is an API endpoint, not a web form -- call it with <code>curl</code> or any HTTP client:</p>\
 <pre class=\"snippet\">curl -X POST {base}/v1/auth/signup \\\n  -H \"Content-Type: application/json\" \\\n  -d '{{\"org_name\": \"acme\"}}'</pre>\
-<p class=\"muted\">Returns a full-scope API key in the same response -- no operator approval needed. It works on both Relay (<code>/openai/v1</code>) and Switchyard (<code>/v1/tools</code>).</p>"
+<p class=\"muted\">Returns a full-scope API key in the same response -- no operator approval needed. It works on both Relay (<code>/openai/v1</code>) and Toolgate (<code>/v1/tools</code>).</p>"
         )
     } else {
         "<p>Self-serve signup is currently off. Ask an operator to create your org, or see the catalog below for what's available once you have a key.</p>".to_string()
@@ -158,7 +158,7 @@ pub async fn signup_info(State(st): State<AppState>) -> Response {
     let doc = format!(
         "<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">
 <meta name=\"robots\" content=\"noindex, follow\">
-<title>Get a Switchyard key -- POST /v1/auth/signup</title>
+<title>Get a Scribase Toolgate key -- POST /v1/auth/signup</title>
 <style>
 body{{font:15px/1.5 system-ui,-apple-system,sans-serif;margin:0;background:#0b0e14;color:#e6e9ef}}
 main{{padding:36px 28px 60px;max-width:720px;margin:0 auto}}
@@ -169,7 +169,7 @@ code{{color:#8fd6ff}}
 a{{color:#5b8cff}}
 </style></head>
 <body><main>
-<h1>Get a Switchyard key</h1>
+<h1>Get a Scribase Toolgate key</h1>
 {body}
 <p><a href=\"{catalog}\">&larr; Back to the catalog</a></p>
 </main></body></html>",

@@ -101,7 +101,7 @@ pub(crate) fn catalog_markdown(st: &AppState) -> String {
         ));
     }
     format!(
-        "# Switchyard catalog\n\n\
+        "# Scribase Toolgate catalog\n\n\
 One `sk-t0-` key reaches every tool below: our own products first, then free \
 and public routes, then your own keys. Every call names its cost in \
 micro-USD up front; failures are never billed.\n\n\
@@ -170,28 +170,28 @@ pub async fn html(State(st): State<AppState>) -> Response {
         ));
     }
     let desc = esc(
-        "One API key reaches every AI tool: Switchyard's own products first, then free and public routes, then your own keys. Every call prices in micro-USD up front; failures are never billed.",
+        "One API key reaches every AI tool: Scribase's own products first, then free and public routes, then your own keys. Every call prices in micro-USD up front; failures are never billed.",
     );
     let doc = format!(
         "<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">
 <meta name=\"description\" content=\"{desc}\">
-<meta name=\"ai-summary\" content=\"Toolgate (Switchyard) is the tool-calling rail next to Relay's model rail: one API key reaches a schema-typed catalog of AI tools, priced in micro-USD per call, with built-in spend caps and a hash-chained usage ledger. Part of Railyard, the open-source payments/fund-custody backbone for agent-built apps.\">
+<meta name=\"ai-summary\" content=\"Scribase Toolgate is one API key for every AI tool: a schema-typed catalog priced per call before it runs, with keys scoped to your org, spend caps checked before each call and billing only on success. Part of Scribase (scribase.com).\">
 <link rel=\"canonical\" href=\"{base}/catalog\">
 <link rel=\"alternate\" type=\"text/markdown\" href=\"{base}/catalog.md\">
 <meta property=\"og:type\" content=\"website\">
-<meta property=\"og:site_name\" content=\"Toolgate\">
-<meta property=\"og:title\" content=\"Switchyard catalog -- 24 capabilities, tools and live pricing\">
+<meta property=\"og:site_name\" content=\"Scribase Toolgate\">
+<meta property=\"og:title\" content=\"Scribase Toolgate catalog -- every tool and its live price\">
 <meta property=\"og:description\" content=\"{desc}\">
 <meta property=\"og:url\" content=\"{base}/catalog\">
 <meta name=\"twitter:card\" content=\"summary\">
-<meta name=\"twitter:title\" content=\"Switchyard catalog -- 24 capabilities, tools and live pricing\">
+<meta name=\"twitter:title\" content=\"Scribase Toolgate catalog -- every tool and its live price\">
 <meta name=\"twitter:description\" content=\"{desc}\">
-<title>Switchyard catalog -- 24 capabilities, tools and live pricing</title>
+<title>Scribase Toolgate catalog -- every tool and its live price</title>
 <script type=\"application/ld+json\">
 {{
   \"@context\": \"https://schema.org\",
   \"@type\": \"SoftwareApplication\",
-  \"name\": \"Toolgate\",
+  \"name\": \"Scribase Toolgate\",
   \"url\": \"{base}/catalog\",
   \"description\": \"{desc}\",
   \"applicationCategory\": \"DeveloperApplication\",
@@ -216,9 +216,10 @@ code{{color:#8fd6ff}}
 </style></head>
 <body>
 <header>
-<h1>Switchyard catalog</h1>
+<h1>Scribase Toolgate catalog</h1>
 <p>One <code>sk-t0-</code> key reaches every tool below: our own products first, then free and public routes, then your own keys. Every call names its cost in micro-USD up front; failures are never billed.</p>
 <a class=\"cta\" href=\"{base}/v1/auth/signup\">Get a key -- POST /v1/auth/signup</a>
+&nbsp; <a href=\"https://scribase.com/toolgate\" style=\"color:#9aa4b2\">scribase.com</a>
 &nbsp; <a href=\"{base}/catalog.md\" style=\"color:#9aa4b2\">catalog.md</a>
 &nbsp; <a href=\"{base}/llms.txt\" style=\"color:#9aa4b2\">llms.txt</a>
 &nbsp; <a href=\"{base}/openapi.json\" style=\"color:#9aa4b2\">openapi.json</a>

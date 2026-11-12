@@ -140,11 +140,11 @@ fn page_shell(base: &str, path: &str, title: &str, description: &str, body: &str
     format!(
         "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">
 <meta name=\"description\" content=\"{desc}\">
-<meta name=\"ai-summary\" content=\"Toolgate (Switchyard) is the tool-calling rail next to Relay's model rail: one API key reaches a schema-typed catalog of AI tools, priced in micro-USD per call, with per-org scoped credentials, synchronous spend caps and Mint-settled success-only billing. Part of Railyard, the open-source payments/fund-custody backbone for agent-built apps.\">
+<meta name=\"ai-summary\" content=\"Scribase Toolgate is one API key for every AI tool: a schema-typed catalog priced per call before it runs, with keys scoped to your org, spend caps checked before each call and billing only on success. Part of Scribase (scribase.com).\">
 <link rel=\"canonical\" href=\"{canonical}\">
 <link rel=\"alternate\" type=\"text/markdown\" href=\"{canonical}.md\">
 <meta property=\"og:type\" content=\"website\">
-<meta property=\"og:site_name\" content=\"Toolgate\">
+<meta property=\"og:site_name\" content=\"Scribase Toolgate\">
 <meta property=\"og:title\" content=\"{title}\">
 <meta property=\"og:description\" content=\"{desc}\">
 <meta property=\"og:url\" content=\"{canonical}\">
@@ -153,14 +153,14 @@ fn page_shell(base: &str, path: &str, title: &str, description: &str, body: &str
 <meta name=\"twitter:description\" content=\"{desc}\">
 <title>{title}</title>
 <script type=\"application/ld+json\">
-{{\"@context\":\"https://schema.org\",\"@type\":\"SoftwareApplication\",\"name\":\"Toolgate\",\"url\":\"{canonical}\",\"description\":\"{desc}\",\"applicationCategory\":\"DeveloperApplication\",\"operatingSystem\":\"Any\"}}
+{{\"@context\":\"https://schema.org\",\"@type\":\"SoftwareApplication\",\"name\":\"Scribase Toolgate\",\"url\":\"{canonical}\",\"description\":\"{desc}\",\"applicationCategory\":\"DeveloperApplication\",\"operatingSystem\":\"Any\"}}
 </script>
 <style>{STYLE}</style></head>
 <body>
-<header><strong><a href=\"{base}/\" style=\"color:inherit\">Toolgate</a></strong>
-<nav><a href=\"{base}/catalog\">Catalog</a><a href=\"{base}/pricing\">Pricing</a><a href=\"{base}/docs\">Docs</a><a class=\"cta\" href=\"{base}/v1/auth/signup\">Get a key</a></nav></header>
+<header><strong><a href=\"{base}/\" style=\"color:inherit\">Scribase Toolgate</a></strong>
+<nav><a href=\"{base}/catalog\">Catalog</a><a href=\"{base}/pricing\">Pricing</a><a href=\"{base}/docs\">Docs</a><a href=\"https://scribase.com\">Scribase</a><a class=\"cta\" href=\"{base}/v1/auth/signup\">Get a key</a></nav></header>
 <main>{body}</main>
-<footer><a href=\"{base}/catalog\">Catalog</a><a href=\"{base}/pricing\">Pricing</a><a href=\"{base}/docs\">Docs</a><a href=\"https://github.com/caelum0x/railyard/tree/main/apps/toolgate\">Source</a><a href=\"{base}/llms.txt\">llms.txt</a></footer>
+<footer><a href=\"https://scribase.com/toolgate\">Scribase</a><a href=\"{base}/catalog\">Catalog</a><a href=\"{base}/pricing\">Pricing</a><a href=\"{base}/docs\">Docs</a><a href=\"https://github.com/caelum0x/railyard/tree/main/apps/toolgate\">Source</a><a href=\"{base}/llms.txt\">llms.txt</a></footer>
 </body></html>"
     )
 }
@@ -228,14 +228,14 @@ pub async fn landing_html(State(st): State<AppState>) -> Response {
         max = fmt_price(s.paid_max_micros),
         base = base,
     );
-    Html(page_shell(base, "/", "Toolgate — one key, every AI tool, priced before it runs", &desc, &body)).into_response()
+    Html(page_shell(base, "/", "Scribase Toolgate — one key, every AI tool, priced before it runs", &desc, &body)).into_response()
 }
 
 pub async fn landing_markdown(State(st): State<AppState>) -> Response {
     let base = st.settings.public_url.clone();
     let s = catalog_stats(&st);
     let body = format!(
-        "# Toolgate
+        "# Scribase Toolgate
 
 > One API key reaches {tools} AI tools across {caps} capabilities: your own products first, free and public APIs second, bring-your-own keys third. Every call prices itself in micro-USD before it runs; a Mint hold means a failed call is never billed.
 
@@ -338,14 +338,14 @@ pub async fn pricing_html(State(st): State<AppState>) -> Response {
         base = base,
         rows = rows,
     );
-    Html(page_shell(base, "/pricing", "Toolgate — pricing", desc, &body)).into_response()
+    Html(page_shell(base, "/pricing", "Scribase Toolgate — pricing", desc, &body)).into_response()
 }
 
 pub async fn pricing_markdown(State(st): State<AppState>) -> Response {
     let base = st.settings.public_url.clone();
     let s = catalog_stats(&st);
     let body = format!(
-        "# Toolgate pricing
+        "# Scribase Toolgate pricing
 
 Toolgate has no subscription plans. Every call is priced in the catalog before you make it, held against your project's Mint balance, and captured at the exact price only if the call succeeds. What you see at [{base}/catalog]({base}/catalog) is exactly what gets captured -- there is no separate platform markup on top.
 
@@ -379,7 +379,7 @@ Get a key: `POST {base}/v1/auth/signup {{\"org_name\": \"acme\"}}`. Docs: [{base
 pub async fn docs_html(State(st): State<AppState>) -> Response {
     let base = &st.settings.public_url;
     let s = catalog_stats(&st);
-    let desc = "Quickstart, authentication, the real tool catalog and the billing/metering model for Toolgate.";
+    let desc = "Quickstart, authentication, the real tool catalog and the billing/metering model for Scribase Toolgate.";
     let body = format!(
         "<div class=\"docs\">
 <h1>Docs</h1>
@@ -429,14 +429,14 @@ pub async fn docs_html(State(st): State<AppState>) -> Response {
         free = s.free_tools,
         paid = s.paid_tools,
     );
-    Html(page_shell(base, "/docs", "Toolgate — docs", desc, &body)).into_response()
+    Html(page_shell(base, "/docs", "Scribase Toolgate — docs", desc, &body)).into_response()
 }
 
 pub async fn docs_markdown(State(st): State<AppState>) -> Response {
     let base = st.settings.public_url.clone();
     let s = catalog_stats(&st);
     let body = format!(
-        "# Toolgate docs
+        "# Scribase Toolgate docs
 
 ## Quickstart
 

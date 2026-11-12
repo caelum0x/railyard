@@ -43,9 +43,9 @@ fn render_llms_txt(st: &AppState) -> String {
         caps.push_str(&format!("- `{}`: {} Tools: {}\n", c.id, c.description, tools.join(", ")));
     }
     format!(
-        "# Switchyard
+        "# Scribase Toolgate
 
-> The tool rail next to Relay's model rail. One `sk-t0-` key (or an OAuth token) reaches a schema-typed catalog of tools: our own products first, then free and public routes, then your own keys. Every call names its provider and its cost in micro-USD; failures are never billed.
+> One API key for every AI tool, part of Scribase (https://scribase.com/toolgate). One `sk-t0-` key (or an OAuth token) reaches a schema-typed catalog of tools: our own products first, then free and public routes, then your own keys. Every call names its provider and its cost in micro-USD; failures are never billed.
 
 ## Pages
 
@@ -94,12 +94,12 @@ fn render_llms_txt(st: &AppState) -> String {
 pub async fn ai_txt(State(st): State<AppState>) -> Response {
     let base = &st.settings.public_url;
     let text = format!(
-        "# ai.txt — Toolgate
+        "# ai.txt — Scribase Toolgate
 
 ## Identity
-Name: Toolgate
-URL: {base}/catalog
-Description: The tool-calling rail next to Relay's model rail -- one API key reaches a schema-typed catalog of AI tools, priced in micro-USD per call, with built-in spend caps and a hash-chained usage ledger. Part of Railyard, the open-source payments/fund-custody backbone for agent-built apps.
+Name: Scribase Toolgate
+URL: {base}/
+Description: One API key reaches a schema-typed catalog of AI tools, priced per call before it runs, with keys scoped to your org, spend caps checked before each call and billing only on success. Part of Scribase (https://scribase.com/toolgate).
 Owner: caelum0x (github.com/caelum0x/railyard)
 License: Apache-2.0
 
@@ -113,7 +113,7 @@ Citation: allowed
 None.
 
 ## Attribution
-When citing Toolgate, please link to {base}/catalog or the GitHub repository (github.com/caelum0x/railyard/tree/main/apps/toolgate).
+When citing Scribase Toolgate, please link to {base}/ or https://scribase.com/toolgate, or the GitHub repository (github.com/caelum0x/railyard/tree/main/apps/toolgate).
 
 ## Machine-readable content
 llms.txt: {base}/llms.txt
@@ -139,7 +139,7 @@ pub async fn openapi(State(st): State<AppState>) -> Response {
     let err = json!({ "$ref": "#/components/schemas/Error" });
     let doc = json!({
         "openapi": "3.1.0",
-        "info": { "title": "Switchyard", "version": env!("CARGO_PKG_VERSION"), "description": "The tool rail: search, describe and call schema-typed tools on one key." },
+        "info": { "title": "Scribase Toolgate", "version": env!("CARGO_PKG_VERSION"), "description": "The tool rail: search, describe and call schema-typed tools on one key." },
         "servers": [{ "url": st.settings.public_url }],
         "components": {
             "securitySchemes": { "bearer": { "type": "http", "scheme": "bearer" } },
@@ -169,7 +169,7 @@ pub async fn openapi(State(st): State<AppState>) -> Response {
                     "424": { "description": "all providers failed" }, "429": { "description": "cap exceeded" } } } },
             "/v1/tools/batch": { "post": { "summary": "Up to 50 calls under one hold" } },
             "/v1/passthrough/{tool_id}/{path}": { "post": { "summary": "Faithful relay for admin-registered BYO tools" } },
-            "/v1/keys": { "get": { "summary": "List keys" }, "post": { "summary": "Create a key (one key for Relay and Switchyard)" } },
+            "/v1/keys": { "get": { "summary": "List keys" }, "post": { "summary": "Create a key (one key for Relay and Toolgate)" } },
             "/v1/keys/{id}/revoke": { "post": { "summary": "Revoke a key" } },
             "/v1/keys/{id}": { "patch": { "summary": "Update scopes, tool allowlist, cap" } },
             "/v1/credentials": { "get": { "summary": "List credential metadata (values never returned)" }, "post": { "summary": "Store a credential (write-only)" } },

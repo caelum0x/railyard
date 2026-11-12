@@ -1,4 +1,14 @@
-# Switchyard (apps/toolgate)
+# Scribase Toolgate (apps/toolgate)
+
+**Live at [toolgate.scribase.com](https://toolgate.scribase.com) (2026-11-12).** Toolgate is a
+Scribase product: every public page, canonical URL, `llms.txt`, `ai.txt` and
+signup response names "Scribase Toolgate" and links back to
+[scribase.com/toolgate](https://scribase.com/toolgate). `SWITCHYARD_PUBLIC_URL`
+on railyard-box is `https://toolgate.scribase.com`; the Caddy vhost is
+`infra-box/caddy/sites/toolgate-scribase.caddy` (Cloudflare Origin CA cert for
+`*.scribase.com`). The older `toolgate.ereboslab.com` hostname still answers
+and will 301 here once the ereboslab vhost may be edited again. `Switchyard`
+below is the internal rail/crate name (`switchyard-*`, CLI `sy`), not a brand.
 
 The **tool rail** next to Relay's model rail. One Relay `sk-t0-` key (or an
 OAuth token) reaches a schema-typed catalog of tools: our own products first

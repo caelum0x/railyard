@@ -89,7 +89,7 @@ fn spec(st: &AppState, provider: &str) -> Result<(OAuthSpec, crate::config::OAut
         .oauth_clients
         .get(provider)
         .cloned()
-        .ok_or_else(|| ApiError::new(503, "oauth_not_configured", format!("OAuth for {provider} is not configured on this Switchyard")))?;
+        .ok_or_else(|| ApiError::new(503, "oauth_not_configured", format!("OAuth for {provider} is not configured on this Toolgate")))?;
     Ok((spec, client))
 }
 

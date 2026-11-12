@@ -100,7 +100,7 @@ pub async fn create_key(State(st): State<AppState>, headers: HeaderMap, body: By
     let (raw, key) = create_key_for(&st, &p.org.slug, &p.project.id, parse(&body)?).await?;
     let mut v = key_view(&key);
     v["key"] = json!(raw);
-    v["note"] = json!("Shown once. The same key works on Relay (/openai/v1) and Switchyard (/v1/tools).");
+    v["note"] = json!("Shown once. The same key works on Relay (/openai/v1) and Toolgate (/v1/tools).");
     Ok((axum::http::StatusCode::CREATED, axum::Json(json!({ "ok": true, "data": v }))).into_response())
 }
 

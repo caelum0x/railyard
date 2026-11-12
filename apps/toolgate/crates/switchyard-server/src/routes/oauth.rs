@@ -217,7 +217,7 @@ pub async fn authorize_page(State(st): State<AppState>, headers: HeaderMap, uri:
     };
     let ms = memberships(&st, &user).await;
     if ms.is_empty() {
-        return page("No project", "<h1>No project yet</h1><p>Your account is not a member of any Switchyard org. Ask an owner to add you.</p>").into_response();
+        return page("No project", "<h1>No project yet</h1><p>Your account is not a member of any Toolgate org. Ask an owner to add you.</p>").into_response();
     }
     let client_name = client.metadata.get("client_name").and_then(Value::as_str).unwrap_or(&client.client_id).to_string();
     let hidden: String = [
@@ -304,7 +304,7 @@ pub async fn device_page(State(st): State<AppState>, headers: HeaderMap, uri: ax
     page(
         "Connect the CLI",
         &format!(
-            "<h1>Connect the Switchyard CLI</h1><p>Confirm the code <code>{}</code> matches your terminal.</p>
+            "<h1>Connect the Scribase Toolgate CLI</h1><p>Confirm the code <code>{}</code> matches your terminal.</p>
 <form method=\"post\" action=\"/device\"><input type=\"hidden\" name=\"user_code\" value=\"{}\"><input type=\"hidden\" name=\"csrf\" value=\"{}\">{}{}
 <div class=\"row\"><button class=\"secondary\" name=\"decision\" value=\"deny\">Deny</button><button class=\"primary\" name=\"decision\" value=\"approve\">Connect</button></div></form>",
             esc(&code),
