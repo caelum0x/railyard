@@ -1,0 +1,31 @@
+[package]
+name = "mail-mta"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Scribase Mail outbound MTA: direct-to-MX SMTP client with STARTTLS, MTA-STS, DANE, throttling and IP warm-up. Independent implementation, written without reference to useSend or Stalwart server source."
+
+[dependencies]
+mail-types.workspace = true
+async-trait.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tokio = { version = "1.47", features = ["rt-multi-thread", "net", "io-util", "time", "sync", "macros"] }
+tokio-rustls = { version = "0.26.6", default-features = false, features = ["ring", "tls12", "logging"] }
+rustls = { version = "0.23.46", default-features = false, features = ["ring", "tls12", "std", "logging"] }
+rustls-pki-types = { version = "1.16", features = ["std"] }
+rustls-native-certs = "0.8.5"
+hickory-resolver = { version = "0.26.3", default-features = false, features = ["tokio", "system-config", "dnssec-ring"] }
+sqlx = { version = "0.9.0", default-features = false, features = ["runtime-tokio", "tls-rustls-ring", "postgres", "chrono", "migrate", "macros"] }
+chrono = { version = "0.4.42", features = ["serde"] }
+tracing = "0.1.44"
+sha2 = "0.11.1"
+x509-parser = "0.18.1"
+flate2 = "1.1.11"
+base64 = "0.22"
+
+[dev-dependencies]
+mail-auth-lib = { package = "mail-auth", version = "0.15.1", default-features = false, features = ["rust-crypto", "dns-hickory", "generate"] }
+mail-builder = "2.0.1"
+tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }

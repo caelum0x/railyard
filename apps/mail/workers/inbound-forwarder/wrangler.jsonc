@@ -1,0 +1,15 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "scribase-mail-inbound-forwarder",
+  "main": "src/index.ts",
+  "compatibility_date": "2025-12-02",
+  "observability": { "enabled": true },
+  "vars": {
+    // Where mail-inbound's HTTP ingest lives. Override per environment.
+    "INGEST_URL": "https://inbound.scribase.com",
+    // Domains this worker is allowed to forward for; anything else is rejected.
+    "ALLOWED_RCPT_DOMAINS": "bounce.scribase.com,inbound.scribase.com,scribase.com"
+  }
+  // Secrets (never in this file): `wrangler secret put INGEST_SECRET`
+  // Local dev: put INGEST_SECRET=... and INGEST_URL=http://127.0.0.1:8585 in .dev.vars
+}

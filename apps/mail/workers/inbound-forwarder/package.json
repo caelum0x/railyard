@@ -1,0 +1,16 @@
+{
+  "name": "scribase-mail-inbound-forwarder",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "Cloudflare Email Worker that forwards Email Routing messages to Scribase Mail's HTTPS ingest (HMAC-signed). Independent implementation, written without reference to useSend source.",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "check": "node scripts/local-check.mjs"
+  },
+  "devDependencies": {
+    "wrangler": "^4.52.1"
+  }
+}

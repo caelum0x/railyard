@@ -1,0 +1,23 @@
+[package]
+name = "mail-oci"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "OCI Email Delivery control plane for Scribase Mail: draft-cavage request signing, email domains, DKIM, approved senders, return paths, suppressions and service limits. Independent implementation, written without reference to useSend source."
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+async-trait.workspace = true
+tokio = { version = "1.47", features = ["rt-multi-thread", "macros", "time"] }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json"] }
+rsa = { version = "0.9", features = ["sha2", "pem"] }
+sha2 = "0.10"
+base64 = "0.22"
+percent-encoding = "2.3"
+chrono = { version = "0.4.42", features = ["serde"] }
+tracing = "0.1.44"
+
+[dev-dependencies]
+tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }

@@ -1,0 +1,3 @@
+# Copy to .dev.vars for `wrangler dev` (never commit .dev.vars).
+INGEST_URL=http://127.0.0.1:8585
+INGEST_SECRET=replace-with-the-same-32+-char-secret-as-INBOUND_HTTP_SECRET
