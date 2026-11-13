@@ -27,10 +27,11 @@ export const repositoryController = {
     res.json({ repositories: results });
   }),
 
-  // GET /api/repositories/:owner/:name
+  // GET /api/repositories/:owner/:name?forge=gitea
   get: asyncHandler(async (req: AuthRequest, res: Response) => {
     const { owner, name } = req.params;
-    const repository = await repositoryService.getRepositoryWithStats(owner, name);
+    const forge = req.query.forge === 'gitea' ? 'gitea' : 'github';
+    const repository = await repositoryService.getRepositoryWithStats(owner, name, forge);
 
     let isFollowing = false;
     if (req.userId) {

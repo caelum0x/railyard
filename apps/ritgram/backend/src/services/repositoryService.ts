@@ -1,17 +1,57 @@
 import { Octokit } from '@octokit/rest';
 import prisma from '../utils/prisma';
 import { Errors } from '../middleware/errorHandler';
+import { publicForgeAdapter, ForgeKind } from '../forge';
 
 const octokit = new Octokit({
   auth: process.env.GITHUB_TOKEN, // Optional: for higher rate limits
 });
 
 export const repositoryService = {
-  // Fetch and cache repository data from GitHub
-  async fetchRepository(owner: string, name: string) {
+  // Fetch and cache repository data from GitHub or Gitea
+  async fetchRepository(owner: string, name: string, forge: ForgeKind = 'github') {
     try {
+      if (forge === 'gitea') {
+        const repo = await publicForgeAdapter('gitea').getRepo(owner, name);
+        return prisma.repository.upsert({
+          where: { forge_owner_name: { forge: 'gitea', owner, name } },
+          create: {
+            owner,
+            name,
+            forge: 'gitea',
+            forgeRepoId: repo.id,
+            fullName: repo.fullName,
+            description: repo.description,
+            stars: repo.stars,
+            forks: repo.forks,
+            watchers: repo.watchers,
+            openIssues: repo.openIssues,
+            language: repo.language,
+            topics: repo.topics,
+            htmlUrl: repo.htmlUrl,
+            isPrivate: repo.isPrivate,
+            ownerAvatar: repo.avatarUrl || null,
+            lastFetched: new Date(),
+          },
+          update: {
+            forgeRepoId: repo.id,
+            description: repo.description,
+            stars: repo.stars,
+            forks: repo.forks,
+            watchers: repo.watchers,
+            openIssues: repo.openIssues,
+            language: repo.language,
+            topics: repo.topics,
+            htmlUrl: repo.htmlUrl,
+            isPrivate: repo.isPrivate,
+            ownerAvatar: repo.avatarUrl || null,
+            lastFetched: new Date(),
+          },
+        });
+      }
+
       const { data } = await octokit.repos.get({ owner, repo: name });
-      
+
       const repository = await prisma.repository.upsert({
         where: { forge_owner_name: { forge: 'github', owner, name } },
         create: {
@@ -40,7 +80,7 @@ export const repositoryService = {
           lastFetched: new Date(),
         },
       });
-      
+
       return repository;
     } catch (error: any) {
       if (error.status === 404) {
@@ -51,9 +91,9 @@ export const repositoryService = {
   },
 
   // Get or fetch repository
-  async getRepository(owner: string, name: string) {
+  async getRepository(owner: string, name: string, forge: ForgeKind = 'github') {
     const existing = await prisma.repository.findUnique({
-      where: { forge_owner_name: { forge: 'github', owner, name } },
+      where: { forge_owner_name: { forge, owner, name } },
     });
 
     // Refresh if older than 1 hour
@@ -61,7 +101,7 @@ export const repositoryService = {
       return existing;
     }
 
-    return this.fetchRepository(owner, name);
+    return this.fetchRepository(owner, name, forge);
   },
 
   // Search repositories
@@ -109,8 +149,8 @@ export const repositoryService = {
   },
 
   // Get repository with post count
-  async getRepositoryWithStats(owner: string, name: string) {
-    const repository = await this.getRepository(owner, name);
+  async getRepositoryWithStats(owner: string, name: string, forge: ForgeKind = 'github') {
+    const repository = await this.getRepository(owner, name, forge);
     
     const [postCount, followerCount] = await Promise.all([
       prisma.post.count({ where: { repositoryId: repository.id } }),
