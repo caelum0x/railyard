@@ -39,6 +39,9 @@ fn core_config() -> CoreConfig {
         bounce_domain: std::env::var("PUBLIC_BOUNCE_DOMAIN")
             .ok()
             .filter(|v| !v.is_empty()),
+        fixed_return_path: std::env::var("RELAY_RETURN_PATH")
+            .ok()
+            .filter(|v| !v.is_empty()),
         dkim_selector: env_or("DKIM_SELECTOR", "scribase"),
         spf_value: env_or(
             "SPF_VALUE",

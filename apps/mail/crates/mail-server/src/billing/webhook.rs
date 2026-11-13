@@ -10,7 +10,7 @@ use base64::Engine;
 use hmac::{Hmac, Mac};
 use mail_core::account::Actor;
 use mail_core::store::{AuditRecord, BillingUpdate};
-use mail_core::PgStore;
+use mail_core::{CoreError, PgStore};
 use serde_json::{json, Value};
 use sha2::Sha256;
 use time::format_description::well_known::Rfc3339;
@@ -90,8 +90,15 @@ fn time_at(v: &Value, path: &[&str]) -> Option<OffsetDateTime> {
 /// Which account an event is about: our checkout metadata first, then the
 /// stored Dodo ids.
 async fn resolve_account(store: &PgStore, data: &Value) -> Result<Option<Uuid>, ApiError> {
-    if let Some(id) = str_at(data, &["metadata", "account_id"]).and_then(|s| s.parse().ok()) {
-        return Ok(Some(id));
+    if let Some(id) = str_at(data, &["metadata", "account_id"]).and_then(|s| s.parse::<Uuid>().ok()) {
+        // Checkout metadata is caller-supplied: only trust an id that exists,
+        // otherwise a stray event would fail on the customer FK (500 → Dodo
+        // retries forever) instead of being ignored.
+        return match store.account_by_id(id).await {
+            Ok(_) => Ok(Some(id)),
+            Err(CoreError::NotFound { .. }) => Ok(None),
+            Err(e) => Err(e.into()),
+        };
     }
     let sub = str_at(data, &["subscription_id"]);
     let cust = str_at(data, &["customer", "customer_id"]);

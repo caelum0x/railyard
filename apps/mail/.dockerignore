@@ -1,0 +1,10 @@
+target
+docs
+sdks
+workers
+dashboard/mock
+dashboard/MOUNT.md
+.git
+.env
+**/*.md
+!crates/**/*.md

@@ -57,6 +57,12 @@ pub struct CoreConfig {
     /// Domain for VERP return paths (`bounces+<id>@<domain>`). When `None`
     /// the sender domain's return-path subdomain is used instead.
     pub bounce_domain: Option<String>,
+    /// Fixed envelope sender (MAIL FROM) for real sends through a relay that
+    /// only accepts approved addresses (OCI Email Delivery approves exact
+    /// addresses, so a per-email VERP address would be rejected). `None` =
+    /// VERP. Bounces then arrive as DSNs to this address / via the relay's
+    /// suppression mirror instead of being matched by return path.
+    pub fixed_return_path: Option<String>,
     /// DKIM selector published under `<selector>._domainkey.<domain>`.
     pub dkim_selector: String,
     /// The SPF TXT value customers publish on their return-path subdomain.

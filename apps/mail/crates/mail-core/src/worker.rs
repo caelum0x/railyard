@@ -133,7 +133,18 @@ impl Worker {
         Ok((domain.is_verified() || self.cfg.trust_unverified_domains).then_some(domain))
     }
 
+    /// Envelope sender for a real send: the fixed relay-approved address when
+    /// configured, otherwise the VERP address.
     pub(crate) fn return_path(&self, email: &Email, domain: Option<&Domain>) -> String {
+        match &self.cfg.fixed_return_path {
+            Some(fixed) => fixed.clone(),
+            None => self.verp_return_path(email, domain),
+        }
+    }
+
+    /// `bounces+<id>@<bounce domain>`; test mode always uses this so the
+    /// simulated transport can recover the email id.
+    pub(crate) fn verp_return_path(&self, email: &Email, domain: Option<&Domain>) -> String {
         let bounce_domain = self
             .cfg
             .bounce_domain

@@ -52,13 +52,14 @@ impl SigningKeys {
         Self::from_seed(seed)
     }
 
-    /// Accepts base64url (no padding), standard base64, or hex.
+    /// Accepts base64url (no padding), standard base64, or hex. 64 hex
+    /// characters are tried as hex first: they are also valid standard base64
+    /// (48 bytes), which would otherwise shadow the hex reading.
     pub fn parse(encoded: &str) -> Result<Self, KeyError> {
         let trimmed = encoded.trim();
-        let bytes = URL_SAFE_NO_PAD
-            .decode(trimmed)
-            .or_else(|_| STANDARD.decode(trimmed))
-            .or_else(|_| decode_hex(trimmed))
+        let bytes = decode_hex(trimmed)
+            .or_else(|_| URL_SAFE_NO_PAD.decode(trimmed).map_err(|_| ()))
+            .or_else(|_| STANDARD.decode(trimmed).map_err(|_| ()))
             .map_err(|_| KeyError::Malformed)?;
         let seed: [u8; 32] = bytes.try_into().map_err(|_| KeyError::Malformed)?;
         Ok(Self::from_seed(seed))

@@ -175,7 +175,7 @@ impl Worker {
         for rcpt in &deliverable {
             let raw = self.render(&email, domain.as_ref(), rcpt)?;
             let envelope = Envelope {
-                mail_from: self.return_path(&email, domain.as_ref()),
+                mail_from: self.verp_return_path(&email, domain.as_ref()),
                 rcpt_to: vec![rcpt.clone()],
             };
             results.extend(self.simulated.deliver(&envelope, &raw).await);

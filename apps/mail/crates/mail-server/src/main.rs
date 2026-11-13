@@ -15,6 +15,7 @@
 //! | `INBOUND_HTTP_SECRET` / `INBOUND_HTTP_LISTEN` / `INBOUND_DOMAINS` / `INBOUND_*` | set the secret to enable the inbound HTTPS ingest (see `mail-inbound`) | off |
 //! | `HOOKS_*` | Supabase Send Email Hook settings (see `mail-hooks`) | |
 //! | `PUBLIC_BOUNCE_DOMAIN` | VERP return-path domain | `<return_path>.<sender domain>` |
+//! | `RELAY_RETURN_PATH` | fixed envelope sender for relays that only accept approved MAIL FROM addresses (OCI); disables VERP for real sends | *(VERP)* |
 //! | `DKIM_SELECTOR` | DKIM selector | `scribase` |
 //! | `SPF_VALUE` | SPF TXT customers publish on the return-path subdomain (no-OCI mode) | `v=spf1 include:rp.oracleemaildelivery.com ~all` |
 //! | `RETURN_PATH_MX` | MX host for the return-path subdomain (our inbound) | *(no MX record)* |
@@ -107,6 +108,7 @@ fn core_config(final_hop: bool) -> anyhow::Result<CoreConfig> {
         upgrade_url: env_or("UPGRADE_URL", &format!("{public_base_url}/billing")),
         public_base_url,
         bounce_domain: env_opt("PUBLIC_BOUNCE_DOMAIN"),
+        fixed_return_path: env_opt("RELAY_RETURN_PATH"),
         dkim_selector: env_or("DKIM_SELECTOR", "scribase"),
         spf_value: env_or(
             "SPF_VALUE",
