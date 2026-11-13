@@ -29,7 +29,10 @@
 //! | `GET /usage?from&to`, `GET /audit-log` | metering + audit | read |
 //! | `GET /healthz`, `GET|POST /unsubscribe/{token}`, `GET /track/...` | public | none |
 
+pub mod alerts;
 pub mod auth;
+pub mod billing;
+pub mod client_ip;
 pub mod env;
 pub mod error;
 pub mod inbound;
@@ -63,6 +66,8 @@ pub fn build_app(state: AppState, extra: Router) -> Router {
         .merge(routes::accounts::router())
         .merge(routes::members::router())
         .merge(routes::usage::router())
+        .merge(routes::admin::router())
+        .merge(billing::router())
         .merge(routes::public::router())
         .fallback(|| async { error::ApiError::not_found() })
         .layer(DefaultBodyLimit::max(MAX_BODY_BYTES))

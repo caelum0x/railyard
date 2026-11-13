@@ -148,6 +148,18 @@ impl From<CoreError> for ApiError {
                 ApiError::new(StatusCode::TOO_MANY_REQUESTS, "quota_exceeded", m)
             }
             CoreError::Forbidden(m) => ApiError::forbidden(m),
+            CoreError::Sandboxed(m) => {
+                ApiError::new(StatusCode::FORBIDDEN, "sandbox_restricted", m)
+            }
+            CoreError::ContentBlocked(m) => {
+                ApiError::new(StatusCode::UNPROCESSABLE_ENTITY, "content_blocked", m)
+            }
+            CoreError::Throttled(m) => {
+                ApiError::new(StatusCode::TOO_MANY_REQUESTS, "rate_limit_exceeded", m)
+            }
+            CoreError::DisposableEmail(m) => {
+                ApiError::new(StatusCode::FORBIDDEN, "disposable_email", m)
+            }
             CoreError::Dns(m) => {
                 ApiError::new(StatusCode::SERVICE_UNAVAILABLE, "dns_lookup_failed", m)
             }

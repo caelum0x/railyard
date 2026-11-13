@@ -42,13 +42,33 @@ only an owner grants or removes the owner role.
 | `GET /accounts/invites/{token}`, `POST /accounts/invites/{token}/accept` | invitation link page; explicit accept (idempotent) | none / session JWT |
 | `GET /usage?from=&to=` | daily counters + totals (`emails_sent`, `emails_test`, `recipients`) and the account limits | read |
 | `GET /audit-log?limit&before` | key / domain / member / webhook / suppression / account changes | read |
+| `GET /billing` | plan, effective limits, period usage, overage, next reset, subscription state | read |
+| `GET /billing/plans` | public price list from `mail_plans` | none |
+| `POST /billing/checkout {plan}` | Dodo hosted checkout URL (metadata carries `account_id`) | manage |
+| `POST /billing/portal` | Dodo customer-portal link | manage |
+| `POST /billing/webhooks/dodo` | Standard-Webhooks-signed Dodo events → plan state (idempotent on `webhook-id`) | signature |
+| `GET /admin/accounts?status=paused`, `GET /admin/accounts/{id}` | operator review (reputation, limits, billing) | `X-Admin-Key` |
+| `POST /admin/accounts/{id}/pause|unpause|tier|plan` | kill switch / resume / tier / plan override | `X-Admin-Key` |
+| `GET /admin/alerts`, `POST /admin/alerts/{id}/ack`, `POST /admin/billing/flush`, `GET /admin/policy` | alerts, manual metering flush, thresholds | `X-Admin-Key` |
 | `GET /healthz` | liveness (pings Postgres) | none |
 | `GET`/`POST /unsubscribe/{token}`, `GET /track/...` | hosted unsubscribe (RFC 8058), optional tracking | none |
 | `/auth/*`, `/.well-known/jwks.json` | mail-auth router (see `crates/mail-auth/README.md`) | — |
 
 Errors use Resend's shape: `{ "statusCode": 422, "name": "validation_error", "message": "..." }`.
 Extra names: `forbidden` (403), `missing_account_id` (400), `account_paused` /
-`account_suspended` (403), `quota_exceeded` (429), `invalid_invite` (410).
+`account_suspended` (403), `quota_exceeded` (429, message names the limit and
+the upgrade URL), `sandbox_restricted` (403), `content_blocked` (422),
+`disposable_email` (403), `rate_limit_exceeded` (429, also signup throttles),
+`billing_not_configured` (503), `invalid_invite` (410).
+
+`POST /accounts` is the signup step: it runs `mail_core::signup::vet`
+(disposable list, per-IP and per-email-domain throttles) and new accounts
+start in the `sandbox` tier. Billing: `DODO_API_KEY` (test mode unless
+`DODO_ENVIRONMENT=live_mode`), `DODO_WEBHOOK_SECRET`, `DODO_PRODUCT_PRO` /
+`DODO_PRODUCT_SCALE` bind products to plans; the flush worker
+(`BILLING_FLUSH_SECS`) applies scheduled downgrades and ingests overage into
+the `DODO_OVERAGE_EVENT_NAME` meter. Operator alerts (auto-pause) go to
+`ALERT_WEBHOOK_URL` / `ALERT_EMAIL_TO`.
 
 ## Run
 

@@ -10,6 +10,7 @@ use mail_core::{CoreConfig, PgStore, SigningSecret};
 use mail_mta::RelayPool;
 use uuid::Uuid;
 
+use crate::billing::dodo::Dodo;
 use crate::jwt::JwtVerifier;
 use crate::oci::Oci;
 
@@ -29,6 +30,15 @@ pub struct AppState {
     pub oci: Option<Arc<Oci>>,
     /// The relay pool when `MAIL_TRANSPORT=relay-pool`, for `/healthz`.
     pub relay_pool: Option<Arc<RelayPool>>,
+    /// Dodo Payments client (`DODO_API_KEY`); `None` = billing endpoints
+    /// answer 503 and usage is only recorded locally.
+    pub dodo: Option<Arc<Dodo>>,
+    /// Operator key for `/admin/*` (`ADMIN_API_KEY`); `None` disables them.
+    pub admin_key: Option<Arc<String>>,
+    /// Trust `X-Forwarded-For` / `X-Real-IP` for client IPs (`TRUST_PROXY`).
+    pub trust_proxy: bool,
+    /// Extra disposable email domains (`DISPOSABLE_DOMAINS_FILE`).
+    pub extra_disposable: Arc<Vec<String>>,
 }
 
 /// In-memory token bucket per caller id (API key id, or account / user id

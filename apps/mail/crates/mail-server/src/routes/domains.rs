@@ -172,6 +172,8 @@ async fn create(
         .clone()
         .unwrap_or_else(|| "eu-frankfurt-1".into());
     let senders = validate_senders(&body.0.senders)?;
+    mail_core::policy::check_resource_limit(&state.store, &state.cfg, &auth.account, "domain")
+        .await?;
 
     let keys = dkim::generate_keypair()?;
     let selector = state.cfg.dkim_selector.clone();
@@ -297,7 +299,9 @@ async fn verify(
     let mut status = outcome.status;
     if state.oci.is_some() && status == dns::STATUS_VERIFIED {
         // Our records resolve, but the relay must also be ready to sign.
-        let relay_ready = onboarding.as_ref().is_some_and(DomainOnboarding::dkim_active);
+        let relay_ready = onboarding
+            .as_ref()
+            .is_some_and(DomainOnboarding::dkim_active);
         if !relay_ready {
             tracing::info!(domain = %domain.name, "DNS verified but OCI DKIM not ACTIVE yet; keeping pending");
             status = dns::STATUS_PENDING.into();

@@ -51,10 +51,12 @@ impl CoreDeps {
         if key.test {
             return Ok(true);
         }
-        Ok(match self.store.domain_by_name(key.account_id, &domain).await? {
-            Some(d) => d.is_verified() || self.cfg.trust_unverified_domains,
-            None => false,
-        })
+        Ok(
+            match self.store.domain_by_name(key.account_id, &domain).await? {
+                Some(d) => d.is_verified() || self.cfg.trust_unverified_domains,
+                None => false,
+            },
+        )
     }
 
     /// Queue the finished RFC 5322 bytes verbatim for the envelope
@@ -66,7 +68,15 @@ impl CoreDeps {
         raw: &[u8],
         rcpts: &[String],
     ) -> Result<Uuid, Reply> {
-        match enqueue_raw(&self.store, &self.cfg, &key.caller(), raw, rcpts, vec![source_tag()]).await
+        match enqueue_raw(
+            &self.store,
+            &self.cfg,
+            &key.caller(),
+            raw,
+            rcpts,
+            vec![source_tag()],
+        )
+        .await
         {
             Ok(email) => Ok(email.id),
             Err(e) => Err(map_core_error(e)),
@@ -90,7 +100,9 @@ pub fn map_core_error(e: CoreError) -> Reply {
             Reply::sender_rejected(&format!("Account is {status}; sending is disabled"))
         }
         CoreError::Forbidden(m) => Reply::sender_rejected(&m),
-        CoreError::QuotaExceeded(m) => Reply::new(452, "4.7.1", m),
+        CoreError::QuotaExceeded(m) | CoreError::Throttled(m) => Reply::new(452, "4.7.1", m),
+        CoreError::Sandboxed(m) => Reply::new(550, "5.7.1", m),
+        CoreError::ContentBlocked(m) | CoreError::DisposableEmail(m) => Reply::new(550, "5.7.1", m),
         CoreError::Validation(m) | CoreError::MissingField(m) => Reply::message_rejected(&m),
         CoreError::Conflict(m) => Reply::message_rejected(&m),
         CoreError::NotFound { kind } => Reply::message_rejected(&format!("{kind} not found")),

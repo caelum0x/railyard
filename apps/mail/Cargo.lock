@@ -1845,6 +1845,7 @@ dependencies = [
  "base64 0.22.1",
  "chrono",
  "ed25519-dalek 2.2.0",
+ "hmac 0.12.1",
  "mail-auth 0.1.0",
  "mail-core",
  "mail-hooks",

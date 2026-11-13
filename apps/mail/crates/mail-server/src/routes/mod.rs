@@ -1,6 +1,7 @@
 //! Route groups. Each file is one resource.
 
 pub mod accounts;
+pub mod admin;
 pub mod api_keys;
 pub mod domains;
 pub mod emails;

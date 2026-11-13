@@ -130,11 +130,7 @@ pub async fn record_inbound_event(
             Some("complaint"),
         ),
         InboundEventKind::Delivered => (EmailStatus::Delivered, "email.delivered", None),
-        InboundEventKind::Delayed => (
-            EmailStatus::DeliveryDelayed,
-            "email.delivery_delayed",
-            None,
-        ),
+        InboundEventKind::Delayed => (EmailStatus::DeliveryDelayed, "email.delivery_delayed", None),
     };
     // Test-mode sends never touch the suppression lists.
     if let (Some(reason), false) = (reason, email.test) {
@@ -165,7 +161,18 @@ pub async fn record_inbound_event(
             json!({ "delayed": { "message": detail.message, "code": detail.code, "recipients": targets } })
         }
     };
-    emit(&store, &email, event_type, extra).await
+    emit(&store, &email, event_type, extra).await?;
+    if reason.is_some() && !email.test {
+        let trigger = if kind == InboundEventKind::Bounce {
+            "bounce"
+        } else {
+            "complaint"
+        };
+        if let Err(e) = crate::reputation::review_account(&store, email.account_id, trigger).await {
+            tracing::warn!(account = %email.account_id, error = %e, "reputation review failed");
+        }
+    }
+    Ok(())
 }
 
 /// Record an open or click (tracking endpoints).

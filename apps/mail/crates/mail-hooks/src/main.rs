@@ -50,6 +50,10 @@ fn core_config() -> CoreConfig {
         trust_unverified_domains: env_flag("DEV_TRUST_UNVERIFIED_DOMAINS"),
         allow_private_webhooks: env_flag("WEBHOOK_ALLOW_PRIVATE"),
         transport_is_final_hop: env_or("MAIL_TRANSPORT", "relay") == "direct",
+        upgrade_url: env_or("UPGRADE_URL", "https://mail.scribase.com/billing"),
+        abuse: mail_core::AbusePolicy::default(),
+        url_blocklist_zone: Some(env_or("URL_BLOCKLIST_ZONE", "dbl.spamhaus.org"))
+            .filter(|z| !z.eq_ignore_ascii_case("off")),
     }
 }
 

@@ -7,7 +7,8 @@ use super::PgStore;
 use crate::account::{Account, AccountInvite, AccountMember, AccountWithRole, Role};
 use crate::error::{CoreError, Result};
 
-const ACCOUNT_COLS: &str = "id, name, plan, status, limits, created_at, updated_at";
+pub(crate) const ACCOUNT_COLS: &str =
+    "id, name, plan, status, tier, limits, paused_reason, paused_at, created_at, updated_at";
 const MEMBER_COLS: &str = "account_id, user_id, email, role, created_at, updated_at";
 const INVITE_COLS: &str =
     "id, account_id, email, role, invited_by, expires_at, accepted_at, created_at";
@@ -74,23 +75,63 @@ impl PgStore {
             .map_err(|e| CoreError::from_sqlx("account", e))
     }
 
-    /// Operator-level change (billing agent / kill switch).
+    /// Operator-level change (billing agent / kill switch). Pausing records
+    /// the reason; resuming clears it.
     pub async fn set_account_status(&self, id: Uuid, status: &str) -> Result<Account> {
+        self.set_account_status_with_reason(id, status, None).await
+    }
+
+    pub async fn set_account_status_with_reason(
+        &self,
+        id: Uuid,
+        status: &str,
+        reason: Option<&str>,
+    ) -> Result<Account> {
         let sql = format!(
-            "UPDATE mail_accounts SET status = $2, updated_at = now() WHERE id = $1 RETURNING {ACCOUNT_COLS}"
+            "UPDATE mail_accounts SET status = $2,
+                paused_reason = CASE WHEN $2 = 'active' THEN NULL ELSE COALESCE($3, paused_reason) END,
+                paused_at = CASE WHEN $2 = 'active' THEN NULL ELSE COALESCE(paused_at, now()) END,
+                updated_at = now()
+             WHERE id = $1 RETURNING {ACCOUNT_COLS}"
         );
         sqlx::query_as::<_, Account>(&sql)
             .bind(id)
             .bind(status)
+            .bind(reason)
             .fetch_one(&self.pool)
             .await
             .map_err(|e| CoreError::from_sqlx("account", e))
     }
 
+    pub async fn set_account_tier(&self, id: Uuid, tier: &str) -> Result<Account> {
+        let sql = format!(
+            "UPDATE mail_accounts SET tier = $2, tier_changed_at = now(), updated_at = now()
+             WHERE id = $1 RETURNING {ACCOUNT_COLS}"
+        );
+        sqlx::query_as::<_, Account>(&sql)
+            .bind(id)
+            .bind(tier)
+            .fetch_one(&self.pool)
+            .await
+            .map_err(|e| CoreError::from_sqlx("account", e))
+    }
+
+    /// Accounts in a status (operator review list), newest first.
+    pub async fn list_accounts_by_status(&self, status: &str, limit: i64) -> Result<Vec<Account>> {
+        let sql = format!(
+            "SELECT {ACCOUNT_COLS} FROM mail_accounts WHERE status = $1 ORDER BY updated_at DESC LIMIT $2"
+        );
+        Ok(sqlx::query_as::<_, Account>(&sql)
+            .bind(status)
+            .bind(limit)
+            .fetch_all(&self.pool)
+            .await?)
+    }
+
     /// Accounts the user belongs to, with their role.
     pub async fn accounts_for_user(&self, user_id: &str) -> Result<Vec<AccountWithRole>> {
         Ok(sqlx::query_as::<_, AccountWithRole>(
-            "SELECT a.id, a.name, a.plan, a.status, a.limits, a.created_at, a.updated_at, m.role
+            "SELECT a.id, a.name, a.plan, a.status, a.tier, a.limits, a.created_at, a.updated_at, m.role
              FROM mail_account_members m JOIN mail_accounts a ON a.id = m.account_id
              WHERE m.user_id = $1 ORDER BY a.created_at",
         )

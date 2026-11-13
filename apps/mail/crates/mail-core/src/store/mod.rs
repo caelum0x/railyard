@@ -2,19 +2,24 @@
 //! queries for one aggregate. Every tenant-visible query takes an
 //! `account_id`; the few unscoped lookups are for the workers.
 
+mod abuse;
 mod accounts;
 mod api_keys;
 mod audit;
+mod billing;
 mod domains;
 mod emails;
 mod idempotency;
+mod plans;
 mod suppressions;
 mod usage;
 mod webhooks;
 
+pub use abuse::{AbuseAlert, ReputationStats};
 pub use accounts::NewInvite;
 pub use api_keys::NewApiKeyRow;
 pub use audit::{AuditPage, AuditRecord};
+pub use billing::{BillingCustomer, BillingUpdate, UsageReport};
 pub use domains::NewDomainRow;
 pub use emails::{EmailPage, NewEmailRow};
 pub use idempotency::IdempotencyHit;

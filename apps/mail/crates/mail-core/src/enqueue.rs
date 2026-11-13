@@ -11,7 +11,8 @@ use crate::account::{Account, AccountStatus, SYSTEM_ACCOUNT_ID};
 use crate::address::normalize;
 use crate::config::CoreConfig;
 use crate::error::{CoreError, Result};
-use crate::model::{Email, Tag};
+use crate::model::{Domain, Email, Tag};
+use crate::policy::{self, SendInput};
 use crate::store::PgStore;
 
 pub use crate::request::{validate, AttachmentInput, OneOrMany, Prepared, SendRequest};
@@ -45,34 +46,35 @@ impl Caller {
     }
 }
 
-/// The account must be active; real sends must be under its caps.
+/// The account must be active. Quotas, sandbox, warm-up and content checks
+/// live in [`crate::policy::enforce`]; this is the cheap pre-check callers
+/// use before doing work.
 pub(crate) async fn check_account(store: &PgStore, caller: &Caller) -> Result<Account> {
     let account = store.account_by_id(caller.account_id).await?;
     if account.status() != AccountStatus::Active {
         return Err(CoreError::AccountInactive(account.status.clone()));
     }
-    if caller.test {
-        return Ok(account);
-    }
-    let limits = account.limits();
-    if limits.emails_per_day.is_some() || limits.emails_per_month.is_some() {
-        let (today, month) = store.usage_today_and_month(account.id).await?;
-        if limits.emails_per_day.is_some_and(|cap| today >= cap) {
-            return Err(CoreError::QuotaExceeded(
-                "Daily email limit reached for this account.".into(),
-            ));
-        }
-        if limits.emails_per_month.is_some_and(|cap| month >= cap) {
-            return Err(CoreError::QuotaExceeded(
-                "Monthly email limit reached for this account.".into(),
-            ));
-        }
-    }
     Ok(account)
 }
 
-/// Database-side checks (account active + under caps, domain registered and
-/// verified unless test mode, suppression) then insert and meter.
+/// Resolve the sender's domain row: verified (or dev-trusted) for real
+/// sends; anything or nothing for test keys, since nothing leaves.
+pub(crate) async fn resolve_domain(
+    store: &PgStore,
+    cfg: &CoreConfig,
+    caller: &Caller,
+    from_domain: &str,
+) -> Result<Option<Domain>> {
+    let domain = store.domain_by_name(caller.account_id, from_domain).await?;
+    match domain {
+        Some(d) if d.is_verified() || cfg.trust_unverified_domains || caller.test => Ok(Some(d)),
+        None if caller.test => Ok(None),
+        _ => Err(CoreError::UnverifiedDomain(from_domain.to_string())),
+    }
+}
+
+/// Database-side checks (account active, domain registered and verified
+/// unless test mode, send policy, suppression) then insert and meter.
 pub async fn enqueue(
     store: &PgStore,
     cfg: &CoreConfig,
@@ -81,17 +83,35 @@ pub async fn enqueue(
 ) -> Result<Email> {
     let (mut prepared, from_domain) = validate(req, caller)?;
     check_account(store, caller).await?;
+    let domain = resolve_domain(store, cfg, caller, &from_domain).await?;
+    prepared.row.domain_id = domain.as_ref().map(|d| d.id);
 
-    let domain = store
-        .domain_by_name(caller.account_id, &from_domain)
-        .await?;
-    prepared.row.domain_id = match domain {
-        Some(d) if d.is_verified() || cfg.trust_unverified_domains => Some(d.id),
-        // Test keys may send from any domain; nothing leaves the system.
-        Some(d) if caller.test => Some(d.id),
-        None if caller.test => None,
-        _ => return Err(CoreError::UnverifiedDomain(from_domain)),
-    };
+    let row = &prepared.row;
+    let size_bytes = row
+        .attachments
+        .iter()
+        .map(|a| a.content.len())
+        .sum::<usize>()
+        + row.html.as_ref().map_or(0, String::len)
+        + row.text.as_ref().map_or(0, String::len);
+    policy::enforce(
+        store,
+        cfg,
+        caller,
+        &SendInput {
+            from_header: &row.from_address,
+            from_domain: &from_domain,
+            domain: domain.as_ref(),
+            rcpts: &row.pending_rcpts,
+            subject: &row.subject,
+            html: row.html.as_deref(),
+            text: row.text.as_deref(),
+            attachments: &row.attachments,
+            raw: None,
+            size_bytes,
+        },
+    )
+    .await?;
 
     let suppressed = store
         .suppressed_among(caller.account_id, &prepared.row.pending_rcpts)
@@ -119,6 +139,16 @@ pub async fn enqueue(
         .bump_usage(caller.account_id, caller.test, recipients)
         .await?;
     Ok(email)
+}
+
+/// Resend-style error name for policy refusals surfaced through `SendError`.
+fn kind_of(e: &CoreError) -> &'static str {
+    match e {
+        CoreError::QuotaExceeded(_) => "quota_exceeded",
+        CoreError::Sandboxed(_) => "sandbox_restricted",
+        CoreError::ContentBlocked(_) => "content_blocked",
+        _ => "error",
+    }
 }
 
 /// Internal sender used by the auth crate: same validation, same queue.
@@ -166,6 +196,11 @@ impl EmailSender for CoreSender {
             Ok(e) => Ok(e.id.to_string()),
             Err(CoreError::Suppressed(_)) => Err(SendError::Suppressed),
             Err(CoreError::UnverifiedDomain(_)) => Err(SendError::UnverifiedDomain),
+            Err(
+                e @ (CoreError::QuotaExceeded(_)
+                | CoreError::Sandboxed(_)
+                | CoreError::ContentBlocked(_)),
+            ) => Err(SendError::Other(format!("{}: {e}", kind_of(&e)))),
             Err(e) => Err(SendError::Other(e.to_string())),
         }
     }

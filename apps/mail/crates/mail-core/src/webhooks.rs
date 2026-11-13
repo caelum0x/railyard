@@ -30,6 +30,8 @@ pub const EVENT_TYPES: &[&str] = &[
     "email.opened",
     "email.clicked",
     "email.suppressed",
+    "account.paused",
+    "account.resumed",
 ];
 
 /// Compute the `v1,` signature for one delivery.

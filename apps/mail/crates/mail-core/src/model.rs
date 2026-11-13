@@ -241,7 +241,8 @@ pub struct WebhookDelivery {
 pub struct MailEvent {
     pub id: Uuid,
     pub account_id: Uuid,
-    pub email_id: Uuid,
+    /// `None` for account-level events (`account.paused`).
+    pub email_id: Option<Uuid>,
     #[sqlx(rename = "type")]
     pub event_type: String,
     pub payload: Json<serde_json::Value>,

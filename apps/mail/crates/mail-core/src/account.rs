@@ -31,13 +31,50 @@ impl AccountStatus {
     }
 }
 
-/// Per-account caps stored in `mail_accounts.limits`. Absent = unlimited.
+/// Trust tier. New signups start in `sandbox` (team addresses only) and are
+/// promoted to `standard` once a domain is verified and the first sends are
+/// clean; `trusted` is operator-set (skips warm-up caps).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum AccountTier {
+    Sandbox,
+    Standard,
+    Trusted,
+}
+
+impl AccountTier {
+    pub fn parse(s: &str) -> Option<Self> {
+        match s.trim().to_ascii_lowercase().as_str() {
+            "sandbox" => Some(Self::Sandbox),
+            "standard" => Some(Self::Standard),
+            "trusted" => Some(Self::Trusted),
+            _ => None,
+        }
+    }
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Sandbox => "sandbox",
+            Self::Standard => "standard",
+            Self::Trusted => "trusted",
+        }
+    }
+}
+
+/// Per-account overrides stored in `mail_accounts.limits` (operator-set).
+/// Absent = the plan's value applies.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct AccountLimits {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub emails_per_day: Option<i64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub emails_per_month: Option<i64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub emails_per_hour: Option<i64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max_domains: Option<i32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max_webhooks: Option<i32>,
 }
 
 #[derive(Debug, Clone, sqlx::FromRow)]
@@ -46,7 +83,10 @@ pub struct Account {
     pub name: String,
     pub plan: String,
     pub status: String,
+    pub tier: String,
     pub limits: Json<Value>,
+    pub paused_reason: Option<String>,
+    pub paused_at: Option<OffsetDateTime>,
     pub created_at: OffsetDateTime,
     pub updated_at: OffsetDateTime,
 }
@@ -54,6 +94,10 @@ pub struct Account {
 impl Account {
     pub fn status(&self) -> AccountStatus {
         AccountStatus::parse(&self.status).unwrap_or(AccountStatus::Suspended)
+    }
+
+    pub fn tier(&self) -> AccountTier {
+        AccountTier::parse(&self.tier).unwrap_or(AccountTier::Sandbox)
     }
 
     pub fn limits(&self) -> AccountLimits {
@@ -125,6 +169,7 @@ pub struct AccountWithRole {
     pub name: String,
     pub plan: String,
     pub status: String,
+    pub tier: String,
     pub limits: Json<Value>,
     pub created_at: OffsetDateTime,
     pub updated_at: OffsetDateTime,

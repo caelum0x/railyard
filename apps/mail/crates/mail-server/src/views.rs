@@ -148,6 +148,8 @@ pub fn account(a: &Account) -> Value {
         "name": a.name,
         "plan": a.plan,
         "status": a.status,
+        "tier": a.tier,
+        "paused_reason": a.paused_reason,
         "limits": a.limits.0,
         "created_at": resend_ts(a.created_at),
     })
@@ -161,6 +163,7 @@ pub fn account_with_role(a: &AccountWithRole) -> Value {
         "name": a.name,
         "plan": a.plan,
         "status": a.status,
+        "tier": a.tier,
         "limits": a.limits.0,
         "created_at": resend_ts(a.created_at),
         "role": a.role,

@@ -17,6 +17,7 @@ use crate::error::{CoreError, Result};
 use crate::events::emit;
 use crate::mime::{build_message, MessageParts};
 use crate::model::{Domain, Email, EmailStatus};
+use crate::reputation::review_account;
 use crate::simulate::{SimulatedTransport, TEST_DOMAINS};
 use crate::store::PgStore;
 use crate::timefmt::rfc2822;
@@ -281,6 +282,11 @@ impl Worker {
                 "message": r.message, "code": r.code, "recipients": [r.rcpt],
             }});
             emit(&self.store, email, "email.bounced", extra).await?;
+        }
+        if !bounced.is_empty() && !email.test {
+            if let Err(e) = review_account(&self.store, email.account_id, "bounce").await {
+                tracing::warn!(account = %email.account_id, error = %e, "reputation review failed");
+            }
         }
         Ok(())
     }

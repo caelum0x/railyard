@@ -64,6 +64,8 @@ async fn create(
         .ok_or_else(|| ApiError::missing_field("`endpoint` is required."))?;
     let url = webhooks::validate_endpoint_url(&state.cfg, endpoint)?;
     let events = webhooks::validate_events(&body.0.events)?;
+    mail_core::policy::check_resource_limit(&state.store, &state.cfg, &auth.account, "webhook")
+        .await?;
     let secret = apikey::generate_webhook_secret();
     let hook = state
         .store

@@ -59,9 +59,36 @@ carry `"test": true` at the top level and in `data`.
 (the Resend `last_event` vocabulary plus `suppressed`). A relay 250 means
 `sent`; the direct MTA and the simulator report `delivered`.
 
-## Metering
+## Metering, plans and billing
 
 `mail_usage` holds per-account daily counters (`emails_sent`, `emails_test`,
-`recipients`), bumped when an email is accepted onto the queue. Account
-`limits` JSON (`emails_per_day`, `emails_per_month`) is enforced for real
-sends only; a `paused` or `suspended` account refuses every send.
+`recipients`), bumped when an email is accepted onto the queue. Limits live in
+`mail_plans` (`free` 3,000/mo + 100/day + 1 domain, `pro` 50,000/mo metered
+overage, `scale` 150,000/mo, `system` uncapped); account `limits` JSON may
+override single caps. A metered plan keeps sending past its monthly allowance
+and the overage goes to the `mail_usage_reports` outbox (one increment per
+flush, event id `overage:<account>:<YYYY-MM>:<seq>`), which the server
+ingests into a Dodo usage meter. `mail_billing_customers` / `mail_billing_events`
+hold the Dodo customer, subscription state and processed webhook ids
+(`store/billing.rs`, `plan.rs`).
+
+## Send policy and abuse controls
+
+Every entry point (`enqueue`, `enqueue_raw`, so API, SMTP submission, Supabase
+hook and internal senders) runs `policy::enforce` before queueing:
+
+| Gate | Error (HTTP name) |
+|---|---|
+| account `paused`/`suspended` (reason included) | `account_paused` 403 |
+| monthly / daily / hourly plan caps (overage plans skip the monthly one); message names the limit, reset time and `upgrade_url` | `quota_exceeded` 429 |
+| sandbox tier: new accounts send only to their own members until a domain is verified and `sandbox_graduation_sends` clean sends exist (auto-promotes to `standard`) | `sandbox_restricted` 403 |
+| per-domain warm-up: daily cap ramp (`warmup_daily_caps`) from `verified_at`; `trusted` tier skips | `quota_exceeded` 429 |
+| content filter (`content/`): executable attachments by extension / MIME / magic bytes (also raw MIME part headers), brand impersonation in the display name, lookalike domains (brands and the sender's own domain), credential-harvest wording + off-domain or bare-IP links, link hosts on a DBL zone (`url_blocklist_zone`, cached; refused/unknown answers never block) | `content_blocked` 422 |
+
+Test-mode sends run the content filter only. `reputation::review_account`
+runs after every bounce/complaint (worker and inbound feedback): over
+`min_volume` sends in `window_hours`, bounce rate > `bounce_rate_max` or
+complaint rate > `complaint_rate_max` pauses the account, audits it, fires an
+`account.paused` webhook and leaves a row in `mail_abuse_alerts`. `signup::vet`
+refuses disposable providers and throttles signups per IP and per email domain
+(`mail_throttles`). Thresholds: `AbusePolicy` (persisted in `mail_settings`).

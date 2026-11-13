@@ -49,6 +49,23 @@ pub enum CoreError {
     #[error("{0}")]
     Forbidden(String),
 
+    /// Sandbox-tier account sending to someone outside its team.
+    #[error("{0}")]
+    Sandboxed(String),
+
+    /// The content filter refused the message (phishing pattern, executable
+    /// attachment, blocklisted link).
+    #[error("{0}")]
+    ContentBlocked(String),
+
+    /// A signup / request throttle fired.
+    #[error("{0}")]
+    Throttled(String),
+
+    /// Signups from disposable email providers are refused.
+    #[error("{0}")]
+    DisposableEmail(String),
+
     /// A DNS lookup failed (not "no records": a resolver/network failure).
     #[error("Could not check DNS for the requested host: {0}")]
     Dns(String),

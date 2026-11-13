@@ -11,6 +11,7 @@ use serde_json::{json, Value};
 use uuid::Uuid;
 
 use crate::auth::{Auth, Capability, UserAuth};
+use crate::client_ip::ClientIp;
 use crate::error::ApiError;
 use crate::state::AppState;
 use crate::views;
@@ -41,18 +42,29 @@ struct CreateAccount {
     name: Option<String>,
 }
 
-/// Signed-in users only: an API key already belongs to an account.
+/// Signed-in users only: an API key already belongs to an account. This is
+/// the signup step, so the abuse vetting (disposable address, per-IP and
+/// per-domain throttles) runs here.
 async fn create(
     State(state): State<AppState>,
     user: UserAuth,
+    ip: ClientIp,
     body: Json<CreateAccount>,
 ) -> Result<(StatusCode, Json<Value>), ApiError> {
     let name = validate_name(body.0.name.as_deref())?;
+    mail_core::signup::vet(
+        &state.store,
+        &state.cfg.abuse,
+        &user.email,
+        &ip.0,
+        &state.extra_disposable,
+    )
+    .await?;
     let account = state
         .store
         .create_account(&name, "free", &user.user_id, &user.email)
         .await?;
-    tracing::info!(account = %account.id, owner = %user.email, "account created");
+    tracing::info!(account = %account.id, owner = %user.email, ip = %ip.0, tier = %account.tier, "account created");
     state
         .store
         .audit(AuditRecord {

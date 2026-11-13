@@ -8,9 +8,10 @@ use uuid::Uuid;
 
 use crate::address::{normalize, Mailbox};
 use crate::config::CoreConfig;
-use crate::enqueue::{check_account, Caller};
+use crate::enqueue::{check_account, resolve_domain, Caller};
 use crate::error::{CoreError, Result};
 use crate::model::{Email, Tag};
+use crate::policy::{self, SendInput};
 use crate::store::{NewEmailRow, PgStore};
 
 /// Largest raw message accepted (headers + body), matching the attachment
@@ -151,15 +152,27 @@ pub async fn enqueue_raw(
         )));
     }
     check_account(store, caller).await?;
-
-    let domain = store
-        .domain_by_name(caller.account_id, &from_domain)
-        .await?;
-    let domain_id = match domain {
-        Some(d) if d.is_verified() || cfg.trust_unverified_domains || caller.test => Some(d.id),
-        None if caller.test => None,
-        _ => return Err(CoreError::UnverifiedDomain(from_domain)),
-    };
+    let domain = resolve_domain(store, cfg, caller, &from_domain).await?;
+    let domain_id = domain.as_ref().map(|d| d.id);
+    let subject = header(&headers, "Subject").unwrap_or_default().to_string();
+    policy::enforce(
+        store,
+        cfg,
+        caller,
+        &SendInput {
+            from_header: from_raw,
+            from_domain: &from_domain,
+            domain: domain.as_ref(),
+            rcpts: &rcpts,
+            subject: &subject,
+            html: None,
+            text: None,
+            attachments: &[],
+            raw: Some(raw),
+            size_bytes: raw.len(),
+        },
+    )
+    .await?;
 
     let suppressed = store.suppressed_among(caller.account_id, &rcpts).await?;
     let pending: Vec<String> = rcpts
@@ -177,7 +190,6 @@ pub async fn enqueue_raw(
         .filter(|m| !m.is_empty() && m.len() <= 998)
         .map(str::to_string)
         .unwrap_or_else(|| format!("<{id}@{from_domain}>"));
-    let subject = header(&headers, "Subject").unwrap_or_default().to_string();
     let row = NewEmailRow {
         id,
         account_id: caller.account_id,

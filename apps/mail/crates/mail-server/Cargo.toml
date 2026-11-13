@@ -40,6 +40,8 @@ time = { version = "0.3", features = ["serde", "formatting", "parsing", "macros"
 # `since` timestamps for the OCI suppression mirror (mail-oci speaks chrono).
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 sha2 = "0.10"
+# Standard Webhooks verification of Dodo Payments billing webhooks.
+hmac = "0.12"
 
 # Dashboard session JWTs (EdDSA / Ed25519, RFC 8037) verified against mail-auth's JWKS.
 ed25519-dalek = "2"

@@ -26,6 +26,17 @@
 //! | `DASHBOARD_JWT_AUDIENCE` | `aud` a session JWT must carry (= the mail-auth project's `jwt_audience`) | `scribase-mail` |
 //! | `AUTH_JWKS_URL` | fetch session keys from here instead of the mounted mail-auth key | *(local key)* |
 //! | `AUTH_*` | mail-auth settings (see its README); `AUTH_PUBLIC_BASE_URL` defaults to `PUBLIC_BASE_URL` | |
+//! | `UPGRADE_URL` | where quota errors send customers | `<PUBLIC_BASE_URL>/billing` |
+//! | `ADMIN_API_KEY` | operator key for `/admin/*` (`X-Admin-Key`) | *(admin endpoints 503)* |
+//! | `TRUST_PROXY` | `on`: client IP from `X-Forwarded-For` / `X-Real-IP` | off |
+//! | `DODO_API_KEY` / `DODO_ENVIRONMENT` / `DODO_WEBHOOK_SECRET` / `DODO_API_BASE` | Dodo Payments (test mode unless `live_mode`); `BILLING_RETURN_URL`, `DODO_OVERAGE_EVENT_NAME` | *(billing 503)* |
+//! | `DODO_PRODUCT_PRO` / `DODO_PRODUCT_SCALE` | Dodo product ids bound to the plans at boot | |
+//! | `BILLING_FLUSH_SECS` | overage metering / scheduled-downgrade period | `300` |
+//! | `ALERT_WEBHOOK_URL` / `ALERT_EMAIL_TO` / `ALERT_EMAIL_FROM` | operator alerts (auto-pause); email from defaults to `SYSTEM_FROM_ADDRESS` | *(alerts stay in `/admin/alerts`)* |
+//! | `URL_BLOCKLIST_ZONE` | DBL zone for link hosts; `off` disables | `dbl.spamhaus.org` |
+//! | `ABUSE_SANDBOX` | `off` lets new accounts send to anyone at once | on |
+//! | `ABUSE_SANDBOX_SENDS` / `ABUSE_WARMUP_CAPS` / `ABUSE_BOUNCE_RATE_MAX` / `ABUSE_COMPLAINT_RATE_MAX` / `ABUSE_MIN_VOLUME` / `ABUSE_WINDOW_HOURS` / `SIGNUP_PER_IP_PER_HOUR` / `SIGNUP_PER_DOMAIN_PER_DAY` | abuse thresholds (see `AbusePolicy`) | 10 / 100,200,…,6400 / 0.04 / 0.0008 / 100 / 24 / 3 / 10 |
+//! | `DISPOSABLE_DOMAINS_FILE` | extra disposable email domains, one per line | |
 //!
 //! Subcommand: `mail-server create-key --name <name> [--permission sending_access]
 //! [--domain-id <uuid>] [--account-id <uuid>] [--test]` (system account by default).
@@ -37,14 +48,51 @@ use std::time::Duration;
 use anyhow::{bail, Context};
 use mail_auth::{AuthConfig, AuthState, SigningKeys};
 use mail_core::store::NewApiKeyRow;
-use mail_core::{apikey, CoreConfig, CoreSender, PgStore, Worker};
+use mail_core::{apikey, AbusePolicy, CoreConfig, CoreSender, PgStore, Worker};
 use mail_hooks::{HookState, HooksConfig};
-use mail_server::env::{flag as env_flag, opt as env_opt, or as env_or, required as env_required};
+use mail_server::alerts::{self, AlertConfig};
+use mail_server::billing::{dodo::Dodo, meter};
+use mail_server::env::{
+    flag as env_flag, opt as env_opt, or as env_or, parse as env_parse, required as env_required,
+};
 use mail_server::jwt::JwtVerifier;
 use mail_server::state::{AppState, RateLimiter};
 use mail_server::{build_app, inbound, oci, submit, transport};
 use mail_types::EmailSender;
 use sqlx::postgres::PgPoolOptions;
+
+/// Abuse thresholds from `ABUSE_*` / `SIGNUP_*`, defaults from `AbusePolicy`.
+fn abuse_policy() -> anyhow::Result<AbusePolicy> {
+    let d = AbusePolicy::default();
+    let caps = match env_opt("ABUSE_WARMUP_CAPS") {
+        None => d.warmup_daily_caps,
+        Some(v) if v.eq_ignore_ascii_case("off") => Vec::new(),
+        Some(v) => v
+            .split(',')
+            .map(|s| s.trim().parse::<i64>())
+            .collect::<Result<Vec<_>, _>>()
+            .context("ABUSE_WARMUP_CAPS must be comma-separated integers")?,
+    };
+    Ok(AbusePolicy {
+        sandbox_enabled: !matches!(
+            env_opt("ABUSE_SANDBOX")
+                .map(|v| v.to_ascii_lowercase())
+                .as_deref(),
+            Some("off" | "false" | "0" | "no")
+        ),
+        sandbox_graduation_sends: env_parse("ABUSE_SANDBOX_SENDS", d.sandbox_graduation_sends)?,
+        warmup_daily_caps: caps,
+        bounce_rate_max: env_parse("ABUSE_BOUNCE_RATE_MAX", d.bounce_rate_max)?,
+        complaint_rate_max: env_parse("ABUSE_COMPLAINT_RATE_MAX", d.complaint_rate_max)?,
+        min_volume: env_parse("ABUSE_MIN_VOLUME", d.min_volume)?,
+        window_hours: env_parse("ABUSE_WINDOW_HOURS", d.window_hours)?,
+        signup_per_ip_per_hour: env_parse("SIGNUP_PER_IP_PER_HOUR", d.signup_per_ip_per_hour)?,
+        signup_per_domain_per_day: env_parse(
+            "SIGNUP_PER_DOMAIN_PER_DAY",
+            d.signup_per_domain_per_day,
+        )?,
+    })
+}
 
 fn core_config(final_hop: bool) -> anyhow::Result<CoreConfig> {
     let public_base_url = env_required("PUBLIC_BASE_URL")?
@@ -53,7 +101,9 @@ fn core_config(final_hop: bool) -> anyhow::Result<CoreConfig> {
     if !public_base_url.starts_with("http://") && !public_base_url.starts_with("https://") {
         bail!("PUBLIC_BASE_URL must start with http:// or https://");
     }
+    let url_blocklist_zone = env_or("URL_BLOCKLIST_ZONE", "dbl.spamhaus.org");
     Ok(CoreConfig {
+        upgrade_url: env_or("UPGRADE_URL", &format!("{public_base_url}/billing")),
         public_base_url,
         bounce_domain: env_opt("PUBLIC_BOUNCE_DOMAIN"),
         dkim_selector: env_or("DKIM_SELECTOR", "scribase"),
@@ -65,7 +115,44 @@ fn core_config(final_hop: bool) -> anyhow::Result<CoreConfig> {
         trust_unverified_domains: env_flag("DEV_TRUST_UNVERIFIED_DOMAINS"),
         allow_private_webhooks: env_flag("WEBHOOK_ALLOW_PRIVATE"),
         transport_is_final_hop: final_hop,
+        abuse: abuse_policy()?,
+        url_blocklist_zone: (!url_blocklist_zone.eq_ignore_ascii_case("off"))
+            .then_some(url_blocklist_zone),
     })
+}
+
+/// Extra disposable domains from `DISPOSABLE_DOMAINS_FILE` (one per line).
+fn extra_disposable() -> anyhow::Result<Vec<String>> {
+    let Some(path) = env_opt("DISPOSABLE_DOMAINS_FILE") else {
+        return Ok(Vec::new());
+    };
+    let text = std::fs::read_to_string(&path)
+        .with_context(|| format!("reading DISPOSABLE_DOMAINS_FILE {path}"))?;
+    Ok(text
+        .lines()
+        .map(|l| l.trim().to_ascii_lowercase())
+        .filter(|l| !l.is_empty() && !l.starts_with('#'))
+        .collect())
+}
+
+/// Billing: Dodo client (optional), plan ↔ product bindings, flush worker.
+async fn billing_setup(store: &PgStore, cfg: &CoreConfig) -> anyhow::Result<Option<Arc<Dodo>>> {
+    for (plan, var) in [("pro", "DODO_PRODUCT_PRO"), ("scale", "DODO_PRODUCT_SCALE")] {
+        if let Some(product) = env_opt(var) {
+            store
+                .set_plan_product(plan, &product)
+                .await
+                .map_err(|e| anyhow::anyhow!("binding {var}: {e}"))?;
+        }
+    }
+    let dodo = Dodo::from_env(&cfg.upgrade_url)?.map(Arc::new);
+    match &dodo {
+        Some(d) => tracing::info!(environment = %d.cfg.environment, base = %d.cfg.base_url, webhook_secret = d.cfg.webhook_secret.is_some(), "billing: Dodo Payments enabled"),
+        None => tracing::warn!("billing: DODO_API_KEY not set; checkout/portal answer 503, overage is recorded locally only"),
+    }
+    let every = Duration::from_secs(env_parse("BILLING_FLUSH_SECS", 300u64)?);
+    tokio::spawn(meter::run(store.clone(), dodo.clone(), every));
+    Ok(dodo)
 }
 
 /// `create-key --name X [--permission P] [--domain-id D] [--account-id A] [--test]`
@@ -195,7 +282,15 @@ async fn build_state(store: PgStore) -> anyhow::Result<(AppState, axum::Router)>
         .parse::<u64>()
         .context("INVITE_TTL_HOURS must be a number")?;
 
-    tokio::spawn(Worker::new(store.clone(), cfg.clone(), secret.clone(), outbound.transport).run());
+    tokio::spawn(
+        Worker::new(
+            store.clone(),
+            cfg.clone(),
+            secret.clone(),
+            outbound.transport,
+        )
+        .run(),
+    );
     tokio::spawn(mail_core::webhooks::run_delivery_worker(store.clone()));
 
     if let Some(summary) = submit::spawn(store.clone(), cfg.clone())? {
@@ -207,6 +302,26 @@ async fn build_state(store: PgStore) -> anyhow::Result<(AppState, axum::Router)>
     let oci = oci::Oci::from_env(&cfg)?;
     if let Some(oci) = &oci {
         oci::spawn_suppression_sync(oci.clone(), store.clone());
+    }
+
+    // Abuse controls: persist the policy for pool-only paths, start the
+    // alert worker; billing: Dodo + metering flush.
+    cfg.abuse
+        .save(&store)
+        .await
+        .map_err(|e| anyhow::anyhow!("saving abuse policy: {e}"))?;
+    tracing::info!(sandbox = cfg.abuse.sandbox_enabled, warmup_days = cfg.abuse.warmup_daily_caps.len(), bounce_max = cfg.abuse.bounce_rate_max, complaint_max = cfg.abuse.complaint_rate_max, dbl = ?cfg.url_blocklist_zone, "abuse controls active");
+    let system_from = env_opt("SYSTEM_FROM_ADDRESS");
+    let alert_cfg = AlertConfig::from_env(system_from.as_deref());
+    if alert_cfg.is_configured() {
+        tokio::spawn(alerts::run(store.clone(), cfg.clone(), alert_cfg.clone()));
+    } else {
+        tracing::warn!("ALERT_WEBHOOK_URL / ALERT_EMAIL_TO not set: operator alerts only visible in GET /admin/alerts");
+    }
+    let dodo = billing_setup(&store, &cfg).await?;
+    let admin_key = env_opt("ADMIN_API_KEY").map(Arc::new);
+    if admin_key.is_none() {
+        tracing::warn!("ADMIN_API_KEY not set: /admin/* answers 503");
     }
 
     let auth_cfg = auth_config(&cfg)?;
@@ -228,10 +343,14 @@ async fn build_state(store: PgStore) -> anyhow::Result<(AppState, axum::Router)>
         secret,
         limiter: RateLimiter::new(rate),
         jwt: Some(jwt),
-        system_from: env_opt("SYSTEM_FROM_ADDRESS"),
+        system_from,
         invite_ttl: Duration::from_secs(invite_hours * 3600),
         oci,
         relay_pool: outbound.relay_pool,
+        dodo,
+        admin_key,
+        trust_proxy: env_flag("TRUST_PROXY"),
+        extra_disposable: Arc::new(extra_disposable()?),
     };
     Ok((state, auth_router.merge(hooks_router)))
 }
