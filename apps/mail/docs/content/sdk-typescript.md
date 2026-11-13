@@ -4,6 +4,8 @@ nav: TypeScript SDK
 description: The @scribase/mail npm package: zero dependencies, ESM and CommonJS, Node 18+, Bun, Deno and Cloudflare Workers. Send email, manage domains, keys and webhooks, verify webhook signatures, and run magic-link and OTP login with JWT verification.
 ---
 
+**Not published yet** {soon}: `@scribase/mail` is not on npm today. Until it is, use the [`resend` package with a new base URL](../migrate-from-resend/) or plain `fetch` against the [API reference](../api-reference/). The page below describes the package as it will ship.
+
 `@scribase/mail` is a thin, typed client over the HTTP API. It has no runtime dependencies, uses `fetch` and WebCrypto, ships ESM and CommonJS with type definitions, and returns `{ data, error }` from every call so it drops in where the Resend SDK was.
 
 ```sh

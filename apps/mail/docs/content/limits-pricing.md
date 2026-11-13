@@ -1,23 +1,20 @@
 ---
 title: Limits and pricing
 nav: Limits and pricing
-description: Scribase Mail plans (Free, Pro $15, Scale $79), per-request limits, rate limits, retry schedules and what counts toward your quota, compared with Resend and Postmark.
+description: Scribase Mail plans (Free, Pro $20, Scale $90), per-request limits, rate limits, retry schedules and what counts toward your quota.
 ---
 
-Prices are per month, in USD, no card needed for Free. Billing is on your Scribase account alongside your database and auth.
+Prices are per month, in USD, no card needed for Free. The numbers below mirror the live `GET https://mail-api.scribase.com/billing/plans` endpoint; upgrades are a hosted checkout from the dashboard.
 
 ## Plans
 
-| Plan | Price | Included | Over the limit | Also |
-|---|---|---|---|---|
-| **Free** | $0 | 3,000 emails/month, 100/day; 1 sending domain; 1 webhook endpoint; 7-day logs | sending pauses until next day/month | **Auth emails do not count**: magic links, codes, verifications and resets sent through `/auth/*` or the Supabase hook are free up to 10,000/month |
-| **Pro** | **$15** | 50,000 emails/month; 10 domains; 5 webhook endpoints; 30-day logs; SMTP; test mode; team members | **$0.80 per 1,000** | 5,000 contacts when broadcasts ship |
-| **Scale** | **$79** | 150,000 emails/month; 1,000 domains; 20 webhook endpoints; 90-day logs; priority queue; audit log export | **$0.60 per 1,000** | dedicated IP add-on $25/month (after our own MTA goes live) |
-| **Pay as you go** | $1.00 per 1,000 | no base fee, same gates as Free | | prepaid credits |
+| Plan | Price | Included | Over the limit |
+|---|---|---|---|
+| **Free** | $0 | 3,000 emails/month, 100/day, 50/hour; 1 sending domain; 1 webhook endpoint; 10 MB per message | sending pauses until the next day/month |
+| **Pro** | **$20** | 50,000 emails/month, no daily cap, 2,000/hour; 10 domains; 5 webhook endpoints; 40 MB per message; test mode; team members | **$0.80 per 1,000** |
+| **Scale** | **$90** | 150,000 emails/month, no daily cap, 10,000/hour; 1,000 domains; 20 webhook endpoints; 40 MB per message | **$0.60 per 1,000** |
 
-How that compares: Resend Pro is $20 for 50,000 and $0.90 per extra 1,000; Resend Scale is $90 for 100,000 plus $30 for a dedicated IP. Postmark Basic is $15 for 10,000 at $1.80 per extra 1,000. Mailgun Foundation is $35 for 50,000.
-
-Existing Mail Studio tenants keep their current prices (Free 3,000 / Pro $20 / Scale $90) until they choose to move.
+How that compares: Resend Pro is $20 for 50,000 and $0.90 per extra 1,000; Resend Scale is $90 for 100,000.
 
 ## Gates on the Free plan
 

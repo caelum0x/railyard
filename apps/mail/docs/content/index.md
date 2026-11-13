@@ -10,7 +10,7 @@ Who it is for: founders and small teams already running on Supabase, Neon or Res
 
 ## 1. Get an API key
 
-Sign in at [scribase.com/mail](https://scribase.com/mail), open **API keys**, create a key. Keys start with `sk_` and are shown once. A `full_access` key can manage domains, keys and webhooks; a `sending_access` key can only send (optionally from one domain). Use sending keys in app servers.
+Sign in at [mail.scribase.com](https://mail.scribase.com/signup) (magic link, no password, no card), open **API keys**, create a key. Keys start with `sk_` and are shown once. A `full_access` key can manage domains, keys and webhooks; a `sending_access` key can only send (optionally from one domain). Use sending keys in app servers.
 
 ```sh
 export SCRIBASE_MAIL_API_KEY=sk_...
@@ -55,10 +55,12 @@ curl -X POST https://mail-api.scribase.com/emails \
 { "id": "7af8001f-54d6-4607-b951-ee1cc2ad60d5" }
 ```
 
-### TypeScript
+### TypeScript {soon}
+
+The `@scribase/mail` package is not on npm yet. Until it is, use the `resend` package with a new base URL (next section) or plain `fetch`.
 
 ```sh
-npm install @scribase/mail
+npm install @scribase/mail   # not published yet
 ```
 
 ```ts
@@ -104,4 +106,4 @@ curl https://mail-api.scribase.com/emails/$EMAIL_ID \
 - [Magic links and OTP](auth/): passwordless sign-in for your app without Clerk's email tier.
 - [Use as Supabase's mail server](supabase/): custom SMTP and the Send Email Hook.
 - [API reference](api-reference/): every endpoint, request and response.
-- [Limits and pricing](limits-pricing/): Free 3,000/month, Pro $15, Scale $79.
+- [Limits and pricing](limits-pricing/): Free 3,000/month, Pro $20, Scale $90.

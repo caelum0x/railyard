@@ -3,7 +3,7 @@
 // Zero dependencies. Markdown subset: headings, paragraphs, fenced code,
 // tables, lists, blockquotes, inline code / links / bold / italics.
 //
-//   node build.mjs                      # canonical base https://scribase.com/docs/mail/
+//   node build.mjs                      # canonical base https://scribase.com/mail/docs/
 //   DOCS_BASE_URL=https://x/y/ node build.mjs
 import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
@@ -12,7 +12,7 @@ import { fileURLToPath } from "node:url";
 const here = dirname(fileURLToPath(import.meta.url));
 const CONTENT = join(here, "content");
 const DIST = join(here, "dist");
-const BASE_URL = (process.env.DOCS_BASE_URL ?? "https://scribase.com/docs/mail/").replace(/\/?$/, "/");
+const BASE_URL = (process.env.DOCS_BASE_URL ?? "https://scribase.com/mail/docs/").replace(/\/?$/, "/");
 const SITE_NAME = "Scribase Mail docs";
 
 // ------------------------------------------------------------ front matter

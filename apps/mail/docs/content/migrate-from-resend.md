@@ -10,12 +10,12 @@ Scribase Mail speaks the same HTTP API as Resend: same paths, same request bodie
 
 | | Resend | Scribase Mail |
 |---|---|---|
-| Free plan | 3,000 emails/month, 100/day | 3,000 emails/month, 100/day, plus up to 10,000 auth emails/month free when sent through our auth endpoints |
-| Pro | $20 = 50,000, $0.90 per extra 1,000 | **$15 = 50,000, $0.80 per extra 1,000** |
-| Scale | $90 = 100,000 | **$79 = 150,000** |
+| Free plan | 3,000 emails/month, 100/day | 3,000 emails/month, 100/day, 1 domain |
+| Pro | $20 = 50,000, $0.90 per extra 1,000 | **$20 = 50,000, $0.80 per extra 1,000** |
+| Scale | $90 = 100,000 | **$90 = 150,000, $0.60 per extra 1,000** |
 | Sign-in emails | you build them | `POST /auth/magic-link`, `POST /auth/otp`, JWT + JWKS included |
-| Database, auth, email | three vendors | one Scribase account, one bill |
-| Stack | closed | the whole path is ours, written in Rust; MIT-licensed server |
+| Test mode | test addresses | `sk_test_` keys: simulated sends, no domain needed, not metered |
+| Stack | closed | a single Rust service; the dashboard shows every event and webhook attempt |
 
 Full numbers on [Limits and pricing](../limits-pricing/).
 

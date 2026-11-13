@@ -8,14 +8,14 @@ Test mode lets you run your whole integration (send, webhooks, suppression handl
 
 ## Test API keys
 
-Test keys start with `sk_test_`. Create one with `POST /api-keys` and `{ "name": "ci", "mode": "test" }` (or `mail-server create-key --test` on your own install). Every request made with a test key is accepted, validated and logged exactly like production, and your webhooks fire, but nothing is handed to a mail server:
+Test keys start with `sk_test_`. Create one in the dashboard (API keys, mode "test") or with `POST /api-keys` and `{ "name": "ci", "mode": "test" }`. Every request made with a test key is accepted, validated and logged exactly like production, and your webhooks fire, but nothing is handed to a mail server:
 
 - No domain is required: send from any address on `test.scribase.dev`.
 - Sends are stored with `"test": true` (visible in `GET /emails` and `GET /emails/{id}`) and go through a simulated transport.
 - Test traffic is not metered against your limits; it only bumps the `emails_test` counter in `GET /usage`.
 - Test sends never touch the suppression lists, so a simulated bounce cannot block a real customer later.
 - Webhook payloads carry `"test": true` at the top level and inside `data`.
-- Test keys work on the SMTP submission port too (username `scribase`, password the `sk_test_` key).
+- Test keys will work on the SMTP submission port too (username `scribase`, password the `sk_test_` key) once SMTP submission is live. {soon}
 
 ## Sandbox recipients
 
@@ -37,4 +37,4 @@ With a live full-access key you can also report `POST /emails/{id}/events` with 
 
 ## Local development
 
-The server is open source (MIT) and runs with Postgres and any SMTP sink. The `mail-auth` dev server writes every message to `/tmp/mail-auth-outbox/*.eml` instead of sending, which is how the [TypeScript SDK](../sdk-typescript/) example drives the magic-link and OTP flows end to end on a laptop.
+Use an `sk_test_` key against `https://mail-api.scribase.com` from your laptop: nothing is delivered, nothing is metered, and the dashboard shows every simulated send with its events.
