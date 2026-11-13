@@ -64,7 +64,7 @@ impl Dodo {
             environment: environment.to_string(),
             webhook_secret: env_opt("DODO_WEBHOOK_SECRET"),
             return_url: env_or("BILLING_RETURN_URL", default_return_url),
-            overage_event_name: env_or("DODO_OVERAGE_EVENT_NAME", "mail.overage_emails"),
+            overage_event_name: env_or("DODO_OVERAGE_EVENT_NAME", "scribase_mail.email.sent"),
         };
         let http = reqwest::Client::builder()
             .timeout(Duration::from_secs(15))
