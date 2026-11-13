@@ -2,7 +2,7 @@
 //!
 //! | Var | Meaning | Default |
 //! |-----|---------|---------|
-//! | `SUBMIT_HOSTNAME` | name in the 220 banner / EHLO reply | `mail.scribase.com` |
+//! | `SUBMIT_HOSTNAME` | name in the 220 banner / EHLO reply | `smtp.scribase.com` |
 //! | `SUBMIT_STARTTLS_ADDR` | port 587 listener (plain + STARTTLS); empty disables | `0.0.0.0:587` |
 //! | `SUBMIT_TLS_ADDR` | port 465 listener (implicit TLS); empty disables | `0.0.0.0:465` |
 //! | `SUBMIT_TLS_CERT` / `SUBMIT_TLS_KEY` | PEM certificate chain + private key | *required* |
@@ -53,7 +53,7 @@ impl SubmitConfig {
             key_path: PathBuf::from(required("SUBMIT_TLS_KEY")?),
         };
         let cfg = Self {
-            hostname: env_or("SUBMIT_HOSTNAME", "mail.scribase.com"),
+            hostname: env_or("SUBMIT_HOSTNAME", "smtp.scribase.com"),
             starttls_addr: optional_addr("SUBMIT_STARTTLS_ADDR", Some("0.0.0.0:587"))?,
             implicit_tls_addr: optional_addr("SUBMIT_TLS_ADDR", Some("0.0.0.0:465"))?,
             tls,

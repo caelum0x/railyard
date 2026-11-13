@@ -10,10 +10,10 @@ There are two ways to connect. Both settings live in the Supabase dashboard unde
 
 | Method | Supabase setting | Status | Best for |
 |---|---|---|---|
-| Custom SMTP | Project Settings → Authentication → SMTP Settings (`/auth/smtp`) | {soon} | Zero code. Supabase keeps rendering its own templates; we deliver them. |
+| Custom SMTP | Project Settings → Authentication → SMTP Settings (`/auth/smtp`) | Live | Zero code. Supabase keeps rendering its own templates; we deliver them. |
 | Send Email Hook | Authentication → Hooks → Send Email (`/auth/hooks`) | {soon} | You want our templates, our logs per `email_action_type`, or no SMTP at all. |
 
-> Both paths are being finished right now. The HTTP API, webhooks and domains below are live; the SMTP listener (`mail-smtpd`) and the public hook receiver are the last two pieces. The settings documented here are final, so you can prepare them today.
+> Custom SMTP is live: `smtp.scribase.com`, port `465` (TLS) or `587` (STARTTLS), username `scribase`, password = your API key. The hook receiver is the last piece being finished; its settings below are final, so you can prepare them today.
 
 ## Before either method: verify your domain
 
@@ -22,7 +22,7 @@ There are two ways to connect. Both settings live in the Supabase dashboard unde
 3. Run `POST /domains/{id}/verify` until `status` is `verified`.
 4. Create an API key: `POST /api-keys` with `{ "name": "supabase", "permission": "sending_access", "domain_id": "..." }`. A sending-only key restricted to the domain is the right shape for a setting that lives in another vendor's dashboard.
 
-## Method A: custom SMTP {soon}
+## Method A: custom SMTP
 
 In the Supabase dashboard open **Project Settings → Authentication**, scroll to **SMTP Settings** and turn on **Enable Custom SMTP**. Fill the fields exactly like this:
 

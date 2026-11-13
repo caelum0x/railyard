@@ -12,7 +12,7 @@ server source. Licence: MIT.
 
 | Field | Value |
 |---|---|
-| Host | `mail.scribase.com` |
+| Host | `smtp.scribase.com` |
 | Port | `587` (STARTTLS) or `465` (TLS) |
 | Username | `scribase` (`resend` also works, for migrations) |
 | Password | an `sk_` API key |

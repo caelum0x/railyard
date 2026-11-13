@@ -419,6 +419,6 @@ No authentication; these are the URLs embedded in your emails.
 | GET | `/track/open/{id}/{sig}.gif` | open-tracking pixel |
 | GET | `/track/click/{id}?u=&s=` | click tracking, `307` to the original link |
 
-## SMTP {soon}
+## SMTP
 
-`smtp.scribase.com`, ports `587` (STARTTLS) and `465` (TLS), `AUTH PLAIN`/`LOGIN` with username `scribase` and password = API key. Messages are DKIM-signed and queued like an API send and appear in `GET /emails`. Setup for Supabase Auth is on [Use as Supabase's mail server](../supabase/).
+`smtp.scribase.com`, ports `587` (STARTTLS) and `465` (TLS), `AUTH PLAIN`/`LOGIN` with username `scribase` and password = API key. `AUTH` is only accepted after TLS. The `From` address must be on one of your verified domains (or the key's domain restriction). On success the server answers `250 2.0.0 Ok <email_id>`; the same id works with `GET /emails/{id}`. Messages are DKIM-signed and queued like an API send and appear in `GET /emails` tagged `source=smtp`; the same plan limits, suppression list and content checks apply (a blocked message gets `550 5.7.1`). Setup for Supabase Auth is on [Use as Supabase's mail server](../supabase/).
