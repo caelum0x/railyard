@@ -36,18 +36,32 @@ export async function usageView(ctx) {
       if (r?.url || r?.checkout_url) location.href = r.url || r.checkout_url;
       else msg.append(el("p.help", "Checkout started."));
     } catch (e) {
-      if (e instanceof ApiError && e.missing) msg.append(el("p.help", "Upgrades are not available yet. Email support and we raise your limits by hand."));
+      if (e instanceof ApiError && (e.missing || e.status === 503)) msg.append(el("p.help", "Upgrades are not available yet. Email support and we raise your limits by hand."));
       else msg.append(errorBox(e));
     }
   });
+
+  // Portal links are minted on demand (POST /billing/portal) and expire, so
+  // the server only tells us whether one is available.
+  const portal = b?.portal_url
+    ? el("a.btn.secondary", { href: b.portal_url }, "Billing portal")
+    : b?.portal_available
+      ? button("Billing portal", async () => {
+          msg.replaceChildren();
+          try { const r = await api.billingPortal(); if (r?.link) location.href = r.link; } catch (e) { msg.append(errorBox(e)); }
+        }, "btn secondary")
+      : null;
+  // Only hide the button when the server positively says there is no plan above this one.
+  const showUpgrade = !(b && b.next_plan === null && b.checkout_available);
 
   const planCard = el("div.card",
     el("div.row", { style: "justify-content:space-between" }, el("h2", { style: "margin:0" }, "Plan"), badge(acct.status || "active")),
     el("div.stat", { style: "margin:10px 0 14px" }, el("b", String(plan)), el("span", b?.description || (limits.emails_per_month ? `${fmt(limits.emails_per_month)} emails per month` : "Operator-set limits"))),
     b?.renews_at || b?.current_period_end ? el("p.small.muted", `Renews ${fullTime(b.renews_at || b.current_period_end)}`) : null,
-    el("div.row", upgrade, b?.portal_url ? el("a.btn.secondary", { href: b.portal_url }, "Billing portal") : null),
+    el("div.row", showUpgrade ? upgrade : el("span.muted", "You are on the top plan."), portal),
     msg,
-    b === null ? el("p.help", { style: "margin-top:10px" }, "Billing is read from your account limits until the billing service is live.") : null);
+    b === null ? el("p.help", { style: "margin-top:10px" }, "Billing is read from your account limits until the billing service is live.") : null,
+    b && b.checkout_available === false ? el("p.help", { style: "margin-top:10px" }, "Checkout is not enabled on this server yet. Email support to change plans.") : null);
 
   const quotaCard = el("div.card",
     el("h2", test ? "Test sends this month" : "Quota"),

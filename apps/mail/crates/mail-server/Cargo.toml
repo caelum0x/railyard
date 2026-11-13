@@ -30,7 +30,8 @@ thiserror.workspace = true
 
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "signal", "time"] }
 axum = { version = "0.8", features = ["json", "query", "form"] }
-tower-http = { version = "0.6", features = ["trace"] }
+# `fs` serves the static customer dashboard (`apps/mail/dashboard`).
+tower-http = { version = "0.6", features = ["trace", "fs"] }
 sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio-rustls", "postgres"] }
 anyhow = "1"
 tracing = "0.1"

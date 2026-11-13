@@ -77,6 +77,19 @@ export const consumeLoginFragment = () => {
   return true;
 };
 
+/**
+ * A bad or used magic link comes back as `redirect_to#error=invalid_token`.
+ * Consume it once (strip it from the URL) and return the code, or null.
+ */
+export const consumeErrorFragment = () => {
+  const hash = location.hash.startsWith("#") ? location.hash.slice(1) : location.hash;
+  if (!hash.startsWith("error=") && !hash.includes("&error=")) return null;
+  const code = new URLSearchParams(hash).get("error");
+  if (!code) return null;
+  history.replaceState(null, "", location.pathname + location.search + "#/");
+  return code;
+};
+
 export const accountId = () => read(KEY_ACCOUNT);
 export const setAccountId = (id) => {
   write(KEY_ACCOUNT, id);

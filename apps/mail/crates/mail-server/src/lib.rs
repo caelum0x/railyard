@@ -17,12 +17,15 @@
 //! | Method + path | Purpose | Needs |
 //! |---|---|---|
 //! | `POST /emails`, `POST /emails/batch` | enqueue (`Idempotency-Key` honoured) | send |
-//! | `GET /emails`, `GET /emails/{id}`, `PATCH /emails/{id}`, `POST /emails/{id}/cancel` | list / get / reschedule / cancel | read / send |
+//! | `GET /emails?test=`, `GET /emails/{id}`, `PATCH /emails/{id}`, `POST /emails/{id}/cancel` | list / get / reschedule / cancel | read / send |
+//! | `GET /emails/{id}/events`, `GET /emails/{id}/webhook-deliveries` | status history with timestamps; webhook delivery log | read |
 //! | `POST /emails/{id}/events` | report delivered/bounced/complained (feedback hook) | manage |
 //! | `/domains...`, `POST /domains/{id}/verify` | domains + DKIM/SPF/DMARC records, real DNS verify | manage (read to list) |
 //! | `/api-keys...` | keys, hashed, shown once; `"mode":"test"` for `sk_test_` | manage |
-//! | `/webhooks...` | signed webhook endpoints | webhooks |
-//! | `/suppressions...` | per-account suppression list | manage (read to list) |
+//! | `/webhooks...`, `GET /webhooks/{id}/deliveries` | signed webhook endpoints; delivery log | webhooks (read for the log) |
+//! | `/suppressions?q=...` | per-account suppression list, substring search | manage (read to list) |
+//! | `GET /billing`, `POST /billing/checkout` | plan + usage; hosted checkout | read / manage |
+//! | `/dashboard/` | static customer dashboard (`DASHBOARD_DIR`) | none (JWT inside) |
 //! | `POST /accounts`, `GET /accounts` | create (creator = owner), list mine | session JWT |
 //! | `GET/PATCH /accounts/{id}`, `/accounts/{id}/members...`, `/accounts/{id}/invites/{id}` | account + members | read / members |
 //! | `GET /accounts/invites/{token}`, `POST /accounts/invites/{token}/accept` | invitation link | none / session JWT |
@@ -33,6 +36,7 @@ pub mod alerts;
 pub mod auth;
 pub mod billing;
 pub mod client_ip;
+pub mod dashboard;
 pub mod env;
 pub mod error;
 pub mod inbound;

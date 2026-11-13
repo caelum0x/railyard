@@ -24,7 +24,12 @@ pub fn router() -> Router<AppState> {
 #[derive(Debug, Deserialize)]
 struct ListQuery {
     limit: Option<i64>,
+    /// Substring search over address and reason (case-insensitive).
+    q: Option<String>,
 }
+
+/// Longest search string accepted for `?q=`.
+const MAX_QUERY_LEN: usize = 200;
 
 async fn list(
     State(state): State<AppState>,
@@ -33,9 +38,14 @@ async fn list(
 ) -> Result<Json<Value>, ApiError> {
     auth.require(Capability::Read)?;
     let limit = q.limit.unwrap_or(100).clamp(1, 1000);
+    if q.q.as_deref().is_some_and(|s| s.len() > MAX_QUERY_LEN) {
+        return Err(ApiError::validation(format!(
+            "`q` must be at most {MAX_QUERY_LEN} characters."
+        )));
+    }
     let rows = state
         .store
-        .list_suppressions(auth.account_id(), limit)
+        .list_suppressions(auth.account_id(), limit, q.q.as_deref())
         .await?;
     Ok(Json(views::list(
         rows.iter().map(views::suppression).collect(),

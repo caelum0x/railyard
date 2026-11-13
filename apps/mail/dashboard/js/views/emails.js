@@ -19,9 +19,11 @@ export async function emailsView(ctx) {
     list.replaceChildren(loading());
     pager.replaceChildren();
     try {
-      const q = cursor.after ? `?limit=50&after=${cursor.after}` : cursor.before ? `?limit=50&before=${cursor.before}` : "?limit=50";
-      const page = await api.listEmails(q);
       const test = S.isTest();
+      // Server-side live/test filter, so a page is never short in test mode.
+      const base = `?limit=50&test=${test}`;
+      const q = cursor.after ? `${base}&after=${cursor.after}` : cursor.before ? `${base}&before=${cursor.before}` : base;
+      const page = await api.listEmails(q);
       const rows = (page.data || []).filter((e) => Boolean(e.test) === test);
       list.replaceChildren(
         table(

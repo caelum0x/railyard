@@ -3,9 +3,15 @@
 import * as api from "../api.js";
 import { el, errorBox } from "../ui.js";
 
-export function loginView() {
+const LINK_ERRORS = {
+  invalid_token: "That sign-in link expired or was already used. Request a new one below.",
+};
+
+/** @param {string|null} errorCode  `#error=` code from a failed magic link, if any. */
+export function loginView(errorCode = null) {
   const email = el("input.input", { type: "email", name: "email", placeholder: "you@company.com", required: true, autocomplete: "email", autofocus: true });
   const msg = el("div");
+  if (errorCode) msg.append(el("p.err", LINK_ERRORS[errorCode] || "Sign-in failed. Request a new link below."));
   const submit = el("button.btn", { type: "submit" }, "Send sign-in link");
   const form = el(
     "form",

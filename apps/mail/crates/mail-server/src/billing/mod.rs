@@ -63,7 +63,43 @@ async fn plans(State(state): State<AppState>) -> Result<Json<Value>, ApiError> {
     ))
 }
 
+/// One line for the plan card: price + included volume, or the operator
+/// limits when the plan has no public price.
+fn describe(plan: &Plan, limits: &mail_core::plan::EffectiveLimits) -> String {
+    let volume = match limits.emails_per_month {
+        Some(n) => format!("{n} emails per month"),
+        None => "unlimited emails".to_string(),
+    };
+    if plan.price_cents > 0 {
+        let price = format!("${}.{:02}", plan.price_cents / 100, plan.price_cents % 100);
+        let overage = if limits.overage_allowed && limits.overage_cents_per_1000 > 0 {
+            format!(
+                ", then ${}.{:02} per 1,000",
+                limits.overage_cents_per_1000 / 100,
+                limits.overage_cents_per_1000 % 100
+            )
+        } else {
+            String::new()
+        };
+        format!("{price}/month, {volume}{overage}")
+    } else {
+        volume
+    }
+}
+
+/// The next public plan up from the current one (by `sort_order`), if any.
+/// Whether it can be bought right now is `checkout_available`; the plan
+/// ladder itself does not depend on a payment product being bound.
+fn next_plan<'a>(current: &Plan, plans: &'a [Plan]) -> Option<&'a Plan> {
+    plans
+        .iter()
+        .filter(|p| p.public && p.price_cents > 0 && p.sort_order > current.sort_order)
+        .min_by_key(|p| p.sort_order)
+}
+
 /// Plan, usage this period, effective limits, next reset, subscription state.
+/// Top-level `description`, `next_plan`, `upgrade_label`, `current_period_end`
+/// and `renews_at` are what the dashboard's plan card reads.
 async fn summary(State(state): State<AppState>, auth: Auth) -> Result<Json<Value>, ApiError> {
     auth.require(Capability::Read)?;
     let account = &auth.account;
@@ -80,13 +116,24 @@ async fn summary(State(state): State<AppState>, auth: Auth) -> Result<Json<Value
         .usage_report_totals(account.id, &period_key(now))
         .await?;
     let customer = state.store.billing_customer(account.id).await?;
+    let all_plans = state.store.list_plans(true).await?;
+    let upgrade = next_plan(&plan, &all_plans);
+    let period_end = customer
+        .as_ref()
+        .and_then(|c| c.current_period_end)
+        .map(mail_core::timefmt::rfc3339);
     Ok(Json(json!({
         "object": "billing",
         "account_id": account.id,
         "plan": plan_view(&plan),
+        "description": describe(&plan, &limits),
         "limits": limits,
         "tier": account.tier,
         "status": account.status,
+        "next_plan": upgrade.map(|p| p.code.clone()),
+        "upgrade_label": upgrade.map(|p| format!("Upgrade to {}", p.name)),
+        "current_period_end": period_end,
+        "renews_at": period_end,
         "period": {
             "start": mail_core::timefmt::rfc3339(period_start),
             "next_reset": mail_core::timefmt::rfc3339(next_reset),
@@ -119,6 +166,18 @@ async fn summary(State(state): State<AppState>, auth: Auth) -> Result<Json<Value
 #[derive(Debug, Deserialize)]
 struct CheckoutBody {
     plan: Option<String>,
+    /// Where Dodo sends the customer afterwards. Must sit on our own origin
+    /// (`PUBLIC_BASE_URL`), otherwise the configured return URL is used.
+    success_url: Option<String>,
+}
+
+/// Accept a caller-supplied return URL only on our own origin, so checkout
+/// can never bounce a customer to a third-party site.
+fn own_return_url<'a>(candidate: Option<&'a str>, public_base_url: &str) -> Option<&'a str> {
+    let base = public_base_url.trim_end_matches('/');
+    candidate.map(str::trim).filter(|u| {
+        *u == base || u.starts_with(&format!("{base}/")) || u.starts_with(&format!("{base}#"))
+    })
 }
 
 /// Email + name of the human paying: the signed-in user, or the account's
@@ -179,8 +238,9 @@ async fn checkout(
     let (email, name) = payer(&state, &auth).await?;
     let metadata =
         json!({ "account_id": auth.account_id(), "plan": plan.code, "source": "scribase-mail" });
+    let return_url = own_return_url(body.0.success_url.as_deref(), &state.cfg.public_base_url);
     let session = dodo
-        .create_checkout(&product, &email, &name, metadata)
+        .create_checkout(&product, &email, &name, metadata, return_url)
         .await
         .map_err(|e| {
             tracing::error!(error = %e, "Dodo checkout failed");
@@ -225,6 +285,7 @@ async fn checkout(
         "plan": plan.code,
         "session_id": session.session_id,
         "checkout_url": url,
+        "url": url,
         "environment": dodo.cfg.environment,
     })))
 }

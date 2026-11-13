@@ -14,6 +14,13 @@ fn is_global_reason(reason: &str) -> bool {
     matches!(reason, "hard_bounce" | "complaint")
 }
 
+/// Escape `LIKE` metacharacters so a search for `100%` or `a_b` is literal.
+fn like_escape(s: &str) -> String {
+    s.replace('\\', "\\\\")
+        .replace('%', "\\%")
+        .replace('_', "\\_")
+}
+
 impl PgStore {
     /// Add (or keep the earliest) suppression for an address in an account,
     /// mirroring hard bounces and complaints onto the global list.
@@ -94,17 +101,28 @@ impl PgStore {
         Ok(rows.into_iter().map(|(a,)| a).collect())
     }
 
+    /// Newest first. `query` matches a substring of the address or the reason
+    /// (case-insensitive); `None` lists everything.
     pub async fn list_suppressions(
         &self,
         account_id: Uuid,
         limit: i64,
+        query: Option<&str>,
     ) -> Result<Vec<Suppression>> {
+        let pattern = query
+            .map(str::trim)
+            .filter(|q| !q.is_empty())
+            .map(|q| format!("%{}%", like_escape(q)));
         Ok(sqlx::query_as::<_, Suppression>(
             "SELECT account_id, address, reason, source_email_id, detail, created_at
-             FROM mail_suppressions WHERE account_id = $1 ORDER BY created_at DESC LIMIT $2",
+             FROM mail_suppressions
+             WHERE account_id = $1
+               AND ($3::text IS NULL OR address ILIKE $3 ESCAPE '\\' OR reason ILIKE $3 ESCAPE '\\')
+             ORDER BY created_at DESC LIMIT $2",
         )
         .bind(account_id)
         .bind(limit)
+        .bind(pattern)
         .fetch_all(&self.pool)
         .await?)
     }

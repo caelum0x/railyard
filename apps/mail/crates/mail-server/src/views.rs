@@ -1,9 +1,96 @@
 //! Resend-shaped JSON renderings of the domain records.
 
 use mail_core::account::{Account, AccountInvite, AccountMember, AccountWithRole, AuditEntry};
-use mail_core::model::{ApiKey, Domain, Email, Suppression, WebhookEndpoint};
+use mail_core::model::{
+    ApiKey, Domain, Email, MailEvent, Suppression, WebhookDeliveryLog, WebhookEndpoint,
+};
 use mail_core::timefmt::resend_ts;
 use serde_json::{json, Value};
+
+/// Payload keys that hold the per-kind detail object an event was emitted
+/// with (`{"bounce": {code, message, recipients}}`, `{"failed": {reason}}`…).
+const EVENT_DETAIL_KEYS: [&str; 7] = [
+    "bounce",
+    "complaint",
+    "failed",
+    "suppressed",
+    "delayed",
+    "click",
+    "open",
+];
+
+/// One line of human detail for an event: `550 5.1.1 … (bob@x)`, the relay
+/// error, the suppression reason, or just the recipients it concerned.
+fn event_message(payload: &Value) -> Option<String> {
+    let detail = EVENT_DETAIL_KEYS
+        .iter()
+        .find_map(|k| payload.get(k).filter(|v| v.is_object()))
+        .unwrap_or(payload);
+    let text = |k: &str| {
+        detail
+            .get(k)
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+    };
+    let code = detail.get("code").and_then(Value::as_u64);
+    let reason = text("message")
+        .or_else(|| text("reason"))
+        .or_else(|| text("error"))
+        .or_else(|| text("link"));
+    let recipients: Vec<&str> = detail
+        .get("recipients")
+        .or_else(|| payload.get("recipients"))
+        .and_then(Value::as_array)
+        .map(|a| a.iter().filter_map(Value::as_str).collect())
+        .unwrap_or_default();
+    let who = (!recipients.is_empty()).then(|| recipients.join(", "));
+    // A reply line like "550 5.1.1 …" already starts with its code.
+    let reason = reason.map(|r| match code {
+        Some(c) if !r.starts_with(&c.to_string()) => format!("{c} {r}"),
+        _ => r.to_string(),
+    });
+    match (reason, who) {
+        (Some(r), Some(w)) if !r.contains(&w) => Some(format!("{r} ({w})")),
+        (Some(r), _) => Some(r),
+        (None, Some(w)) => Some(w),
+        (None, None) => code.map(|c| c.to_string()),
+    }
+}
+
+/// One row of `GET /emails/{id}/events`: the event type, a one-line human
+/// detail pulled from the recorded payload, and when it happened.
+pub fn email_event(ev: &MailEvent) -> Value {
+    let message = event_message(&ev.payload.0);
+    json!({
+        "object": "email_event",
+        "id": ev.id,
+        "email_id": ev.email_id,
+        "type": ev.event_type,
+        "message": message,
+        "created_at": resend_ts(ev.created_at),
+    })
+}
+
+/// One row of the webhook delivery log.
+pub fn webhook_delivery(d: &WebhookDeliveryLog) -> Value {
+    json!({
+        "object": "webhook_delivery",
+        "id": d.id,
+        "webhook_id": d.endpoint_id,
+        "endpoint": d.endpoint_url,
+        "event_id": d.event_id,
+        "type": d.event_type,
+        "email_id": d.email_id,
+        "status": d.status,
+        "response_status": d.last_status,
+        "error": d.last_error,
+        "attempts": d.attempts,
+        "next_attempt_at": (d.status == "pending").then(|| resend_ts(d.next_attempt_at)),
+        "delivered_at": d.delivered_at.map(resend_ts),
+        "created_at": resend_ts(d.created_at),
+    })
+}
 
 /// `GET /emails/{id}` body.
 pub fn email_full(e: &Email) -> Value {

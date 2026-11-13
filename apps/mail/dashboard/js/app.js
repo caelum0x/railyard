@@ -98,11 +98,14 @@ function shell(ctx, accounts, content) {
 }
 
 let rendering = 0;
+/** Set once from a failed magic link (`#error=`), shown on the next login render. */
+let loginError = null;
 async function render() {
   const pass = ++rendering;
   clear(root);
   if (!S.token()) {
-    root.append(loginView());
+    root.append(loginView(loginError));
+    loginError = null;
     return;
   }
   const ctx = parse();
@@ -145,5 +148,6 @@ async function render() {
 }
 
 S.consumeLoginFragment();
+loginError = S.consumeErrorFragment();
 window.addEventListener("hashchange", render);
 render();

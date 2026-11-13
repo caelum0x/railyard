@@ -1,7 +1,11 @@
-// Suppressions: addresses we will not send to. Search (client-side), add, remove.
+// Suppressions: addresses we will not send to. Search, add, remove. The
+// search filters the loaded page instantly; when the account has more rows
+// than one page (1000) the same query is also run server-side (`?q=`).
 
 import * as api from "../api.js";
 import { badge, button, confirmAction, el, errorBox, fullTime, label, loading, pageHead, table, toast } from "../ui.js";
+
+const PAGE = 1000;
 
 export async function suppressionsView() {
   const list = el("div.card.tight");
@@ -9,11 +13,23 @@ export async function suppressionsView() {
   const search = el("input.input", { type: "search", placeholder: "Search address or reason", style: "max-width:320px" });
   const add = el("input.input", { type: "email", placeholder: "person@example.com", required: true });
   let rows = [];
+  let serverSearch = null;
 
   function paint() {
     const q = search.value.trim().toLowerCase();
+    if (q && rows.length >= PAGE) {
+      // Too many rows for one page: ask the server (debounced) instead.
+      clearTimeout(serverSearch);
+      serverSearch = setTimeout(async () => {
+        try { const r = (await api.listSuppressions(q)).data || []; list.replaceChildren(render(r, q)); } catch (e) { list.replaceChildren(errorBox(e)); }
+      }, 250);
+      return;
+    }
     const shown = q ? rows.filter((s) => s.email.includes(q) || (s.reason || "").includes(q)) : rows;
-    list.replaceChildren(table(
+    list.replaceChildren(render(shown, q));
+  }
+  function render(shown, q) {
+    return table(
       ["Address", "Reason", "Source email", "Added", ""],
       shown.map((s) => el("tr",
         el("td", s.email),
@@ -24,7 +40,7 @@ export async function suppressionsView() {
           if (!confirmAction(`Allow sending to ${s.email} again?`)) return;
           try { await api.removeSuppression(s.email); toast("Removed"); load(); } catch (err) { alert(err.message); }
         }, "btn secondary sm")))),
-      q ? "No matches." : "Nothing suppressed. Hard bounces, complaints and unsubscribes land here automatically."));
+      q ? "No matches." : "Nothing suppressed. Hard bounces, complaints and unsubscribes land here automatically.");
   }
   async function load() {
     list.replaceChildren(loading());

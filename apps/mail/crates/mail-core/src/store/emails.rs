@@ -126,12 +126,14 @@ impl PgStore {
     }
 
     /// Newest-first keyset pagination on `(created_at, id)` within an account.
+    /// `test` = `Some(true|false)` keeps only test-mode or only live sends.
     pub async fn list_emails(
         &self,
         account_id: Uuid,
         limit: i64,
         after: Option<Uuid>,
         before: Option<Uuid>,
+        test: Option<bool>,
     ) -> Result<EmailPage> {
         let anchor = match (after, before) {
             (Some(id), _) | (None, Some(id)) => Some(self.account_email(account_id, id).await?),
@@ -140,15 +142,18 @@ impl PgStore {
         let sql = match (after.is_some(), before.is_some()) {
             (true, _) => format!(
                 "SELECT {COLS} FROM mail_emails WHERE account_id = $4 AND (created_at, id) < ($2, $3)
+                   AND ($5::boolean IS NULL OR test = $5)
                  ORDER BY created_at DESC, id DESC LIMIT $1"
             ),
             (false, true) => format!(
                 "SELECT {COLS} FROM mail_emails WHERE account_id = $4 AND (created_at, id) > ($2, $3)
+                   AND ($5::boolean IS NULL OR test = $5)
                  ORDER BY created_at DESC, id DESC LIMIT $1"
             ),
             (false, false) => format!(
                 "SELECT {COLS} FROM mail_emails
                  WHERE account_id = $4 AND $2::timestamptz IS NULL AND $3::uuid IS NULL
+                   AND ($5::boolean IS NULL OR test = $5)
                  ORDER BY created_at DESC, id DESC LIMIT $1"
             ),
         };
@@ -157,6 +162,7 @@ impl PgStore {
             .bind(anchor.as_ref().map(|e| e.created_at))
             .bind(anchor.as_ref().map(|e| e.id))
             .bind(account_id)
+            .bind(test)
             .fetch_all(&self.pool)
             .await?;
         let has_more = rows.len() as i64 > limit;

@@ -1,8 +1,9 @@
-//! `/webhooks`: endpoint CRUD. Secrets are `whsec_...`, returned on create and
-//! on get so a lost secret can be recovered. Owner/admin/developer or a
-//! full-access key.
+//! `/webhooks`: endpoint CRUD plus the per-endpoint delivery log
+//! (`GET /webhooks/{id}/deliveries`). Secrets are `whsec_...`, returned on
+//! create and on get so a lost secret can be recovered. Owner/admin/developer
+//! or a full-access key.
 
-use axum::extract::{Path, State};
+use axum::extract::{Path, Query, State};
 use axum::http::StatusCode;
 use axum::routing::{get, post};
 use axum::{Json, Router};
@@ -21,6 +22,34 @@ pub fn router() -> Router<AppState> {
     Router::new()
         .route("/webhooks", post(create).get(list))
         .route("/webhooks/{id}", get(get_one).patch(update).delete(delete))
+        .route("/webhooks/{id}/deliveries", get(deliveries))
+}
+
+#[derive(Debug, Deserialize)]
+struct DeliveriesQuery {
+    limit: Option<i64>,
+}
+
+/// Recent deliveries to one endpoint (newest first): event, email, result,
+/// HTTP status, attempts, timestamps.
+async fn deliveries(
+    State(state): State<AppState>,
+    auth: Auth,
+    Path(id): Path<Uuid>,
+    Query(q): Query<DeliveriesQuery>,
+) -> Result<Json<Value>, ApiError> {
+    auth.require(Capability::Read)?;
+    // Ownership first: another tenant's endpoint is a 404, not an empty list.
+    state.store.account_webhook(auth.account_id(), id).await?;
+    let limit = q.limit.unwrap_or(50).clamp(1, 500);
+    let rows = state
+        .store
+        .webhook_deliveries_for_endpoint(auth.account_id(), id, limit)
+        .await?;
+    Ok(Json(views::list(
+        rows.iter().map(views::webhook_delivery).collect(),
+        false,
+    )))
 }
 
 async fn audit(

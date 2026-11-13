@@ -102,6 +102,21 @@ pub async fn consume_by_hash(
     .await?)
 }
 
+/// Where a link token wanted to send the browser, even if it is already used
+/// or expired. Lets a stale link land on the app's login screen instead of a
+/// JSON error. Returns `None` for a token we never issued.
+pub async fn redirect_for_hash(
+    pool: &PgPool,
+    token_hash: &[u8],
+) -> Result<Option<String>, AuthError> {
+    let row: Option<(Option<String>,)> =
+        sqlx::query_as("SELECT redirect_to FROM auth_tokens WHERE token_hash = $1")
+            .bind(token_hash)
+            .fetch_optional(pool)
+            .await?;
+    Ok(row.and_then(|(r,)| r))
+}
+
 /// Retire every unused token of this purpose for the address, so only the
 /// newest one is live.
 pub async fn invalidate_active(

@@ -96,19 +96,21 @@ impl Dodo {
         serde_json::from_str(&text).map_err(|e| DodoError::Http(format!("bad JSON: {e}")))
     }
 
-    /// Hosted checkout for a subscription product.
+    /// Hosted checkout for a subscription product. `return_url` overrides the
+    /// configured one (the dashboard sends its own `success_url`).
     pub async fn create_checkout(
         &self,
         product_id: &str,
         email: &str,
         name: &str,
         metadata: Value,
+        return_url: Option<&str>,
     ) -> Result<CheckoutSession, DodoError> {
         let body = json!({
             "product_cart": [{ "product_id": product_id, "quantity": 1 }],
             "customer": { "email": email, "name": name },
             "metadata": metadata,
-            "return_url": self.cfg.return_url,
+            "return_url": return_url.unwrap_or(&self.cfg.return_url),
             "feature_flags": { "allow_discount_code": true, "allow_tax_id": true },
         });
         let v = self.post("/checkouts", &body).await?;

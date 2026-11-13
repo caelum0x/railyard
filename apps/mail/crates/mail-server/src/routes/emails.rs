@@ -1,6 +1,7 @@
-//! `/emails`: send, batch, list, get, reschedule, cancel, and the
-//! feedback extension `POST /emails/{id}/events`. Everything is scoped to
-//! the caller's account.
+//! `/emails`: send, batch, list (`?test=` filter), get, reschedule, cancel,
+//! the event history `GET /emails/{id}/events`, the webhook delivery log
+//! `GET /emails/{id}/webhook-deliveries`, and the feedback extension
+//! `POST /emails/{id}/events`. Everything is scoped to the caller's account.
 
 use axum::body::Bytes;
 use axum::extract::{Path, Query, State};
@@ -27,8 +28,12 @@ pub fn router() -> Router<AppState> {
         .route("/emails/batch", post(send_batch))
         .route("/emails/{id}", get(get_one).patch(reschedule))
         .route("/emails/{id}/cancel", post(cancel))
-        .route("/emails/{id}/events", post(report_event))
+        .route("/emails/{id}/events", post(report_event).get(list_events))
+        .route("/emails/{id}/webhook-deliveries", get(webhook_deliveries))
 }
+
+/// Rows returned by the per-email logs; an email fires a handful of events.
+const LOG_LIMIT: i64 = 200;
 
 fn parse_json<T: for<'de> Deserialize<'de>>(body: &Bytes) -> Result<T, ApiError> {
     serde_json::from_slice(body)
@@ -155,6 +160,17 @@ struct ListQuery {
     limit: Option<i64>,
     after: Option<Uuid>,
     before: Option<Uuid>,
+    /// `true` = only `sk_test_` sends, `false` = only live sends.
+    test: Option<String>,
+}
+
+fn parse_test_filter(raw: Option<&str>) -> Result<Option<bool>, ApiError> {
+    match raw.map(str::trim).map(str::to_ascii_lowercase).as_deref() {
+        None | Some("") => Ok(None),
+        Some("true" | "1") => Ok(Some(true)),
+        Some("false" | "0") => Ok(Some(false)),
+        Some(_) => Err(ApiError::validation("`test` must be `true` or `false`.")),
+    }
 }
 
 async fn list(
@@ -169,12 +185,51 @@ async fn list(
         ));
     }
     let limit = q.limit.unwrap_or(20).clamp(1, 100);
+    let test = parse_test_filter(q.test.as_deref())?;
     let page = state
         .store
-        .list_emails(auth.account_id(), limit, q.after, q.before)
+        .list_emails(auth.account_id(), limit, q.after, q.before, test)
         .await?;
     let data = page.data.iter().map(views::email_summary).collect();
     Ok(Json(views::list(data, page.has_more)))
+}
+
+/// Status history of one email, oldest first: every `email.*` event with
+/// its timestamp and a one-line detail.
+async fn list_events(
+    State(state): State<AppState>,
+    auth: Auth,
+    Path(id): Path<Uuid>,
+) -> Result<Json<Value>, ApiError> {
+    auth.require(Capability::Read)?;
+    // Ownership first: a foreign id is a 404, never an empty list.
+    state.store.account_email(auth.account_id(), id).await?;
+    let events = state
+        .store
+        .list_account_events(auth.account_id(), id)
+        .await?;
+    Ok(Json(views::list(
+        events.iter().map(views::email_event).collect(),
+        false,
+    )))
+}
+
+/// Every webhook delivery attempted for this email's events, newest first.
+async fn webhook_deliveries(
+    State(state): State<AppState>,
+    auth: Auth,
+    Path(id): Path<Uuid>,
+) -> Result<Json<Value>, ApiError> {
+    auth.require(Capability::Read)?;
+    state.store.account_email(auth.account_id(), id).await?;
+    let rows = state
+        .store
+        .webhook_deliveries_for_email(auth.account_id(), id, LOG_LIMIT)
+        .await?;
+    Ok(Json(views::list(
+        rows.iter().map(views::webhook_delivery).collect(),
+        false,
+    )))
 }
 
 async fn get_one(

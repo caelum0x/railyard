@@ -92,7 +92,7 @@ Up to 100 emails in one call; the body is a JSON array of the objects above. Att
 
 ### GET /emails
 
-List emails, newest first. Full access only. Query: `limit` (1-100, default 20), `after` or `before` (an email id, not both).
+List emails, newest first. Full access only. Query: `limit` (1-100, default 20), `after` or `before` (an email id, not both), `test` (`true` = only `sk_test_` sends, `false` = only live sends; omitted = both).
 
 ```json
 {
@@ -144,6 +144,25 @@ Reschedule. Body `{ "scheduled_at": "2026-11-13T12:00:00Z" }`. Only emails that 
 ### POST /emails/{id}/cancel
 
 Cancel a queued or scheduled email. Returns `{ "object": "email", "id": "..." }`; `409` if already sent. Any key.
+
+### GET /emails/{id}/events
+
+The status history of one email, oldest first: every `email.*` event with its timestamp and a one-line detail (the SMTP reply on a bounce, the relay error on a failure, the recipients concerned). Full access only.
+
+```json
+{
+  "object": "list",
+  "has_more": false,
+  "data": [
+    { "object": "email_event", "id": "f1df091a-...", "email_id": "15e5cb57-...", "type": "email.sent", "message": "bob@customer.example", "created_at": "2026-11-12 22:39:27.135902+00" },
+    { "object": "email_event", "id": "0c2d8f7e-...", "email_id": "15e5cb57-...", "type": "email.bounced", "message": "550 5.1.1 <bob@customer.example>: Recipient address rejected: User unknown", "created_at": "2026-11-12 22:39:29.314127+00" }
+  ]
+}
+```
+
+### GET /emails/{id}/webhook-deliveries
+
+Every webhook delivery attempted for this email's events, newest first (up to 200). Full access only. Items have the same shape as [`GET /webhooks/{id}/deliveries`](#get-webhooksiddeliveries).
 
 ### POST /emails/{id}/events
 
@@ -276,6 +295,33 @@ Any of `endpoint`, `events`, `status`. Returns `{ "object": "webhook", "id": "..
 ### DELETE /webhooks/{id}
 
 Returns `{ "object": "webhook", "id": "...", "deleted": true }`.
+
+### GET /webhooks/{id}/deliveries
+
+The delivery log of one endpoint, newest first. Query: `limit` (1-500, default 50). Full access only. `status` is `pending` (will be retried at `next_attempt_at`), `delivered` or `failed`; `response_status` is the last HTTP status your endpoint returned, `error` the last transport error.
+
+```json
+{
+  "object": "list",
+  "has_more": false,
+  "data": [{
+    "object": "webhook_delivery",
+    "id": "6af82126-...",
+    "webhook_id": "79499cc6-...",
+    "endpoint": "https://api.acme.com/hooks/mail",
+    "event_id": "f1df091a-...",
+    "type": "email.sent",
+    "email_id": "90a4d96a-...",
+    "status": "delivered",
+    "response_status": 200,
+    "error": null,
+    "attempts": 1,
+    "next_attempt_at": null,
+    "delivered_at": "2026-11-13 09:54:44.603689+00",
+    "created_at": "2026-11-13 09:54:44.155746+00"
+  }]
+}
+```
 
 ## Auth
 

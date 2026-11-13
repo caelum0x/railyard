@@ -237,6 +237,26 @@ pub struct WebhookDelivery {
     pub created_at: OffsetDateTime,
 }
 
+/// One webhook delivery joined with its event and endpoint, for the
+/// customer-facing delivery log (`GET /emails/{id}/webhook-deliveries`,
+/// `GET /webhooks/{id}/deliveries`).
+#[derive(Debug, Clone, sqlx::FromRow)]
+pub struct WebhookDeliveryLog {
+    pub id: Uuid,
+    pub endpoint_id: Uuid,
+    pub endpoint_url: String,
+    pub event_id: Uuid,
+    pub event_type: String,
+    pub email_id: Option<Uuid>,
+    pub status: String,
+    pub attempts: i32,
+    pub last_status: Option<i32>,
+    pub last_error: Option<String>,
+    pub next_attempt_at: OffsetDateTime,
+    pub delivered_at: Option<OffsetDateTime>,
+    pub created_at: OffsetDateTime,
+}
+
 #[derive(Debug, Clone, sqlx::FromRow)]
 pub struct MailEvent {
     pub id: Uuid,

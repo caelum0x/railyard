@@ -37,6 +37,7 @@
 //! | `ABUSE_SANDBOX` | `off` lets new accounts send to anyone at once | on |
 //! | `ABUSE_SANDBOX_SENDS` / `ABUSE_WARMUP_CAPS` / `ABUSE_BOUNCE_RATE_MAX` / `ABUSE_COMPLAINT_RATE_MAX` / `ABUSE_MIN_VOLUME` / `ABUSE_WINDOW_HOURS` / `SIGNUP_PER_IP_PER_HOUR` / `SIGNUP_PER_DOMAIN_PER_DAY` | abuse thresholds (see `AbusePolicy`) | 10 / 100,200,…,6400 / 0.04 / 0.0008 / 100 / 24 / 3 / 10 |
 //! | `DISPOSABLE_DOMAINS_FILE` | extra disposable email domains, one per line | |
+//! | `DASHBOARD_DIR` | static customer dashboard served at `/dashboard/` (`mock/` is never served) | `apps/mail/dashboard` |
 //!
 //! Subcommand: `mail-server create-key --name <name> [--permission sending_access]
 //! [--domain-id <uuid>] [--account-id <uuid>] [--test]` (system account by default).
@@ -57,7 +58,7 @@ use mail_server::env::{
 };
 use mail_server::jwt::JwtVerifier;
 use mail_server::state::{AppState, RateLimiter};
-use mail_server::{build_app, inbound, oci, submit, transport};
+use mail_server::{build_app, dashboard, inbound, oci, submit, transport};
 use mail_types::EmailSender;
 use sqlx::postgres::PgPoolOptions;
 
@@ -367,13 +368,20 @@ async fn main() -> anyhow::Result<()> {
 
     let (state, extra) = build_state(store).await?;
     let cfg = state.cfg.clone();
-    let app = build_app(state, extra);
+    let dashboard_dir = dashboard::dir();
+    if !std::path::Path::new(&dashboard_dir)
+        .join("index.html")
+        .is_file()
+    {
+        tracing::warn!(dir = %dashboard_dir, "DASHBOARD_DIR has no index.html: /dashboard/ will answer 404");
+    }
+    let app = build_app(state, extra).nest_service("/dashboard", dashboard::service());
 
     let bind = env_or("BIND_ADDR", "127.0.0.1:8790");
     let listener = tokio::net::TcpListener::bind(&bind)
         .await
         .with_context(|| format!("binding {bind}"))?;
-    tracing::info!(%bind, public_base_url = %cfg.public_base_url, dev_trust_unverified = cfg.trust_unverified_domains, "scribase mail listening (api + auth + hooks)");
+    tracing::info!(%bind, public_base_url = %cfg.public_base_url, dev_trust_unverified = cfg.trust_unverified_domains, dashboard = %dashboard_dir, "scribase mail listening (api + auth + hooks + /dashboard/)");
     axum::serve(
         listener,
         app.into_make_service_with_connect_info::<SocketAddr>(),

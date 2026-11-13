@@ -126,7 +126,7 @@ export const listEmails = (q = "") => get(`/emails${q}`);
 export const getEmail = (id) => get(`/emails/${id}`);
 export const sendEmail = (body, auth) => post("/emails", body, auth ? { auth } : undefined);
 export const cancelEmail = (id) => post(`/emails/${id}/cancel`);
-/** Not in the API yet; returns null when missing (see MOUNT.md). */
+/** Status history + webhook delivery log; null only on an older server. */
 export const emailEvents = (id) => getOptional(`/emails/${id}/events`);
 export const emailWebhookDeliveries = (id) => getOptional(`/emails/${id}/webhook-deliveries`);
 
@@ -137,12 +137,13 @@ export const getWebhook = (id) => get(`/webhooks/${id}`);
 export const createWebhook = (endpoint, events) => post("/webhooks", { endpoint, events });
 export const updateWebhook = (id, body) => patch(`/webhooks/${id}`, body);
 export const deleteWebhook = (id) => del(`/webhooks/${id}`);
-/** Not in the API yet; returns null when missing (see MOUNT.md). */
-export const webhookDeliveries = (id) => getOptional(`/webhooks/${id}/deliveries`);
+/** Delivery log of one endpoint; null only on an older server. */
+export const webhookDeliveries = (id) => getOptional(`/webhooks/${id}/deliveries?limit=100`);
 
 // --- Suppressions ------------------------------------------------------------
 
-export const listSuppressions = () => get("/suppressions?limit=1000");
+/** Server-side substring search over address + reason when `q` is given. */
+export const listSuppressions = (q = "") => get(`/suppressions?limit=1000${q ? `&q=${encodeURIComponent(q)}` : ""}`);
 export const addSuppression = (email) => post("/suppressions", { email });
 export const removeSuppression = (email) => del(`/suppressions/${encodeURIComponent(email)}`);
 
@@ -150,7 +151,7 @@ export const removeSuppression = (email) => del(`/suppressions/${encodeURICompon
 
 export const usage = (from, to) =>
   get(`/usage${from ? `?from=${from}&to=${to || ""}` : ""}`);
-/** Being built now: null until `GET /billing` exists. */
+/** Plan + usage + limits; null only on a server without billing routes. */
 export const billing = () => getOptional("/billing");
 export const checkout = (plan) =>
   post("/billing/checkout", {
@@ -158,4 +159,6 @@ export const checkout = (plan) =>
     success_url: location.origin + location.pathname + "#/usage?upgraded=1",
     cancel_url: location.origin + location.pathname + "#/usage",
   });
+/** Dodo customer portal link (24 h); 409 until a checkout has happened. */
+export const billingPortal = () => post("/billing/portal");
 export const auditLog = () => get("/audit-log?limit=50");

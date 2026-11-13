@@ -8,13 +8,21 @@ use uuid::Uuid;
 
 use super::PgStore;
 use crate::error::{CoreError, Result};
-use crate::model::{MailEvent, WebhookDelivery, WebhookEndpoint};
+use crate::model::{MailEvent, WebhookDelivery, WebhookDeliveryLog, WebhookEndpoint};
 
 const EP_COLS: &str = "id, account_id, url, events, secret, status, created_at, updated_at";
 const DL_COLS: &str =
     "id, account_id, endpoint_id, event_id, payload, status, attempts, next_attempt_at, \
     last_status, last_error, created_at";
 const EV_COLS: &str = "id, account_id, email_id, type, payload, created_at";
+/// Delivery log row: delivery ⋈ event ⋈ endpoint, no payload (it can be large).
+const LOG_COLS: &str =
+    "d.id, d.endpoint_id, w.url AS endpoint_url, d.event_id, e.type AS event_type, \
+    e.email_id, d.status, d.attempts, d.last_status, d.last_error, d.next_attempt_at, \
+    d.delivered_at, d.created_at";
+const LOG_FROM: &str = "mail_webhook_deliveries d \
+    JOIN mail_events e ON e.id = d.event_id \
+    JOIN mail_webhook_endpoints w ON w.id = d.endpoint_id";
 
 /// Fields a `PATCH /webhooks/{id}` may change.
 #[derive(Default)]
@@ -158,6 +166,65 @@ impl PgStore {
             format!("SELECT {EV_COLS} FROM mail_events WHERE email_id = $1 ORDER BY created_at");
         Ok(sqlx::query_as::<_, MailEvent>(&sql)
             .bind(email_id)
+            .fetch_all(&self.pool)
+            .await?)
+    }
+
+    /// Account-scoped event history of one email, oldest first. The caller
+    /// checks the email belongs to the account; the predicate here is a
+    /// second guard so a foreign id can never leak rows.
+    pub async fn list_account_events(
+        &self,
+        account_id: Uuid,
+        email_id: Uuid,
+    ) -> Result<Vec<MailEvent>> {
+        let sql = format!(
+            "SELECT {EV_COLS} FROM mail_events WHERE account_id = $1 AND email_id = $2
+             ORDER BY created_at, id"
+        );
+        Ok(sqlx::query_as::<_, MailEvent>(&sql)
+            .bind(account_id)
+            .bind(email_id)
+            .fetch_all(&self.pool)
+            .await?)
+    }
+
+    /// Delivery log for every webhook fired by one email (newest first).
+    pub async fn webhook_deliveries_for_email(
+        &self,
+        account_id: Uuid,
+        email_id: Uuid,
+        limit: i64,
+    ) -> Result<Vec<WebhookDeliveryLog>> {
+        let sql = format!(
+            "SELECT {LOG_COLS} FROM {LOG_FROM}
+             WHERE d.account_id = $1 AND e.email_id = $2
+             ORDER BY d.created_at DESC, d.id DESC LIMIT $3"
+        );
+        Ok(sqlx::query_as::<_, WebhookDeliveryLog>(&sql)
+            .bind(account_id)
+            .bind(email_id)
+            .bind(limit)
+            .fetch_all(&self.pool)
+            .await?)
+    }
+
+    /// Delivery log of one endpoint (newest first).
+    pub async fn webhook_deliveries_for_endpoint(
+        &self,
+        account_id: Uuid,
+        endpoint_id: Uuid,
+        limit: i64,
+    ) -> Result<Vec<WebhookDeliveryLog>> {
+        let sql = format!(
+            "SELECT {LOG_COLS} FROM {LOG_FROM}
+             WHERE d.account_id = $1 AND d.endpoint_id = $2
+             ORDER BY d.created_at DESC, d.id DESC LIMIT $3"
+        );
+        Ok(sqlx::query_as::<_, WebhookDeliveryLog>(&sql)
+            .bind(account_id)
+            .bind(endpoint_id)
+            .bind(limit)
             .fetch_all(&self.pool)
             .await?)
     }
