@@ -1,4 +1,5 @@
 import { Octokit } from '@octokit/rest';
+import { Prisma } from '@prisma/client';
 import prisma from '../utils/prisma';
 import { Errors } from '../middleware/errorHandler';
 import { publicForgeAdapter, ForgeKind } from '../forge';
@@ -104,48 +105,143 @@ export const repositoryService = {
     return this.fetchRepository(owner, name, forge);
   },
 
-  // Search repositories
+  // Search repositories — merges our own DB (any forge, including Gitea) with
+  // a live GitHub search, so Gitea-origin repos show up alongside GitHub ones
+  // instead of this endpoint being GitHub-only (plan §5.4).
   async searchRepositories(query: string, limit = 20) {
-    const { data } = await octokit.search.repos({
-      q: query,
-      per_page: limit,
-      sort: 'stars',
-    });
+    const [dbResult, githubResult] = await Promise.allSettled([
+      prisma.repository.findMany({
+        where: {
+          OR: [
+            { fullName: { contains: query, mode: 'insensitive' } },
+            { description: { contains: query, mode: 'insensitive' } },
+          ],
+        },
+        select: {
+          owner: true,
+          name: true,
+          fullName: true,
+          description: true,
+          stars: true,
+          language: true,
+          htmlUrl: true,
+          forge: true,
+        },
+        orderBy: { stars: 'desc' },
+        take: limit,
+      }),
+      octokit.search.repos({ q: query, per_page: limit, sort: 'stars' }),
+    ]);
 
-    return data.items.map(repo => ({
-      owner: repo.owner?.login || '',
-      name: repo.name,
-      fullName: repo.full_name,
-      description: repo.description,
-      stars: repo.stargazers_count,
-      language: repo.language,
-      htmlUrl: repo.html_url,
-    }));
+    const dbRepos =
+      dbResult.status === 'fulfilled'
+        ? dbResult.value.map((repo) => ({
+            owner: repo.owner,
+            name: repo.name,
+            fullName: repo.fullName,
+            description: repo.description,
+            stars: repo.stars,
+            language: repo.language,
+            htmlUrl: repo.htmlUrl,
+            forge: repo.forge,
+          }))
+        : [];
+
+    const seen = new Set(dbRepos.map((r) => `github:${r.fullName.toLowerCase()}`));
+
+    const githubRepos =
+      githubResult.status === 'fulfilled'
+        ? githubResult.value.data.items
+            .filter((repo) => !seen.has(`github:${repo.full_name.toLowerCase()}`))
+            .map((repo) => ({
+              owner: repo.owner?.login || '',
+              name: repo.name,
+              fullName: repo.full_name,
+              description: repo.description,
+              stars: repo.stargazers_count,
+              language: repo.language,
+              htmlUrl: repo.html_url,
+              forge: 'github' as const,
+            }))
+        : [];
+
+    return [...dbRepos, ...githubRepos]
+      .sort((a, b) => b.stars - a.stars)
+      .slice(0, limit);
   },
 
-  // Get trending repositories
+  // Get trending repositories — merges our own DB (any forge: GitHub rows
+  // and Rithub/Gitea rows) with GitHub's live trending search (plan §5.4:
+  // this endpoint was GitHub-only before). Our own repos are listed first —
+  // a brand-new Rithub repo legitimately has 0 GitHub-scale stars, so a pure
+  // star-count sort would always bury every Rithub row under global GitHub
+  // trending noise that has nothing to do with this platform. GitHub's live
+  // trending repos fill the remaining slots as supplementary content.
   async getTrending(language?: string, limit = 20) {
     const date = new Date();
     date.setDate(date.getDate() - 7); // Last week
-    
+
     let query = `created:>${date.toISOString().split('T')[0]}`;
     if (language) query += ` language:${language}`;
 
-    const { data } = await octokit.search.repos({
-      q: query,
-      per_page: limit,
-      sort: 'stars',
-    });
+    const dbWhere: Prisma.RepositoryWhereInput = language
+      ? { language: { equals: language, mode: 'insensitive' } }
+      : {};
 
-    return data.items.map(repo => ({
-      owner: repo.owner?.login || '',
-      name: repo.name,
-      fullName: repo.full_name,
-      description: repo.description,
-      stars: repo.stargazers_count,
-      language: repo.language,
-      htmlUrl: repo.html_url,
-    }));
+    const [dbResult, githubResult] = await Promise.allSettled([
+      prisma.repository.findMany({
+        where: dbWhere,
+        select: {
+          owner: true,
+          name: true,
+          fullName: true,
+          description: true,
+          stars: true,
+          language: true,
+          htmlUrl: true,
+          forge: true,
+        },
+        orderBy: { stars: 'desc' },
+        take: limit,
+      }),
+      octokit.search.repos({ q: query, per_page: limit, sort: 'stars' }),
+    ]);
+
+    const dbRepos =
+      dbResult.status === 'fulfilled'
+        ? dbResult.value.map((repo) => ({
+            owner: repo.owner,
+            name: repo.name,
+            fullName: repo.fullName,
+            description: repo.description,
+            stars: repo.stars,
+            language: repo.language,
+            htmlUrl: repo.htmlUrl,
+            forge: repo.forge,
+          }))
+        : [];
+
+    const seen = new Set(dbRepos.map((r) => `github:${r.fullName.toLowerCase()}`));
+
+    const githubRepos =
+      githubResult.status === 'fulfilled'
+        ? githubResult.value.data.items
+            .filter((repo) => !seen.has(`github:${repo.full_name.toLowerCase()}`))
+            .map((repo) => ({
+              owner: repo.owner?.login || '',
+              name: repo.name,
+              fullName: repo.full_name,
+              description: repo.description,
+              stars: repo.stargazers_count,
+              language: repo.language,
+              htmlUrl: repo.html_url,
+              forge: 'github' as const,
+            }))
+        : [];
+
+    // Own repos first (each group already sorted by stars internally), then
+    // GitHub's live trending fills the rest — see comment above.
+    return [...dbRepos, ...githubRepos].slice(0, limit);
   },
 
   // Get repository with post count

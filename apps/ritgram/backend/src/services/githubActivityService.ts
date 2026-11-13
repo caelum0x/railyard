@@ -518,7 +518,7 @@ export async function getRepositoryActivity(
     skip: (page - 1) * limit,
     include: {
       repository: {
-        select: { fullName: true, htmlUrl: true }
+        select: { fullName: true, htmlUrl: true, forge: true }
       }
     }
   });

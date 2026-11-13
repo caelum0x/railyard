@@ -5,6 +5,12 @@ import { repoTextExportService } from '../services/repoTextExportService';
 import prisma from '../utils/prisma';
 import { encryptApiKey, decryptApiKey } from '../services/changeStoryService';
 import { asyncHandler, Errors, ApiError } from '../middleware/errorHandler';
+import { ForgeKind } from '../forge';
+
+/** Resolve the `?forge=` query param to a known ForgeKind, defaulting to 'github'. */
+function resolveForge(req: AuthRequest): ForgeKind {
+  return req.query.forge === 'gitea' ? 'gitea' : 'github';
+}
 
 export const repositoryController = {
   // GET /api/repositories/search?q=vscode
@@ -30,7 +36,7 @@ export const repositoryController = {
   // GET /api/repositories/:owner/:name?forge=gitea
   get: asyncHandler(async (req: AuthRequest, res: Response) => {
     const { owner, name } = req.params;
-    const forge = req.query.forge === 'gitea' ? 'gitea' : 'github';
+    const forge = resolveForge(req);
     const repository = await repositoryService.getRepositoryWithStats(owner, name, forge);
 
     let isFollowing = false;
@@ -69,7 +75,7 @@ export const repositoryController = {
     const pageNum = Math.max(1, parseInt(page as string) || 1);
     const limitNum = Math.min(50, Math.max(1, parseInt(limit as string) || 10));
 
-    const repository = await repositoryService.getRepository(owner, name);
+    const repository = await repositoryService.getRepository(owner, name, resolveForge(req));
 
     const [posts, total] = await Promise.all([
       prisma.post.findMany({
@@ -107,7 +113,7 @@ export const repositoryController = {
     const pageNum = Math.max(1, parseInt(page as string) || 1);
     const limitNum = Math.min(50, Math.max(1, parseInt(limit as string) || 20));
 
-    const repository = await repositoryService.getRepository(owner, name);
+    const repository = await repositoryService.getRepository(owner, name, resolveForge(req));
 
     const [snippets, total] = await Promise.all([
       prisma.codeSnippet.findMany({
@@ -144,7 +150,7 @@ export const repositoryController = {
     const pageNum = Math.max(1, parseInt(page as string) || 1);
     const limitNum = Math.min(50, Math.max(1, parseInt(limit as string) || 20));
 
-    const repository = await repositoryService.getRepository(owner, name);
+    const repository = await repositoryService.getRepository(owner, name, resolveForge(req));
 
     // Posts that contain media
     const where = {
@@ -189,7 +195,7 @@ export const repositoryController = {
     const { owner, name } = req.params;
     const userId = req.userId!;
 
-    const repository = await repositoryService.getRepository(owner, name);
+    const repository = await repositoryService.getRepository(owner, name, resolveForge(req));
 
     const existingFollow = await prisma.repositoryFollow.findUnique({
       where: { userId_repositoryId: { userId, repositoryId: repository.id } },
@@ -208,7 +214,7 @@ export const repositoryController = {
     const { owner, name } = req.params;
     const userId = req.userId!;
 
-    const repository = await repositoryService.getRepository(owner, name);
+    const repository = await repositoryService.getRepository(owner, name, resolveForge(req));
     await repositoryService.unfollowRepository(userId, repository.id);
 
     res.json({ message: 'Repository unfollowed' });
@@ -234,7 +240,7 @@ export const repositoryController = {
     const userId = req.userId!;
     const { bio, customName, tags } = req.body;
 
-    const repository = await repositoryService.getRepository(owner, name);
+    const repository = await repositoryService.getRepository(owner, name, resolveForge(req));
 
     // Verify user owns this repository (via GitHub connection)
     const user = await prisma.user.findUnique({
@@ -264,7 +270,7 @@ export const repositoryController = {
     const { owner, name } = req.params;
     const userId = req.userId!;
 
-    const repository = await repositoryService.getRepository(owner, name);
+    const repository = await repositoryService.getRepository(owner, name, resolveForge(req));
 
     // Verify user owns this repository
     const user = await prisma.user.findUnique({
@@ -291,7 +297,7 @@ export const repositoryController = {
     const { owner, name } = req.params;
     const { page = '1', limit = '20' } = req.query;
 
-    const repository = await repositoryService.getRepository(owner, name);
+    const repository = await repositoryService.getRepository(owner, name, resolveForge(req));
 
     const [followRecords, total] = await Promise.all([
       prisma.repositoryFollow.findMany({
@@ -327,7 +333,7 @@ export const repositoryController = {
     const { owner, name } = req.params;
     const userId = req.userId!;
 
-    const repository = await repositoryService.getRepository(owner, name);
+    const repository = await repositoryService.getRepository(owner, name, resolveForge(req));
 
     // Check if already bookmarked
     const existing = await prisma.repositoryBookmark.findUnique({
@@ -359,7 +365,7 @@ export const repositoryController = {
     const { owner, name } = req.params;
     const userId = req.userId!;
 
-    const repository = await repositoryService.getRepository(owner, name);
+    const repository = await repositoryService.getRepository(owner, name, resolveForge(req));
 
     await prisma.repositoryBookmark.delete({
       where: {
@@ -392,7 +398,7 @@ export const repositoryController = {
       throw Errors.badRequest('checkpointId is required');
     }
 
-    const repository = await repositoryService.getRepository(owner, name);
+    const repository = await repositoryService.getRepository(owner, name, resolveForge(req));
     const user = await prisma.user.findUnique({
       where: { id: userId },
       select: { githubUsername: true },
@@ -494,7 +500,7 @@ export const repositoryController = {
     const { owner, name } = req.params;
     const userId = req.userId!;
 
-    const repository = await repositoryService.getRepository(owner, name);
+    const repository = await repositoryService.getRepository(owner, name, resolveForge(req));
 
     // Verify ownership
     const user = await prisma.user.findUnique({
@@ -536,7 +542,7 @@ export const repositoryController = {
     const userId = req.userId!;
     const { aitmProjectId, aitmApiKey, autoGenerateStories } = req.body;
 
-    const repository = await repositoryService.getRepository(owner, name);
+    const repository = await repositoryService.getRepository(owner, name, resolveForge(req));
 
     // Verify ownership
     const user = await prisma.user.findUnique({
@@ -589,7 +595,7 @@ export const repositoryController = {
     const { owner, name } = req.params;
     const userId = req.userId!;
 
-    const repository = await repositoryService.getRepository(owner, name);
+    const repository = await repositoryService.getRepository(owner, name, resolveForge(req));
 
     // Verify ownership
     const user = await prisma.user.findUnique({

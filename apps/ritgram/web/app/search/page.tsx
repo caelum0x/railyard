@@ -52,6 +52,8 @@ interface SearchRepo {
   topics?: string[]
   isFollowed?: boolean
   followersCount?: number
+  /** Which forge this repo lives on — 'github' (default) or 'gitea' (Rithub). */
+  forge?: string
 }
 
 interface SearchPost {
@@ -248,6 +250,7 @@ function normaliseRepos(raw: unknown[]): SearchRepo[] {
           : typeof repo.followers_count === 'number'
             ? repo.followers_count
             : 0,
+      forge: typeof repo.forge === 'string' ? repo.forge : 'github',
     }
   })
 }
@@ -1615,6 +1618,7 @@ function SearchPageInner() {
                           topics={repo.topics}
                           isFollowed={repo.isFollowed}
                           followersCount={repo.followersCount}
+                          forge={repo.forge}
                         />
                       ))}
                     </div>
@@ -1712,6 +1716,7 @@ function SearchPageInner() {
                         topics={repo.topics}
                         isFollowed={repo.isFollowed}
                         followersCount={repo.followersCount}
+                        forge={repo.forge}
                       />
                     ))}
                   </div>

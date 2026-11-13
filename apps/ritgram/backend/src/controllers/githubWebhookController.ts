@@ -141,12 +141,12 @@ export const getWebhookStatusHandler = asyncHandler(async (req: AuthRequest, res
 export const getActivityTimeline = asyncHandler(async (req: AuthRequest, res: Response) => {
   const { owner, name } = req.params;
   const { page = '1', limit = '20', eventType } = req.query;
+  const forge = req.query.forge === 'gitea' ? 'gitea' : 'github';
 
-  // Find repository
+  // Find repository (forge-aware — plan §5.4; pass ?forge=gitea for Rithub repos)
   const { prisma } = await import('../utils/prisma');
-  // No forge segment in this route today — defaults to github (see plan §5.4 "Left").
   const repository = await prisma.repository.findUnique({
-    where: { forge_fullName: { forge: 'github', fullName: `${owner}/${name}` } }
+    where: { forge_fullName: { forge, fullName: `${owner}/${name}` } }
   });
 
   if (!repository) {

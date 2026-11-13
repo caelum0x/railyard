@@ -4,17 +4,25 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import api from '@/services/api';
+import { forgeBadgeText } from '@/lib/forge';
 
 // --- Types ---
 
 interface TrendingRepository {
-  id: string;
+  id?: string;
   owner: string;
   name: string;
   description?: string;
   language?: string;
   stars: number;
-  starsToday: number;
+  /**
+   * The repositoryService.getTrending endpoint doesn't actually compute a
+   * day-over-day star delta — this stays optional and defaults to 0 rather
+   * than crashing the row (pre-existing contract gap, not forge-related).
+   */
+  starsToday?: number;
+  /** Which forge this repo lives on — 'github' (default) or 'gitea' (Rithub). */
+  forge?: string;
 }
 
 type LanguageFilter = 'All' | 'TypeScript' | 'Python' | 'JavaScript' | 'Go' | 'Rust';
@@ -118,6 +126,7 @@ function RepoRow({ repo, rank }: RepoRowProps) {
     repo.stars >= 1000
       ? `${(repo.stars / 1000).toFixed(1)}k`
       : repo.stars.toLocaleString();
+  const badgeText = forgeBadgeText(repo.forge);
 
   return (
     <Link
@@ -132,9 +141,14 @@ function RepoRow({ repo, rank }: RepoRowProps) {
             {repo.owner}
             <span className="text-[#8892A4]">/</span>
             {repo.name}
+            {badgeText && (
+              <span className="ml-2 px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-emerald-900/40 text-emerald-300 border border-emerald-700/60 align-middle">
+                {badgeText}
+              </span>
+            )}
           </span>
           <span className="text-xs text-emerald-400 font-medium flex-shrink-0">
-            +{repo.starsToday.toLocaleString()} today
+            +{(repo.starsToday ?? 0).toLocaleString()} today
           </span>
         </div>
 
@@ -284,7 +298,7 @@ export default function TrendingRepos() {
           repos &&
           repos.length > 0 &&
           repos.map((repo, index) => (
-            <RepoRow key={repo.id} repo={repo} rank={index + 1} />
+            <RepoRow key={repo.id ?? `${repo.owner}/${repo.name}`} repo={repo} rank={index + 1} />
           ))}
       </div>
     </div>

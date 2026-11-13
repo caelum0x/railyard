@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '@/services/api';
 import { buildRepoPath } from '@/utils/repositoryRouting';
+import { forgeBadgeText } from '@/lib/forge';
 
 const LANGUAGE_COLORS: Record<string, string> = {
   JavaScript: '#f1e05a',
@@ -27,6 +28,8 @@ interface RepositorySocialCardProps {
   topics?: string[];
   isFollowed?: boolean;
   followersCount?: number;
+  /** Which forge this repo lives on — 'github' (default) or 'gitea' (Rithub). */
+  forge?: string;
 }
 
 interface FollowState {
@@ -53,9 +56,11 @@ export default function RepositorySocialCard({
   topics = [],
   isFollowed = false,
   followersCount = 0,
+  forge,
 }: RepositorySocialCardProps) {
   const queryClient = useQueryClient();
   const queryKey = ['repo-follow', id];
+  const badgeText = forgeBadgeText(forge);
 
   const currentState: FollowState = queryClient.getQueryData<FollowState>(queryKey) ?? {
     isFollowed,
@@ -100,13 +105,23 @@ export default function RepositorySocialCard({
     <article className="bg-white dark:bg-gray-800 rounded-xl p-4 border border-gray-200 dark:border-gray-700 hover:border-purple-400 dark:hover:border-purple-500 transition-colors duration-200">
       <div className="flex items-start justify-between gap-3">
         <div className="flex-1 min-w-0">
-          <Link
-            href={buildRepoPath(owner, name)}
-            className="font-semibold text-gray-900 dark:text-gray-100 hover:text-purple-600 dark:hover:text-purple-400 hover:underline truncate block"
-            title={fullName}
-          >
-            {fullName}
-          </Link>
+          <div className="flex items-center gap-2">
+            <Link
+              href={buildRepoPath(owner, name)}
+              className="font-semibold text-gray-900 dark:text-gray-100 hover:text-purple-600 dark:hover:text-purple-400 hover:underline truncate block"
+              title={fullName}
+            >
+              {fullName}
+            </Link>
+            {badgeText && (
+              <span
+                className="shrink-0 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800"
+                title="Hosted on Rithub (git.ereboslab.com)"
+              >
+                {badgeText}
+              </span>
+            )}
+          </div>
 
           {description && (
             <p className="mt-1 text-sm text-gray-500 dark:text-gray-400 line-clamp-2">

@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { useAuthStore } from '@/store/authStore'
 import api from '@/services/api'
 import PostCard, { type Post } from '@/components/PostCard'
+import { forgeBadgeText } from '@/lib/forge'
 
 // ---------------------------------------------------------------------------
 // Types
@@ -25,6 +26,8 @@ interface TrendingRepo {
   trendingRank?: number
   trendingScore?: number
   isFollowing?: boolean
+  /** Which forge this repo lives on — 'github' (default) or 'gitea' (Rithub). */
+  forge?: string
 }
 
 interface TrendingDeveloper {
@@ -341,8 +344,26 @@ function TrendingRepos({ repos, loading, language }: TrendingReposProps) {
               </div>
 
               <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontWeight: '600', fontSize: '14px', color: COLORS.text, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                  {repo.fullName}
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <div style={{ fontWeight: '600', fontSize: '14px', color: COLORS.text, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    {repo.fullName}
+                  </div>
+                  {forgeBadgeText(repo.forge) && (
+                    <span
+                      style={{
+                        flexShrink: 0,
+                        padding: '1px 8px',
+                        borderRadius: '999px',
+                        fontSize: '10px',
+                        fontWeight: 600,
+                        background: 'rgba(16,185,129,0.15)',
+                        color: '#34d399',
+                        border: '1px solid rgba(16,185,129,0.35)',
+                      }}
+                    >
+                      {forgeBadgeText(repo.forge)}
+                    </span>
+                  )}
                 </div>
                 {repo.description && (
                   <div style={{ fontSize: '12px', color: COLORS.textSecondary, marginTop: '2px', overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' }}>
@@ -1085,10 +1106,13 @@ function LangTrendingTabs({ timeFilter }: LangTrendingTabsProps) {
 
     api
       .get('/v1/trending/repos', {
-        params: { language: activeTab.toLowerCase(), limit: 5, tier: timeFilter === 'today' ? 'TRENDING_TODAY' : timeFilter === 'week' ? 'THIS_WEEK' : 'THIS_MONTH' },
+        // Backend tier alias is lowercase (hot|today|week|rising) — see the
+        // fix note on the page-level tierMap above; this tab panel had the
+        // same stale uppercase values and the same wrapper-unwrap bug.
+        params: { language: activeTab.toLowerCase(), limit: 5, tier: timeFilter === 'today' ? 'today' : 'week' },
       })
       .then(({ data }) => {
-        const repos: TrendingRepo[] = data?.repos ?? data?.entries ?? data?.data ?? []
+        const repos: TrendingRepo[] = data?.repos ?? data?.entries ?? data?.data?.repos ?? []
         setReposMap((prev) => ({ ...prev, [cacheKey]: repos }))
       })
       .catch(() => {
@@ -1168,8 +1192,26 @@ function LangTrendingTabs({ timeFilter }: LangTrendingTabsProps) {
                 #{idx + 1}
               </span>
               <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: '13px', fontWeight: '600', color: COLORS.text, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                  {repo.fullName}
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <div style={{ fontSize: '13px', fontWeight: '600', color: COLORS.text, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    {repo.fullName}
+                  </div>
+                  {forgeBadgeText(repo.forge) && (
+                    <span
+                      style={{
+                        flexShrink: 0,
+                        padding: '1px 7px',
+                        borderRadius: '999px',
+                        fontSize: '10px',
+                        fontWeight: 600,
+                        background: 'rgba(16,185,129,0.15)',
+                        color: '#34d399',
+                        border: '1px solid rgba(16,185,129,0.35)',
+                      }}
+                    >
+                      {forgeBadgeText(repo.forge)}
+                    </span>
+                  )}
                 </div>
                 {repo.description && (
                   <div style={{ fontSize: '11px', color: COLORS.textMuted, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', marginTop: '1px' }}>
@@ -1261,11 +1303,17 @@ export default function TrendingPage() {
     }
   }, [isInitialized, isAuthenticated, router])
 
-  // Map time filter to API param
+  // Map time filter to the API's accepted tier alias (hot|today|week|rising —
+  // see trendingController's TIER_ALIASES / trendingQueryValidator). The
+  // previous values here (TRENDING_TODAY/THIS_WEEK/THIS_MONTH) always failed
+  // backend validation with 400, so every tab silently showed empty/"failed
+  // to load" state regardless of forge — a pre-existing, platform-wide bug,
+  // not something specific to Rithub repos. There's no "month" tier on the
+  // backend, so it falls back to the closest existing bucket ("week").
   const tierMap: Record<TimeFilter, string> = {
-    today: 'TRENDING_TODAY',
-    week: 'THIS_WEEK',
-    month: 'THIS_MONTH',
+    today: 'today',
+    week: 'week',
+    month: 'week',
   }
 
   const limitParam: Record<TimeFilter, number> = {
@@ -1281,7 +1329,9 @@ export default function TrendingPage() {
       const { data } = await api.get('/v1/trending/posts', {
         params: { tier: tierMap[timeFilter], limit: limitParam[timeFilter] },
       })
-      const raw: TrendingPost[] = data?.posts ?? data?.entries ?? data?.data ?? []
+      // trendingController wraps results as { success, data: { posts, ... } } —
+      // unwrap the nested `.posts` array, not the wrapper object itself.
+      const raw: TrendingPost[] = data?.posts ?? data?.entries ?? data?.data?.posts ?? []
       const mapped: Post[] = raw.map((p) => ({
         id: p.id,
         content: p.content ?? '',
@@ -1313,7 +1363,8 @@ export default function TrendingPage() {
       const { data } = await api.get('/v1/trending/repos', {
         params: { tier: tierMap[timeFilter], language: langParam, limit: 10 },
       })
-      setRepos(data?.repos ?? data?.entries ?? data?.data ?? [])
+      // Same wrapper shape as /v1/trending/posts — unwrap `.data.repos`.
+      setRepos(data?.repos ?? data?.entries ?? data?.data?.repos ?? [])
     } catch {
       setRepos([])
     } finally {
@@ -1327,7 +1378,8 @@ export default function TrendingPage() {
       const { data } = await api.get('/v1/trending/users', {
         params: { tier: tierMap[timeFilter], limit: 10 },
       })
-      const raw = data?.users ?? data?.creators ?? data?.entries ?? data?.data ?? []
+      // Same wrapper shape as the other /v1/trending/* endpoints.
+      const raw = data?.users ?? data?.creators ?? data?.entries ?? data?.data?.users ?? []
       const mapped: TrendingDeveloper[] = raw.map((u: TrendingCreator & { followersCount?: number }) => ({
         id: u.id,
         username: u.username,

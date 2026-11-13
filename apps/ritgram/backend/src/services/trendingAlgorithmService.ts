@@ -82,6 +82,9 @@ export interface TrendingRepositoryResult {
     stars: number;
     forks: number;
     description: string | null;
+    /** Which forge this repo actually lives on — 'github' | 'gitea'. */
+    forge: string;
+    htmlUrl: string;
   };
   githubData?: TrendingRepo;
 }
@@ -288,6 +291,8 @@ export async function getTrendingRepositories(
         stars: true,
         forks: true,
         description: true,
+        forge: true,
+        htmlUrl: true,
         _count: {
           select: { followers: true },
         },
@@ -298,13 +303,16 @@ export async function getTrendingRepositories(
     fetchGitHubTrending(),
   ]);
 
-  // Build a map keyed by fullName (lower-cased) to merge both sources
+  // Build a map keyed by `forge:fullName` (lower-cased) to merge both sources.
+  // Repository.fullName is only unique *per forge* (plan §5.4) — a GitHub repo
+  // and a Gitea repo can legitimately share the same owner/name, so the key
+  // must include the forge or they'd wrongly merge into one trending entry.
   const resultMap = new Map<string, TrendingRepositoryResult>();
 
-  // Process Gitgram-local repos
+  // Process Gitgram-local repos (any forge — github or gitea)
   if (gitgramRepos.status === 'fulfilled') {
     for (const repo of gitgramRepos.value) {
-      const key = repo.fullName.toLowerCase();
+      const key = `${repo.forge}:${repo.fullName.toLowerCase()}`;
       // Score: log-weighted stars + follower count (same scale as the post scoring engine)
       const starScore = Math.log10(Math.max(1, repo.stars)) * 10;
       const forkScore = Math.log10(Math.max(1, repo.forks)) * 5;
@@ -324,6 +332,8 @@ export async function getTrendingRepositories(
           stars: repo.stars,
           forks: repo.forks,
           description: repo.description,
+          forge: repo.forge,
+          htmlUrl: repo.htmlUrl,
         },
       });
     }
@@ -331,10 +341,11 @@ export async function getTrendingRepositories(
     logger.warn('[trendingAlgorithm] Failed to fetch Gitgram repos', gitgramRepos.reason);
   }
 
-  // Process GitHub trending repos and merge with Gitgram data
+  // Process GitHub trending repos and merge with Gitgram data — this source is
+  // always GitHub, so it only ever merges with a local `github:` entry.
   if (githubTrending.status === 'fulfilled') {
     for (const ghRepo of githubTrending.value) {
-      const key = `${ghRepo.owner}/${ghRepo.name}`.toLowerCase();
+      const key = `github:${ghRepo.owner}/${ghRepo.name}`.toLowerCase();
       const ghScore = Math.log10(Math.max(1, ghRepo.stars)) * 15;
 
       const existing = resultMap.get(key);

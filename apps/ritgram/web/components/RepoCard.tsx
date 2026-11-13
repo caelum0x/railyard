@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { repoService } from '@/services/repoService';
 import { buildRepoPath } from '@/utils/repositoryRouting';
 import RepoTextQuickActions from '@/components/repo/RepoTextQuickActions';
+import { forgeBadgeText } from '@/lib/forge';
 
 interface RepoCardProps {
   repo: {
@@ -17,11 +18,14 @@ interface RepoCardProps {
     forks: number;
     language?: string;
     isFollowing?: boolean;
+    /** Which forge this repo lives on — 'github' (default) or 'gitea' (Rithub). */
+    forge?: string;
   };
 }
 
 export default function RepoCard({ repo }: RepoCardProps) {
   const [isFollowing, setIsFollowing] = useState(repo.isFollowing || false);
+  const badgeText = forgeBadgeText(repo.forge);
 
   const handleFollow = async (e: React.MouseEvent) => {
     e.preventDefault();
@@ -53,9 +57,16 @@ export default function RepoCard({ repo }: RepoCardProps) {
           📦
         </div>
         <div className="flex-1 min-w-0">
-          <Link href={buildRepoPath(repo.owner, repo.name)} className="font-semibold hover:underline">
-            {repo.fullName}
-          </Link>
+          <div className="flex items-center gap-2">
+            <Link href={buildRepoPath(repo.owner, repo.name)} className="font-semibold hover:underline">
+              {repo.fullName}
+            </Link>
+            {badgeText && (
+              <span className="shrink-0 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                {badgeText}
+              </span>
+            )}
+          </div>
           {repo.description && (
             <p className="text-sm text-gray-500 truncate">{repo.description}</p>
           )}

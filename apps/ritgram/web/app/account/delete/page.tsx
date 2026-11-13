@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAuthStore } from '@/store/authStore'
-import userService from '@/services/userService'
+import { userService } from '@/services/userService'
 import api from '@/services/api'
 import { useToast } from '@/components/ui/toast'
 

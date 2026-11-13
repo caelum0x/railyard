@@ -117,6 +117,7 @@ export const unifiedSearch = asyncHandler(async (req: AuthRequest, res: Response
           language: true,
           topics: true,
           htmlUrl: true,
+          forge: true,
         },
         orderBy: { stars: 'desc' },
         take: limit,
@@ -316,10 +317,14 @@ export const searchAll = asyncHandler(async (req: AuthRequest, res: Response) =>
       select: {
         id: true,
         fullName: true,
+        owner: true,
+        name: true,
         description: true,
         stars: true,
         language: true,
-        topics: true
+        topics: true,
+        htmlUrl: true,
+        forge: true
       },
       take: Number(limit),
       orderBy: { stars: 'desc' }
@@ -372,6 +377,7 @@ export const searchRepositories = asyncHandler(async (req: AuthRequest, res: Res
     language,
     minStars,
     topic,
+    forge,
     sort = 'stars',
     page = '1',
     limit = '20'
@@ -398,6 +404,12 @@ export const searchRepositories = asyncHandler(async (req: AuthRequest, res: Res
     where.topics = { has: (topic as string).toLowerCase() };
   }
 
+  // Optional forge filter (e.g. ?forge=gitea) — unfiltered by default so
+  // GitHub- and Gitea-origin repos both show up in search.
+  if (forge === 'github' || forge === 'gitea') {
+    where.forge = forge;
+  }
+
   const orderBy: Prisma.RepositoryOrderByWithRelationInput = {};
   switch (sort) {
     case 'stars': orderBy.stars = 'desc'; break;
@@ -421,6 +433,7 @@ export const searchRepositories = asyncHandler(async (req: AuthRequest, res: Res
       topics: true,
       followersCount: true,
       htmlUrl: true,
+      forge: true,
       updatedAt: true
     },
     orderBy,
@@ -602,12 +615,16 @@ export const getPersonalizedTrending = asyncHandler(async (req: AuthRequest, res
       select: {
         id: true,
         fullName: true,
+        owner: true,
+        name: true,
         description: true,
         stars: true,
         forks: true,
         language: true,
         topics: true,
-        trendingScore: true
+        trendingScore: true,
+        htmlUrl: true,
+        forge: true
       },
       orderBy: { trendingScore: 'desc' },
       take: parseInt(limit as string)
