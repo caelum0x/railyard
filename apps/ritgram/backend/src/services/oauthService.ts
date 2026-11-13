@@ -1,6 +1,7 @@
 import axios from 'axios';
 import prisma from '../utils/prisma';
 import logger from '../utils/logger';
+import { upsertForgeConnection } from './forgeConnectionService';
 import jwt from 'jsonwebtoken';
 import { config } from '../config/env';
 
@@ -169,6 +170,21 @@ export const authenticateWithGitHub = async (code: string): Promise<AuthResult> 
       },
     });
   }
+
+  // Dual-write the credential into the per-forge connection table so forge-aware
+  // code paths (Rithub/Gitea alongside GitHub) see this user. Legacy columns stay.
+  await upsertForgeConnection({
+    userId: user.id,
+    forge: 'github',
+    accessToken: githubAccessToken,
+    forgeUserId: githubUser.id.toString(),
+    login: githubUser.login,
+    tokenType: 'oauth',
+    avatarUrl: githubUser.avatar_url ?? null,
+    profileUrl: `https://github.com/${githubUser.login}`,
+  }).catch((error: unknown) => {
+    logger.error('GitHub OAuth: failed to upsert forge connection', error);
+  });
 
   // Get or create account
   let account = await prisma.account.findFirst({

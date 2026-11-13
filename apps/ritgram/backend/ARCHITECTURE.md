@@ -87,6 +87,34 @@ backend/
 - `/api/v1/users` - User management
 - `/api/v1/github` - GitHub integration
 
+## Forge Layer (GitHub + Gitea/Rithub)
+
+All git-host access goes through `src/forge/` (added 2026-11-13, Rithub plan §5.4):
+
+- `types.ts` — `ForgeAdapter` interface + normalized `ForgeRepo`, `ForgeUser`, `ForgeCommit`,
+  `ForgeActivityItem`, ... shared by every forge.
+- `GitHubForgeAdapter.ts` — the former Octokit code, moved behind the interface (same mapping, same
+  output). `.raw` exposes Octokit for GitHub-only features (GraphQL contributions, git trees).
+- `GiteaForgeAdapter.ts` — plain `fetch` against Gitea `/api/v1` (verified on Gitea 1.23.8 at
+  git.ereboslab.com). Field differences are handled here (`stars_count`, `compare_url`,
+  `activities/feeds` instead of the Events API, no `star` webhook).
+- `index.ts` — `createForgeAdapter({ forge, token })`, `forgeAdapterForUser(userId, forge)`.
+- `webhook/` — `detect.ts` (header detection + HMAC over the raw body), `normalize.ts`
+  (GitHub/Gitea payload -> one `ForgeWebhookEvent`, plus a GitHub-compat bridge for the legacy
+  activity extractor / auto-post pipeline).
+
+Gitea webhook facts (from `services/webhook/deliver.go`, release/v1.23, and a captured real delivery):
+`X-Gitea-Event`, `X-Gitea-Delivery`, `X-Gitea-Event-Type`, `X-Gitea-Signature` = raw hex
+HMAC-SHA256 (no `sha256=` prefix); Gitea also sends `X-GitHub-*`, `X-Gogs-*`, `X-Hub-Signature-256`
+compat headers, so Gitea must be detected first. Bodies are pretty-printed JSON, so the signature
+only verifies over the raw request bytes — `/api/v1/{github,forge}/webhooks/incoming` are mounted
+with `express.raw()` ahead of the JSON parser.
+
+Per-user credentials live in `ForgeConnection` (`services/forgeConnectionService.ts`); the legacy
+`User.githubAccessToken` column is still read as a fallback and dual-written on GitHub OAuth.
+`services/forgeActivityService.ts` merges GitHub (polled) with Gitea (webhook rows + polled) into one
+feed, served by `/api/v1/forge-activity/*`. Connections: `/api/v1/forges/*`.
+
 ## Database Schema
 
 ### Key Models

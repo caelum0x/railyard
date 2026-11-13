@@ -1,8 +1,9 @@
 import { Response } from 'express';
 import { AuthRequest } from '../middleware/auth';
-import { WebhookRequest } from '../middleware/githubWebhookAuth';
+import { WebhookRequest } from '../middleware/forgeWebhookAuth';
 import {
   processGitHubEvent,
+  processForgeEvent,
   registerWebhook,
   deactivateWebhook,
   getRepositoryActivity,
@@ -18,8 +19,10 @@ import {
   GitHubReleasePayload,
   GitHubStarPayload,
 } from '../services/webhookProcessor';
+import { toGitHubCompatPayload } from '../forge/webhook/normalize';
+import { isForgeKind } from '../forge/types';
 import logger from '../utils/logger';
-import { asyncHandler, Errors, ApiError } from '../middleware/errorHandler';
+import { asyncHandler, Errors } from '../middleware/errorHandler';
 
 /**
  * Route a verified webhook event to the appropriate webhookProcessor handler.
@@ -51,43 +54,58 @@ async function dispatchWebhookProcessor(
 }
 
 /**
- * Handle incoming GitHub webhook
+ * Handle incoming webhook from GitHub or Gitea
  * POST /api/v1/github/webhooks/incoming
+ * POST /api/v1/forge/webhooks/incoming
  */
 export const handleWebhook = asyncHandler(async (req: WebhookRequest, res: Response) => {
-  const { event, deliveryId, repositoryId, payload } = req.webhookData!;
+  const { event, deliveryId, repositoryId, payload, forge, normalized } = req.webhookData!;
 
-  // Respond immediately to GitHub (they expect < 10s response)
-  res.status(200).json({ received: true });
+  // Respond immediately (GitHub expects < 10s; Gitea records the status too)
+  res.status(200).json({ received: true, forge });
 
-  // Process event asynchronously — activity log + auto-post pipeline run in parallel
-  processGitHubEvent(event, deliveryId, repositoryId, payload).catch(error => {
-    logger.error('Async webhook processing error:', error);
+  if (forge === 'github') {
+    // Unchanged GitHub pipeline: raw payload in, activity log + auto-post in parallel
+    processGitHubEvent(event, deliveryId, repositoryId, payload).catch(error => {
+      logger.error('Async webhook processing error:', error);
+    });
+    dispatchWebhookProcessor(event, payload).catch(error => {
+      logger.error('Webhook post processor error:', error);
+    });
+    return;
+  }
+
+  // Gitea (and any future forge): one normalized event drives both pipelines
+  processForgeEvent(normalized, repositoryId).catch(error => {
+    logger.error(`Async ${forge} webhook processing error:`, error);
   });
-
-  dispatchWebhookProcessor(event, payload).catch(error => {
-    logger.error('Webhook post processor error:', error);
+  dispatchWebhookProcessor(normalized.event, toGitHubCompatPayload(normalized)).catch(error => {
+    logger.error(`${forge} webhook post processor error:`, error);
   });
 });
 
 /**
- * Register webhook for a repository
- * POST /api/v1/github/webhooks/register
+ * Register webhook for a repository (on whichever forge it lives on)
+ * POST /api/v1/github/webhooks/register   body: { owner, repo, events?, forge? }
  */
 export const registerWebhookHandler = asyncHandler(async (req: AuthRequest, res: Response) => {
-  const { owner, repo, events } = req.body;
+  const { owner, repo, events, forge } = req.body;
   const userId = req.userId!;
 
   if (!owner || !repo) {
     throw Errors.badRequest('Owner and repo are required');
   }
+  if (forge !== undefined && !isForgeKind(forge)) {
+    throw Errors.badRequest('forge must be github or gitea');
+  }
 
-  const result = await registerWebhook(userId, owner, repo, events);
+  const result = await registerWebhook(userId, owner, repo, events, forge);
 
   res.status(201).json({
     success: true,
     message: `Webhook registered for ${owner}/${repo}`,
-    webhookId: result.webhookId
+    webhookId: result.webhookId,
+    forge: result.forge
   });
 });
 

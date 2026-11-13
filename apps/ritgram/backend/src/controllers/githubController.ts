@@ -1,5 +1,6 @@
 import { Request, Response } from 'express'
 import { Octokit } from '@octokit/rest'
+import { getGitHubAccessToken } from '../services/forgeConnectionService'
 import prisma from '../utils/prisma'
 import { AuthRequest } from '../middleware/auth'
 import { githubService } from '../services/githubService'
@@ -18,30 +19,27 @@ import { harvestContributionEvidence } from '../services/githubContributionsServ
  * 400 telling them to connect GitHub. Shared by all two-way GitHub actions.
  */
 async function requireUserGitHubToken(userId: string): Promise<string> {
-  const user = await prisma.user.findUnique({
-    where: { id: userId },
-    select: { githubAccessToken: true },
-  })
-  if (!user?.githubAccessToken) {
+  const token = await getGitHubAccessToken(userId)
+  if (!token) {
     throw Errors.badRequest('GitHub account not linked. Connect GitHub in settings first.')
   }
-  return user.githubAccessToken
+  return token
 }
 
 export const githubController = {
   // Existing endpoints
   syncProjects: asyncHandler(async (req: AuthRequest, res: Response) => {
     const userId = req.userId!
-    const user = await prisma.user.findUnique({ where: { id: userId } })
+    const githubToken = await getGitHubAccessToken(userId)
 
-    if (!user?.githubAccessToken) {
+    if (!githubToken) {
       throw Errors.badRequest('GitHub not connected')
     }
 
     const account = await prisma.account.findFirst({ where: { userId } });
     if (!account) throw Errors.notFound('Account');
 
-    const octokit = new Octokit({ auth: user.githubAccessToken })
+    const octokit = new Octokit({ auth: githubToken })
     const { data: repos } = await octokit.repos.listForAuthenticatedUser({ per_page: 100 })
 
     for (const repo of repos) {

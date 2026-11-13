@@ -28,6 +28,10 @@ export const registerWebhookValidator = [
     .isString()
     .isLength({ max: 50 })
     .withMessage('Each event must be a string with max 50 characters'),
+  body('forge')
+    .optional()
+    .isIn(['github', 'gitea'])
+    .withMessage('forge must be github or gitea'),
 ];
 
 export const ownerRepoParamsValidator = [

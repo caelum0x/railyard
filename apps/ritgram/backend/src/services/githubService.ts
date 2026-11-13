@@ -1,7 +1,7 @@
-import { Octokit } from '@octokit/rest';
 import prisma from '../utils/prisma';
 import logger from '../utils/logger';
 import redisClient from './redisService';
+import { ForgeAdapter, ForgeKind, ForgeRepo, GitHubForgeAdapter, createForgeAdapter } from '../forge';
 
 const GITHUB_TOKEN = process.env.GITHUB_TOKEN || process.env.GITHUB_ACCESS_TOKEN;
 const CACHE_TTL = {
@@ -29,28 +29,67 @@ function normalizeUsername(username: string): string {
     return normalized;
 }
 
-/** Narrow an unknown Octokit error to detect a 404 (not-found) response. */
-function isNotFoundError(error: unknown): boolean {
-    return (
-        typeof error === 'object' &&
-        error !== null &&
-        'status' in error &&
-        (error as { status?: number }).status === 404
-    );
+/** Repo shape this service has always returned (numeric id, flat fields). */
+export interface ServiceRepo {
+    id: number;
+    owner: string;
+    name: string;
+    fullName: string;
+    description: string | null;
+    stars: number;
+    forks: number;
+    watchers: number;
+    openIssues?: number;
+    language: string | null;
+    topics: string[];
+    avatarUrl: string;
+    htmlUrl: string;
+    forge?: ForgeKind;
 }
 
+function toServiceRepo(r: ForgeRepo, withOpenIssues: boolean): ServiceRepo {
+    const base: ServiceRepo = {
+        id: Number(r.id),
+        owner: r.owner,
+        name: r.name,
+        fullName: r.fullName,
+        description: r.description,
+        stars: r.stars,
+        forks: r.forks,
+        watchers: r.watchers,
+        language: r.language,
+        topics: r.topics,
+        avatarUrl: r.avatarUrl,
+        htmlUrl: r.htmlUrl,
+    };
+    const withIssues = withOpenIssues ? { ...base, openIssues: r.openIssues } : base;
+    // GitHub output stays exactly as before; other forges are tagged.
+    return r.forge === 'github' ? withIssues : { ...withIssues, forge: r.forge };
+}
+
+/**
+ * Repository/social service over a ForgeAdapter.
+ *
+ * Default construction (`new GitHubService(token?)`) is GitHub-backed and keeps
+ * the historical behavior, cache keys and error strings. Pass an adapter (or use
+ * `forgeService()`) to get the same API against Gitea.
+ */
 export class GitHubService {
-    private octokit: Octokit;
+    private readonly adapter: ForgeAdapter;
     private redis: any;
     /** The per-user OAuth token, when this instance was built for a user. */
     private readonly userAccessToken?: string;
+    private readonly keyPrefix: string;
 
-    constructor(accessToken?: string) {
+    constructor(accessToken?: string, adapter?: ForgeAdapter) {
         this.userAccessToken = accessToken;
-        this.octokit = new Octokit({
-            auth: accessToken || GITHUB_TOKEN,
-        });
+        this.adapter = adapter ?? new GitHubForgeAdapter(accessToken || GITHUB_TOKEN);
+        this.keyPrefix = this.adapter.forge === 'github' ? 'github' : this.adapter.forge;
         this.initRedis();
+    }
+
+    get forge(): ForgeKind {
+        return this.adapter.forge;
     }
 
     private async initRedis() {
@@ -62,14 +101,14 @@ export class GitHubService {
     }
 
     /**
-     * Fetch trending repositories from GitHub
+     * Fetch trending repositories from the forge
      */
     async fetchTrendingRepos(
         period: 'daily' | 'weekly' | 'monthly' = 'daily',
         language?: string,
         limit: number = 25
     ) {
-        const cacheKey = `github:trending:${period}:${language || 'all'}`;
+        const cacheKey = `${this.keyPrefix}:trending:${period}:${language || 'all'}`;
 
         // Try cache first
         if (this.redis) {
@@ -83,29 +122,14 @@ export class GitHubService {
             // Calculate date range for trending
             const since = this.getTrendingDate(period);
 
-            // Search for trending repos
-            const { data } = await this.octokit.search.repos({
-                q: `created:>${since}${language ? ` language:${language}` : ''}`,
-                sort: 'stars',
-                order: 'desc',
-                per_page: limit,
-            });
+            // GitHub understands the created:> qualifier; Gitea has no such grammar,
+            // so there we rank the most recently updated repos by stars instead.
+            const results =
+                this.adapter.forge === 'github'
+                    ? await this.adapter.searchRepos(`created:>${since}`, { language, sort: 'stars', limit })
+                    : await this.adapter.searchRepos('', { language, sort: 'updated', limit });
 
-            const repos = data.items.map(repo => ({
-                id: repo.id,
-                owner: repo.owner?.login || '',
-                name: repo.name,
-                fullName: repo.full_name,
-                description: repo.description,
-                stars: repo.stargazers_count,
-                forks: repo.forks_count,
-                watchers: repo.watchers_count,
-                openIssues: repo.open_issues_count,
-                language: repo.language,
-                topics: repo.topics || [],
-                avatarUrl: repo.owner?.avatar_url || '',
-                htmlUrl: repo.html_url,
-            }));
+            const repos = results.map((r) => toServiceRepo(r, true));
 
             // Cache results
             if (this.redis) {
@@ -132,41 +156,9 @@ export class GitHubService {
             limit?: number;
         } = {}
     ) {
-        const { language, topics, minStars, sort = 'stars', limit = 30 } = options;
-
         try {
-            let searchQuery = query;
-
-            if (language) searchQuery += ` language:${language}`;
-            if (topics && topics.length > 0) {
-                topics.forEach(topic => {
-                    searchQuery += ` topic:${topic}`;
-                });
-            }
-            if (minStars) searchQuery += ` stars:>=${minStars}`;
-
-            const { data } = await this.octokit.search.repos({
-                q: searchQuery,
-                sort,
-                order: 'desc',
-                per_page: limit,
-            });
-
-            return data.items.map(repo => ({
-                id: repo.id,
-                owner: repo.owner?.login || '',
-                name: repo.name,
-                fullName: repo.full_name,
-                description: repo.description,
-                stars: repo.stargazers_count,
-                forks: repo.forks_count,
-                watchers: repo.watchers_count,
-                openIssues: repo.open_issues_count,
-                language: repo.language,
-                topics: repo.topics || [],
-                avatarUrl: repo.owner?.avatar_url || '',
-                htmlUrl: repo.html_url,
-            }));
+            const results = await this.adapter.searchRepos(query, options);
+            return results.map((r) => toServiceRepo(r, true));
         } catch (error: any) {
             logger.error('Failed to search repositories:', error);
             throw new Error('Failed to search repositories');
@@ -177,7 +169,7 @@ export class GitHubService {
      * Get repository details
      */
     async getRepositoryDetails(owner: string, repo: string) {
-        const cacheKey = `github:repo:${owner}/${repo}`;
+        const cacheKey = `${this.keyPrefix}:repo:${owner}/${repo}`;
 
         // Try cache first
         if (this.redis) {
@@ -188,23 +180,8 @@ export class GitHubService {
         }
 
         try {
-            const { data } = await this.octokit.repos.get({ owner, repo });
-
-            const repoData = {
-                id: data.id,
-                owner: data.owner.login,
-                name: data.name,
-                fullName: data.full_name,
-                description: data.description,
-                stars: data.stargazers_count,
-                forks: data.forks_count,
-                watchers: data.watchers_count,
-                openIssues: data.open_issues_count,
-                language: data.language,
-                topics: data.topics || [],
-                avatarUrl: data.owner.avatar_url,
-                htmlUrl: data.html_url,
-            };
+            const data = await this.adapter.getRepo(owner, repo);
+            const repoData = toServiceRepo(data, true);
 
             // Cache results
             if (this.redis) {
@@ -220,10 +197,10 @@ export class GitHubService {
 
     /**
      * Get the per-language byte breakdown for a repository.
-     * Returns a map of language name -> bytes, as reported by the GitHub API.
+     * Returns a map of language name -> bytes, as reported by the forge.
      */
     async getRepositoryLanguages(owner: string, repo: string): Promise<Record<string, number>> {
-        const cacheKey = `github:languages:${owner}/${repo}`;
+        const cacheKey = `${this.keyPrefix}:languages:${owner}/${repo}`;
 
         if (this.redis) {
             const cached = await this.redis.get(cacheKey);
@@ -232,7 +209,7 @@ export class GitHubService {
             }
         }
 
-        const { data } = await this.octokit.repos.listLanguages({ owner, repo });
+        const data = await this.adapter.getRepoLanguages(owner, repo);
 
         if (this.redis) {
             await this.redis.setex(cacheKey, CACHE_TTL.REPOSITORY, JSON.stringify(data));
@@ -246,27 +223,11 @@ export class GitHubService {
      */
     async getRepositoriesByLanguage(language: string, limit: number = 30) {
         try {
-            const { data } = await this.octokit.search.repos({
-                q: `language:${language}`,
-                sort: 'stars',
-                order: 'desc',
-                per_page: limit,
-            });
-
-            return data.items.map(repo => ({
-                id: repo.id,
-                owner: repo.owner?.login || '',
-                name: repo.name,
-                fullName: repo.full_name,
-                description: repo.description,
-                stars: repo.stargazers_count,
-                forks: repo.forks_count,
-                watchers: repo.watchers_count,
-                language: repo.language,
-                topics: repo.topics || [],
-                avatarUrl: repo.owner?.avatar_url || '',
-                htmlUrl: repo.html_url,
-            }));
+            const results =
+                this.adapter.forge === 'github'
+                    ? await this.adapter.searchRepos(`language:${language}`, { sort: 'stars', limit })
+                    : await this.adapter.searchRepos('', { language, sort: 'stars', limit });
+            return results.map((r) => toServiceRepo(r, false));
         } catch (error: any) {
             logger.error(`Failed to get repositories for language ${language}:`, error);
             throw new Error('Failed to get repositories by language');
@@ -278,27 +239,11 @@ export class GitHubService {
      */
     async getRepositoriesByTopic(topic: string, limit: number = 30) {
         try {
-            const { data } = await this.octokit.search.repos({
-                q: `topic:${topic}`,
-                sort: 'stars',
-                order: 'desc',
-                per_page: limit,
-            });
-
-            return data.items.map(repo => ({
-                id: repo.id,
-                owner: repo.owner?.login || '',
-                name: repo.name,
-                fullName: repo.full_name,
-                description: repo.description,
-                stars: repo.stargazers_count,
-                forks: repo.forks_count,
-                watchers: repo.watchers_count,
-                language: repo.language,
-                topics: repo.topics || [],
-                avatarUrl: repo.owner?.avatar_url || '',
-                htmlUrl: repo.html_url,
-            }));
+            const results =
+                this.adapter.forge === 'github'
+                    ? await this.adapter.searchRepos(`topic:${topic}`, { sort: 'stars', limit })
+                    : await this.adapter.searchRepos('', { topics: [topic], sort: 'stars', limit });
+            return results.map((r) => toServiceRepo(r, false));
         } catch (error: any) {
             logger.error(`Failed to get repositories for topic ${topic}:`, error);
             throw new Error('Failed to get repositories by topic');
@@ -306,7 +251,7 @@ export class GitHubService {
     }
 
     /**
-     * Sync repository to database
+     * Sync repository to database (tags the row with the adapter's forge)
      */
     async syncRepositoryToDb(owner: string, name: string) {
         try {
@@ -318,6 +263,8 @@ export class GitHubService {
                     owner: repoData.owner,
                     name: repoData.name,
                     fullName: repoData.fullName,
+                    forge: this.adapter.forge,
+                    forgeRepoId: String(repoData.id),
                     description: repoData.description,
                     stars: repoData.stars,
                     forks: repoData.forks,
@@ -366,22 +313,22 @@ export class GitHubService {
     }
 
     // ============================================
-    // TWO-WAY GITHUB ACTIONS (write-back via user OAuth token)
+    // TWO-WAY FORGE ACTIONS (write-back via user token)
     //
     // Ported from gh-social (githubApi.ts: starAction, followAction,
-    // hasIStarredTheRepo, amIFollowingTheUser). These require a per-user OAuth
-    // token with the `public_repo`/`user:follow` scopes — construct the service
-    // with `new GitHubService(userAccessToken)`. The shared app token used by
-    // the singleton MUST NOT be used here, so each method guards against it.
+    // hasIStarredTheRepo, amIFollowingTheUser). These require a per-user token
+    // — construct the service with `new GitHubService(userAccessToken)` (or an
+    // adapter built with a token). The shared app token used by the singleton
+    // MUST NOT be used here, so each method guards against it.
     // ============================================
 
     /**
-     * Guard: write actions require a per-user OAuth token, never the shared
+     * Guard: write actions require a per-user token, never the shared
      * app/server token. Throws a clear error when the service was built without
      * an explicit token.
      */
     private assertUserToken(): void {
-        if (!this.userAccessToken) {
+        if (!this.userAccessToken && !this.adapter.hasUserToken) {
             throw new Error(
                 'A GitHub user access token is required for write actions. ' +
                 'Construct GitHubService with the user OAuth token.'
@@ -390,7 +337,7 @@ export class GitHubService {
     }
 
     /**
-     * Star a repository on GitHub.com on behalf of the authenticated user.
+     * Star a repository on behalf of the authenticated user.
      * Idempotent: starring an already-starred repo still resolves to starred.
      * @param fullName - "owner/repo"
      * @returns true when the repo is starred after the call.
@@ -399,8 +346,7 @@ export class GitHubService {
         this.assertUserToken();
         const { owner, repo } = parseRepoFullName(fullName);
         try {
-            await this.octokit.activity.starRepoForAuthenticatedUser({ owner, repo });
-            return true;
+            return await this.adapter.starRepo(owner, repo);
         } catch (error: unknown) {
             logger.error(`Failed to star repo ${fullName}:`, error);
             throw new Error('Failed to star repository on GitHub');
@@ -408,7 +354,7 @@ export class GitHubService {
     }
 
     /**
-     * Remove a star from a repository on GitHub.com.
+     * Remove a star from a repository.
      * Idempotent: unstarring a not-starred repo still resolves to not-starred.
      * @returns true when the repo is no longer starred after the call.
      */
@@ -416,8 +362,7 @@ export class GitHubService {
         this.assertUserToken();
         const { owner, repo } = parseRepoFullName(fullName);
         try {
-            await this.octokit.activity.unstarRepoForAuthenticatedUser({ owner, repo });
-            return true;
+            return await this.adapter.unstarRepo(owner, repo);
         } catch (error: unknown) {
             logger.error(`Failed to unstar repo ${fullName}:`, error);
             throw new Error('Failed to unstar repository on GitHub');
@@ -426,32 +371,28 @@ export class GitHubService {
 
     /**
      * Live check: has the authenticated user starred this repo?
-     * GitHub returns 204 when starred and 404 when not.
+     * Both forges return 204 when starred and 404 when not.
      */
     async hasStarred(fullName: string): Promise<boolean> {
         this.assertUserToken();
         const { owner, repo } = parseRepoFullName(fullName);
         try {
-            await this.octokit.activity.checkRepoIsStarredByAuthenticatedUser({ owner, repo });
-            return true;
+            return await this.adapter.hasStarred(owner, repo);
         } catch (error: unknown) {
-            if (isNotFoundError(error)) return false;
             logger.error(`Failed to check star status for ${fullName}:`, error);
             throw new Error('Failed to check star status on GitHub');
         }
     }
 
     /**
-     * Follow a GitHub user on behalf of the authenticated user.
-     * Idempotent.
+     * Follow a user on behalf of the authenticated user. Idempotent.
      * @returns true when the user is followed after the call.
      */
     async followUser(username: string): Promise<boolean> {
         this.assertUserToken();
         const normalized = normalizeUsername(username);
         try {
-            await this.octokit.users.follow({ username: normalized });
-            return true;
+            return await this.adapter.followUser(normalized);
         } catch (error: unknown) {
             logger.error(`Failed to follow user ${normalized}:`, error);
             throw new Error('Failed to follow user on GitHub');
@@ -459,15 +400,14 @@ export class GitHubService {
     }
 
     /**
-     * Unfollow a GitHub user. Idempotent.
+     * Unfollow a user. Idempotent.
      * @returns true when the user is no longer followed after the call.
      */
     async unfollowUser(username: string): Promise<boolean> {
         this.assertUserToken();
         const normalized = normalizeUsername(username);
         try {
-            await this.octokit.users.unfollow({ username: normalized });
-            return true;
+            return await this.adapter.unfollowUser(normalized);
         } catch (error: unknown) {
             logger.error(`Failed to unfollow user ${normalized}:`, error);
             throw new Error('Failed to unfollow user on GitHub');
@@ -475,17 +415,15 @@ export class GitHubService {
     }
 
     /**
-     * Live check: is the authenticated user following this GitHub user?
-     * GitHub returns 204 when following and 404 when not.
+     * Live check: is the authenticated user following this user?
+     * Both forges return 204 when following and 404 when not.
      */
     async isFollowing(username: string): Promise<boolean> {
         this.assertUserToken();
         const normalized = normalizeUsername(username);
         try {
-            await this.octokit.users.checkPersonIsFollowedByAuthenticated({ username: normalized });
-            return true;
+            return await this.adapter.isFollowing(normalized);
         } catch (error: unknown) {
-            if (isNotFoundError(error)) return false;
             logger.error(`Failed to check follow status for ${normalized}:`, error);
             throw new Error('Failed to check follow status on GitHub');
         }
@@ -496,12 +434,7 @@ export class GitHubService {
      */
     async getRateLimit() {
         try {
-            const { data } = await this.octokit.rateLimit.get();
-            return {
-                limit: data.rate.limit,
-                remaining: data.rate.remaining,
-                reset: new Date(data.rate.reset * 1000),
-            };
+            return await this.adapter.getRateLimit();
         } catch (error: any) {
             logger.error('Failed to get rate limit:', error);
             throw new Error('Failed to get rate limit');
@@ -524,5 +457,10 @@ export class GitHubService {
     }
 }
 
-// Export singleton instance
+/** Same service API against any forge. */
+export function forgeService(forge: ForgeKind, token?: string, baseUrl?: string): GitHubService {
+    return new GitHubService(token, createForgeAdapter({ forge, token, baseUrl }));
+}
+
+// Export singleton instance (GitHub, app token)
 export const githubService = new GitHubService();

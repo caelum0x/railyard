@@ -3,18 +3,19 @@ import { AuthRequest } from '../middleware/auth';
 import prisma from '../utils/prisma';
 import { Octokit } from '@octokit/rest';
 import { asyncHandler, Errors, ApiError } from '../middleware/errorHandler';
+import { getGitHubAccessToken } from '../services/forgeConnectionService';
 
 export const claimController = {
   // GET /api/claim/my-repos - Get user's claimable repos
   getMyRepos: asyncHandler(async (req: AuthRequest, res: Response) => {
     const userId = req.userId!;
-    const user = await prisma.user.findUnique({ where: { id: userId } });
+    const githubToken = await getGitHubAccessToken(userId);
 
-    if (!user?.githubAccessToken) {
+    if (!githubToken) {
       throw Errors.badRequest('GitHub not connected');
     }
 
-    const octokit = new Octokit({ auth: user.githubAccessToken });
+    const octokit = new Octokit({ auth: githubToken });
     const { data: repos } = await octokit.repos.listForAuthenticatedUser({
       per_page: 100,
       sort: 'updated',
@@ -43,12 +44,12 @@ export const claimController = {
     }
 
     // Verify the user actually has access to this repository via GitHub
-    const user = await prisma.user.findUnique({ where: { id: userId } });
-    if (!user?.githubAccessToken) {
+    const githubToken = await getGitHubAccessToken(userId);
+    if (!githubToken) {
       throw Errors.badRequest('GitHub not connected');
     }
 
-    const octokit = new Octokit({ auth: user.githubAccessToken });
+    const octokit = new Octokit({ auth: githubToken });
     try {
       const { data: repo } = await octokit.repos.get({ owner, repo: name });
       // Verify user has admin/push permissions (is owner or collaborator)
@@ -120,13 +121,17 @@ export const claimController = {
     const name = repoFullName.slice(slashIndex + 1);
 
     // Verify the user has a connected GitHub account
-    const user = await prisma.user.findUnique({ where: { id: userId } });
-    if (!user?.githubAccessToken) {
+    const githubToken = await getGitHubAccessToken(userId);
+    if (!githubToken) {
       throw Errors.badRequest('GitHub not connected. Connect your GitHub account to claim a repository.');
+    }
+    const user = await prisma.user.findUnique({ where: { id: userId }, select: { githubUsername: true } });
+    if (!user) {
+      throw Errors.notFound('User');
     }
 
     // Verify the authenticated user actually owns/has write access to the repo on GitHub
-    const octokit = new Octokit({ auth: user.githubAccessToken });
+    const octokit = new Octokit({ auth: githubToken });
     try {
       const { data: repo } = await octokit.repos.get({ owner, repo: name });
       if (!repo.permissions?.admin && !repo.permissions?.push) {

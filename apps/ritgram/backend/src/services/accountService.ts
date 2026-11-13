@@ -211,6 +211,7 @@ export async function unlinkAccount(
         where: { id: userId },
         data: { githubId: null, githubUsername: null, githubAccessToken: null },
       });
+      await prisma.forgeConnection.deleteMany({ where: { userId, forge: 'github' } });
       logger.info(`Primary GitHub unlinked for user ${userId}`);
       return { success: true, message: 'GitHub account unlinked successfully' };
     }

@@ -1,0 +1,91 @@
+import { Router, Request, Response } from 'express';
+import { authenticate, AuthRequest } from '../middleware/auth';
+import { FORGE_KINDS, ForgeKind, isForgeKind } from '../forge';
+import {
+  getMergedForgeFeed,
+  getRepoForgeActivity,
+  getUserForgeActivity,
+} from '../services/forgeActivityService';
+
+const router = Router();
+
+function intParam(value: unknown, fallback: number): number {
+  const n = parseInt(String(value ?? ''), 10);
+  return Number.isNaN(n) ? fallback : n;
+}
+
+function forgeFilter(value: unknown): ForgeKind[] | undefined {
+  if (typeof value !== 'string' || !value) return undefined;
+  const picked = value.split(',').map((v) => v.trim()).filter(isForgeKind);
+  return picked.length > 0 ? picked : undefined;
+}
+
+function errorMessage(error: unknown, fallback: string): string {
+  return error instanceof Error ? error.message : fallback;
+}
+
+/**
+ * GET /api/v1/forge-activity/feed?page=&perPage=&forges=github,gitea
+ * Merged feed: GitHub polled + Gitea webhook-pushed (+ Gitea polled when connected).
+ */
+router.get('/feed', authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    const feed = await getMergedForgeFeed(req.userId!, {
+      page: intParam(req.query.page, 1),
+      perPage: intParam(req.query.perPage, 20),
+      forges: forgeFilter(req.query.forges),
+    });
+    res.json({
+      success: true,
+      data: feed.items,
+      meta: { page: feed.page, perPage: feed.perPage, hasMore: feed.hasMore, sources: feed.sources },
+    });
+  } catch (error: unknown) {
+    res.status(500).json({ success: false, error: errorMessage(error, 'Failed to load forge activity feed') });
+  }
+});
+
+/**
+ * GET /api/v1/forge-activity/repo/:forge/:owner/:name
+ * Public activity for one repository (polled + stored webhook rows).
+ */
+router.get('/repo/:forge/:owner/:name', async (req: Request, res: Response) => {
+  const { forge, owner, name } = req.params;
+  if (!isForgeKind(forge)) {
+    return res.status(400).json({ success: false, error: `forge must be one of ${FORGE_KINDS.join(', ')}` });
+  }
+  try {
+    const feed = await getRepoForgeActivity(forge, owner, name, {
+      page: intParam(req.query.page, 1),
+      perPage: intParam(req.query.perPage, 20),
+    });
+    return res.json({
+      success: true,
+      data: feed.items,
+      meta: { page: feed.page, perPage: feed.perPage, hasMore: feed.hasMore, sources: feed.sources },
+    });
+  } catch (error: unknown) {
+    return res.status(500).json({ success: false, error: errorMessage(error, 'Failed to load repository activity') });
+  }
+});
+
+/**
+ * GET /api/v1/forge-activity/user/:forge/:login
+ * Public activity performed by a user on a forge.
+ */
+router.get('/user/:forge/:login', async (req: Request, res: Response) => {
+  const { forge, login } = req.params;
+  if (!isForgeKind(forge)) {
+    return res.status(400).json({ success: false, error: `forge must be one of ${FORGE_KINDS.join(', ')}` });
+  }
+  try {
+    const page = intParam(req.query.page, 1);
+    const perPage = intParam(req.query.perPage, 30);
+    const items = await getUserForgeActivity(forge, login, { page, perPage });
+    return res.json({ success: true, data: items, meta: { page, perPage, forge } });
+  } catch (error: unknown) {
+    return res.status(500).json({ success: false, error: errorMessage(error, 'Failed to load user activity') });
+  }
+});
+
+export default router;

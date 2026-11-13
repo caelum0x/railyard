@@ -1,10 +1,12 @@
-import { Octokit } from '@octokit/rest';
 import { prisma } from '../utils/prisma';
 import { GitHubEventType, Prisma } from '@prisma/client';
 import logger from '../utils/logger';
 import { createNotification } from './notificationService';
-import { generateWebhookSecret } from '../middleware/githubWebhookAuth';
+import { generateWebhookSecret } from '../middleware/forgeWebhookAuth';
 import { cache } from './redisService';
+import { ForgeKind, GitHubForgeAdapter, forgeAdapterForUser } from '../forge';
+import { ForgeWebhookEvent } from '../forge/webhook/types';
+import { toGitHubCompatPayload } from '../forge/webhook/normalize';
 
 interface GitHubWebhookPayload {
   action?: string;
@@ -26,6 +28,7 @@ interface GitHubWebhookPayload {
 
 interface ActivityData {
   repositoryId: string;
+  forge: ForgeKind;
   eventType: GitHubEventType;
   eventId: string;
   action?: string;
@@ -42,7 +45,8 @@ interface ActivityData {
 }
 
 /**
- * Process incoming GitHub webhook event
+ * Process incoming GitHub webhook event (raw GitHub payload). Unchanged entry
+ * point for GitHub deliveries; Gitea deliveries come in via processForgeEvent.
  */
 export async function processGitHubEvent(
   event: string,
@@ -50,29 +54,52 @@ export async function processGitHubEvent(
   repositoryId: string,
   payload: GitHubWebhookPayload
 ): Promise<void> {
+  return processEventPayload('github', event, deliveryId, repositoryId, payload);
+}
+
+/**
+ * Process one normalized forge event (GitHub or Gitea). GitHub keeps its raw
+ * payload so behavior is byte-identical to processGitHubEvent; Gitea payloads
+ * are bridged into the same shape by toGitHubCompatPayload.
+ */
+export async function processForgeEvent(normalized: ForgeWebhookEvent, repositoryId: string): Promise<void> {
+  const payload = (normalized.forge === 'github'
+    ? normalized.raw
+    : toGitHubCompatPayload(normalized)) as GitHubWebhookPayload;
+  return processEventPayload(normalized.forge, normalized.event, normalized.eventId, repositoryId, payload);
+}
+
+async function processEventPayload(
+  forge: ForgeKind,
+  event: string,
+  eventId: string,
+  repositoryId: string,
+  payload: GitHubWebhookPayload
+): Promise<void> {
   try {
     // Check for duplicate delivery (idempotency)
     const existing = await prisma.repositoryActivity.findUnique({
-      where: { eventId: deliveryId }
+      where: { eventId }
     });
 
     if (existing) {
-      logger.debug(`Duplicate webhook delivery ignored: ${deliveryId}`);
+      logger.debug(`Duplicate webhook delivery ignored: ${eventId}`);
       return;
     }
 
     // Route to appropriate handler
     const eventType = mapEventToType(event);
     if (!eventType) {
-      logger.debug(`Unhandled GitHub event type: ${event}`);
+      logger.debug(`Unhandled ${forge} event type: ${event}`);
       return;
     }
 
     const activityData = await extractActivityData(
       eventType,
-      deliveryId,
+      eventId,
       repositoryId,
-      payload
+      payload,
+      forge
     );
 
     if (!activityData) {
@@ -88,9 +115,9 @@ export async function processGitHubEvent(
     // Notify repository followers
     await notifyFollowers(repositoryId, activity, payload);
 
-    logger.info(`Activity created: ${eventType} for repo ${repositoryId}`);
+    logger.info(`Activity created: ${eventType} (${forge}) for repo ${repositoryId}`);
   } catch (error) {
-    logger.error('Process GitHub event error:', error);
+    logger.error(`Process ${forge} event error:`, error);
     throw error;
   }
 }
@@ -120,10 +147,12 @@ async function extractActivityData(
   eventType: GitHubEventType,
   deliveryId: string,
   repositoryId: string,
-  payload: GitHubWebhookPayload
+  payload: GitHubWebhookPayload,
+  forge: ForgeKind = 'github'
 ): Promise<ActivityData | null> {
   const baseData: Partial<ActivityData> = {
     repositoryId,
+    forge,
     eventType,
     eventId: deliveryId,
     action: payload.action,
@@ -341,15 +370,27 @@ async function notifyFollowers(
   }
 }
 
+const FORGE_LABEL: Record<ForgeKind, string> = { github: 'GitHub', gitea: 'Gitea' };
+
+/** Public URL the forge should deliver to. GitHub keeps its historical path. */
+function incomingWebhookUrl(forge: ForgeKind): string {
+  const apiUrl = process.env.API_URL || 'https://api.gitgram.com';
+  return forge === 'github'
+    ? `${apiUrl}/api/v1/github/webhooks/incoming`
+    : `${apiUrl}/api/v1/forge/webhooks/incoming`;
+}
+
 /**
- * Register a webhook with GitHub for a repository
+ * Register a webhook on the repository's forge (GitHub or Gitea).
+ * The forge defaults to whatever the stored Repository row says.
  */
 export async function registerWebhook(
   userId: string,
   owner: string,
   repo: string,
-  events: string[] = ['push', 'pull_request', 'issues', 'release', 'star']
-): Promise<{ webhookId: number; secret: string }> {
+  events: string[] = ['push', 'pull_request', 'issues', 'release', 'star'],
+  requestedForge?: ForgeKind
+): Promise<{ webhookId: number; secret: string; forge: ForgeKind }> {
   // Find or create repository
   let repository = await prisma.repository.findUnique({
     where: { fullName: `${owner}/${repo}` }
@@ -357,6 +398,11 @@ export async function registerWebhook(
 
   if (!repository) {
     throw new Error('Repository not found. Please add it to Gitgram first.');
+  }
+
+  const forge: ForgeKind = requestedForge ?? (repository.forge === 'gitea' ? 'gitea' : 'github');
+  if (repository.forge !== forge) {
+    throw new Error(`Repository ${owner}/${repo} lives on ${repository.forge}, not ${forge}`);
   }
 
   // Check if webhook already exists
@@ -368,46 +414,24 @@ export async function registerWebhook(
     throw new Error('Webhook already configured for this repository');
   }
 
-  // Get user's GitHub token
-  const user = await prisma.user.findUnique({
-    where: { id: userId },
-    select: { githubAccessToken: true }
-  });
-
-  if (!user?.githubAccessToken) {
-    throw new Error('GitHub authentication required');
+  // Get the user's credential for this forge (GitHub falls back to the legacy column)
+  const adapter = await forgeAdapterForUser(userId, forge);
+  if (!adapter) {
+    throw new Error(`${FORGE_LABEL[forge]} authentication required`);
   }
 
   const secret = generateWebhookSecret();
-  const webhookUrl = `${process.env.API_URL || 'https://api.gitgram.com'}/api/v1/github/webhooks/incoming`;
+  const webhookUrl = incomingWebhookUrl(forge);
 
-  // Create webhook on GitHub
-  const response = await fetch(`https://api.github.com/repos/${owner}/${repo}/hooks`, {
-    method: 'POST',
-    headers: {
-      'Accept': 'application/vnd.github+json',
-      'Authorization': `Bearer ${user.githubAccessToken}`,
-      'X-GitHub-Api-Version': '2022-11-28'
-    },
-    body: JSON.stringify({
-      name: 'web',
-      active: true,
-      events: events,
-      config: {
-        url: webhookUrl,
-        content_type: 'json',
-        secret: secret,
-        insecure_ssl: '0'
-      }
-    })
-  });
-
-  if (!response.ok) {
-    const error = await response.json() as { message?: string };
-    throw new Error(`GitHub API error: ${error.message || 'Failed to create webhook'}`);
+  // Create webhook on the forge
+  let hookId: number;
+  try {
+    const created = await adapter.createWebhook(owner, repo, webhookUrl, secret, events);
+    hookId = created.id;
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : undefined;
+    throw new Error(`${FORGE_LABEL[forge]} API error: ${message || 'Failed to create webhook'}`);
   }
-
-  const webhookData = await response.json() as { id: number };
 
   // Map events to our enum
   const eventTypes: GitHubEventType[] = events
@@ -419,22 +443,24 @@ export async function registerWebhook(
     where: { repositoryId: repository.id },
     create: {
       repositoryId: repository.id,
-      webhookId: webhookData.id,
+      forge,
+      webhookId: hookId,
       secret,
       events: eventTypes,
       active: true
     },
     update: {
-      webhookId: webhookData.id,
+      forge,
+      webhookId: hookId,
       secret,
       events: eventTypes,
       active: true
     }
   });
 
-  logger.info(`Webhook registered for ${owner}/${repo}`);
+  logger.info(`Webhook registered for ${owner}/${repo} on ${forge}`);
 
-  return { webhookId: webhookData.id, secret };
+  return { webhookId: hookId, secret, forge };
 }
 
 /**
@@ -454,28 +480,15 @@ export async function deactivateWebhook(
     throw new Error('No webhook configured for this repository');
   }
 
-  // Get user's GitHub token
-  const user = await prisma.user.findUnique({
-    where: { id: userId },
-    select: { githubAccessToken: true }
-  });
+  const forge: ForgeKind = repository.webhook.forge === 'gitea' ? 'gitea' : 'github';
+  const adapter = await forgeAdapterForUser(userId, forge);
 
-  if (user?.githubAccessToken && repository.webhook.webhookId) {
-    // Delete webhook from GitHub
+  if (adapter && repository.webhook.webhookId) {
+    // Delete webhook from the forge
     try {
-      await fetch(
-        `https://api.github.com/repos/${owner}/${repo}/hooks/${repository.webhook.webhookId}`,
-        {
-          method: 'DELETE',
-          headers: {
-            'Accept': 'application/vnd.github+json',
-            'Authorization': `Bearer ${user.githubAccessToken}`,
-            'X-GitHub-Api-Version': '2022-11-28'
-          }
-        }
-      );
+      await adapter.deleteWebhook(owner, repo, repository.webhook.webhookId);
     } catch (error) {
-      logger.error('Failed to delete webhook from GitHub:', error);
+      logger.error(`Failed to delete webhook from ${FORGE_LABEL[forge]}:`, error);
     }
   }
 
@@ -610,18 +623,21 @@ export async function fetchUserGitHubActivity(userId: string): Promise<GitHubEve
 
   const user = await prisma.user.findUnique({
     where: { id: userId },
-    select: { githubAccessToken: true, githubUsername: true },
+    select: { githubUsername: true },
   });
 
-  if (!user?.githubAccessToken) {
+  const adapter = await forgeAdapterForUser(userId, 'github');
+  if (!adapter) {
     throw new Error('GitHub authentication required for this user');
   }
 
-  if (!user.githubUsername) {
+  if (!user?.githubUsername) {
     throw new Error('GitHub username not available for this user');
   }
 
-  const octokit = new Octokit({ auth: user.githubAccessToken });
+  // Raw GitHub Events API shape is needed below (PushEvent/payload.*), so use
+  // the adapter's Octokit escape hatch rather than the normalized feed.
+  const octokit = (adapter as GitHubForgeAdapter).raw;
 
   const { data } = await octokit.activity.listReceivedEventsForUser({
     username: user.githubUsername,

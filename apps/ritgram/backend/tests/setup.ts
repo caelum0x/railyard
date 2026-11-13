@@ -387,6 +387,7 @@ const mockPrisma: any = {
   emailPreferences: createMockPrismaModel(),
   engagementAnomaly: createMockPrismaModel(),
   gitHubWebhook: createMockPrismaModel(),
+  forgeConnection: createMockPrismaModel(),
   interaction: createMockPrismaModel(),
   linkPreview: createMockPrismaModel(),
   linkedAccount: createMockPrismaModel(),

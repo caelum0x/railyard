@@ -1,6 +1,7 @@
 import crypto from 'crypto';
 import { prisma } from '../utils/prisma';
 import logger from '../utils/logger';
+import { ForgeKind } from '../forge/types';
 
 // ---------------------------------------------------------------------------
 // Payload interfaces
@@ -39,6 +40,8 @@ export interface GitHubPushPayload {
   forced: boolean;
   repository: GitHubRepository;
   sender: GitHubSender;
+  /** Which forge delivered this payload; absent/undefined means GitHub. */
+  forge?: ForgeKind;
   pusher: {
     name: string;
     email?: string;
@@ -60,6 +63,8 @@ export interface GitHubPRPayload {
   pull_request: GitHubPullRequest;
   repository: GitHubRepository;
   sender: GitHubSender;
+  /** Which forge delivered this payload; absent/undefined means GitHub. */
+  forge?: ForgeKind;
 }
 
 export interface GitHubRelease {
@@ -76,6 +81,8 @@ export interface GitHubReleasePayload {
   release: GitHubRelease;
   repository: GitHubRepository;
   sender: GitHubSender;
+  /** Which forge delivered this payload; absent/undefined means GitHub. */
+  forge?: ForgeKind;
 }
 
 export interface GitHubStarPayload {
@@ -83,6 +90,8 @@ export interface GitHubStarPayload {
   starred_at: string | null;
   repository: GitHubRepository;
   sender: GitHubSender;
+  /** Which forge delivered this payload; absent/undefined means GitHub. */
+  forge?: ForgeKind;
 }
 
 // ---------------------------------------------------------------------------
@@ -100,19 +109,28 @@ interface ResolvedRepo {
 }
 
 /**
- * Look up the Gitgram user whose githubUsername matches the given login.
+ * Look up the Gitgram user behind a forge login.
+ * GitHub: User.githubUsername (legacy) or a github ForgeConnection.
+ * Gitea:  the user's gitea ForgeConnection login.
  * Returns null if no connected user is found or if they have no Account record.
  */
-async function resolveUserByGitHubLogin(
-  githubLogin: string
+async function resolveUserByForgeLogin(
+  login: string,
+  forge: ForgeKind = 'github'
 ): Promise<ResolvedUser | null> {
-  const user = await prisma.user.findFirst({
-    where: { githubUsername: githubLogin },
-    select: {
-      id: true,
-      account: { select: { id: true } },
-    },
-  });
+  const select = { id: true, account: { select: { id: true } } } as const;
+  const user =
+    forge === 'github'
+      ? await prisma.user.findFirst({
+          where: {
+            OR: [{ githubUsername: login }, { forgeConnections: { some: { forge: 'github', login } } }],
+          },
+          select,
+        })
+      : await prisma.user.findFirst({
+          where: { forgeConnections: { some: { forge, login } } },
+          select,
+        });
 
   if (!user || !user.account?.id) {
     return null;
@@ -181,7 +199,7 @@ export async function processGitHubPush(
 ): Promise<void> {
   const { repository, sender, commits, ref } = payload;
 
-  const resolvedUser = await resolveUserByGitHubLogin(sender.login);
+  const resolvedUser = await resolveUserByForgeLogin(sender.login, payload.forge ?? 'github');
   if (!resolvedUser) {
     logger.debug(
       `webhookProcessor: push ignored — no Gitgram user for GitHub login "${sender.login}"`
@@ -239,7 +257,7 @@ export async function processGitHubPullRequest(
     return;
   }
 
-  const resolvedUser = await resolveUserByGitHubLogin(sender.login);
+  const resolvedUser = await resolveUserByForgeLogin(sender.login, payload.forge ?? 'github');
   if (!resolvedUser) {
     logger.debug(
       `webhookProcessor: pull_request ignored — no Gitgram user for "${sender.login}"`
@@ -289,7 +307,7 @@ export async function processGitHubRelease(
     return;
   }
 
-  const resolvedUser = await resolveUserByGitHubLogin(sender.login);
+  const resolvedUser = await resolveUserByForgeLogin(sender.login, payload.forge ?? 'github');
   if (!resolvedUser) {
     logger.debug(
       `webhookProcessor: release ignored — no Gitgram user for "${sender.login}"`

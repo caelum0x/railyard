@@ -1,4 +1,5 @@
 import { Octokit } from '@octokit/rest';
+import { getGitHubAccessToken } from './forgeConnectionService';
 import prisma from '../utils/prisma';
 import { cache } from './redisService';
 import logger from '../utils/logger';
@@ -291,17 +292,14 @@ export async function getFollowSuggestions(
   }
 
   try {
-    // Fetch caller's GitHub access token
-    const user = await prisma.user.findUnique({
-      where: { id: userId },
-      select: { githubAccessToken: true, githubUsername: true },
-    });
+    // Fetch caller's GitHub access token (forge connection, legacy column fallback)
+    const githubToken = await getGitHubAccessToken(userId);
 
-    if (!user?.githubAccessToken) {
+    if (!githubToken) {
       return [];
     }
 
-    const octokit = new Octokit({ auth: user.githubAccessToken });
+    const octokit = new Octokit({ auth: githubToken });
 
     // Fetch up to 100 GitHub followers of the authenticated user
     const { data: ghFollowers } = await octokit.users.listFollowersForAuthenticatedUser({

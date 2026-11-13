@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { authenticate } from '../middleware/auth';
-import { verifyGitHubWebhook } from '../middleware/githubWebhookAuth';
+import { verifyForgeWebhook } from '../middleware/forgeWebhookAuth';
 import {
   handleWebhook,
   registerWebhookHandler,
@@ -12,8 +12,10 @@ import { registerWebhookValidator, ownerRepoParamsValidator } from '../validator
 
 const router = Router();
 
-// Incoming webhook from GitHub (uses signature verification, no auth)
-router.post('/incoming', verifyGitHubWebhook, handleWebhook);
+// Incoming webhook from GitHub or Gitea (HMAC signature verification, no user auth).
+// Mounted at both /api/v1/github/webhooks and /api/v1/forge/webhooks; index.ts keeps
+// the body raw on the /incoming paths so the signature covers the exact bytes.
+router.post('/incoming', verifyForgeWebhook, handleWebhook);
 
 // Webhook management (requires user authentication)
 router.post('/register', authenticate, validate(registerWebhookValidator), registerWebhookHandler);

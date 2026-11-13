@@ -62,6 +62,8 @@ import snippetsRoutes from './routes/snippets';
 import notificationPreferencesRoutes from './routes/notificationPreferences';
 import mutedWordsRoutes from './routes/mutedWords';
 import githubWebhookRoutes from './routes/githubWebhook';
+import forgeRoutes from './routes/forges';
+import forgeActivityRoutes from './routes/forgeActivity';
 import commentActionsRoutes from './routes/commentActions';
 import followRequestsRoutes from './routes/followRequests';
 import insightsRoutes from './routes/insights';
@@ -172,6 +174,13 @@ app.use(compression());
 app.use('/api/v1/webhooks/polar', express.raw({ type: 'application/json' }), polarWebhookRoutes);
 // Creem settles the talent-graph recruiter placement / candidate-unlock fees.
 app.use('/api/v1/webhooks/creem', express.raw({ type: 'application/json' }), creemWebhookRoutes);
+
+// Forge webhooks (GitHub + Gitea) are HMAC-signed over the exact request bytes.
+// Gitea pretty-prints its JSON, so the body must be kept raw for verification.
+app.use(
+  ['/api/v1/github/webhooks/incoming', '/api/v1/forge/webhooks/incoming'],
+  express.raw({ type: () => true, limit: '10mb' })
+);
 
 // Body parsing middleware
 app.use(express.json({ limit: '10mb' }));
@@ -298,8 +307,13 @@ app.use('/api/v1/muted-words', mutedWordsRoutes);
 // Push notifications routes
 app.use('/api/v1/push-notifications', pushNotificationRoutes);
 
-// GitHub webhooks routes
+// Forge webhooks routes — GitHub keeps its historical path, Gitea/Rithub uses /forge
 app.use('/api/v1/github/webhooks', githubWebhookRoutes);
+app.use('/api/v1/forge/webhooks', githubWebhookRoutes);
+// Per-user forge connections (GitHub OAuth + Gitea/Rithub tokens)
+app.use('/api/v1/forges', forgeRoutes);
+// Forge-agnostic activity feed (GitHub polled + Gitea webhook-pushed, merged)
+app.use('/api/v1/forge-activity', forgeActivityRoutes);
 
 // Comment actions routes (like, edit, delete)
 app.use('/api/v1/posts', commentActionsRoutes);

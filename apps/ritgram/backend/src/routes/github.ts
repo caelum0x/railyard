@@ -799,18 +799,15 @@ router.post(
   authenticate,
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const userId = req.userId!;
-    const { prisma } = await import('../utils/prisma');
+    const { getGitHubAccessToken } = await import('../services/forgeConnectionService');
 
-    const user = await prisma.user.findUnique({
-      where: { id: userId },
-      select: { githubAccessToken: true },
-    });
+    const githubToken = await getGitHubAccessToken(userId);
 
-    if (!user?.githubAccessToken) {
+    if (!githubToken) {
       throw Errors.badRequest('GitHub account not linked. Connect GitHub in settings first.');
     }
 
-    const result = await syncAndAutoFollow(userId, user.githubAccessToken);
+    const result = await syncAndAutoFollow(userId, githubToken);
     res.json(result);
   })
 );
@@ -820,18 +817,15 @@ router.post(
   authenticate,
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const userId = req.userId!;
-    const { prisma } = await import('../utils/prisma');
+    const { getGitHubAccessToken } = await import('../services/forgeConnectionService');
 
-    const user = await prisma.user.findUnique({
-      where: { id: userId },
-      select: { githubAccessToken: true },
-    });
+    const githubToken = await getGitHubAccessToken(userId);
 
-    if (!user?.githubAccessToken) {
+    if (!githubToken) {
       throw Errors.badRequest('GitHub account not linked. Connect GitHub in settings first.');
     }
 
-    const result = await syncStarredAsFollows(userId, user.githubAccessToken);
+    const result = await syncStarredAsFollows(userId, githubToken);
     res.json(result);
   })
 );

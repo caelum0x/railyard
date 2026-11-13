@@ -148,6 +148,11 @@ model User {
   // Phase 9 additions
   linkedAccounts LinkedAccount[]
 
+  // Per-forge credentials (GitHub OAuth, Gitea/Rithub token). The legacy
+  // githubAccessToken column above is kept for existing users; new logins
+  // dual-write here. See services/forgeConnectionService.ts.
+  forgeConnections ForgeConnection[]
+
   // Audit trail
   auditLogs AuditLog[]
 
@@ -204,9 +209,13 @@ model AccountSwitchGrant {
 
 model Repository {
   id       String @id @default(cuid())
-  owner    String // GitHub owner
-  name     String // GitHub repo name
+  owner    String // forge owner (GitHub org/user or Gitea user/org)
+  name     String // repo name on the forge
   fullName String @unique // "owner/name"
+  // Which forge this repo lives on: "github" | "gitea". Existing rows default
+  // to github. fullName stays globally unique for now (see plan §5.4 status).
+  forge       String  @default("github")
+  forgeRepoId String? // numeric repo id on the forge, as string
 
   // Link to Account (social profile)
   account Account?
@@ -277,6 +286,7 @@ model Repository {
   @@index([claimedBy])
   @@index([organizationId])
   @@index([trending])
+  @@index([forge])
 }
 
 enum ManagerRole {
@@ -924,8 +934,9 @@ enum GitHubEventType {
 model GitHubWebhook {
   id           String            @id @default(cuid())
   repositoryId String            @unique
-  webhookId    Int?              // GitHub's webhook ID
-  secret       String            // HMAC-SHA256 secret
+  forge        String            @default("github") // github | gitea — which forge delivers to us
+  webhookId    Int?              // hook ID on the forge
+  secret       String            // HMAC-SHA256 secret (GitHub: X-Hub-Signature-256, Gitea: X-Gitea-Signature)
   events       GitHubEventType[]
   active       Boolean           @default(true)
   createdAt    DateTime          @default(now())
@@ -939,8 +950,9 @@ model GitHubWebhook {
 model RepositoryActivity {
   id           String          @id @default(cuid())
   repositoryId String
+  forge        String          @default("github") // which forge pushed this event
   eventType    GitHubEventType
-  eventId      String          @unique // GitHub delivery ID (for idempotency)
+  eventId      String          @unique // forge delivery ID (for idempotency); Gitea ids are prefixed "gitea:"
   action       String?         // opened, closed, merged, etc.
 
   // Actor info (from GitHub)
@@ -969,6 +981,34 @@ model RepositoryActivity {
   @@index([eventType])
   @@index([createdAt])
   @@index([occurredAt])
+  @@index([forge])
+}
+
+// ============================================
+// FORGE CONNECTIONS: per-user credentials for each git host
+// ============================================
+
+model ForgeConnection {
+  id           String    @id @default(cuid())
+  userId       String
+  forge        String // "github" | "gitea"
+  forgeUserId  String? // user id on the forge, as string
+  login        String? // username on the forge
+  accessToken  String
+  tokenType    String    @default("oauth") // oauth | pat
+  scopes       String[]  @default([])
+  baseUrl      String? // Gitea instance URL (null = default instance)
+  avatarUrl    String?
+  profileUrl   String?
+  lastSyncedAt DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, forge])
+  @@index([forge, forgeUserId])
+  @@index([forge, login])
 }
 
 model Interaction {
