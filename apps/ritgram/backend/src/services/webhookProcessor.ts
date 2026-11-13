@@ -144,10 +144,11 @@ async function resolveUserByForgeLogin(
  * Returns null if the repo is not found or has not been claimed.
  */
 async function resolveClaimedRepo(
-  repoFullName: string
+  repoFullName: string,
+  forge: ForgeKind = 'github'
 ): Promise<ResolvedRepo | null> {
   const repo = await prisma.repository.findUnique({
-    where: { fullName: repoFullName },
+    where: { forge_fullName: { forge, fullName: repoFullName } },
     select: { id: true, fullName: true, claimedBy: true },
   });
 
@@ -207,7 +208,7 @@ export async function processGitHubPush(
     return;
   }
 
-  const resolvedRepo = await resolveClaimedRepo(repository.full_name);
+  const resolvedRepo = await resolveClaimedRepo(repository.full_name, payload.forge ?? 'github');
   if (!resolvedRepo) {
     logger.debug(
       `webhookProcessor: push ignored — repo not claimed: ${repository.full_name}`
@@ -265,7 +266,7 @@ export async function processGitHubPullRequest(
     return;
   }
 
-  const resolvedRepo = await resolveClaimedRepo(repository.full_name);
+  const resolvedRepo = await resolveClaimedRepo(repository.full_name, payload.forge ?? 'github');
   if (!resolvedRepo) {
     logger.debug(
       `webhookProcessor: pull_request ignored — repo not claimed: ${repository.full_name}`
@@ -315,7 +316,7 @@ export async function processGitHubRelease(
     return;
   }
 
-  const resolvedRepo = await resolveClaimedRepo(repository.full_name);
+  const resolvedRepo = await resolveClaimedRepo(repository.full_name, payload.forge ?? 'github');
   if (!resolvedRepo) {
     logger.debug(
       `webhookProcessor: release ignored — repo not claimed: ${repository.full_name}`
@@ -362,7 +363,7 @@ export async function processGitHubStar(
     return;
   }
 
-  const resolvedRepo = await resolveClaimedRepo(repository.full_name);
+  const resolvedRepo = await resolveClaimedRepo(repository.full_name, payload.forge ?? 'github');
   if (!resolvedRepo) {
     logger.debug(
       `webhookProcessor: star ignored — repo not claimed: ${repository.full_name}`

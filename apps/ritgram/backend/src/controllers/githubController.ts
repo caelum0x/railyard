@@ -366,7 +366,7 @@ export const githubController = {
     const userId = req.userId!
 
     const repository = await prisma.repository.findUnique({
-      where: { owner_name: { owner, name: repo } },
+      where: { forge_owner_name: { forge: 'github', owner, name: repo } },
     })
 
     if (!repository) {
@@ -412,7 +412,7 @@ export const githubController = {
     const userId = req.userId!
 
     const repository = await prisma.repository.findUnique({
-      where: { owner_name: { owner, name: repo } },
+      where: { forge_owner_name: { forge: 'github', owner, name: repo } },
     })
 
     if (!repository) {
@@ -439,7 +439,7 @@ export const githubController = {
     const { limit = 10 } = req.query
 
     const repository = await prisma.repository.findUnique({
-      where: { owner_name: { owner, name: repo } },
+      where: { forge_owner_name: { forge: 'github', owner, name: repo } },
     })
 
     if (!repository) {
@@ -461,7 +461,7 @@ export const githubController = {
     const { owner, repo } = req.params
 
     const repository = await prisma.repository.findUnique({
-      where: { owner_name: { owner, name: repo } },
+      where: { forge_owner_name: { forge: 'github', owner, name: repo } },
       include: {
         _count: {
           select: { posts: true, followers: true },

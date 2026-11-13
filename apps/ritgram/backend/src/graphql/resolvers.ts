@@ -355,7 +355,7 @@ const Query = {
     _info: GraphQLResolveInfo
   ) {
     const repo = await prisma.repository.findUnique({
-      where: { owner_name: { owner: args.owner, name: args.name } },
+      where: { forge_owner_name: { forge: 'github', owner: args.owner, name: args.name } },
     });
     if (!repo) return null;
 
@@ -495,7 +495,7 @@ const Mutation = {
     let repositoryId: string | null = null;
     if (args.input.repoOwner && args.input.repoName) {
       const repo = await prisma.repository.findUnique({
-        where: { owner_name: { owner: args.input.repoOwner, name: args.input.repoName } },
+        where: { forge_owner_name: { forge: 'github', owner: args.input.repoOwner, name: args.input.repoName } },
       });
       if (repo) repositoryId = repo.id;
     }

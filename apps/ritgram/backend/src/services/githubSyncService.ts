@@ -214,7 +214,7 @@ export async function syncStarredRepos(
   // Check which repos are already tracked in Gitgram
   const fullNames = allStarred.map(r => r.fullName);
   const trackedRepos = await prisma.repository.findMany({
-    where: { fullName: { in: fullNames } },
+    where: { forge: 'github', fullName: { in: fullNames } },
     select: { fullName: true },
   });
   const trackedSet = new Set(trackedRepos.map(r => r.fullName));
@@ -314,7 +314,7 @@ export async function syncStarredAsFollows(
   }
 
   const repos = await prisma.repository.findMany({
-    where: { fullName: { in: trackedRepoNames } },
+    where: { forge: 'github', fullName: { in: trackedRepoNames } },
     select: { id: true },
   });
 

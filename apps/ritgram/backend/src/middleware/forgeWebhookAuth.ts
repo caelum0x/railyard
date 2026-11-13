@@ -71,7 +71,7 @@ export const verifyForgeWebhook = async (req: WebhookRequest, res: Response, nex
     }
 
     const repository = await prisma.repository.findUnique({
-      where: { fullName: repoFullName },
+      where: { forge_fullName: { forge: envelope.forge, fullName: repoFullName } },
       include: { webhook: true },
     });
 

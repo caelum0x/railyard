@@ -61,9 +61,9 @@ export const claimController = {
       throw Errors.badRequest('Repository not found or not accessible');
     }
 
-    // Check if repo already claimed
+    // Check if repo already claimed (this endpoint only ever claims GitHub repos)
     const existing = await prisma.repository.findUnique({
-      where: { fullName: `${owner}/${name}` },
+      where: { forge_fullName: { forge: 'github', fullName: `${owner}/${name}` } },
     });
 
     if (existing?.claimedBy) {
@@ -72,11 +72,12 @@ export const claimController = {
 
     // Create or update repository
     const repository = await prisma.repository.upsert({
-      where: { fullName: `${owner}/${name}` },
+      where: { forge_fullName: { forge: 'github', fullName: `${owner}/${name}` } },
       create: {
         owner,
         name,
         fullName: `${owner}/${name}`,
+        forge: 'github',
         htmlUrl: `https://github.com/${owner}/${name}`,
         claimedBy: userId,
         claimedAt: new Date(),
@@ -146,9 +147,9 @@ export const claimController = {
       throw Errors.badRequest('Repository not found or not accessible on GitHub');
     }
 
-    // Prevent double-claiming by another user
+    // Prevent double-claiming by another user (this endpoint only claims GitHub repos)
     const existing = await prisma.repository.findUnique({
-      where: { fullName: repoFullName },
+      where: { forge_fullName: { forge: 'github', fullName: repoFullName } },
       select: { claimedBy: true },
     });
     if (existing?.claimedBy && existing.claimedBy !== userId) {
@@ -157,11 +158,12 @@ export const claimController = {
 
     const claimedAt = new Date();
     const repository = await prisma.repository.upsert({
-      where: { fullName: repoFullName },
+      where: { forge_fullName: { forge: 'github', fullName: repoFullName } },
       create: {
         owner,
         name,
         fullName: repoFullName,
+        forge: 'github',
         htmlUrl: `https://github.com/${repoFullName}`,
         claimedBy: userId,
         claimedAt,

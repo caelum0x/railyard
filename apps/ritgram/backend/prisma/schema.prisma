@@ -211,9 +211,10 @@ model Repository {
   id       String @id @default(cuid())
   owner    String // forge owner (GitHub org/user or Gitea user/org)
   name     String // repo name on the forge
-  fullName String @unique // "owner/name"
+  fullName String // "owner/name" — unique per forge (see @@unique below), not globally
   // Which forge this repo lives on: "github" | "gitea". Existing rows default
-  // to github. fullName stays globally unique for now (see plan §5.4 status).
+  // to github. A GitHub `owner/name` and a Gitea `owner/name` can coexist
+  // (plan §5.4): uniqueness is scoped by forge, not global.
   forge       String  @default("github")
   forgeRepoId String? // numeric repo id on the forge, as string
 
@@ -281,7 +282,8 @@ model Repository {
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
 
-  @@unique([owner, name])
+  @@unique([forge, owner, name])
+  @@unique([forge, fullName])
   @@index([owner])
   @@index([claimedBy])
   @@index([organizationId])

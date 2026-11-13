@@ -23,10 +23,11 @@ async function fetchTrending() {
       
       for (const repo of data.items) {
         await prisma.repository.upsert({
-          where: { owner_name: { owner: repo.owner!.login, name: repo.name } },
+          where: { forge_owner_name: { forge: 'github', owner: repo.owner!.login, name: repo.name } },
           create: {
             owner: repo.owner!.login,
             name: repo.name,
+            forge: 'github',
             fullName: repo.full_name,
             description: repo.description,
             stars: repo.stargazers_count,

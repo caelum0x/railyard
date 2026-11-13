@@ -144,8 +144,9 @@ export const getActivityTimeline = asyncHandler(async (req: AuthRequest, res: Re
 
   // Find repository
   const { prisma } = await import('../utils/prisma');
+  // No forge segment in this route today — defaults to github (see plan §5.4 "Left").
   const repository = await prisma.repository.findUnique({
-    where: { fullName: `${owner}/${name}` }
+    where: { forge_fullName: { forge: 'github', fullName: `${owner}/${name}` } }
   });
 
   if (!repository) {

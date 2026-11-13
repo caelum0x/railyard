@@ -158,7 +158,7 @@ interface ResolvedRepo {
  */
 export async function resolveRepoId(owner: string, name: string): Promise<ResolvedRepo | null> {
   const repo = await prisma.repository.findUnique({
-    where: { owner_name: { owner, name } },
+    where: { forge_owner_name: { forge: 'github', owner, name } },
     select: { id: true, language: true },
   });
   return repo ? { id: repo.id, language: repo.language } : null;

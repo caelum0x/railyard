@@ -391,18 +391,15 @@ export async function registerWebhook(
   events: string[] = ['push', 'pull_request', 'issues', 'release', 'star'],
   requestedForge?: ForgeKind
 ): Promise<{ webhookId: number; secret: string; forge: ForgeKind }> {
-  // Find or create repository
+  // Find or create repository (fullName is only unique within a forge, so the
+  // forge must be known before the lookup, not inferred from the result).
+  const forge: ForgeKind = requestedForge ?? 'github';
   let repository = await prisma.repository.findUnique({
-    where: { fullName: `${owner}/${repo}` }
+    where: { forge_fullName: { forge, fullName: `${owner}/${repo}` } }
   });
 
   if (!repository) {
     throw new Error('Repository not found. Please add it to Gitgram first.');
-  }
-
-  const forge: ForgeKind = requestedForge ?? (repository.forge === 'gitea' ? 'gitea' : 'github');
-  if (repository.forge !== forge) {
-    throw new Error(`Repository ${owner}/${repo} lives on ${repository.forge}, not ${forge}`);
   }
 
   // Check if webhook already exists
@@ -471,8 +468,9 @@ export async function deactivateWebhook(
   owner: string,
   repo: string
 ): Promise<void> {
+  // No forge segment in this route today — defaults to github (see plan §5.4 "Left").
   const repository = await prisma.repository.findUnique({
-    where: { fullName: `${owner}/${repo}` },
+    where: { forge_fullName: { forge: 'github', fullName: `${owner}/${repo}` } },
     include: { webhook: true }
   });
 
@@ -535,8 +533,9 @@ export async function getRepositoryActivity(
  * Get webhook status for a repository
  */
 export async function getWebhookStatus(owner: string, repo: string) {
+  // No forge segment in this route today — defaults to github (see plan §5.4 "Left").
   const repository = await prisma.repository.findUnique({
-    where: { fullName: `${owner}/${repo}` },
+    where: { forge_fullName: { forge: 'github', fullName: `${owner}/${repo}` } },
     include: {
       webhook: {
         select: {

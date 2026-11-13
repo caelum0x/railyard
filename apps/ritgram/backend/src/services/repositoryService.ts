@@ -13,10 +13,11 @@ export const repositoryService = {
       const { data } = await octokit.repos.get({ owner, repo: name });
       
       const repository = await prisma.repository.upsert({
-        where: { owner_name: { owner, name } },
+        where: { forge_owner_name: { forge: 'github', owner, name } },
         create: {
           owner,
           name,
+          forge: 'github',
           fullName: data.full_name,
           description: data.description,
           stars: data.stargazers_count,
@@ -52,7 +53,7 @@ export const repositoryService = {
   // Get or fetch repository
   async getRepository(owner: string, name: string) {
     const existing = await prisma.repository.findUnique({
-      where: { owner_name: { owner, name } },
+      where: { forge_owner_name: { forge: 'github', owner, name } },
     });
 
     // Refresh if older than 1 hour

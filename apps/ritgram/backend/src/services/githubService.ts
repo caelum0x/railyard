@@ -258,7 +258,7 @@ export class GitHubService {
             const repoData = await this.getRepositoryDetails(owner, name);
 
             const repository = await prisma.repository.upsert({
-                where: { owner_name: { owner, name } },
+                where: { forge_owner_name: { forge: this.adapter.forge, owner, name } },
                 create: {
                     owner: repoData.owner,
                     name: repoData.name,
