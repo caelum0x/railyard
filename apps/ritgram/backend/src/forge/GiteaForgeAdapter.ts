@@ -20,6 +20,25 @@ import {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type GiteaJson = Record<string, any>;
 
+export interface GiteaMigrateOptions {
+  /** Plain https clone URL on the source host, e.g. https://github.com/owner/repo.git */
+  cloneAddr: string;
+  repoName: string;
+  /** Gitea/Rithub login that will own the new repo. */
+  repoOwner: string;
+  isPrivate?: boolean;
+  description?: string;
+  /** Source-host PAT, forwarded once for this call only; never stored by this method. */
+  authToken?: string;
+}
+
+export interface GiteaMigrateResult {
+  fullName: string;
+  htmlUrl: string;
+  /** True when the repo already existed under this owner (409) — treated as success. */
+  alreadyExisted: boolean;
+}
+
 /**
  * Gitea adapter — plain fetch against `/api/v1`.
  *
@@ -301,6 +320,64 @@ export class GiteaForgeAdapter implements ForgeAdapter {
       page: page.page ?? 1,
     });
     return data.map((u) => this.mapUser(u));
+  }
+
+  // --------------------------------------------------------------- migration
+
+  /**
+   * POST /repos/migrate — Gitea's built-in "import from a remote host" API.
+   * Used by the "Move from GitHub" flow: `cloneAddr` is a plain
+   * `https://github.com/{owner}/{repo}.git` URL, `authToken` (GitHub PAT,
+   * used once, never persisted by this method or its caller) is only sent
+   * when the source repo is private. Confirmed live against Gitea 1.23.8:
+   * the call blocks until the clone finishes and returns 201 with the new
+   * repo — there is no separate async task to poll for small/medium repos.
+   * A 409 (name already taken under this owner) is treated as "already
+   * migrated", not a failure, so re-running an import is safe.
+   */
+  async migrateRepo(options: GiteaMigrateOptions): Promise<GiteaMigrateResult> {
+    this.assertUserToken();
+    const htmlUrl = `${this.baseUrl}/${enc(options.repoOwner)}/${enc(options.repoName)}`;
+    try {
+      const data = await this.send<GiteaJson>('POST', '/repos/migrate', {
+        clone_addr: options.cloneAddr,
+        repo_name: options.repoName,
+        repo_owner: options.repoOwner,
+        service: 'github',
+        mirror: false,
+        private: Boolean(options.isPrivate),
+        description: options.description || undefined,
+        wiki: true,
+        issues: true,
+        pull_requests: true,
+        releases: true,
+        labels: true,
+        milestones: true,
+        ...(options.authToken ? { auth_token: options.authToken } : {}),
+      });
+      return { fullName: data.full_name ?? `${options.repoOwner}/${options.repoName}`, htmlUrl: data.html_url ?? htmlUrl, alreadyExisted: false };
+    } catch (error: unknown) {
+      if (error instanceof ForgeHttpError && error.status === 409) {
+        return { fullName: `${options.repoOwner}/${options.repoName}`, htmlUrl, alreadyExisted: true };
+      }
+      // A reverse-proxy/gateway timeout (observed live: Cloudflare 524 on a
+      // slower clone) or a post-clone step failing (observed live: 500 while
+      // importing wiki/issues after the repo itself had already landed) can
+      // surface as an error here even though the actual git data made it
+      // onto Gitea. The repo can take a couple more seconds to become
+      // visible after that kind of error, so retry the existence check a
+      // few times before reporting a real failure.
+      for (let attempt = 0; attempt < 3; attempt += 1) {
+        if (attempt > 0) await sleep(2000);
+        try {
+          await this.getRepo(options.repoOwner, options.repoName);
+          return { fullName: `${options.repoOwner}/${options.repoName}`, htmlUrl, alreadyExisted: true };
+        } catch {
+          // not there yet (or genuinely not there) — try again / fall through
+        }
+      }
+      throw error;
+    }
   }
 
   // ---------------------------------------------------------------- webhooks
@@ -638,4 +715,8 @@ function toGiteaHookEvent(event: string): string | null {
 
 function enc(segment: string): string {
   return encodeURIComponent(segment);
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
 }

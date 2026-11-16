@@ -21,6 +21,7 @@ const publicPaths = [
   '/auth/google/callback',
   '/embed',
   '/docs',
+  '/import-from-github',
 ]
 
 export function middleware(request: NextRequest) {

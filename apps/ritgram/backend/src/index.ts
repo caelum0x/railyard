@@ -63,6 +63,7 @@ import notificationPreferencesRoutes from './routes/notificationPreferences';
 import mutedWordsRoutes from './routes/mutedWords';
 import githubWebhookRoutes from './routes/githubWebhook';
 import forgeRoutes from './routes/forges';
+import githubImportRoutes from './routes/githubImport';
 import forgeActivityRoutes from './routes/forgeActivity';
 import commentActionsRoutes from './routes/commentActions';
 import followRequestsRoutes from './routes/followRequests';
@@ -312,6 +313,8 @@ app.use('/api/v1/github/webhooks', githubWebhookRoutes);
 app.use('/api/v1/forge/webhooks', githubWebhookRoutes);
 // Per-user forge connections (GitHub OAuth + Gitea/Rithub tokens)
 app.use('/api/v1/forges', forgeRoutes);
+// "Move from GitHub" — username/token preview + migrate-to-Rithub with live progress
+app.use('/api/v1/github-import', githubImportRoutes);
 // Forge-agnostic activity feed (GitHub polled + Gitea webhook-pushed, merged)
 app.use('/api/v1/forge-activity', forgeActivityRoutes);
 

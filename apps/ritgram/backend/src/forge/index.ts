@@ -6,6 +6,7 @@ import { getForgeCredential } from '../services/forgeConnectionService';
 export * from './types';
 export { GitHubForgeAdapter } from './GitHubForgeAdapter';
 export { GiteaForgeAdapter } from './GiteaForgeAdapter';
+export type { GiteaMigrateOptions, GiteaMigrateResult } from './GiteaForgeAdapter';
 
 /** Build an adapter for a forge, optionally bound to a per-user token. */
 export function createForgeAdapter(options: ForgeAdapterOptions): ForgeAdapter {

@@ -194,3 +194,36 @@ export const dataExportLimiter = rateLimit({
   skip: skipInTest,
   keyGenerator,
 });
+
+/**
+ * "Move from GitHub" preview rate limiter
+ * Public (no Ritgram login needed to look up a username), keyed by IP only —
+ * protects both our own GitHub-token quota and the unauthenticated GitHub
+ * per-IP quota (60/hr) behind it from being burned by one bad actor.
+ */
+export const githubImportPreviewLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 20, // 20 lookups per 15 minutes per IP
+  message: 'Too many GitHub lookups, please try again later',
+  standardHeaders: true,
+  legacyHeaders: false,
+  skip: skipInTest,
+  keyGenerator: (req: Request) => ipKeyGenerator(req.ip || req.socket?.remoteAddress || 'unknown'),
+  handler: rateLimitHandler,
+});
+
+/**
+ * "Move from GitHub" migration-start rate limiter
+ * Each call can trigger several real Gitea migrate requests, so this is
+ * strict and keyed by user+IP (requires Ritgram auth already).
+ */
+export const githubImportStartLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000, // 1 hour
+  max: 5, // 5 import batches per hour per account
+  message: 'Too many import attempts, please try again later',
+  standardHeaders: true,
+  legacyHeaders: false,
+  skip: skipInTest,
+  keyGenerator,
+  handler: rateLimitHandler,
+});
