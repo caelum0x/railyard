@@ -752,6 +752,27 @@ router.get('/:id', optionalAuth, validate(userIdValidator), cacheMiddleware(300)
 
 /**
  * @swagger
+ * /api/v1/users/{id}/repositories:
+ *   get:
+ *     summary: Get a user's repositories (owned on any connected forge, or followed)
+ *     tags: [Users]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: User id or username
+ *     responses:
+ *       200:
+ *         description: Repository list
+ *       404:
+ *         description: User not found
+ */
+router.get('/:id/repositories', optionalAuth, validate(userIdValidator), cacheMiddleware(60), userController.getUserRepositories);
+
+/**
+ * @swagger
  * /api/v1/users/{id}/followers:
  *   get:
  *     summary: Get a user's followers

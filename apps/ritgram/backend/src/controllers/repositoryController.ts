@@ -5,11 +5,35 @@ import { repoTextExportService } from '../services/repoTextExportService';
 import prisma from '../utils/prisma';
 import { encryptApiKey, decryptApiKey } from '../services/changeStoryService';
 import { asyncHandler, Errors, ApiError } from '../middleware/errorHandler';
-import { ForgeKind } from '../forge';
+import { ForgeKind, isForgeKind } from '../forge';
+import { getForgeLogin } from '../services/forgeConnectionService';
 
 /** Resolve the `?forge=` query param to a known ForgeKind, defaulting to 'github'. */
 function resolveForge(req: AuthRequest): ForgeKind {
   return req.query.forge === 'gitea' ? 'gitea' : 'github';
+}
+
+/**
+ * Forge-aware "does this user own this repository" check (plan §5.4).
+ * Previously every ownership gate here only checked `User.githubUsername`,
+ * so a user connected only to Rithub (Gitea) could never own/manage their
+ * own Rithub repos through these endpoints. An explicit claim
+ * (`Repository.claimedBy`) always wins; otherwise the check compares the
+ * repo's `owner` against the user's login on *that repo's own forge* —
+ * a GitHub repo checks their GitHub login, a Rithub repo checks their
+ * Rithub login, each via `getForgeLogin` (which still falls back to the
+ * legacy `githubUsername` column for forge: 'github').
+ */
+async function isRepositoryOwner(
+  userId: string,
+  repository: { owner: string; forge: string; claimedBy?: string | null }
+): Promise<boolean> {
+  if (repository.claimedBy && repository.claimedBy === userId) {
+    return true;
+  }
+  const forge: ForgeKind = isForgeKind(repository.forge) ? repository.forge : 'github';
+  const login = await getForgeLogin(userId, forge);
+  return !!login && login.toLowerCase() === repository.owner.toLowerCase();
 }
 
 export const repositoryController = {
@@ -242,13 +266,9 @@ export const repositoryController = {
 
     const repository = await repositoryService.getRepository(owner, name, resolveForge(req));
 
-    // Verify user owns this repository (via GitHub connection)
-    const user = await prisma.user.findUnique({
-      where: { id: userId },
-      select: { githubUsername: true },
-    });
-
-    if (!user?.githubUsername || user.githubUsername.toLowerCase() !== owner.toLowerCase()) {
+    // Verify user owns this repository (forge-aware — their login on the
+    // repo's own forge, or an explicit claim).
+    if (!(await isRepositoryOwner(userId, repository))) {
       throw Errors.forbidden('Not authorized to update this repository');
     }
 
@@ -272,13 +292,8 @@ export const repositoryController = {
 
     const repository = await repositoryService.getRepository(owner, name, resolveForge(req));
 
-    // Verify user owns this repository
-    const user = await prisma.user.findUnique({
-      where: { id: userId },
-      select: { githubUsername: true },
-    });
-
-    if (!user?.githubUsername || user.githubUsername.toLowerCase() !== owner.toLowerCase()) {
+    // Verify user owns this repository (forge-aware).
+    if (!(await isRepositoryOwner(userId, repository))) {
       throw Errors.forbidden('Not authorized to remove this repository');
     }
 
@@ -399,11 +414,7 @@ export const repositoryController = {
     }
 
     const repository = await repositoryService.getRepository(owner, name, resolveForge(req));
-    const user = await prisma.user.findUnique({
-      where: { id: userId },
-      select: { githubUsername: true },
-    });
-    const isOwner = user?.githubUsername?.toLowerCase() === owner.toLowerCase() || repository.claimedBy === userId;
+    const isOwner = await isRepositoryOwner(userId, repository);
     if (!isOwner) {
       throw Errors.forbidden('Only repository owners/managers can publish change story posts');
     }
@@ -503,11 +514,7 @@ export const repositoryController = {
     const repository = await repositoryService.getRepository(owner, name, resolveForge(req));
 
     // Verify ownership
-    const user = await prisma.user.findUnique({
-      where: { id: userId },
-      select: { githubUsername: true },
-    });
-    const isOwner = user?.githubUsername?.toLowerCase() === owner.toLowerCase() || repository.claimedBy === userId;
+    const isOwner = await isRepositoryOwner(userId, repository);
     if (!isOwner) {
       throw Errors.forbidden('Only repository owners can view AITM settings');
     }
@@ -545,11 +552,7 @@ export const repositoryController = {
     const repository = await repositoryService.getRepository(owner, name, resolveForge(req));
 
     // Verify ownership
-    const user = await prisma.user.findUnique({
-      where: { id: userId },
-      select: { githubUsername: true },
-    });
-    const isOwner = user?.githubUsername?.toLowerCase() === owner.toLowerCase() || repository.claimedBy === userId;
+    const isOwner = await isRepositoryOwner(userId, repository);
     if (!isOwner) {
       throw Errors.forbidden('Only repository owners can update AITM settings');
     }
@@ -598,11 +601,7 @@ export const repositoryController = {
     const repository = await repositoryService.getRepository(owner, name, resolveForge(req));
 
     // Verify ownership
-    const user = await prisma.user.findUnique({
-      where: { id: userId },
-      select: { githubUsername: true },
-    });
-    const isOwner = user?.githubUsername?.toLowerCase() === owner.toLowerCase() || repository.claimedBy === userId;
+    const isOwner = await isRepositoryOwner(userId, repository);
     if (!isOwner) {
       throw Errors.forbidden('Only repository owners can remove AITM settings');
     }

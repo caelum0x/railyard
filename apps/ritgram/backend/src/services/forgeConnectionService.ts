@@ -70,6 +70,41 @@ export async function getGitHubAccessToken(userId: string): Promise<string | nul
   return cred?.accessToken ?? null;
 }
 
+/**
+ * Resolve a user's login (username) on a given forge, honoring the legacy
+ * `User.githubUsername` fallback for `forge: 'github'`. Used for
+ * forge-aware repo ownership checks (plan §5.4) — a Rithub (Gitea) user is
+ * "the owner" of a repository when their Rithub forge-connection login
+ * matches the repo's `owner` field, the same way a GitHub user's
+ * `githubUsername` has always been checked for GitHub repos.
+ */
+export async function getForgeLogin(userId: string, forge: ForgeKind): Promise<string | null> {
+  const row = await prisma.forgeConnection.findUnique({
+    where: { userId_forge: { userId, forge } },
+    select: { login: true },
+  });
+  if (row?.login) return row.login;
+  if (forge === 'github') {
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { githubUsername: true },
+    });
+    return user?.githubUsername ?? null;
+  }
+  return null;
+}
+
+/**
+ * All logins (usernames) this user is known to own, across every forge they
+ * have connected, plus the legacy GitHub fallback. Used to find "this
+ * user's own repos" forge-agnostically (plan §5.4).
+ */
+export async function getAllForgeLogins(userId: string): Promise<string[]> {
+  const connections = await listForgeConnections(userId);
+  const logins = connections.map((c) => c.login).filter((l): l is string => !!l);
+  return Array.from(new Set(logins.map((l) => l.toLowerCase())));
+}
+
 export async function upsertForgeConnection(input: UpsertForgeConnectionInput): Promise<ForgeConnectionInfo> {
   const data = {
     accessToken: input.accessToken,

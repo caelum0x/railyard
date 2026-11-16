@@ -889,12 +889,18 @@ export async function computeTrendingForTier(tier: TrendingTier): Promise<void> 
   // Take top N
   const topEntities = scoredEntities.slice(0, tierConfig.maxResults);
 
-  // Delete old entries for this tier and period
+  // Delete every existing entry for this tier before storing the fresh
+  // batch. `windowStart` is computed as `now - windowHours` on every call,
+  // so it drifts by milliseconds run to run — matching on the exact
+  // `periodStart` here (the pre-existing behavior) almost never deletes
+  // anything, since the unique key is [entityType, entityId, tier,
+  // periodStart] and periodStart is different every time. That left stale
+  // rows from earlier runs piling up as visible duplicates in the trending
+  // list. A computation run always represents the current top-N for a
+  // tier, so any existing row for that tier is stale the moment a new run
+  // completes, regardless of its periodStart.
   await prisma.trendingEntry.deleteMany({
-    where: {
-      tier,
-      periodStart: windowStart,
-    },
+    where: { tier },
   });
 
   // Store new entries

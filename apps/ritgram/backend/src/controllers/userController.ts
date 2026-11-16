@@ -6,15 +6,56 @@ import { uploadAvatarImage, deleteMedia } from '../services/storageService';
 import { searchUsersForMention } from '../services/mentionService';
 import { blockService } from '../services/blockService';
 import { recordProfileVisit } from './profileVisitsController';
-import { ProfileVisitSource } from '@prisma/client';
+import { ProfileVisitSource, Prisma } from '@prisma/client';
 import logger from '../utils/logger';
 import { asyncHandler, Errors, ApiError } from '../middleware/errorHandler';
+import { getAllForgeLogins } from '../services/forgeConnectionService';
 
 export const getUser = asyncHandler(async (req: Request, res: Response) => {
   const authReq = req as AuthRequest;
   const { id } = req.params;
-  const targetUserId = !id || id === 'me' ? authReq.userId! : id;
   const currentUserId = authReq.userId;
+
+  // `id` is really "id-or-username" — every profile URL (/:username) and
+  // every caller that has a User.id both land on this same route param, so
+  // resolve either one rather than assuming it's always a cuid. Previously
+  // this only matched `id` exactly, so a real profile URL like `/caelum0x`
+  // always 404'd (confirmed pre-existing, not forge-specific).
+  const user = !id || id === 'me'
+    ? currentUserId
+      ? await prisma.user.findUnique({
+          where: { id: currentUserId },
+          select: {
+            id: true,
+            username: true,
+            email: true,
+            avatar: true,
+            bio: true,
+            verified: true,
+            createdAt: true,
+            _count: { select: { posts: true, followers: true, following: true } },
+          },
+        })
+      : null
+    : await prisma.user.findFirst({
+        where: { OR: [{ id }, { username: id }] },
+        select: {
+          id: true,
+          username: true,
+          email: true,
+          avatar: true,
+          bio: true,
+          verified: true,
+          createdAt: true,
+          _count: { select: { posts: true, followers: true, following: true } },
+        },
+      });
+
+  if (!user) {
+    throw Errors.notFound('User');
+  }
+
+  const targetUserId = user.id;
 
   // Check if there's a block relationship between users (if not viewing own profile)
   if (currentUserId && currentUserId !== targetUserId) {
@@ -23,30 +64,6 @@ export const getUser = asyncHandler(async (req: Request, res: Response) => {
       // Return 404 to not reveal that the user exists
       throw Errors.notFound('User');
     }
-  }
-
-  const user = await prisma.user.findUnique({
-    where: { id: targetUserId },
-    select: {
-      id: true,
-      username: true,
-      email: true,
-      avatar: true,
-      bio: true,
-      verified: true,
-      createdAt: true,
-      _count: {
-        select: {
-          posts: true,
-          followers: true,
-          following: true,
-        },
-      },
-    },
-  });
-
-  if (!user) {
-    throw Errors.notFound('User');
   }
 
   // Check if current user follows this user
@@ -86,6 +103,108 @@ export const getUser = asyncHandler(async (req: Request, res: Response) => {
     followersCount: user._count.followers,
     followingCount: user._count.following,
     isFollowing,
+  });
+});
+
+/**
+ * GET /api/v1/users/:id/repositories — "id" is id-or-username, same as getUser.
+ *
+ * Forge-aware "this user's repos" (plan §5.4): previously no backend route
+ * existed at all for this path (confirmed pre-existing — the frontend
+ * profile "Repositories" tab called it and always got nothing/an error,
+ * for every user regardless of forge). Returns the union of:
+ *   - repos whose `owner` matches one of this user's forge-connection
+ *     logins, across *every* forge they've connected (GitHub, Rithub/Gitea,
+ *     ...), not just GitHub — a Rithub-only user's own repos show up too.
+ *   - repos this user follows.
+ */
+export const getUserRepositories = asyncHandler(async (req: Request, res: Response) => {
+  const authReq = req as AuthRequest;
+  const { id } = req.params;
+  const { page = '1', limit = '20' } = req.query;
+  const pageNum = Math.max(1, parseInt(page as string, 10) || 1);
+  const limitNum = Math.min(50, Math.max(1, parseInt(limit as string, 10) || 20));
+
+  const targetUser = await prisma.user.findFirst({
+    where: { OR: [{ id }, { username: id }] },
+    select: { id: true },
+  });
+  if (!targetUser) {
+    throw Errors.notFound('User');
+  }
+
+  const [logins, followedRepoIds] = await Promise.all([
+    getAllForgeLogins(targetUser.id),
+    prisma.repositoryFollow
+      .findMany({ where: { userId: targetUser.id }, select: { repositoryId: true } })
+      .then((rows) => rows.map((r) => r.repositoryId)),
+  ]);
+
+  const orConditions: Prisma.RepositoryWhereInput[] = [];
+  if (logins.length > 0) {
+    orConditions.push({ owner: { in: logins, mode: 'insensitive' } });
+  }
+  if (followedRepoIds.length > 0) {
+    orConditions.push({ id: { in: followedRepoIds } });
+  }
+
+  if (orConditions.length === 0) {
+    res.json({
+      repositories: [],
+      total: 0,
+      pagination: { page: pageNum, limit: limitNum, totalPages: 0, hasMore: false },
+    });
+    return;
+  }
+
+  const where: Prisma.RepositoryWhereInput = { OR: orConditions };
+
+  const [repositories, total] = await Promise.all([
+    prisma.repository.findMany({
+      where,
+      select: {
+        id: true,
+        owner: true,
+        name: true,
+        fullName: true,
+        description: true,
+        stars: true,
+        forks: true,
+        language: true,
+        topics: true,
+        htmlUrl: true,
+        forge: true,
+        followersCount: true,
+      },
+      orderBy: { stars: 'desc' },
+      take: limitNum,
+      skip: (pageNum - 1) * limitNum,
+    }),
+    prisma.repository.count({ where }),
+  ]);
+
+  const viewerId = authReq.userId;
+  let viewerFollowedIds = new Set<string>();
+  if (viewerId) {
+    const viewerFollows = await prisma.repositoryFollow.findMany({
+      where: { userId: viewerId, repositoryId: { in: repositories.map((r) => r.id) } },
+      select: { repositoryId: true },
+    });
+    viewerFollowedIds = new Set(viewerFollows.map((f) => f.repositoryId));
+  }
+
+  res.json({
+    repositories: repositories.map((r) => ({
+      ...r,
+      isFollowed: viewerFollowedIds.has(r.id),
+    })),
+    total,
+    pagination: {
+      page: pageNum,
+      limit: limitNum,
+      totalPages: Math.ceil(total / limitNum),
+      hasMore: pageNum * limitNum < total,
+    },
   });
 });
 
