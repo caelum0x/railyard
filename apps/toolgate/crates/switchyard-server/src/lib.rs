@@ -37,6 +37,8 @@ pub fn router(st: AppState) -> Router {
         .route("/openapi.json", get(meta::openapi))
         .route("/sitemap.xml", get(meta::sitemap_xml))
         .route("/robots.txt", get(meta::robots_txt))
+        // Same IndexNow key already live on scribase.com / docs.scribase.com.
+        .route("/7f3f677310caeed6257f96d8c72c8a0c.txt", get(meta::indexnow_key))
         // Spelling/convention aliases -> 301 to the one real file.
         .route("/llm.txt", get(meta::llms_txt_alias_llm))
         .route("/LLMs.txt", get(meta::llms_txt_alias_caps))

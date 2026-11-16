@@ -210,6 +210,15 @@ Sitemap: {base}/sitemap.xml
     ([("content-type", "text/plain; charset=utf-8")], text).into_response()
 }
 
+/// `GET /7f3f677310caeed6257f96d8c72c8a0c.txt` -- IndexNow key file, same
+/// key already live on scribase.com and docs.scribase.com, so IndexNow
+/// (which feeds Bing, which ChatGPT search reads) can verify ownership of
+/// this host and accept pings for `sitemap.xml`'s URLs too. The filename
+/// is the key itself per the IndexNow spec; body is just the bare key.
+pub async fn indexnow_key() -> Response {
+    ([("content-type", "text/plain; charset=utf-8")], "7f3f677310caeed6257f96d8c72c8a0c").into_response()
+}
+
 pub async fn openapi(State(st): State<AppState>) -> Response {
     let bearer = json!([{ "bearer": [] }]);
     let env = |data: serde_json::Value| json!({ "type": "object", "properties": { "ok": { "type": "boolean" }, "data": data } });

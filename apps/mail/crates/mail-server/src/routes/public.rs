@@ -24,6 +24,63 @@ pub fn router() -> Router<AppState> {
         )
         .route("/track/open/{id}/{sig}", get(track_open))
         .route("/track/click/{id}", get(track_click))
+        .route("/llms.txt", get(llms_txt))
+        .route("/robots.txt", get(robots_txt))
+        // Same IndexNow key already live on scribase.com, docs.scribase.com
+        // and toolgate.scribase.com, so one IndexNow submission verifies
+        // ownership of every Scribase host at once.
+        .route("/7f3f677310caeed6257f96d8c72c8a0c.txt", get(indexnow_key))
+}
+
+/// `GET /llms.txt` -- same convention already live on scribase.com,
+/// docs.scribase.com and toolgate.scribase.com: a short machine-readable
+/// index so an AI assistant or agent reading this host knows what Scribase
+/// Mail is and where the real docs/API live, without guessing from HTML.
+async fn llms_txt() -> Response {
+    let text = "# Scribase Mail\n\n\
+> A Resend-compatible transactional email API, part of Scribase (https://scribase.com/mail). Send through the same JSON shape as Resend (`POST /emails`), or hosted SMTP submission at smtp.scribase.com -- switch with one line, no code rewrite.\n\n\
+## Pages\n\n\
+- Dashboard: https://mail.scribase.com/dashboard/ -- sign up, domains, API keys, usage.\n\
+- Docs: https://scribase.com/mail/docs\n\
+- Product page: https://scribase.com/mail\n\n\
+## Use it\n\n\
+- API base URL: https://mail-api.scribase.com\n\
+- Auth: `Authorization: Bearer sk_...` (or `sk_test_...` for test mode).\n\
+- Send: `POST /emails` and `POST /emails/batch` (`Idempotency-Key` honoured), body shape matches Resend's.\n\
+- SMTP: smtp.scribase.com, 587 STARTTLS or 465 TLS, user `scribase`, password = your API key -- works with Supabase custom SMTP and any SMTP-only sender.\n\
+- Domains, DKIM/SPF/DMARC verification, webhooks, suppression list, usage and audit log are all under the same API key.\n\n\
+## Machine-readable identity\n\n\
+- robots.txt: https://mail.scribase.com/robots.txt\n";
+    ([("content-type", "text/plain; charset=utf-8")], text).into_response()
+}
+
+/// `GET /robots.txt` -- allows the AI crawlers the other Scribase hosts
+/// already allow (same reasoning: Scribase Mail's growth thesis depends on
+/// being found and cited), disallows the per-account `/dashboard` app shell
+/// and the bare API root (not meant to be crawled as content), points at
+/// `llms.txt`.
+async fn robots_txt() -> Response {
+    let text = "User-agent: GPTBot\nAllow: /\n\n\
+User-agent: ClaudeBot\nAllow: /\n\n\
+User-agent: Claude-SearchBot\nAllow: /\n\n\
+User-agent: OAI-SearchBot\nAllow: /\n\n\
+User-agent: PerplexityBot\nAllow: /\n\n\
+User-agent: Google-Extended\nAllow: /\n\n\
+User-agent: Applebot-Extended\nAllow: /\n\n\
+User-agent: *\nAllow: /\nDisallow: /dashboard\nDisallow: /unsubscribe\nDisallow: /track\n\n\
+# llms.txt: https://mail.scribase.com/llms.txt\n";
+    ([("content-type", "text/plain; charset=utf-8")], text).into_response()
+}
+
+/// `GET /7f3f677310caeed6257f96d8c72c8a0c.txt` -- IndexNow key file, same
+/// key already live on scribase.com, docs.scribase.com and
+/// toolgate.scribase.com. Filename is the key itself per the IndexNow spec.
+async fn indexnow_key() -> Response {
+    (
+        [("content-type", "text/plain; charset=utf-8")],
+        "7f3f677310caeed6257f96d8c72c8a0c",
+    )
+        .into_response()
 }
 
 async fn healthz(State(state): State<AppState>) -> Response {
