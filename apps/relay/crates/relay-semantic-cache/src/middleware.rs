@@ -395,6 +395,21 @@ mod tests {
             "neither call may be served from the cache"
         );
 
+        // The same false-hit shape, found while fixing this, on Menivor's
+        // own backend features at the temperatures they actually use today
+        // (appaudit/rewrite.py: 0.6, applisting/hookscript.py and
+        // adclone/relay_writer.py: 0.7) -- both must also miss, not just
+        // the headline 0.9 case.
+        let r5 = app.clone().oneshot(menivor_style_request("menivor-rewrite", "a subscription box for rare houseplants", 0.6)).await.unwrap();
+        let tag5 = r5.headers().get(CACHE_HEADER).and_then(|v| v.to_str().ok()).unwrap_or("none").to_string();
+        let r6 = app.clone().oneshot(menivor_style_request("menivor-rewrite", "an AI-powered dog leash that tracks walks", 0.6)).await.unwrap();
+        let tag6 = r6.headers().get(CACHE_HEADER).and_then(|v| v.to_str().ok()).unwrap_or("none").to_string();
+        assert_eq!((tag5.as_str(), tag6.as_str()), ("none", "none"), "0.6 (rewrite.py's real temperature) must also bypass the cache");
+        let r7 = app.clone().oneshot(menivor_style_request("menivor-hookscript", "a subscription box for rare houseplants", 0.7)).await.unwrap();
+        let tag7 = r7.headers().get(CACHE_HEADER).and_then(|v| v.to_str().ok()).unwrap_or("none").to_string();
+        assert_eq!(tag7, "none", "0.7 (hookscript.py/adclone's real temperature) must also bypass the cache");
+        assert_eq!(calls.load(Ordering::SeqCst), 5);
+
         // The same shape at a low temperature still caches normally, so the
         // fix is specific to non-deterministic calls, not a blanket
         // regression for every single-`user`-message tenant.
@@ -433,7 +448,7 @@ mod tests {
             tag4, "hit",
             "the exact same low-temperature request still hits"
         );
-        assert_eq!(calls.load(Ordering::SeqCst), 3);
+        assert_eq!(calls.load(Ordering::SeqCst), 6);
     }
 
     #[tokio::test]

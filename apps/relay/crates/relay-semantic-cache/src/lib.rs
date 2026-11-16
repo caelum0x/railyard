@@ -16,20 +16,25 @@
 //! * TTL: every entry expires; expired entries never match and are purged.
 //! * Non-determinism: a request with `temperature` above `max_temperature`
 //!   is never looked up or stored (see [`CacheConfig::max_temperature`]) —
-//!   real-world case: Menivor's `/tools` free generators send a single
-//!   `user` message that mixes a long static instruction block with a
-//!   short topic and ask for creative variety at `temperature: 0.9`. With
-//!   no `system` message to exclude, the whole blob is embedded, the static
-//!   instructions dominate the vector, and two unrelated topics for the
-//!   same tool cosine-match at 0.96-0.98 — well past the default 0.95
-//!   threshold — so every visitor got an earlier visitor's cached answer
-//!   for their own, completely different topic. The embedding-side fix
-//!   (excluding `system`/`developer` text, see `request.rs`) cannot help a
-//!   caller that never sends a `system` message at all; gating on the
-//!   sampling temperature the caller already set to ask for non-repeatable
-//!   output catches this and any future caller with the same shape, without
-//!   touching the low-temperature (<=0.5) callers that rely on this cache
-//!   for real (Kamiko's persona chat, CalDesk, Bidstage).
+//!   real-world case: Menivor's `/tools` free generators (and, found while
+//!   fixing this, three of Menivor's own backend features routed through
+//!   the same gateway call: `appaudit/rewrite.py` at 0.6,
+//!   `applisting/hookscript.py` and `adclone/relay_writer.py` at 0.7) send
+//!   a single `user` message that mixes a long static instruction block
+//!   with a short variable topic/facts section, asking for sampling
+//!   variety at a non-zero temperature. With no `system` message to
+//!   exclude, the whole blob is embedded, the static instructions dominate
+//!   the vector, and two unrelated inputs for the same feature cosine-match
+//!   at 0.95+ — past the default threshold — so one caller's answer gets
+//!   served back to another caller for their own, unrelated input. The
+//!   embedding-side fix (excluding `system`/`developer` text, see
+//!   `request.rs`) cannot help a caller that never sends a `system`
+//!   message at all; gating on the sampling temperature the caller already
+//!   set to ask for non-repeatable output catches this and any future
+//!   caller with the same shape, without touching callers that either omit
+//!   `temperature` entirely (Kamiko's persona chat, Bidstage's structured
+//!   extraction) or set it low (CalDesk at 0.2) and rely on this cache for
+//!   real.
 //!
 //! [`middleware`] is the axum layer the gateway mounts.
 
@@ -71,7 +76,11 @@ pub struct CacheConfig {
     /// up or stored: the caller asked for non-repeatable, creative output,
     /// which this cache cannot serve correctly (see the module doc for the
     /// real-world false-hit this prevents). A request with no `temperature`
-    /// at all is unaffected (treated as before this field existed).
+    /// at all is unaffected (treated as before this field existed). Default
+    /// 0.5: every confirmed real caller that explicitly sets a non-zero
+    /// temperature today does so at 0.6 or above specifically to get
+    /// sampling variety (Menivor's own 0.6-0.9 range), so 0.5 catches all
+    /// of them without excluding any caller actually relying on reuse.
     pub max_temperature: f32,
 }
 
@@ -81,7 +90,7 @@ impl Default for CacheConfig {
             threshold: 0.95,
             ttl_ms: 3_600_000,
             max_body_bytes: 2 * 1024 * 1024,
-            max_temperature: 0.7,
+            max_temperature: 0.5,
         }
     }
 }
@@ -279,7 +288,7 @@ mod tests {
             |k| (k == "RELAY_SEMANTIC_CACHE_MAX_TEMPERATURE").then(|| "3".into())
         )
         .is_err());
-        assert_eq!(CacheConfig::default().max_temperature, 0.7);
+        assert_eq!(CacheConfig::default().max_temperature, 0.5);
     }
 
     #[test]
