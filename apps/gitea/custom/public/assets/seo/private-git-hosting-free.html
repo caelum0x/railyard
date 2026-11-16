@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Private Git Hosting, Free — Rithub</title>
+<meta name="description" content="Self-hosted private git hosting with no per-repo or per-seat fee: Rithub runs on your own server, private repositories are a normal setting, not a paid plan.">
+<link rel="canonical" href="https://git.ereboslab.com/assets/seo/private-git-hosting-free.html">
+<link rel="stylesheet" href="/assets/css/railyard-brand.css">
+<style>
+  body{max-width:760px;margin:0 auto;padding:32px 20px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;line-height:1.6;color:#1a1a1a}
+  h1{font-size:28px;margin-bottom:8px}
+  h2{font-size:20px;margin-top:40px}
+  .answer{font-size:18px;padding:16px;border-left:3px solid #444;background:#f6f6f6}
+  .cta{display:inline-block;margin-top:16px;padding:12px 20px;background:#1a1a1a;color:#fff;text-decoration:none;border-radius:4px}
+  code{background:#f0f0f0;padding:2px 5px;border-radius:3px;font-size:14px}
+  pre{background:#f0f0f0;padding:12px;border-radius:4px;overflow-x:auto}
+  ol li, ul li{margin-bottom:8px}
+  footer{margin-top:60px;font-size:13px;opacity:.7}
+  footer a{margin-right:4px}
+</style>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Is there free private git hosting with no repo limit?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes, if it is self-hosted. Rithub is built on open-source Gitea (MIT licensed); once it is running on your own server there is no per-repository or per-seat charge for making a repository private -- it is a checkbox on repository creation, not a paid plan tier."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What is the real cost of free private git hosting?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "The software itself (Gitea, and Rithub's layer on top) is free and open source. The real cost is the server it runs on -- Gitea is light enough to run on a small VM -- plus your own time to run backups and apply updates, which a paid SaaS host normally does for you."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Are private repos actually private, with no one else able to see them?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes -- a private repository on a self-hosted instance is only reachable by accounts the owner explicitly grants access to, and the data never leaves the server you control, unlike a hosted SaaS account where a third party's infrastructure, support staff, and account-suspension policy sit between you and your own code."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Can I try private git hosting before running my own server?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes -- Rithub runs a live instance at git.ereboslab.com. Email for an account to see private repositories, pull requests, and self-hosted CI working before deciding whether to self-host your own copy."
+      }
+    }
+  ]
+}
+</script>
+</head>
+<body>
+
+<h1>Private Git Hosting, Free</h1>
+<p class="answer"><strong>Private git hosting is free when it is self-hosted.</strong> Rithub is built on open-source Gitea (MIT) — a private repository is a normal setting on repo creation, not a paid plan tier, and there is no per-seat or per-repo fee once it is running on your own server.</p>
+
+<h2>Why "free private repos" from a SaaS host has limits</h2>
+<ul>
+  <li>Most hosted platforms gate private-repo count, collaborator count, or CI minutes behind a paid tier once a team grows past a few people.</li>
+  <li>A free hosted tier can change its terms, pricing, or limits at any time — you are not in control of that decision.</li>
+  <li>The hosted copy of your private code sits on a third party's infrastructure regardless of which plan you're on.</li>
+</ul>
+
+<h2>What self-hosted actually gives you free</h2>
+<ul>
+  <li><strong>Unlimited private repositories</strong> — private is a checkbox on repo creation, with no plan check behind it.</li>
+  <li><strong>Unlimited collaborators</strong> on those repos, limited only by your own access-control decisions, not a billing tier.</li>
+  <li><strong>Self-hosted CI runners</strong> you register yourself, with no metered build-minute billing.</li>
+  <li><strong>A package registry</strong> for private build artifacts, also with no separate paid add-on.</li>
+</ul>
+
+<h2>What "free" does not include</h2>
+<p>Being honest about the real cost: the software is free, but you provide the server it runs on (Gitea is light — it runs comfortably on a small VM), and you take on backups and updates yourself instead of a SaaS vendor doing it for you. Rithub's own live instance removes that setup step if you want to see it working first.</p>
+
+<h2>Frequently asked questions</h2>
+<p><strong>Is there free private git hosting with no repo limit?</strong><br>
+Yes, self-hosted — private repos are a setting, not a paid plan.</p>
+<p><strong>What's the real cost?</strong><br>
+The software is free; you provide the server and your own backups/updates.</p>
+<p><strong>Are private repos actually private?</strong><br>
+Yes — only accounts you explicitly grant access to can reach them, and the data stays on your server.</p>
+<p><strong>Can I try it before self-hosting?</strong><br>
+Yes — email for an account on Rithub's live instance.</p>
+
+<a class="cta" href="https://git.ereboslab.com/explore/repos">See repositories already running on Rithub</a>
+<p style="margin-top:12px">Want an account? Email <a href="mailto:arhan@scribase.com">arhan@scribase.com</a> to request access.</p>
+
+<footer>Rithub — code hosting, built on open-source Gitea (MIT). More guides:
+<a href="/assets/seo/self-hosted-github-alternative.html">self-hosted GitHub alternative</a> ·
+<a href="/assets/seo/gitlab-alternative-self-hosted.html">GitLab alternative, self-hosted</a> ·
+<a href="/assets/seo/bitbucket-alternative.html">Bitbucket alternative</a> ·
+<a href="/assets/seo/github-account-flagged-move-repos.html">GitHub account flagged? move your repos</a> ·
+<a href="/assets/seo/github-flagged-emergency-checklist.html">GitHub flagged: emergency checklist</a> ·
+<a href="/assets/seo/migrate-from-github-to-self-hosted-git.html">migrate from GitHub to self-hosted git</a> ·
+<a href="/assets/seo/github-to-rithub-migration-checklist.html">GitHub to Rithub migration checklist</a> ·
+<a href="/assets/seo/github-actions-alternative-self-hosted.html">GitHub Actions alternative, self-hosted</a> ·
+<a href="/assets/seo/git-hosting-with-ci-runners.html">git hosting with built-in CI runners</a>.
+</footer>
+</body>
+</html>
