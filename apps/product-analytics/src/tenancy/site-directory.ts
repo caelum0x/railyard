@@ -154,27 +154,62 @@ export class PostgrestSiteDirectory implements SiteDirectory {
   }
 }
 
-/** A 60 s cache in front of a directory; misses are cached too, so a bad token cannot hammer the source. */
+/**
+ * A 60 s cache in front of a directory; misses are cached too, so a bad
+ * token cannot hammer the source.
+ *
+ * Fail-safe: when the inner directory call throws (the 2026-11-15/16
+ * incident -- the console's PostgREST pool exhausted and every `/batch`
+ * started failing with a 504, dropping ingest for every site from
+ * 21:46 UTC to 13:26 UTC the next day), a value this cache already has for
+ * that key is served stale rather than failing the whole ingest batch.
+ * Staleness is bounded by `staleMs` (well beyond `ttlMs`) so a site that is
+ * genuinely deleted or re-priced does not keep acting on old limits forever
+ * once the source recovers. A token never resolved before still throws on
+ * failure -- there is nothing on file to fall back to -- but that is the
+ * rare case; recurring batches from an already-integrated site are the
+ * common one, and those are exactly what this protects.
+ *
+ * `onSuccess`/`onFailure` let the caller feed a watchdog (see
+ * `capture/watchdog.ts`) without this class knowing anything about pools or
+ * logging -- it only knows how to cache and fall back.
+ */
 export class CachedSiteDirectory implements SiteDirectory {
   inner: SiteDirectory;
   ttlMs: number;
+  staleMs: number;
   now: () => number;
   cache = new Map<string, { at: number; value: unknown }>();
+  onSuccess: () => void;
+  onFailure: (err: unknown) => void;
 
-  constructor(inner: SiteDirectory, opts: { ttlMs?: number; now?: () => number } = {}) {
+  constructor(
+    inner: SiteDirectory,
+    opts: { ttlMs?: number; staleMs?: number; now?: () => number; onSuccess?: () => void; onFailure?: (err: unknown) => void } = {},
+  ) {
     this.inner = inner;
     this.ttlMs = opts.ttlMs ?? 60_000;
+    this.staleMs = opts.staleMs ?? 20 * 60_000;
     this.now = opts.now ?? Date.now;
+    this.onSuccess = opts.onSuccess ?? (() => undefined);
+    this.onFailure = opts.onFailure ?? (() => undefined);
   }
 
   async memo<T>(key: string, load: () => Promise<T>): Promise<T> {
     const hit = this.cache.get(key);
     const t = this.now();
     if (hit && t - hit.at < this.ttlMs) return hit.value as T;
-    const value = await load();
-    if (this.cache.size > 10_000) this.cache.clear();
-    this.cache.set(key, { at: t, value });
-    return value;
+    try {
+      const value = await load();
+      this.onSuccess();
+      if (this.cache.size > 10_000) this.cache.clear();
+      this.cache.set(key, { at: t, value });
+      return value;
+    } catch (err) {
+      this.onFailure(err);
+      if (hit && t - hit.at < this.staleMs) return hit.value as T;
+      throw err;
+    }
   }
 
   byToken(token: string) {

@@ -2,6 +2,7 @@
 
 import { serve } from "@hono/node-server";
 import { createService } from "./app.ts";
+import { Watchdog } from "./capture/watchdog.ts";
 import { readConfig } from "./config.ts";
 import { HttpFlagsReader } from "./flags/client.ts";
 import { ensurePartitions } from "./jobs/retention.ts";
@@ -11,7 +12,15 @@ import { CachedSiteDirectory, PostgrestSiteDirectory } from "./tenancy/site-dire
 const cfg = readConfig();
 const log = jsonLogger();
 if (!cfg.directoryUrl || !cfg.directoryKey) throw new Error("SITE_DIRECTORY_URL and SITE_DIRECTORY_SERVICE_KEY are required");
-const sites = new CachedSiteDirectory(new PostgrestSiteDirectory({ url: cfg.directoryUrl, serviceKey: cfg.directoryKey }));
+// The directory watchdog has nothing of its own to recreate (byToken is a
+// stateless fetch, not a held pool) -- its only job is to make a sustained
+// outage impossible to miss in the logs while CachedSiteDirectory keeps
+// ingest alive on stale answers underneath it.
+const directoryWatchdog = new Watchdog({ name: "site directory lookup", log });
+const sites = new CachedSiteDirectory(new PostgrestSiteDirectory({ url: cfg.directoryUrl, serviceKey: cfg.directoryKey }), {
+  onSuccess: () => directoryWatchdog.ok(),
+  onFailure: (err) => directoryWatchdog.fail(err),
+});
 const svc = createService({
   databaseUrl: cfg.databaseUrl,
   sites,

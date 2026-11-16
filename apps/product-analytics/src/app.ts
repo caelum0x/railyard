@@ -10,6 +10,7 @@ import { Meter, type MeterConfig } from "./capture/meter.ts";
 import { CapturePipeline } from "./capture/pipeline.ts";
 import { UsageCounter } from "./capture/usage.ts";
 import { EventWriter } from "./capture/writer.ts";
+import { Watchdog } from "./capture/watchdog.ts";
 import { Db } from "./db.ts";
 import { NO_FLAGS, type FlagsReader } from "./flags/client.ts";
 import { GdprHooks, type GdprHook } from "./gdpr/hooks.ts";
@@ -49,7 +50,16 @@ export function createService(opts: ServiceOptions): Service {
   const now = opts.now ?? (() => new Date());
   const log = opts.log ?? jsonLogger();
   const db = new Db(opts.databaseUrl, opts.poolSize ?? 5);
-  const writer = new EventWriter(db, log, now);
+  // Ingest watchdog: 5 consecutive per-project write failures (about one
+  // flush cycle under sustained trouble, FLUSH_MS=2000) log loudly and
+  // recreate the pool -- the in-process self-heal for the kind of stuck
+  // connection that silently dropped every batch on 2026-11-15/16.
+  const dbWatchdog = new Watchdog({
+    name: "product-analytics ingest db pool",
+    log,
+    onTrip: () => db.recreate(),
+  });
+  const writer = new EventWriter(db, log, now, (ok, err) => (ok ? dbWatchdog.ok() : dbWatchdog.fail(err)));
   const usage = new UsageCounter(db, (org) => writer.pendingFor(org), now);
   writer.onStored = (org, month, n) => usage.stored(org, month, n);
   const meter = new Meter(opts.meter ?? { live: false, url: null, apiKey: null }, log, opts.meterFetch);

@@ -47,11 +47,14 @@ export class EventWriter {
   flushing: Promise<void> | null = null;
   /** Called after rows are stored, with the count stored per org (caps cache). */
   onStored: (orgId: string, month: string, stored: number) => void = () => undefined;
+  /** Called after every per-project write attempt in a flush, success or failure -- feeds the ingest watchdog (capture/watchdog.ts), which recreates the database pool once failures stack up. */
+  onWriteResult: (ok: boolean, err?: unknown) => void = () => undefined;
 
-  constructor(db: Db, log: Logger, now: () => Date = () => new Date()) {
+  constructor(db: Db, log: Logger, now: () => Date = () => new Date(), onWriteResult?: (ok: boolean, err?: unknown) => void) {
     this.db = db;
     this.log = log;
     this.now = now;
+    if (onWriteResult) this.onWriteResult = onWriteResult;
   }
 
   /** Rows accepted for storing but not yet flushed (or being flushed now), for one org. */
@@ -130,10 +133,12 @@ export class EventWriter {
           const [orgId, month] = key.split("|");
           this.onStored(orgId, month, n);
         }
+        this.onWriteResult(true);
       } catch (err) {
         failed.push(...list);
         for (const d of deltas) failedUsage.set(`${d.project_id}|${d.month}`, d);
         this.log.error("event insert failed; kept for the next flush", { project_id: projectId, rows: list.length, error: (err as Error).message });
+        this.onWriteResult(false, err);
       }
     }
     this.inFlight = [];
