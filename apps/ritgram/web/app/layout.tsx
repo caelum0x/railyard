@@ -1,5 +1,4 @@
 import type { Metadata, Viewport } from 'next'
-import { Space_Grotesk } from 'next/font/google'
 import './globals.css'
 import { Providers } from './providers'
 import ConditionalLayout from './ConditionalLayout'
@@ -7,11 +6,17 @@ import { RegisterSW } from './register-sw'
 import { AppShortcutsProvider } from '@/components/AppShortcutsProvider'
 import { RealtimeToast } from '@/components/RealtimeToast'
 
-const spaceGrotesk = Space_Grotesk({
-  subsets: ['latin'],
-  variable: '--font-space-grotesk',
-  weight: ['300', '400', '500', '600', '700'],
-})
+// `next/font/google` (Space_Grotesk) fetches the font over the network at
+// *build* time; on a CPU-constrained box (railyard-box: 2 vCPU, shared with
+// every other Railyard service) that fetch consistently timed out
+// ("Failed to fetch `Space Grotesk` from Google Fonts") even though a plain
+// `curl` to the same URL from the same host succeeded instantly — repro'd
+// 4/4 times, including with `docker build --network=host`, blocking every
+// production build. Dropped the network dependency: `globals.css` and
+// `tailwind.config.js` already list 'Space Grotesk' first in a real CSS
+// font-family stack (not the Next-generated CSS variable), so simply not
+// injecting the Next font class falls straight through to the next listed
+// system font (-apple-system/Segoe UI/sans-serif) with no further change.
 
 export const viewport: Viewport = {
   themeColor: '#7C3AED',
@@ -67,7 +72,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en">
-      <body className={spaceGrotesk.className}>
+      <body>
         <Providers>
           <AppShortcutsProvider>
             <ConditionalLayout>

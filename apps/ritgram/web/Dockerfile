@@ -15,6 +15,16 @@ WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
+# NEXT_PUBLIC_* vars are inlined into the client bundle at build time by Next.js --
+# setting them only as a runtime `environment:` on the container (as the root
+# docker-compose.yml does) has no effect on already-built client JS, so every
+# browser falls back to the http://localhost:4000 default and gets
+# ERR_CONNECTION_REFUSED. Accept them as build args so a real deploy can pass
+# the real public API/WS origin.
+ARG NEXT_PUBLIC_API_URL
+ARG NEXT_PUBLIC_WS_URL
+ENV NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL}
+ENV NEXT_PUBLIC_WS_URL=${NEXT_PUBLIC_WS_URL}
 RUN npm run build
 
 # --- Production ---

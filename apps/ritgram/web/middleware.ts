@@ -20,6 +20,7 @@ const publicPaths = [
   '/auth/github/callback',
   '/auth/google/callback',
   '/embed',
+  '/docs',
 ]
 
 export function middleware(request: NextRequest) {

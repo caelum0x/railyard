@@ -43,17 +43,23 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 ENV NODE_ENV=production
 ENV PORT=4000
 
+# Non-root user + writable runtime dirs (winston file transport writes /app/logs).
+# Created BEFORE the large COPYs below (not via a later `chown -R /app`): on
+# overlayfs, a chown -R over an already-populated multi-GB directory forces a
+# full copy-up of every file into a new layer, silently doubling the image
+# size (~1.5GB wasted on this image). COPY --chown stamps ownership as part of
+# the copy itself, so no duplicate layer is created.
+RUN groupadd -g 1001 nodejs && useradd -u 1001 -g nodejs -m nodejs \
+    && mkdir -p /app/logs /app/uploads && chown -R nodejs:nodejs /app
+
 # Reuse the builder's fully-installed node_modules (tfjs native binary + devDeps
 # such as swagger-ui-express that the NODE_ENV=development compose run enables),
 # plus the compiled output and Prisma client/schema.
-COPY --from=builder /app/node_modules ./node_modules
-COPY --from=builder /app/dist ./dist
-COPY --from=builder /app/prisma ./prisma
-COPY --from=builder /app/package.json ./package.json
+COPY --from=builder --chown=nodejs:nodejs /app/node_modules ./node_modules
+COPY --from=builder --chown=nodejs:nodejs /app/dist ./dist
+COPY --from=builder --chown=nodejs:nodejs /app/prisma ./prisma
+COPY --from=builder --chown=nodejs:nodejs /app/package.json ./package.json
 
-# Non-root user + writable runtime dirs (winston file transport writes /app/logs).
-RUN groupadd -g 1001 nodejs && useradd -u 1001 -g nodejs -m nodejs \
-    && mkdir -p /app/logs /app/uploads && chown -R nodejs:nodejs /app
 USER nodejs
 
 EXPOSE 4000

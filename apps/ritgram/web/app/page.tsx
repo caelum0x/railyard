@@ -143,6 +143,19 @@ function LandingPage() {
             Showcase your projects, discover new tools, and connect with developers from around the world. The social platform built for people who build.
           </motion.p>
 
+          <motion.p
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, delay: 0.22 }}
+            className="text-sm md:text-base text-foreground-secondary max-w-2xl mx-auto mb-8"
+          >
+            Leaving GitHub?{' '}
+            <Link href="/docs/import-from-github" className="text-primary underline">
+              Import your repos in one click
+            </Link>
+            .
+          </motion.p>
+
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
