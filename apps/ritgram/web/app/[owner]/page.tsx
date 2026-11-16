@@ -24,6 +24,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { ProfileStats } from '@/components/ProfileStats'
 import { ContributionGraph } from '@/components/ContributionGraph'
+import { forgeBadgeText } from '@/lib/forge'
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -105,6 +106,8 @@ interface Repo {
   stars: number
   language?: string
   owner?: string
+  /** Which forge this repo lives on — 'github' (default) or 'gitea' (Rithub). */
+  forge?: string
 }
 
 type TabId = 'posts' | 'repositories' | 'liked'
@@ -408,9 +411,28 @@ function RepoList({ repos, loading }: { repos: Repo[]; loading: boolean }) {
                   whiteSpace: 'nowrap',
                   overflow: 'hidden',
                   textOverflow: 'ellipsis',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 8,
                 }}
               >
-                {repo.name}
+                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{repo.name}</span>
+                {forgeBadgeText(repo.forge) && (
+                  <span
+                    style={{
+                      flexShrink: 0,
+                      fontSize: 11,
+                      fontWeight: 500,
+                      padding: '2px 8px',
+                      borderRadius: 999,
+                      color: '#34D399',
+                      background: 'rgba(52, 211, 153, 0.12)',
+                      border: '1px solid rgba(52, 211, 153, 0.35)',
+                    }}
+                  >
+                    {forgeBadgeText(repo.forge)}
+                  </span>
+                )}
               </p>
               {repo.description && (
                 <p
