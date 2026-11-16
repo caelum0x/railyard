@@ -155,3 +155,44 @@ container (`GITEA-ACTIONS-TASK-1-WORKFLOW-JOB-smoke-...`), and the run's
 of the push. Proof repo deleted afterward (`DELETE /api/v1/repos/...`,
 `204`); the two scoped proof tokens remain on the admin account under
 Settings -> Applications (safe to revoke manually).
+
+## SEO landing pages (2026-11-16) — written to repo, not yet deployed
+
+Added two static answer pages for searched questions, placed under
+`custom/public/assets/seo/` because Gitea's static-file serving only covers
+paths under `/assets/*` (verified live: `/assets/img/logo.svg` → 200; a
+top-level path like `/self-hosted-github-alternative.html` risks colliding
+with Gitea's own `:username` catch-all route, unverified and not worth the
+risk to test against the live instance):
+
+- `custom/public/assets/seo/self-hosted-github-alternative.html` — "self-hosted github alternative" (direct answer, migration steps, FAQ + `FAQPage` JSON-LD, CTA).
+- `custom/public/assets/seo/github-account-flagged-move-repos.html` — "github account flagged / suspended, how to move repos" (same structure).
+- `custom/public/assets/seo/sitemap-seo.xml` — a sitemap fragment listing both URLs.
+- Both pages cross-link each other and linked from the brand footer (`templates/custom/footer.tmpl`) so they're reachable once live.
+
+**Real limitation found:** `https://git.ereboslab.com/sitemap.xml` is Gitea's
+own dynamic route (a `sitemapindex` pointing at
+`/explore/users/sitemap-1.xml` and `/explore/repos/sitemap-1.xml`,
+code-owned, live-verified 2026-11-16) — a static file at that same path from
+`custom/public` cannot add entries to it. `sitemap-seo.xml` above is a
+separate file at `/assets/seo/sitemap-seo.xml`; it is not referenced by the
+real `/sitemap.xml` or by `robots.txt` (also a Gitea-owned dynamic route).
+Closing this gap for real needs either a Gitea source patch to the
+sitemap-index handler, or a Caddy-level rule that serves/merges an extra
+sitemap before the request reaches Gitea — out of scope for this pass.
+
+**Not deployed. Blocker, not worked around:** `git.ereboslab.com` is an
+`*.ereboslab.com` consumer-facing product site on railyard-box, which falls
+under the standing `*.ereboslab.com` consumer-site deploy freeze
+(`feedback-ereboslab-freeze-scope-2026-11-11`, reconfirmed 2026-11-12 for
+this exact box in the Toolgate entry of
+`project-railyard-is-scribase-toolgate-2026-11-12`) and under the separate
+"no server deploy without the product's own domain" rule
+(`feedback-no-server-deploy-without-domain-2026-11-11` — Rithub's domain
+decision is explicitly still deferred, `plans/rithub-master-plan-2026-11-12.md`
+§3.1). These two pages are committed to this repo, ready to ship via the
+existing `deploy/RUNBOOK.md` rsync step (`custom/public` is already bind-mounted
+read-only into the live container), the moment either the freeze lifts for
+this host or Rithub gets its own domain. Do not deploy them to
+`git.ereboslab.com` without a fresh owner go-ahead on one of those two, and do
+not stand up a new domain to route around this.

@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Self-Hosted GitHub Alternative — Rithub</title>
+<meta name="description" content="Rithub is a self-hosted code host you can run under your own domain, with no third party able to lock you out of your own repositories. Direct answer, migration steps, and FAQ.">
+<link rel="canonical" href="https://git.ereboslab.com/assets/seo/self-hosted-github-alternative.html">
+<link rel="stylesheet" href="/assets/css/railyard-brand.css">
+<style>
+  body{max-width:760px;margin:0 auto;padding:32px 20px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;line-height:1.6;color:#1a1a1a}
+  h1{font-size:28px;margin-bottom:8px}
+  h2{font-size:20px;margin-top:40px}
+  .answer{font-size:18px;padding:16px;border-left:3px solid #444;background:#f6f6f6}
+  .cta{display:inline-block;margin-top:16px;padding:12px 20px;background:#1a1a1a;color:#fff;text-decoration:none;border-radius:4px}
+  code{background:#f0f0f0;padding:2px 5px;border-radius:3px;font-size:14px}
+  pre{background:#f0f0f0;padding:12px;border-radius:4px;overflow-x:auto}
+  ol li, ul li{margin-bottom:8px}
+  footer{margin-top:60px;font-size:13px;opacity:.7}
+</style>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "What is a self-hosted GitHub alternative?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "A self-hosted GitHub alternative is a code-hosting platform you run yourself (on your own server or domain) instead of on a third party's servers, so no outside company can suspend your account, hide your repositories, or change terms on you. Rithub is one example: it runs under our own domain, holds our own repositories, and nobody else can take it down."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Is a self-hosted GitHub alternative hard to run?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. Rithub runs as a single containerized service with a Postgres database behind it. A small team can deploy it, back it up daily, and keep it updated without a dedicated infrastructure team."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Can I keep using git normally with a self-hosted alternative?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes. Rithub speaks the same git protocol over HTTPS and SSH as GitHub. Clone, push, pull, branches, pull requests, issues, and webhooks all work the same way — only the remote URL changes."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What do I lose by moving off GitHub?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "You lose GitHub's social network effects (stars, discovery, Dependabot's exact UI) in exchange for not depending on a single company's account-suspension policy. For private, business-critical repositories this trade is usually worth it; for open-source projects that rely on GitHub's audience, mirroring to both is a common middle ground."
+      }
+    }
+  ]
+}
+</script>
+</head>
+<body>
+
+<h1>Self-Hosted GitHub Alternative</h1>
+<p class="answer"><strong>Rithub is a self-hosted GitHub alternative</strong> — your own code host, under your own domain, that no outside company can suspend, flag, or lock you out of. It runs the same git workflow (clone, push, pull, branches, pull requests, issues) you already know.</p>
+
+<h2>Why teams move off GitHub</h2>
+<ul>
+  <li>An account gets flagged or suspended with no warning and no immediate appeal path.</li>
+  <li>A compliance or data-residency requirement means code cannot sit on a third party's US servers.</li>
+  <li>Private-repo and seat pricing gets expensive at team scale.</li>
+  <li>A single company controls your git history, issues, and CI — and can change the terms.</li>
+</ul>
+
+<h2>What Rithub gives you instead</h2>
+<ul>
+  <li>Full git hosting over HTTPS and SSH — the same clone/push/pull commands you already use.</li>
+  <li>Issues, pull requests, code review, webhooks, and a package registry.</li>
+  <li>Your repositories live under your own domain, backed up daily, never dependent on a third party's suspension policy.</li>
+</ul>
+
+<h2>How to move a repository to Rithub</h2>
+<ol>
+  <li>Get an account on Rithub (see the request link below — signups are invite-gated while we onboard migrated repos).</li>
+  <li>Add Rithub as a second remote on your existing clone:
+    <pre>git remote add rithub https://git.ereboslab.com/&lt;you&gt;/&lt;repo&gt;.git</pre>
+  </li>
+  <li>Mirror every branch and tag in one push:
+    <pre>git push rithub --mirror</pre>
+  </li>
+  <li>Verify the history landed intact:
+    <pre>git log --oneline -5   # compare HEAD on both remotes</pre>
+  </li>
+  <li>Point your local <code>origin</code> at Rithub once you are satisfied, or keep both as a belt-and-suspenders mirror.</li>
+</ol>
+
+<h2>Frequently asked questions</h2>
+<p><strong>What is a self-hosted GitHub alternative?</strong><br>
+A platform you run yourself instead of trusting a third party's servers and account policies. Rithub is one — it runs under our own domain and nobody else can take it down.</p>
+
+<p><strong>Is it hard to run?</strong><br>
+No — Rithub runs as one containerized service with Postgres behind it; a small team can deploy, back up, and update it without a dedicated infra team.</p>
+
+<p><strong>Can I keep using git normally?</strong><br>
+Yes. Same protocol, same commands, only the remote URL changes.</p>
+
+<p><strong>What do I lose by moving off GitHub?</strong><br>
+Mainly GitHub's social/discovery network effects. For private, business-critical repos that trade is usually worth it; for open-source projects, mirroring to both is a common middle ground.</p>
+
+<a class="cta" href="https://git.ereboslab.com/explore/repos">See repositories already running on Rithub</a>
+<p style="margin-top:12px">Want an account? Email <a href="mailto:arhan@scribase.com">arhan@scribase.com</a> to request access.</p>
+
+<footer>Rithub — code hosting, built on open-source Gitea (MIT). See also: <a href="/assets/seo/github-account-flagged-move-repos.html">GitHub account flagged or suspended? How to move your repos</a>.</footer>
+</body>
+</html>
