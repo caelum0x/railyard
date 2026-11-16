@@ -17,6 +17,10 @@ pub struct CacheableRequest {
     /// The non-static turns (`user`/`assistant`/...) as `role: text` lines.
     /// This, not the system prompt, is what gets embedded for similarity.
     pub prompt: String,
+    /// The request's own `temperature`, if it set one. The middleware uses
+    /// this to skip the cache entirely for explicitly non-deterministic
+    /// (high-temperature) calls — see the crate's module doc.
+    pub temperature: Option<f32>,
 }
 
 /// Fields that do not change the answer and are left out of the scope.
@@ -96,7 +100,15 @@ pub fn cacheable(body: &Value) -> Option<CacheableRequest> {
     } else {
         prompt_lines.join("\n")
     };
-    Some(CacheableRequest { scope, prompt })
+    let temperature = obj
+        .get("temperature")
+        .and_then(Value::as_f64)
+        .map(|t| t as f32);
+    Some(CacheableRequest {
+        scope,
+        prompt,
+        temperature,
+    })
 }
 
 fn sorted(map: Map<String, Value>) -> Map<String, Value> {
@@ -159,6 +171,24 @@ mod tests {
             a.prompt, b.prompt,
             "the embedded prompt is persona-independent"
         );
+    }
+
+    #[test]
+    fn temperature_is_extracted_when_present_and_none_otherwise() {
+        // Real repro: Menivor's /tools generators send everything (static
+        // task instructions + the topic) as one `user` message at
+        // `temperature: 0.9`, asking for creative variety. There is no
+        // `system` message to exclude, so the scope/prompt split alone
+        // cannot help here -- the middleware needs this value to decide
+        // the request is non-deterministic and must bypass the cache.
+        let hot = cacheable(&json!({"model": "m", "temperature": 0.9, "messages": [{"role": "user", "content": "hooks for a houseplant subscription box"}]})).unwrap();
+        assert_eq!(hot.temperature, Some(0.9));
+        let cold = cacheable(&json!({"model": "m", "temperature": 0.2, "messages": [{"role": "user", "content": "hi"}]})).unwrap();
+        assert_eq!(cold.temperature, Some(0.2));
+        let absent =
+            cacheable(&json!({"model": "m", "messages": [{"role": "user", "content": "hi"}]}))
+                .unwrap();
+        assert_eq!(absent.temperature, None);
     }
 
     #[test]

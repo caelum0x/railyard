@@ -98,6 +98,17 @@ pub async fn semantic_cache_middleware(
     else {
         return next.run(rebuilt()).await;
     };
+    // A caller that explicitly asked for non-deterministic output (e.g.
+    // Menivor's /tools generators at temperature 0.9, for creative variety)
+    // never has its request looked up or its answer stored: this cache
+    // only reuses answers the caller treats as reproducible. Below the
+    // threshold, or when temperature is unset, behavior is unchanged.
+    if key
+        .temperature
+        .is_some_and(|t| t > state.cache.config.max_temperature)
+    {
+        return next.run(rebuilt()).await;
+    }
     let embedding = match state.cache.embed(&key.prompt).await {
         Ok(e) => e,
         Err(e) => {
@@ -307,6 +318,122 @@ mod tests {
         )
         .await;
         assert_eq!((t4.as_str(), a4["id"].as_str()), ("hit", Some("c1")));
+    }
+
+    /// Build a single-`user`-message request the way Menivor's `/tools`
+    /// generators actually do: no `system` message at all, a long static
+    /// instruction block and the varying topic both folded into the one
+    /// `user` turn, at a high `temperature` for creative variety.
+    fn menivor_style_request(tenant: &str, topic: &str, temperature: f64) -> Request {
+        let boilerplate = "Write 10 different opening hooks for a TikTok video. Tone: bold. Each hook is at most 90 characters and uses a different angle: curiosity gap, bold claim, mistake callout, POV, question, before/after, list tease, contrarian take, relatable pain, direct call-out of the viewer. Write in English. Never invent statistics, prices, awards, reviews or customer names. No emoji. Do not wrap lines in quotes. The video is about the topic between the tags below.";
+        let content = format!("{boilerplate} <topic>{topic}</topic>");
+        let body = json!({ "model": "m", "temperature": temperature, "messages": [{ "role": "user", "content": content }] });
+        Request::builder()
+            .method("POST")
+            .uri("/openai/v1/chat/completions")
+            .header("content-type", "application/json")
+            .header("x-tenant", tenant)
+            .body(Body::from(body.to_string()))
+            .unwrap()
+    }
+
+    #[tokio::test]
+    async fn a_high_temperature_single_message_call_never_collapses_unrelated_topics() {
+        // Real repro, Menivor's /tools free generators: no `system` message
+        // to exclude (unlike Kamiko), so the long static instruction block
+        // dominates the embedded text the same way a system prompt once
+        // did. Gating on the caller's own `temperature: 0.9` (asking for
+        // creative, non-repeatable output) must stop this cache from ever
+        // answering one topic with another topic's cached hooks.
+        let calls = Arc::new(AtomicUsize::new(0));
+        let app = app(calls.clone());
+        let r1 = app
+            .clone()
+            .oneshot(menivor_style_request(
+                "menivor",
+                "a subscription box for rare houseplants",
+                0.9,
+            ))
+            .await
+            .unwrap();
+        let tag1 = r1
+            .headers()
+            .get(CACHE_HEADER)
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or("none")
+            .to_string();
+        let body1 = r1.into_body().collect().await.unwrap().to_bytes();
+        let answer1: Value = serde_json::from_slice(&body1).unwrap();
+
+        let r2 = app
+            .clone()
+            .oneshot(menivor_style_request(
+                "menivor",
+                "an AI-powered dog leash that tracks walks",
+                0.9,
+            ))
+            .await
+            .unwrap();
+        let tag2 = r2
+            .headers()
+            .get(CACHE_HEADER)
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or("none")
+            .to_string();
+        let body2 = r2.into_body().collect().await.unwrap().to_bytes();
+        let answer2: Value = serde_json::from_slice(&body2).unwrap();
+
+        assert_eq!(tag1, "none", "a high-temperature request is never tagged as cached (skips the layer's hit/miss bookkeeping entirely)");
+        assert_eq!(tag2, "none");
+        assert_ne!(
+            answer1["id"], answer2["id"],
+            "two unrelated topics at temperature 0.9 must each reach the inner layer and get their own answer, never a stale cached one"
+        );
+        assert_eq!(
+            calls.load(Ordering::SeqCst),
+            2,
+            "neither call may be served from the cache"
+        );
+
+        // The same shape at a low temperature still caches normally, so the
+        // fix is specific to non-deterministic calls, not a blanket
+        // regression for every single-`user`-message tenant.
+        let r3 = app
+            .clone()
+            .oneshot(menivor_style_request(
+                "menivor-cold",
+                "a subscription box for rare houseplants",
+                0.2,
+            ))
+            .await
+            .unwrap();
+        let tag3 = r3
+            .headers()
+            .get(CACHE_HEADER)
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or("none")
+            .to_string();
+        assert_eq!(tag3, "miss");
+        let r4 = app
+            .clone()
+            .oneshot(menivor_style_request(
+                "menivor-cold",
+                "a subscription box for rare houseplants",
+                0.2,
+            ))
+            .await
+            .unwrap();
+        let tag4 = r4
+            .headers()
+            .get(CACHE_HEADER)
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or("none")
+            .to_string();
+        assert_eq!(
+            tag4, "hit",
+            "the exact same low-temperature request still hits"
+        );
+        assert_eq!(calls.load(Ordering::SeqCst), 3);
     }
 
     #[tokio::test]

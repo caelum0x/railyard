@@ -14,6 +14,22 @@
 //!   Scribase or any Postgres with the `vector` extension).
 //! * Tenancy: every read and write carries the tenant; nothing crosses it.
 //! * TTL: every entry expires; expired entries never match and are purged.
+//! * Non-determinism: a request with `temperature` above `max_temperature`
+//!   is never looked up or stored (see [`CacheConfig::max_temperature`]) —
+//!   real-world case: Menivor's `/tools` free generators send a single
+//!   `user` message that mixes a long static instruction block with a
+//!   short topic and ask for creative variety at `temperature: 0.9`. With
+//!   no `system` message to exclude, the whole blob is embedded, the static
+//!   instructions dominate the vector, and two unrelated topics for the
+//!   same tool cosine-match at 0.96-0.98 — well past the default 0.95
+//!   threshold — so every visitor got an earlier visitor's cached answer
+//!   for their own, completely different topic. The embedding-side fix
+//!   (excluding `system`/`developer` text, see `request.rs`) cannot help a
+//!   caller that never sends a `system` message at all; gating on the
+//!   sampling temperature the caller already set to ask for non-repeatable
+//!   output catches this and any future caller with the same shape, without
+//!   touching the low-temperature (<=0.5) callers that rely on this cache
+//!   for real (Kamiko's persona chat, CalDesk, Bidstage).
 //!
 //! [`middleware`] is the axum layer the gateway mounts.
 
@@ -51,31 +67,61 @@ pub struct CacheConfig {
     pub ttl_ms: i64,
     /// Largest request or response body the layer buffers.
     pub max_body_bytes: usize,
+    /// A request with an explicit `temperature` above this is never looked
+    /// up or stored: the caller asked for non-repeatable, creative output,
+    /// which this cache cannot serve correctly (see the module doc for the
+    /// real-world false-hit this prevents). A request with no `temperature`
+    /// at all is unaffected (treated as before this field existed).
+    pub max_temperature: f32,
 }
 
 impl Default for CacheConfig {
     fn default() -> Self {
-        Self { threshold: 0.95, ttl_ms: 3_600_000, max_body_bytes: 2 * 1024 * 1024 }
+        Self {
+            threshold: 0.95,
+            ttl_ms: 3_600_000,
+            max_body_bytes: 2 * 1024 * 1024,
+            max_temperature: 0.7,
+        }
     }
 }
 
 impl CacheConfig {
-    /// `RELAY_SEMANTIC_CACHE_THRESHOLD` and `RELAY_SEMANTIC_CACHE_TTL_S` over the defaults.
+    /// `RELAY_SEMANTIC_CACHE_THRESHOLD`, `RELAY_SEMANTIC_CACHE_TTL_S` and
+    /// `RELAY_SEMANTIC_CACHE_MAX_TEMPERATURE` over the defaults.
     pub fn from_lookup(get: impl Fn(&str) -> Option<String>) -> Result<Self, CacheError> {
         let mut cfg = Self::default();
         if let Some(raw) = get("RELAY_SEMANTIC_CACHE_THRESHOLD") {
-            let t: f32 = raw.trim().parse().map_err(|_| CacheError::Config(format!("threshold {raw:?} is not a number")))?;
+            let t: f32 = raw
+                .trim()
+                .parse()
+                .map_err(|_| CacheError::Config(format!("threshold {raw:?} is not a number")))?;
             if !(0.5..=1.0).contains(&t) {
-                return Err(CacheError::Config("threshold must be between 0.5 and 1.0".into()));
+                return Err(CacheError::Config(
+                    "threshold must be between 0.5 and 1.0".into(),
+                ));
             }
             cfg.threshold = t;
         }
         if let Some(raw) = get("RELAY_SEMANTIC_CACHE_TTL_S") {
-            let s: i64 = raw.trim().parse().map_err(|_| CacheError::Config(format!("ttl {raw:?} is not a whole number of seconds")))?;
+            let s: i64 = raw.trim().parse().map_err(|_| {
+                CacheError::Config(format!("ttl {raw:?} is not a whole number of seconds"))
+            })?;
             if s <= 0 {
                 return Err(CacheError::Config("ttl must be positive".into()));
             }
             cfg.ttl_ms = s.saturating_mul(1000);
+        }
+        if let Some(raw) = get("RELAY_SEMANTIC_CACHE_MAX_TEMPERATURE") {
+            let t: f32 = raw.trim().parse().map_err(|_| {
+                CacheError::Config(format!("max_temperature {raw:?} is not a number"))
+            })?;
+            if !(0.0..=2.0).contains(&t) {
+                return Err(CacheError::Config(
+                    "max_temperature must be between 0.0 and 2.0".into(),
+                ));
+            }
+            cfg.max_temperature = t;
         }
         Ok(cfg)
     }
@@ -114,7 +160,14 @@ impl SemanticCache {
     }
 
     /// Store an answer for `ttl_ms` from `now_ms`.
-    pub async fn insert(&self, tenant: &str, scope: &str, embedding: Vec<f32>, response: Value, now_ms: i64) -> Result<(), CacheError> {
+    pub async fn insert(
+        &self,
+        tenant: &str,
+        scope: &str,
+        embedding: Vec<f32>,
+        response: Value,
+        now_ms: i64,
+    ) -> Result<(), CacheError> {
         self.store
             .insert(CacheEntry {
                 tenant: tenant.to_string(),
@@ -169,7 +222,11 @@ mod tests {
         SemanticCache::new(
             Arc::new(LocalEmbedder::default()),
             Arc::new(MemoryVectorStore::new(1000)),
-            CacheConfig { threshold, ttl_ms: 1000, ..CacheConfig::default() },
+            CacheConfig {
+                threshold,
+                ttl_ms: 1000,
+                ..CacheConfig::default()
+            },
         )
     }
 
@@ -202,12 +259,27 @@ mod tests {
         let cfg = CacheConfig::from_lookup(|k| match k {
             "RELAY_SEMANTIC_CACHE_THRESHOLD" => Some("0.9".into()),
             "RELAY_SEMANTIC_CACHE_TTL_S" => Some("60".into()),
+            "RELAY_SEMANTIC_CACHE_MAX_TEMPERATURE" => Some("0.6".into()),
             _ => None,
         })
         .unwrap();
-        assert_eq!((cfg.threshold, cfg.ttl_ms), (0.9, 60_000));
-        assert!(CacheConfig::from_lookup(|k| (k == "RELAY_SEMANTIC_CACHE_THRESHOLD").then(|| "0.1".into())).is_err());
-        assert!(CacheConfig::from_lookup(|k| (k == "RELAY_SEMANTIC_CACHE_TTL_S").then(|| "-1".into())).is_err());
+        assert_eq!(
+            (cfg.threshold, cfg.ttl_ms, cfg.max_temperature),
+            (0.9, 60_000, 0.6)
+        );
+        assert!(CacheConfig::from_lookup(
+            |k| (k == "RELAY_SEMANTIC_CACHE_THRESHOLD").then(|| "0.1".into())
+        )
+        .is_err());
+        assert!(CacheConfig::from_lookup(
+            |k| (k == "RELAY_SEMANTIC_CACHE_TTL_S").then(|| "-1".into())
+        )
+        .is_err());
+        assert!(CacheConfig::from_lookup(
+            |k| (k == "RELAY_SEMANTIC_CACHE_MAX_TEMPERATURE").then(|| "3".into())
+        )
+        .is_err());
+        assert_eq!(CacheConfig::default().max_temperature, 0.7);
     }
 
     #[test]
