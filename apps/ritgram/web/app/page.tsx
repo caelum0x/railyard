@@ -75,10 +75,10 @@ const features = [
 ]
 
 const stats = [
-  { value: '10K+', label: 'Developers' },
-  { value: '50K+', label: 'Posts Shared' },
-  { value: '25K+', label: 'Repos Connected' },
-  { value: '100+', label: 'Countries' },
+  { value: 'Self-hosted', label: 'On Rithub' },
+  { value: 'One form', label: 'To import from GitHub' },
+  { value: 'Open', label: 'No vendor lock-in' },
+  { value: 'Free', label: 'To get started' },
 ]
 
 const pricingPreview = [
@@ -116,7 +116,7 @@ function LandingPage() {
           >
             <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 border border-primary/20 mb-8">
               <span className="w-2 h-2 bg-accent rounded-full animate-pulse" />
-              <span className="text-sm text-foreground-secondary">Join 10,000+ developers</span>
+              <span className="text-sm text-foreground-secondary">The social layer for Rithub</span>
             </div>
           </motion.div>
 
