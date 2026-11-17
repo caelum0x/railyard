@@ -22,11 +22,16 @@ interface PostData {
 
 // ─── Markdown Preview ─────────────────────────────────────────────────────────
 
+// Content is no longer HTML-escaped by the backend (see postValidator.ts), so
+// escape it here before applying any markdown transform — otherwise a stored
+// post containing `<script>`/`<img onerror=...>` would render as live HTML in
+// this dangerouslySetInnerHTML preview when its author re-opens the editor.
 function renderMarkdownPreview(text: string): string {
-  return text
+  const escaped = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+  return escaped
     .replace(/```[\s\S]*?```/g, (block) => {
       const inner = block.replace(/^```[^\n]*\n?/, '').replace(/```$/, '')
-      return `<pre style="background:#0F0F1A;border:1px solid #2D2D50;border-radius:6px;padding:12px;overflow-x:auto;font-size:13px;line-height:1.5;margin:8px 0"><code style="color:#A78BFA;font-family:monospace">${inner.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</code></pre>`
+      return `<pre style="background:#0F0F1A;border:1px solid #2D2D50;border-radius:6px;padding:12px;overflow-x:auto;font-size:13px;line-height:1.5;margin:8px 0"><code style="color:#A78BFA;font-family:monospace">${inner}</code></pre>`
     })
     .replace(/`([^`]+)`/g, '<code style="background:#1A1A2E;color:#A78BFA;padding:2px 6px;border-radius:4px;font-size:13px;font-family:monospace">$1</code>')
     .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')

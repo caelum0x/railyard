@@ -129,7 +129,10 @@ export async function fetchContributions(
 
 export async function fetchUserPosts(username: string): Promise<Post[]> {
   try {
-    const res = await fetch(`${API_URL}/v1/users/${username}/posts`)
+    // `/v1/users/:username/posts` doesn't exist on the backend (404 for every
+    // profile) — the real route is the plain posts list filtered by
+    // `username`.
+    const res = await fetch(`${API_URL}/v1/posts?username=${encodeURIComponent(username)}&limit=50`)
     if (!res.ok) return []
     const data = await res.json()
     return data.posts ?? data ?? []

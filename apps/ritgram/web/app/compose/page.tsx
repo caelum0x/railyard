@@ -335,9 +335,16 @@ function ComposeContent() {
     }, 0)
   }
 
-  // Simple markdown to HTML for preview
+  // Simple markdown to HTML for preview. Content is no longer HTML-escaped by
+  // the backend (see postValidator.ts), so escape here before applying any
+  // markdown transform — otherwise typed `<script>`/`<img onerror=...>` would
+  // render as live HTML in this dangerouslySetInnerHTML preview.
   const renderMarkdownPreview = (text: string): string => {
-    return text
+    const escaped = text
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+    return escaped
       .replace(/^### (.*$)/gm, '<h3 class="text-lg font-semibold my-2">$1</h3>')
       .replace(/^## (.*$)/gm, '<h2 class="text-xl font-semibold my-2">$1</h2>')
       .replace(/^# (.*$)/gm, '<h1 class="text-2xl font-bold my-2">$1</h1>')

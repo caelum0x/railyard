@@ -440,13 +440,21 @@ export const getTrending = asyncHandler(async (req: Request, res: Response) => {
 });
 
 export const getPosts = asyncHandler(async (req: Request, res: Response) => {
-  const { page = 1, limit = 20 } = req.query;
+  const { page = 1, limit = 20, userId, username } = req.query;
   const skip = (Number(page) - 1) * Number(limit);
 
+  // Public profile Posts tabs call `GET /v1/posts?username=:username`
+  // (there is no separate `/users/:username/posts` route) — filter to that
+  // author when either identifier is present; otherwise behave exactly as
+  // before (global feed, unfiltered).
+  const where = {
+    isArchived: false,
+    ...(typeof userId === 'string' && userId ? { userId } : {}),
+    ...(typeof username === 'string' && username ? { user: { username } } : {}),
+  };
+
   const posts = await prisma.post.findMany({
-    where: {
-      isArchived: false
-    },
+    where,
     include: {
       user: {
         select: { id: true, username: true, avatar: true, verified: true }
@@ -460,11 +468,7 @@ export const getPosts = asyncHandler(async (req: Request, res: Response) => {
     take: Number(limit)
   });
 
-  const total = await prisma.post.count({
-    where: {
-      isArchived: false
-    }
-  });
+  const total = await prisma.post.count({ where });
 
   res.json({
     posts,

@@ -5,8 +5,13 @@ export const createPostValidator = [
     .optional()
     .trim()
     .isLength({ max: 2200 })
-    .withMessage('Content must not exceed 2200 characters')
-    .escape(),
+    .withMessage('Content must not exceed 2200 characters'),
+  // NOTE: intentionally no .escape() here — React already HTML-escapes all
+  // rendered text (PostCard/RenderedContent never uses dangerouslySetInnerHTML
+  // for post content), so entity-escaping on write only mangled literal "/"
+  // characters (https://example.com -> https:&#x2F;&#x2F;example.com),
+  // silently breaking link detection + link previews for every post with a
+  // URL. Keep length/required validation; sanitize at render time instead.
   body('mediaType')
     .optional()
     .isIn(['image', 'code', 'video', 'text'])
@@ -85,6 +90,11 @@ export const getPostsValidator = [
     .optional()
     .isString()
     .withMessage('User ID must be a string'),
+  query('username')
+    .optional()
+    .isString()
+    .isLength({ max: 64 })
+    .withMessage('Username must be a string'),
 ];
 
 export const postIdValidator = [

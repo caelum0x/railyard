@@ -25,7 +25,7 @@ interface Post {
 
 interface PostsPage {
   posts: Post[]
-  nextCursor: string | null
+  nextPage: number | null
 }
 
 interface UserRepo {
@@ -59,11 +59,13 @@ export type TabId = 'posts' | 'projects' | 'github'
 
 // ---- API fetchers -----------------------------------------------------------
 
-async function fetchUserPostsPage(username: string, cursor?: string): Promise<PostsPage> {
-  const params: Record<string, string> = {}
-  if (cursor) params.cursor = cursor
-  const { data } = await api.get(`/v1/users/${username}/posts`, { params })
-  return { posts: data.posts ?? [], nextCursor: data.nextCursor ?? null }
+async function fetchUserPostsPage(username: string, page = 1): Promise<PostsPage> {
+  // There is no `/users/:username/posts` route — the real backend route is
+  // the plain posts list, filtered by `username` (`GET /v1/posts`), which
+  // paginates by page/limit rather than a cursor.
+  const { data } = await api.get('/v1/posts', { params: { username, page, limit: 20 } })
+  const hasMore = Boolean(data.pagination?.hasMore)
+  return { posts: data.posts ?? [], nextPage: hasMore ? page + 1 : null }
 }
 
 async function fetchUserRepositories(username: string): Promise<UserRepo[]> {
@@ -84,10 +86,9 @@ function PostsTab({ username }: { username: string }) {
   const { data, fetchNextPage, hasNextPage, isFetching, isFetchingNextPage, status } =
     useInfiniteQuery({
       queryKey: ['user-posts', username],
-      queryFn: ({ pageParam }) =>
-        fetchUserPostsPage(username, pageParam as string | undefined),
-      initialPageParam: undefined as string | undefined,
-      getNextPageParam: (last) => last.nextCursor ?? undefined,
+      queryFn: ({ pageParam }) => fetchUserPostsPage(username, pageParam as number),
+      initialPageParam: 1,
+      getNextPageParam: (last) => last.nextPage ?? undefined,
     })
 
   const posts = data?.pages.flatMap((p) => p.posts) ?? []
