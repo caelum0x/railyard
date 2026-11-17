@@ -153,6 +153,20 @@ body, button, input, select, textarea, .ui.button, .markup {
 .rithub-footer-links a {
   color: var(--color-text-light-2);
 }
+/* mobile footer cleanup (2026-11-17, wave5): the 12-link SEO list stays
+   as the desktop footer (unchanged); <=640px shows the short 5-link
+   version instead -- see templates/custom/footer.tmpl. */
+.rithub-footer-links-short {
+  display: none;
+}
+@media (max-width: 640px) {
+  .rithub-footer-links-full {
+    display: none;
+  }
+  .rithub-footer-links-short {
+    display: block;
+  }
+}
 
 /* ---- icon-only chrome: visually hide label text Gitea still renders for
    screen readers via each link's own aria-label/title (added in the

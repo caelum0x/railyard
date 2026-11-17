@@ -17,8 +17,17 @@
   icon-mark-rev3): owner asked for all visible "Gitea" branding removed
   site-wide — dropped "built on open-source Gitea (MIT)" entirely,
   footer now just "Rithub — code hosting ·".
+  2026-11-17 (wave5, 8c): the 12-link SEO keyword list below reads as
+  spam on a 390px screen (6+ wrapped lines sitting right above the new
+  fixed tab bar). Kept it verbatim for desktop (unchanged, still the
+  SEO-link surface for crawlers) under rithub-footer-links-full, and
+  added a 5-link rithub-footer-links-short shown only <=640px: Explore,
+  Sign up, the "move from GitHub" guide, "Rithub vs GitHub", and the
+  GitHub-down status page -- all real, all verified 200. The long list's
+  pages stay reachable via sitemap-seo.xml, so nothing lost, just not
+  dumped in the mobile footer.
 */}}
-<div class="rithub-footer-links">
+<div class="rithub-footer-links rithub-footer-links-full">
   Rithub — code hosting ·
   <a href="/assets/seo/self-hosted-github-alternative.html" rel="noopener">self-hosted GitHub alternative</a> ·
   <a href="/assets/seo/gitlab-alternative-self-hosted.html" rel="noopener">GitLab alternative, self-hosted</a> ·
@@ -32,6 +41,14 @@
   <a href="/assets/seo/git-hosting-with-ci-runners.html" rel="noopener">git hosting with built-in CI runners</a> ·
   <a href="/assets/seo/rithub-vs-github.html" rel="noopener">Rithub vs GitHub</a> ·
   <a href="/assets/seo/move-from-github-5-minutes.html" rel="noopener">move from GitHub in 5 minutes</a>
+</div>
+<div class="rithub-footer-links rithub-footer-links-short">
+  Rithub — code hosting ·
+  <a href="{{AppSubUrl}}/explore/repos">Explore</a> ·
+  <a href="{{AppSubUrl}}/user/sign_up">Sign up</a> ·
+  <a href="/assets/seo/move-from-github-5-minutes.html" rel="noopener">Move from GitHub</a> ·
+  <a href="/assets/seo/rithub-vs-github.html" rel="noopener">Rithub vs GitHub</a> ·
+  <a href="/assets/seo/is-github-down.html" rel="noopener">Is GitHub down?</a>
 </div>
 
 {{/*

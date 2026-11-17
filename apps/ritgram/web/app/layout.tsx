@@ -44,9 +44,16 @@ export const metadata: Metadata = {
     siteName: 'Ritgram',
     title: 'Ritgram - Where Code Becomes Community',
     description: 'The social platform for developers. Share GitHub projects, discover trending repositories, and connect with developers worldwide.',
+    // Real designed OG card (2026-11-17, wave5/8c), uploaded to Cloudflare
+    // R2 (bucket social-assets, key cards/ritgram-og-1200x630-1117b.png)
+    // and served from the same assets.scribase.com CDN domain the sibling
+    // Rithub/Gitea card already uses -- verified 200 image/png 1200x630,
+    // 34680 bytes. Replaces the earlier `/og-image.png` reference (never a
+    // real file) and the dynamic app/opengraph-image.tsx placeholder route
+    // (deleted alongside this change) that rendered a plain blue "R" mark.
     images: [
       {
-        url: '/og-image.png',
+        url: 'https://assets.scribase.com/cards/ritgram-og-1200x630-1117b.png',
         width: 1200,
         height: 630,
         alt: 'Ritgram - Where Code Becomes Community',
@@ -57,14 +64,10 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: 'Ritgram - Where Code Becomes Community',
     description: 'The social platform for developers. Share GitHub projects, discover trending repositories, and connect with developers worldwide.',
-    // No `images` here (found + fixed 2026-11-17): `/og-image.png` is not a
-    // real file -- there's only the file-convention `app/opengraph-image.tsx`
-    // route, and Next.js only lets that convention auto-fill `og:image`, not
-    // `twitter:image`, once an explicit `twitter.images` array is present.
-    // Confirmed live: og:image correctly resolved to
-    // `/opengraph-image?<hash>` (200) while twitter:image pointed at the
-    // nonexistent `/og-image.png` (404). Omitting `images` here lets
-    // Next.js fall back to the same opengraph-image route for Twitter too.
+    // Explicit images array now that the URL is a real, permanent CDN
+    // asset (no more file-convention opengraph-image route to fall back
+    // to, since that route was deleted) -- same card as og:image above.
+    images: ['https://assets.scribase.com/cards/ritgram-og-1200x630-1117b.png'],
   },
   robots: {
     index: true,
