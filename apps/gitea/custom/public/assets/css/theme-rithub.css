@@ -231,8 +231,28 @@ body, button, input, select, textarea, .ui.button, .markup {
     background: var(--color-nav-bg, #fff);
     border-top: 1px solid var(--color-secondary);
   }
-  /* keep the bottom bar from hiding page content underneath it */
+  /* keep the bottom bar from hiding page content underneath it.
+     2026-11-17 (wave5, 8c): `body`'s own padding-bottom here turned out
+     to be a no-op on any page taller than one screen -- confirmed live
+     via getBoundingClientRect + a forced reflow that body's box is
+     pinned to exactly 100dvh (a flex-column shell with
+     `height: 100vh`/border-box) and does not grow no matter what
+     padding is set on it; real page content lives in a flex child
+     (`.full.height`) that's allowed to overflow past that pinned box
+     via the flex-item default `min-height: auto`, so anything rendered
+     after it (our footer) sits in the *overflow* region where the
+     body's own padding box no longer has any effect at all. Verified
+     fix: push the padding onto the actual last-in-flow element
+     (.rithub-footer-links) instead, which is a normal block box not
+     subject to the same pinned-height forcing -- confirmed this adds a
+     real 56px gap (scrollHeight increases by exactly that much) on the
+     longest real page (a repo's file-list view, ~21000px tall). Kept
+     the no-op `body` rule too since it's harmless and still correct
+     for any future short-page case. */
   body { padding-bottom: calc(56px + env(safe-area-inset-bottom, 0)); }
+  .rithub-footer-links {
+    padding-bottom: calc(56px + env(safe-area-inset-bottom, 0));
+  }
 }
 .rithub-tabbar a {
   display: flex;
