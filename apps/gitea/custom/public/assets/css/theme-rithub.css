@@ -170,6 +170,11 @@ body, button, input, select, textarea, .ui.button, .markup {
   border: 0;
 }
 
+/* rithub-no-emoji (2026-11-17, products-8c, box-only edit synced back into
+   the repo 2026-11-17 by icon-mark-rev3): no emoji UI components --
+   reaction pickers and reaction chips hidden */
+.select-reaction, .bottom-reactions, .comment-reaction-button, .reactions-picker, .emoji-picker { display: none !important; }
+
 /* ---- repo tabs: Material Symbols Rounded, outline (inactive) + filled
    (active), 2026-11-17. Both SVGs render in markup; this toggles which
    one shows so the template doesn't need to branch on the active class

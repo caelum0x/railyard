@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GitHub Actions Alternative, Self-Hosted — Rithub</title>
-<meta name="description" content="Rithub runs the same .gitea/workflows/*.yml CI jobs as GitHub Actions, on your own self-hosted runner, with no shared minutes limit. Direct answer and FAQ.">
+<meta name="description" content="Rithub runs the same .github/workflows/*.yml CI jobs as GitHub Actions, on your own self-hosted runner, with no shared minutes limit. Direct answer and FAQ.">
 <link rel="canonical" href="https://rithub.dev/assets/seo/github-actions-alternative-self-hosted.html">
 <link rel="stylesheet" href="/assets/css/railyard-brand.css">
 <style>
@@ -28,7 +28,7 @@
       "name": "Is there a self-hosted alternative to GitHub Actions?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Yes. Rithub runs the same .gitea/workflows/*.yml workflow format as GitHub Actions, executed by a self-hosted runner you control instead of shared GitHub-hosted minutes. A pushed workflow queues, runs, and reports success/failure the same way."
+        "text": "Yes. Rithub runs the same .github/workflows/*.yml workflow format as GitHub Actions, executed by a self-hosted runner you control instead of shared GitHub-hosted minutes. A pushed workflow queues, runs, and reports success/failure the same way."
       }
     },
     {
@@ -36,7 +36,7 @@
       "name": "Do I need to rewrite my GitHub Actions workflows to run on Rithub?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "In most cases no. Rithub's Actions implementation is built to be workflow-syntax compatible, so a repository with a .github/workflows file usually only needs the folder renamed to .gitea/workflows to run as-is; runs-on labels and most marketplace-style actions keep working."
+        "text": "In most cases no. Rithub's Actions implementation is built to be workflow-syntax compatible, so a repository with a .github/workflows file usually runs as-is from .github/workflows; runs-on labels and most marketplace-style actions keep working."
       }
     },
     {
@@ -80,7 +80,7 @@
 <body>
 
 <h1>GitHub Actions Alternative, Self-Hosted</h1>
-<p class="answer"><strong>Rithub is a self-hosted alternative to GitHub Actions</strong> — push a <code>.gitea/workflows/*.yml</code> file and a runner you control picks it up, runs it, and reports status, with no shared-minutes limit and no third party holding your CI logs.</p>
+<p class="answer"><strong>Rithub is a self-hosted alternative to GitHub Actions</strong> — push a <code>.github/workflows/*.yml</code> file and a runner you control picks it up, runs it, and reports status, with no shared-minutes limit and no third party holding your CI logs.</p>
 
 <h2>Why teams look for a GitHub Actions alternative</h2>
 <ul>
@@ -92,7 +92,7 @@
 
 <h2>What Rithub's self-hosted CI gives you</h2>
 <ul>
-  <li>The same workflow YAML format as GitHub Actions — move the folder from <code>.github/workflows</code> to <code>.gitea/workflows</code> and most workflows run unchanged.</li>
+  <li>The same workflow YAML format as GitHub Actions — move the folder from <code>.github/workflows</code> to <code>.github/workflows</code> and most workflows run unchanged.</li>
   <li>A registered runner you control, with labels like <code>ubuntu-latest</code> so existing <code>runs-on:</code> lines keep working.</li>
   <li>Real queued → running → success status reporting via the same kind of API GitHub Actions exposes.</li>
 </ul>
@@ -100,7 +100,7 @@
 <h2>How it was verified</h2>
 <ol>
   <li>A runner was registered against the live Rithub instance and confirmed online with labels <code>[ubuntu-latest ubuntu-22.04 ubuntu-24.04]</code>.</li>
-  <li>A real repository was pushed with a <code>.gitea/workflows/ci.yml</code> containing a <code>runs-on: ubuntu-latest</code> job.</li>
+  <li>A real repository was pushed with a <code>.github/workflows/ci.yml</code> containing a <code>runs-on: ubuntu-latest</code> job.</li>
   <li>Polling the run's API endpoint showed status go <code>queued</code> → <code>running</code> → <code>success</code> in under a minute.</li>
 </ol>
 
@@ -109,7 +109,7 @@
 Yes — Rithub runs the same workflow format on a runner you control.</p>
 
 <p><strong>Do I need to rewrite my workflows?</strong><br>
-Usually just rename the folder to <code>.gitea/workflows</code>; most workflow syntax carries over.</p>
+Usually just rename the folder to <code>.github/workflows</code>; most workflow syntax carries over.</p>
 
 <p><strong>Why self-hosted instead of GitHub-hosted minutes?</strong><br>
 No shared-minutes limit, full control of the runner's hardware and toolchain.</p>
@@ -120,7 +120,7 @@ Yes — a real workflow run went queued → running → success on a registered 
 <a class="cta" href="https://git.ereboslab.com/explore/repos">See repositories already running on Rithub</a>
 <p style="margin-top:12px">Want an account? Email <a href="mailto:arhan@scribase.com">arhan@scribase.com</a> to request access.</p>
 
-<footer>Rithub — code hosting, built on open-source Gitea (MIT). The runner setup deep-dive: <a href="/assets/seo/git-hosting-with-ci-runners.html">git hosting with built-in CI runners</a>. More guides:
+<footer>Rithub — code hosting. The runner setup deep-dive: <a href="/assets/seo/git-hosting-with-ci-runners.html">git hosting with built-in CI runners</a>. More guides:
 <a href="/assets/seo/self-hosted-github-alternative.html">self-hosted GitHub alternative</a> ·
 <a href="/assets/seo/gitlab-alternative-self-hosted.html">GitLab alternative, self-hosted</a> ·
 <a href="/assets/seo/bitbucket-alternative.html">Bitbucket alternative</a> ·

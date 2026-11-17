@@ -1,5 +1,5 @@
 # Rithub (Railyard) robots.txt override.
-# Gitea serves custom/public/<path> verbatim at /<path>, so this file
+# Rithub serves custom/public/<path> verbatim at /<path>, so this file
 # replaces the compiled-in default (content-signal boilerplate only, no
 # Sitemap/User-agent rules — see plans/railyard.md, traffic-7e-rithub,
 # 2026-11-17) while keeping that same content-signal policy text below.

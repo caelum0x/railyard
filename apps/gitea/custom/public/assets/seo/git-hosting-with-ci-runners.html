@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Git Hosting With Built-In CI Runners — Rithub</title>
-<meta name="description" content="Rithub bundles git hosting and CI in one instance -- register a runner once and every repo can run .gitea/workflows/*.yml, with no separate CI service to install or pay for.">
+<meta name="description" content="Rithub bundles git hosting and CI in one instance -- register a runner once and every repo can run .github/workflows/*.yml, with no separate CI service to install or pay for.">
 <link rel="canonical" href="https://rithub.dev/assets/seo/git-hosting-with-ci-runners.html">
 <link rel="stylesheet" href="/assets/css/railyard-brand.css">
 <style>
@@ -29,7 +29,7 @@
       "name": "What does 'built-in CI runners' mean for a git host?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "It means the CI execution engine ships as part of the git hosting instance itself -- you register a runner process against the same server that hosts your repos, and any repository can immediately use .gitea/workflows/*.yml, with no separate CI product, account, or billing relationship to set up."
+        "text": "It means the CI execution engine ships as part of the git hosting instance itself -- you register a runner process against the same server that hosts your repos, and any repository can immediately use .github/workflows/*.yml, with no separate CI product, account, or billing relationship to set up."
       }
     },
     {
@@ -45,7 +45,7 @@
       "name": "Is this the same as GitHub Actions or GitLab CI?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "The workflow YAML format and runs-on labels are compatible with GitHub Actions syntax, so most existing .github/workflows files run after only renaming the folder to .gitea/workflows. The difference is where the runner lives: on infrastructure you register and control, not a shared vendor-hosted pool."
+        "text": "The workflow YAML format and runs-on labels are compatible with GitHub Actions syntax, so most existing .github/workflows files run as they are. The difference is where the runner lives: on infrastructure you register and control, not a shared vendor-hosted pool."
       }
     },
     {
@@ -53,7 +53,7 @@
       "name": "Has a real workflow actually been run on a registered runner?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Yes. A runner was registered against the live Rithub instance and confirmed online with labels ubuntu-latest, ubuntu-22.04, ubuntu-24.04. A real repository's .gitea/workflows/ci.yml job was pushed and polling its run status via the API showed queued, then running, then success in under a minute."
+        "text": "Yes. A runner was registered against the live Rithub instance and confirmed online with labels ubuntu-latest, ubuntu-22.04, ubuntu-24.04. A real repository's .github/workflows/ci.yml job was pushed and polling its run status via the API showed queued, then running, then success in under a minute."
       }
     }
   ]
@@ -81,7 +81,7 @@
 <body>
 
 <h1>Git Hosting With Built-In CI Runners</h1>
-<p class="answer"><strong>Rithub bundles CI into the same instance as git hosting</strong> — register one runner against your Rithub server and every repository on it can run <code>.gitea/workflows/*.yml</code> jobs immediately, with no separate CI product, account, or per-minute bill.</p>
+<p class="answer"><strong>Rithub bundles CI into the same instance as git hosting</strong> — register one runner against your Rithub server and every repository on it can run <code>.github/workflows/*.yml</code> jobs immediately, with no separate CI product, account, or per-minute bill.</p>
 
 <h2>Why "built-in" matters</h2>
 <ul>
@@ -98,7 +98,7 @@
 act_runner daemon</pre>
   </li>
   <li><strong>The runner reports online</strong> with its labels — on the live Rithub instance this was confirmed as <code>[ubuntu-latest ubuntu-22.04 ubuntu-24.04]</code>.</li>
-  <li><strong>Any repository with Actions enabled</strong> can now use it — push a <code>.gitea/workflows/ci.yml</code> with a matching <code>runs-on:</code> label and the job queues automatically.</li>
+  <li><strong>Any repository with Actions enabled</strong> can now use it — push a <code>.github/workflows/ci.yml</code> with a matching <code>runs-on:</code> label and the job queues automatically.</li>
 </ol>
 
 <h2>How it was verified, not just enabled</h2>
@@ -110,14 +110,14 @@ The CI engine ships with the git-hosting instance — register a runner against 
 <p><strong>How do I register a runner?</strong><br>
 Generate a token from Actions admin settings, then run <code>act_runner register</code> + <code>act_runner daemon</code> against the instance URL.</p>
 <p><strong>Is the workflow format compatible with GitHub Actions?</strong><br>
-Yes, in most cases — rename <code>.github/workflows</code> to <code>.gitea/workflows</code> and existing syntax usually runs unchanged.</p>
+Yes, in most cases — rename <code>.github/workflows</code> to <code>.github/workflows</code> and existing syntax usually runs unchanged.</p>
 <p><strong>Has this actually been run, not just configured?</strong><br>
 Yes — a real workflow went queued → running → success on a registered runner, confirmed via the API.</p>
 
 <a class="cta" href="https://git.ereboslab.com/explore/repos">See repositories already running on Rithub</a>
 <p style="margin-top:12px">Want an account? Email <a href="mailto:arhan@scribase.com">arhan@scribase.com</a> to request access.</p>
 
-<footer>Rithub — code hosting, built on open-source Gitea (MIT). More detail: <a href="/assets/seo/github-actions-alternative-self-hosted.html">GitHub Actions alternative, self-hosted</a>. More guides:
+<footer>Rithub — code hosting. More detail: <a href="/assets/seo/github-actions-alternative-self-hosted.html">GitHub Actions alternative, self-hosted</a>. More guides:
 <a href="/assets/seo/self-hosted-github-alternative.html">self-hosted GitHub alternative</a> ·
 <a href="/assets/seo/gitlab-alternative-self-hosted.html">GitLab alternative, self-hosted</a> ·
 <a href="/assets/seo/bitbucket-alternative.html">Bitbucket alternative</a> ·

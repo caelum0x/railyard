@@ -32,7 +32,7 @@
     {"@type": "HowToStep", "name": "Add Rithub as a second remote", "text": "git remote add rithub https://git.ereboslab.com/<you>/<repo>.git"},
     {"@type": "HowToStep", "name": "Mirror-push everything", "text": "git push rithub --mirror moves every branch and tag in one command."},
     {"@type": "HowToStep", "name": "Verify history matches", "text": "Compare git log, git branch -a, and git tag output between the GitHub and Rithub remotes."},
-    {"@type": "HowToStep", "name": "Move CI workflows", "text": "Rename .github/workflows to .gitea/workflows and register a self-hosted runner."},
+    {"@type": "HowToStep", "name": "Move CI workflows", "text": "Keep .github/workflows as it is and register a self-hosted runner."},
     {"@type": "HowToStep", "name": "Export issues and pull requests if needed", "text": "Git history moves automatically; issue/PR metadata needs a separate export since it is not part of git."},
     {"@type": "HowToStep", "name": "Repoint the team", "text": "Update origin, CI config, and webhook URLs on every machine once Rithub is confirmed correct."}
   ]
@@ -78,7 +78,7 @@
 git branch -a             # same branch list
 git tag                   # same tag list</pre>
   </li>
-  <li><strong>Move CI workflows.</strong> Rename <code>.github/workflows</code> to <code>.gitea/workflows</code> in the repo; most workflow YAML and <code>runs-on:</code> labels carry over unchanged.</li>
+  <li><strong>Move CI workflows.</strong> Keep <code>.github/workflows</code> as it is in the repo; most workflow YAML and <code>runs-on:</code> labels carry over unchanged.</li>
   <li><strong>Register a self-hosted runner</strong> against the Rithub instance (Actions admin settings → generate token → <code>act_runner register</code> + <code>act_runner daemon</code>), then push a small test workflow and confirm it goes <code>queued</code> → <code>running</code> → <code>success</code>.</li>
   <li><strong>Export issues and pull requests if you need them.</strong> They are GitHub-side metadata, not part of git history, so a mirror push never carries them — only the code and commits move automatically.</li>
   <li><strong>Repoint CI config and webhook URLs</strong> that still reference the old GitHub repository URL.</li>
@@ -106,7 +106,7 @@ Push a small test workflow after registering a runner and confirm it reports suc
 <a class="cta" href="https://git.ereboslab.com/explore/repos">See repositories already running on Rithub</a>
 <p style="margin-top:12px">Want an account? Email <a href="mailto:arhan@scribase.com">arhan@scribase.com</a> to request access.</p>
 
-<footer>Rithub — code hosting, built on open-source Gitea (MIT). The full walkthrough: <a href="/assets/seo/migrate-from-github-to-self-hosted-git.html">Migrate from GitHub to self-hosted git</a>. More guides:
+<footer>Rithub — code hosting. The full walkthrough: <a href="/assets/seo/migrate-from-github-to-self-hosted-git.html">Migrate from GitHub to self-hosted git</a>. More guides:
 <a href="/assets/seo/self-hosted-github-alternative.html">self-hosted GitHub alternative</a> ·
 <a href="/assets/seo/gitlab-alternative-self-hosted.html">GitLab alternative, self-hosted</a> ·
 <a href="/assets/seo/bitbucket-alternative.html">Bitbucket alternative</a> ·

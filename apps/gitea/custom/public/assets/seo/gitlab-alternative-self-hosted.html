@@ -31,7 +31,7 @@
       "name": "Is there a lighter self-hosted alternative to GitLab?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Yes. Rithub is built on Gitea, a single Go binary with an embeddable SQLite or a small Postgres database, instead of GitLab's Omnibus bundle of Rails, Sidekiq, Redis, PostgreSQL, and Gitaly. It runs comfortably on a small VM where self-hosted GitLab Community Edition typically needs several times the RAM."
+        "text": "Yes. Rithub is a single Go binary with an embeddable SQLite or a small Postgres database, instead of GitLab's Omnibus bundle of Rails, Sidekiq, Redis, PostgreSQL, and Gitaly. It runs comfortably on a small VM where self-hosted GitLab Community Edition typically needs several times the RAM."
       }
     },
     {
@@ -39,7 +39,7 @@
       "name": "Does a GitLab alternative like Rithub have CI/CD?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Yes. Rithub runs Actions-style CI (.gitea/workflows/*.yml) on a self-hosted runner you register yourself, the same shape as GitLab's own self-hosted runners, with no separate CI service to install."
+        "text": "Yes. Rithub runs Actions-style CI (.github/workflows/*.yml) on a self-hosted runner you register yourself, the same shape as GitLab's own self-hosted runners, with no separate CI service to install."
       }
     },
     {
@@ -83,7 +83,7 @@
 <body>
 
 <h1>GitLab Alternative, Self-Hosted</h1>
-<p class="answer"><strong>Rithub is a lighter self-hosted alternative to GitLab</strong> — one small Go binary (built on Gitea) instead of GitLab's Omnibus bundle of Rails, Sidekiq, Redis, and Gitaly, with the same core workflow: repos, issues, pull requests, a package registry, and self-hosted CI runners.</p>
+<p class="answer"><strong>Rithub is a lighter self-hosted alternative to GitLab</strong> — one small Go binary instead of GitLab's Omnibus bundle of Rails, Sidekiq, Redis, and Gitaly, with the same core workflow: repos, issues, pull requests, a package registry, and self-hosted CI runners.</p>
 
 <h2>Why teams look for a GitLab alternative</h2>
 <ul>
@@ -95,7 +95,7 @@
 
 <h2>Rithub vs self-hosted GitLab, honestly</h2>
 <table>
-  <tr><th></th><th>Rithub (Gitea-based)</th><th>Self-hosted GitLab CE</th></tr>
+  <tr><th></th><th>Rithub</th><th>Self-hosted GitLab CE</th></tr>
   <tr><td>Install footprint</td><td>Single Go binary + one database</td><td>Omnibus bundle: Rails, Sidekiq, Redis, PostgreSQL, Gitaly</td></tr>
   <tr><td>Typical idle RAM</td><td>Low enough for a small VM</td><td>Several GB recommended minimum</td></tr>
   <tr><td>Repos, issues, pull requests</td><td>Yes</td><td>Yes</td></tr>
@@ -124,7 +124,7 @@ Yes — a mirror push carries the full git history; GitLab-specific metadata nee
 <a class="cta" href="https://git.ereboslab.com/explore/repos">See repositories already running on Rithub</a>
 <p style="margin-top:12px">Want an account? Email <a href="mailto:arhan@scribase.com">arhan@scribase.com</a> to request access.</p>
 
-<footer>Rithub — code hosting, built on open-source Gitea (MIT). More guides:
+<footer>Rithub — code hosting. More guides:
 <a href="/assets/seo/self-hosted-github-alternative.html">self-hosted GitHub alternative</a> ·
 <a href="/assets/seo/bitbucket-alternative.html">Bitbucket alternative</a> ·
 <a href="/assets/seo/private-git-hosting-free.html">private git hosting, free</a> ·

@@ -66,7 +66,7 @@
 		{{template "custom/extra_links" .}}
 
 		{{if not .IsSigned}}
-			<a class="item" target="_blank" rel="noopener noreferrer" href="https://docs.gitea.com" aria-label="{{ctx.Locale.Tr "help"}}" title="{{ctx.Locale.Tr "help"}}">{{svg "octicon-question"}}</a>
+			<a class="item" target="_blank" rel="noopener noreferrer" href="{{AppSubUrl}}/assets/seo/move-from-github-5-minutes.html" aria-label="{{ctx.Locale.Tr "help"}}" title="{{ctx.Locale.Tr "help"}}">{{svg "octicon-question"}}</a>
 		{{end}}
 	</div>
 
@@ -161,7 +161,7 @@
 						{{svg "octicon-tools"}}
 						{{ctx.Locale.Tr "your_settings"}}
 					</a>
-					<a class="item" target="_blank" rel="noopener noreferrer" href="https://docs.gitea.com">
+					<a class="item" target="_blank" rel="noopener noreferrer" href="{{AppSubUrl}}/assets/seo/move-from-github-5-minutes.html">
 						{{svg "octicon-question"}}
 						{{ctx.Locale.Tr "help"}}
 					</a>
