@@ -407,7 +407,7 @@ pub async fn docs_html(State(st): State<AppState>) -> Response {
 
 <h2>Quickstart</h2>
 <pre>curl -X POST {base}/v1/auth/signup \\\n  -H \"Content-Type: application/json\" \\\n  -d '{{\"org_name\": \"acme\"}}'\n# -&gt; &#123;\"ok\":true,\"data\":&#123;\"org\":&#123;...&#125;,\"project\":&#123;...&#125;,\"key\":\"sk-t0-...\",\"key_id\":\"...\",\"note\":\"...\"&#125;&#125;\n\ncurl {base}/v1/tools/knowledge.wikipedia.summary/call \\\n  -H \"Authorization: Bearer sk-t0-...\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{{\"input\": &#123;\"title\": \"Rust (programming language)\"&#125;&#125;'</pre>
-<p class=\"muted\">The key works immediately on every free/public tool. A paid tool answers <code>402</code> with a <code>topup_url</code> until the project has a Mint balance.</p>
+<p class=\"muted\">The key works immediately on every free/public tool. A paid tool answers <code>402</code> with a <code>topup_url</code> until the project has a Mint balance. An <code>own_product</code> tool (<code>rally.*</code>, <code>menivor.*</code>) falls back to this Switchyard's own platform credential when your project has none stored; if that platform credential isn't connected on this deployment yet, the same well-formed call instead answers <code>422 no_provider</code> &mdash; a deployment-connectivity gap, not a bad request. <code>GET /v1/tools/&#123;id&#125;</code> always shows the real reason under <code>routing.skipped</code>; <code>knowledge.wikipedia.summary</code> and <code>relay.chat.complete</code> are free, public and reliable for a first call.</p>
 
 <h2>Auth</h2>
 <p>Every key is a <strong>per-org scoped credential</strong>: it belongs to exactly one org's one project, created either by self-serve signup above or by <code>POST /v1/keys</code> once you hold an admin-scoped key for that project. It can only see and spend that org's own usage and balance &mdash; never another tenant's.</p>
@@ -473,7 +473,7 @@ curl {base}/v1/tools/knowledge.wikipedia.summary/call \\
   -d '{{\"input\": {{\"title\": \"Rust (programming language)\"}}}}'
 ```
 
-The key works immediately on every free/public tool. A paid tool answers `402` with a `topup_url` until the project has a Mint balance.
+The key works immediately on every free/public tool. A paid tool answers `402` with a `topup_url` until the project has a Mint balance. An `own_product` tool (`rally.*`, `menivor.*`) falls back to this Switchyard's own platform credential when your project has none stored; if that platform credential isn't connected on this deployment yet, the same well-formed call instead answers `422 no_provider` -- a deployment-connectivity gap, not a bad request. `GET /v1/tools/{{id}}` always shows the real reason under `routing.skipped`; `knowledge.wikipedia.summary` and `relay.chat.complete` are free, public and reliable for a first call.
 
 ## Auth
 
