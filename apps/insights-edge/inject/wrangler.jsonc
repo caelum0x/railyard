@@ -29,7 +29,15 @@
 		{ "pattern": "recoder.xyz/*", "zone_name": "recoder.xyz" },
 		{ "pattern": "www.recoder.xyz/*", "zone_name": "recoder.xyz" },
 		{ "pattern": "ereboslab.com/*", "zone_name": "ereboslab.com" },
-		{ "pattern": "www.ereboslab.com/*", "zone_name": "ereboslab.com" }
+		{ "pattern": "www.ereboslab.com/*", "zone_name": "ereboslab.com" },
+		// ritgram.rithub.dev only (2026-11-17): the app repo (apps/ritgram) was claimed by
+		// a parallel session this round, so the tag goes in at the edge instead of its own
+		// layout, per the "wire it, don't touch the claimed repo" instruction. rithub.dev
+		// itself is NOT routed here -- it already ships its own self-serve tag directly in
+		// the Gitea templates (git.ereboslab.com's `s_FLXojc0pSLRIIJ6ndYp0p-li` key, carried
+		// over by the rithub.dev domain cutover), so adding it here would just be skipped by
+		// the injector's own already-has-the-tag check.
+		{ "pattern": "ritgram.rithub.dev/*", "zone_name": "rithub.dev" }
 	],
 	"vars": {
 		// kamiko.fun / www.kamiko.fun deliberately NOT a key here (2026-11-07): the owner wants
@@ -41,6 +49,6 @@
 		// and backported here so the next source-driven deploy of this Worker does not regress it.
 		// If kamiko.fun ever needs its own analytics again, it must be a kamiko.fun-branded origin
 		// (e.g. a stats.kamiko.fun CNAME), never this shared ereboslab.com-branded collector.
-		"SITE_KEYS": "{\"mail.scribase.com\":\"ry_site_scribase_mail_7e3c28c34586\",\"scribase.com\":\"ry_site_scribase_8831be787dd5\",\"www.scribase.com\":\"ry_site_scribase_8831be787dd5\",\"menivor.com\":\"ry_site_menivor_89f8a6785e1a\",\"www.menivor.com\":\"ry_site_menivor_89f8a6785e1a\",\"yokharita.com\":\"ry_site_yokharita_782a2c9d25ed\",\"www.yokharita.com\":\"ry_site_yokharita_782a2c9d25ed\",\"oxhanatelier.com\":\"ry_site_oxhan_4684b714b573\",\"www.oxhanatelier.com\":\"ry_site_oxhan_4684b714b573\",\"share.vcpeer.com\":\"ry_site_vcpeer_send_80cdc14ff6bc\",\"bidstage.app\":\"s_9fUFT4XzyF35rWluPvCFX3ue\",\"www.bidstage.app\":\"s_9fUFT4XzyF35rWluPvCFX3ue\",\"lawsynth.dev\":\"s_KikD-u8U7y663_j53pTj1FQY\",\"www.lawsynth.dev\":\"s_KikD-u8U7y663_j53pTj1FQY\",\"mad-projects.com\":\"s_DSgfCBfy_oqJxupktQ8lEHOR\",\"www.mad-projects.com\":\"s_DSgfCBfy_oqJxupktQ8lEHOR\",\"recoder.xyz\":\"s_JFFqZxf907XcvJNIcTuwQ3jH\",\"www.recoder.xyz\":\"s_JFFqZxf907XcvJNIcTuwQ3jH\",\"ereboslab.com\":\"s_nkbvi_kfnOOArJGj7fCnWsK-\",\"www.ereboslab.com\":\"s_nkbvi_kfnOOArJGj7fCnWsK-\"}"
+		"SITE_KEYS": "{\"mail.scribase.com\":\"ry_site_scribase_mail_7e3c28c34586\",\"scribase.com\":\"ry_site_scribase_8831be787dd5\",\"www.scribase.com\":\"ry_site_scribase_8831be787dd5\",\"menivor.com\":\"ry_site_menivor_89f8a6785e1a\",\"www.menivor.com\":\"ry_site_menivor_89f8a6785e1a\",\"yokharita.com\":\"ry_site_yokharita_782a2c9d25ed\",\"www.yokharita.com\":\"ry_site_yokharita_782a2c9d25ed\",\"oxhanatelier.com\":\"ry_site_oxhan_4684b714b573\",\"www.oxhanatelier.com\":\"ry_site_oxhan_4684b714b573\",\"share.vcpeer.com\":\"ry_site_vcpeer_send_80cdc14ff6bc\",\"bidstage.app\":\"s_9fUFT4XzyF35rWluPvCFX3ue\",\"www.bidstage.app\":\"s_9fUFT4XzyF35rWluPvCFX3ue\",\"lawsynth.dev\":\"s_KikD-u8U7y663_j53pTj1FQY\",\"www.lawsynth.dev\":\"s_KikD-u8U7y663_j53pTj1FQY\",\"mad-projects.com\":\"s_DSgfCBfy_oqJxupktQ8lEHOR\",\"www.mad-projects.com\":\"s_DSgfCBfy_oqJxupktQ8lEHOR\",\"recoder.xyz\":\"s_JFFqZxf907XcvJNIcTuwQ3jH\",\"www.recoder.xyz\":\"s_JFFqZxf907XcvJNIcTuwQ3jH\",\"ereboslab.com\":\"s_nkbvi_kfnOOArJGj7fCnWsK-\",\"www.ereboslab.com\":\"s_nkbvi_kfnOOArJGj7fCnWsK-\",\"ritgram.rithub.dev\":\"ry_site_ritgram_478d21ff41dc\"}"
 	}
 }
