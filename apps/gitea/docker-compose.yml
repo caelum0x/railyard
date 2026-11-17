@@ -58,6 +58,28 @@ services:
       # UI itself (it's still visible everywhere it belongs: OG tags,
       # footer, SEO pages).
       GITEA____APP_NAME: "Rithub"
+      # 2026-11-17 (PH launch day -1): stock Gitea boilerplate ("Gitea (Git
+      # with a cup of tea) is a painless self-hosted Git service written in
+      # Go") was still rendering in <meta name="description">, og:description
+      # and twitter:description on every non-repo page (home, explore,
+      # register, etc.) -- exactly what Product Hunt/Google/X/LinkedIn link
+      # previews show. Root cause: setting.UI.Meta.{Author,Description,
+      # Keywords} (modules/setting/ui.go) default to the stock Gitea strings
+      # and are only overridable via app.ini's [ui.meta] section -- there is
+      # no template-level override point (templates/base/head.tmpl and
+      # head_opengraph.tmpl both read {{MetaAuthor}}/{{MetaDescription}}/
+      # {{MetaKeywords}}, which call straight into this setting). A dotted
+      # section name must be hex-escaped in the GITEA__ env-var form: "." ->
+      # "_0x2E_" (confirmed against Gitea's own config_env_test.go, e.g.
+      # LOG_0x2E_CONSOLE__STDERR -> section "log.console"), so "ui.meta"
+      # becomes "ui_0x2E_meta" below. This is the officially-supported
+      # app.ini key, not a template hack -- it also fixes og:description/
+      # twitter:description for free since head_opengraph.tmpl's non-repo
+      # branch already reads the same {{MetaDescription}} value (see this
+      # repo's own templates/base/head_opengraph.tmpl, non-repo branch).
+      GITEA__ui_0x2E_meta__AUTHOR: "Rithub"
+      GITEA__ui_0x2E_meta__DESCRIPTION: "Rithub — your own code host. Move from GitHub in 5 minutes."
+      GITEA__ui_0x2E_meta__KEYWORDS: "git hosting,self-hosted git,github alternative,code host,rithub,move from github"
       # Drop the stock "Powered by Gitea" / "Page: Xms Template: Xms"
       # footer line (noisy, unbranded, not part of the Apple design pass) —
       # our own custom/templates/custom/footer.tmpl already credits Gitea
