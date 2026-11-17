@@ -227,3 +227,58 @@ async fn per_request_extra_hosts_are_scoped() {
     assert_eq!(c.send(req).await.unwrap().text(), "ok");
     assert!(matches!(c.send(HttpRequest::get(format!("http://page.test:{}/", addr.port()))).await, Err(EgressError::HostNotAllowed(_))));
 }
+
+/// A narrow `http_hosts` entry (e.g. the self-hosted SearXNG instance, which
+/// has no TLS cert on the internal Docker network) permits plain http *and*
+/// a private/loopback address for exactly that one `host:port` -- never for
+/// any other host, and never via the general `allow_http`/BYO-host surface.
+#[tokio::test]
+async fn narrow_http_exception_is_scoped_to_its_own_host() {
+    let app = Router::new().route("/search", get(|| async { "ok" }));
+    let addr = serve(app).await;
+    let port = addr.port();
+
+    // The exempted host: plain http to a loopback address succeeds.
+    let cfg = EgressConfig {
+        allow_hosts: ["searxng.internal".to_string()].into(),
+        http_hosts: [format!("searxng.internal:{port}")].into(),
+        ..Default::default()
+    };
+    let c = SafeClient::with_resolver(cfg, Arc::new(FakeDns(dns(&[("searxng.internal", "127.0.0.1")])))).unwrap();
+    let resp = c.send(HttpRequest::get(format!("http://searxng.internal:{port}/search"))).await.unwrap();
+    assert_eq!(resp.status, 200);
+    assert_eq!(resp.text(), "ok");
+
+    // A different hostname, resolving to the same private address and even
+    // present in `allow_hosts`, is NOT granted the http exception: the
+    // scheme check still rejects it. The allowlist is per-hostname, not a
+    // blanket private-IP opt-out.
+    let cfg2 = EgressConfig {
+        allow_hosts: ["other.internal".to_string()].into(),
+        http_hosts: [format!("searxng.internal:{port}")].into(),
+        ..Default::default()
+    };
+    let c2 = SafeClient::with_resolver(cfg2, Arc::new(FakeDns(dns(&[("other.internal", "127.0.0.1")])))).unwrap();
+    let err = c2.send(HttpRequest::get(format!("http://other.internal:{port}/search"))).await.unwrap_err();
+    assert!(matches!(err, EgressError::Scheme(_)), "{err:?}");
+
+    // Listing a host in `http_hosts` does not by itself add it to the host
+    // allowlist -- it still needs an explicit `allow_hosts` entry.
+    let cfg3 = EgressConfig { http_hosts: [format!("searxng.internal:{port}")].into(), ..Default::default() };
+    let c3 = SafeClient::with_resolver(cfg3, Arc::new(FakeDns(dns(&[("searxng.internal", "127.0.0.1")])))).unwrap();
+    let err = c3.send(HttpRequest::get(format!("http://searxng.internal:{port}/search"))).await.unwrap_err();
+    assert!(matches!(err, EgressError::HostNotAllowed(_)), "{err:?}");
+
+    // A direct IP-literal request to the same private address is still
+    // blocked: the exception is keyed on the hostname string, never on the
+    // resolved/literal address.
+    let cfg4 = EgressConfig {
+        allow_hosts: ["127.0.0.1".to_string()].into(),
+        http_hosts: [format!("searxng.internal:{port}")].into(),
+        allow_http: true,
+        ..Default::default()
+    };
+    let c4 = SafeClient::with_resolver(cfg4, Arc::new(FakeDns(HashMap::new()))).unwrap();
+    let err = c4.send(HttpRequest::get(format!("http://127.0.0.1:{port}/search"))).await.unwrap_err();
+    assert!(matches!(err, EgressError::BlockedAddress(_)), "{err:?}");
+}

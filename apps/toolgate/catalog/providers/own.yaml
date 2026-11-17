@@ -23,4 +23,7 @@
   kind: own
   egress_host_from_config: menivor_url
   tos_resale_ok: true
-  credential: { header: Authorization, prefix: "Bearer " }
+  # Menivor's resolve_principal only accepts a raw key via x-api-key -- a
+  # Clerk-signed JWT is the only thing it will take via Authorization:
+  # Bearer. No prefix: the stored key goes in the header verbatim.
+  credential: { header: x-api-key }

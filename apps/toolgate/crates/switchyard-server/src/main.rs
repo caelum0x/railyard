@@ -18,7 +18,7 @@ use switchyard_catalog::Catalog;
 use switchyard_core::HttpTransport;
 use switchyard_egress::{EgressConfig, SafeClient};
 use switchyard_meter::{MintClient, MintTransport, OutboxWorker, RagoClient, RagoTransport};
-use switchyard_server::{egress_allowlist, router, AppState, Deps, Settings};
+use switchyard_server::{egress_allowlist, router, searxng_http_exception, AppState, Deps, Settings};
 use switchyard_store::{MemStore, PgStore, Store};
 use switchyard_vault::{Vault, WrappedDek};
 
@@ -142,6 +142,7 @@ async fn main() -> anyhow::Result<()> {
         .unwrap_or_else(|| "ops@railyard.dev".into());
     let egress = SafeClient::new(EgressConfig {
         allow_hosts: egress_allowlist(&catalog, &settings.adapter_config),
+        http_hosts: searxng_http_exception(&settings.adapter_config),
         user_agent: format!(
             "Switchyard/{} (+{}/llms.txt; {contact})",
             env!("CARGO_PKG_VERSION"),

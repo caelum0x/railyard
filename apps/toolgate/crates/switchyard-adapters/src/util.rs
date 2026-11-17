@@ -73,6 +73,17 @@ pub fn with_bearer(ctx: &CallCtx, req: HttpRequest) -> Result<HttpRequest, Adapt
     }
 }
 
+/// Attach the call's credential as a raw value in `header`, with no prefix
+/// (e.g. Menivor's `x-api-key`, which expects the stored key verbatim --
+/// `resolve_principal` there only accepts a Clerk-signed JWT via
+/// `Authorization: Bearer`, never a raw service-account key).
+pub fn with_api_key(ctx: &CallCtx, req: HttpRequest, header: &str) -> Result<HttpRequest, AdapterError> {
+    match &ctx.credential {
+        Some(c) => Ok(req.secret_header(header, c.expose())),
+        None => Err(AdapterError::fatal("no credential available for this provider; store one with `sy cred add`")),
+    }
+}
+
 pub fn host_of(u: &str) -> Result<String, AdapterError> {
     url::Url::parse(u).ok().and_then(|u| u.host_str().map(str::to_string)).ok_or_else(|| AdapterError::rejected(format!("invalid URL {u}")))
 }

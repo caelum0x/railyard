@@ -12,7 +12,7 @@ use secrecy::ExposeSecret;
 use serde_json::{json, Value};
 use switchyard_core::{AdapterError, AdapterOutput, CallCtx, HttpRequest};
 
-use crate::util::{config_url, first_array, host_of, pick, send, send_json, str_field, unwrap_envelope, with_bearer};
+use crate::util::{config_url, first_array, host_of, pick, send, send_json, str_field, unwrap_envelope, with_api_key, with_bearer};
 
 fn seg(s: &str) -> String {
     url::form_urlencoded::byte_serialize(s.as_bytes()).collect()
@@ -203,14 +203,14 @@ pub async fn menivor_render(ctx: &CallCtx, input: &Value) -> Result<AdapterOutpu
     let mut body = pick(input, &[("subject", "video_subject"), ("script", "video_script"), ("aspect", "video_aspect"), ("voice", "voice_name"), ("language", "video_language")]);
     let seconds = input.get("duration_s").and_then(Value::as_u64).unwrap_or(30);
     body["video_clip_duration"] = json!(5);
-    let (status, v) = send_json(ctx, with_bearer(ctx, HttpRequest::post_json(menivor(ctx, "/videos")?, &body))?, false).await?;
+    let (status, v) = send_json(ctx, with_api_key(ctx, HttpRequest::post_json(menivor(ctx, "/videos")?, &body), "x-api-key")?, false).await?;
     let id = task_id(&v).ok_or_else(|| AdapterError::retryable("Menivor did not return a task id"))?;
     Ok(AdapterOutput { data: json!({ "job_id": id, "status": "queued", "poll": "menivor.video.status" }), status, units: Some(seconds), reported_cost_micros: None })
 }
 
 pub async fn menivor_status(ctx: &CallCtx, input: &Value) -> Result<AdapterOutput, AdapterError> {
     let id = str_field(input, "job_id")?;
-    let (status, v) = send_json(ctx, with_bearer(ctx, HttpRequest::get(menivor(ctx, &format!("/tasks/{}", seg(id)))?))?, false).await?;
+    let (status, v) = send_json(ctx, with_api_key(ctx, HttpRequest::get(menivor(ctx, &format!("/tasks/{}", seg(id)))?), "x-api-key")?, false).await?;
     let d = unwrap_envelope(v);
     Ok(AdapterOutput {
         data: json!({ "job_id": id, "state": d.get("state"), "progress": d.get("progress"), "videos": d.get("videos").or_else(|| d.get("combined_videos")) }),
@@ -223,7 +223,7 @@ pub async fn menivor_status(ctx: &CallCtx, input: &Value) -> Result<AdapterOutpu
 pub async fn menivor_tts(ctx: &CallCtx, input: &Value) -> Result<AdapterOutput, AdapterError> {
     let text = str_field(input, "text")?;
     let body = pick(input, &[("text", "video_script"), ("voice", "voice_name"), ("rate", "voice_rate"), ("language", "video_language")]);
-    let (status, v) = send_json(ctx, with_bearer(ctx, HttpRequest::post_json(menivor(ctx, "/audio")?, &body))?, false).await?;
+    let (status, v) = send_json(ctx, with_api_key(ctx, HttpRequest::post_json(menivor(ctx, "/audio")?, &body), "x-api-key")?, false).await?;
     let kchars = (text.chars().count() as u64).div_ceil(1000);
     Ok(AdapterOutput {
         data: json!({ "job_id": task_id(&v), "audio_url": v.pointer("/data/audio_url").or_else(|| v.pointer("/data/audio_file")) }),

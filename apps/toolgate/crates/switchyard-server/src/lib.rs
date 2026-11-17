@@ -178,3 +178,23 @@ pub fn egress_allowlist(
     }
     hosts
 }
+
+/// The exact `host:port` of the self-hosted SearXNG instance, derived from
+/// `SWITCHYARD_SEARXNG_URL` only when it is plain `http` (an internal
+/// Docker-network service with no TLS cert in front of it). Empty when
+/// unset or already `https`, so this is a no-op unless that specific
+/// deployment actually needs the http exception. Never a wildcard, never
+/// derived from any other provider's config key -- this is the one host the
+/// egress client is allowed to reach over http and to resolve privately.
+pub fn searxng_http_exception(adapter_config: &BTreeMap<String, String>) -> BTreeSet<String> {
+    let mut hosts = BTreeSet::new();
+    if let Some(u) = adapter_config.get("searxng_url").and_then(|u| url::Url::parse(u).ok()) {
+        if u.scheme() == "http" {
+            if let Some(host) = u.host_str() {
+                let port = u.port_or_known_default().unwrap_or(80);
+                hosts.insert(format!("{}:{port}", host.to_ascii_lowercase()));
+            }
+        }
+    }
+    hosts
+}

@@ -26,6 +26,13 @@ pub struct EgressConfig {
     pub allow_http: bool,
     /// Addresses exempt from the block list (tests only).
     pub allow_ips: Vec<IpAddr>,
+    /// Exact `host:port` entries (never a wildcard) additionally allowed to
+    /// use plain http and to resolve to a private/internal address -- for a
+    /// specific, config-derived internal service only (e.g. the self-hosted
+    /// SearXNG instance on the Docker network, which has no TLS cert).
+    /// Every other host keeps the full SSRF policy unchanged: https only,
+    /// no private IPs, no other internal hosts.
+    pub http_hosts: BTreeSet<String>,
     pub user_agent: String,
 }
 
@@ -36,6 +43,7 @@ impl Default for EgressConfig {
             connect_timeout: Duration::from_secs(10),
             allow_http: false,
             allow_ips: Vec::new(),
+            http_hosts: BTreeSet::new(),
             user_agent: "Switchyard/0.1".into(),
         }
     }
@@ -46,6 +54,7 @@ pub struct SafeClient {
     pins: Arc<PinningResolver>,
     allow_hosts: RwLock<BTreeSet<String>>,
     allow_http: bool,
+    http_hosts: BTreeSet<String>,
     user_agent: String,
 }
 
@@ -55,12 +64,18 @@ impl SafeClient {
     }
 
     pub fn with_resolver(config: EgressConfig, resolver: Arc<dyn Resolver>) -> Result<Self, EgressError> {
-        let pins = Arc::new(PinningResolver::new(resolver, config.allow_ips.clone()));
+        // The bare hostname half of each `http_hosts` entry is also exempted
+        // from the private/internal-address block -- the http exception is
+        // pointless without it, since the only reason to allow http for an
+        // internal service name is that it resolves on a private network.
+        let private_ok_hosts: BTreeSet<String> =
+            config.http_hosts.iter().filter_map(|hp| hp.rsplit_once(':').map(|(h, _)| h.to_ascii_lowercase())).collect();
+        let pins = Arc::new(PinningResolver::new(resolver, config.allow_ips.clone(), private_ok_hosts));
         let http = reqwest::Client::builder()
             .redirect(reqwest::redirect::Policy::none())
             .connect_timeout(config.connect_timeout)
             .no_proxy()
-            .https_only(!config.allow_http)
+            .https_only(!config.allow_http && config.http_hosts.is_empty())
             .dns_resolver(Arc::new(ReqwestPins(pins.clone())))
             .build()
             .map_err(|e| EgressError::Network(e.to_string()))?;
@@ -69,8 +84,17 @@ impl SafeClient {
             pins,
             allow_hosts: RwLock::new(config.allow_hosts),
             allow_http: config.allow_http,
+            http_hosts: config.http_hosts,
             user_agent: config.user_agent,
         })
+    }
+
+    /// Exact `host:port` match against `http_hosts` only -- never a
+    /// wildcard, never by resolved IP.
+    fn http_host_allowed(&self, url: &Url) -> bool {
+        let Some(host) = url.host_str() else { return false };
+        let port = url.port_or_known_default().unwrap_or(0);
+        self.http_hosts.contains(&format!("{}:{port}", host.to_ascii_lowercase()))
     }
 
     /// Add hosts at runtime (admin-registered BYO hosts).
@@ -86,7 +110,7 @@ impl SafeClient {
     async fn check_hop(&self, url: &Url, extra: &[String]) -> Result<(), EgressError> {
         match url.scheme() {
             "https" => {}
-            "http" if self.allow_http => {}
+            "http" if self.allow_http || self.http_host_allowed(url) => {}
             other => return Err(EgressError::Scheme(format!("{other}://"))),
         }
         if !url.username().is_empty() || url.password().is_some() {
