@@ -268,26 +268,55 @@ export async function syncAndAutoFollow(
 
   const targetIds = onPlatform.map(s => s.gitgramUserId as string);
 
-  // Find which ones the user already follows
+  // Find which ones the user already follows. `followerId`/`followingId`
+  // on this model are Account ids, not User ids -- filtering on them with
+  // raw User ids (as this used to) matches nothing, and the createMany
+  // below used to write raw User ids into those same Account-keyed FK
+  // columns, which throws a FK violation on every real sync (same root
+  // cause and fix as followService.ts / backend commit `21acdbaa`).
+  // Query and write the User-keyed columns instead.
   const existing = await prisma.follow.findMany({
-    where: { followerId: userId, followingId: { in: targetIds } },
-    select: { followingId: true },
+    where: { followerUserId: userId, followingUserId: { in: targetIds } },
+    select: { followingUserId: true },
   });
-  const alreadyFollowingSet = new Set(existing.map(f => f.followingId));
+  const alreadyFollowingSet = new Set(existing.map(f => f.followingUserId).filter((id): id is string => !!id));
 
   const toCreate = targetIds.filter(id => !alreadyFollowingSet.has(id) && id !== userId);
 
+  let created = 0;
   if (toCreate.length > 0) {
-    await prisma.follow.createMany({
-      data: toCreate.map(followingId => ({ followerId: userId, followingId })),
-      skipDuplicates: true,
+    const followerAccount = await prisma.account.findFirst({ where: { userId } });
+    const followingAccounts = await prisma.account.findMany({
+      where: { userId: { in: toCreate } },
+      select: { id: true, userId: true },
     });
+    const followingAccountByUserId = new Map(
+      followingAccounts.filter((a): a is { id: string; userId: string } => !!a.userId).map(a => [a.userId, a.id]),
+    );
 
-    logger.info(`GitHub social sync: auto-followed ${toCreate.length} Ritgram users for ${userId}`);
+    if (followerAccount) {
+      const data = toCreate
+        .filter(followingUserId => followingAccountByUserId.has(followingUserId))
+        .map(followingUserId => ({
+          followerId: followerAccount.id,
+          followingId: followingAccountByUserId.get(followingUserId)!,
+          followerUserId: userId,
+          followingUserId,
+        }));
+
+      if (data.length > 0) {
+        await prisma.follow.createMany({ data, skipDuplicates: true });
+        created = data.length;
+      }
+
+      logger.info(`GitHub social sync: auto-followed ${created} Ritgram users for ${userId}`);
+    } else {
+      logger.error(`GitHub social sync: no Account row for user ${userId}, skipped auto-follow`);
+    }
   }
 
   return {
-    newFollows: toCreate.length,
+    newFollows: created,
     alreadyFollowing: alreadyFollowingSet.size,
     inviteNeeded: suggestions.length - onPlatform.length,
   };

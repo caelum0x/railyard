@@ -5,6 +5,7 @@ import { socialGraphService } from '../services/socialGraphService';
 import prisma from '../utils/prisma';
 import { blockService } from '../services/blockService';
 import { createFollowNotification } from '../services/notificationService';
+import * as followService from '../services/followService';
 
 /**
  * GET /api/v1/social/suggested-users
@@ -112,15 +113,23 @@ export const followUser = asyncHandler(async (req: Request, res: Response) => {
     throw Errors.notFound('User');
   }
 
-  const existing = await prisma.follow.findUnique({
-    where: { followerId_followingId: { followerId: actorId, followingId: userId } },
-  });
+  // `followService.followUser` is the single shared implementation of the
+  // Account-resolution fix (same bug class, same fix, as the already-shipped
+  // userController.ts fix, commit `21acdbaa` — this route's followerId/
+  // followingId write used raw User ids against an Account FK and 500'd on
+  // every real attempt, exactly like the userController bug did; see
+  // followService.ts for the full history).
+  let result: followService.FollowWriteResult;
+  try {
+    result = await followService.followUser(actorId, userId);
+  } catch (err) {
+    if (err instanceof followService.FollowAccountMissingError) {
+      throw Errors.notFound('Account');
+    }
+    throw err;
+  }
 
-  if (!existing) {
-    await prisma.follow.create({
-      data: { followerId: actorId, followingId: userId },
-    });
-
+  if (result.created) {
     const actor = await prisma.user.findUnique({
       where: { id: actorId },
       select: { username: true },
@@ -147,15 +156,7 @@ export const unfollowUser = asyncHandler(async (req: Request, res: Response) => 
     throw Errors.badRequest('Cannot unfollow yourself');
   }
 
-  const existing = await prisma.follow.findUnique({
-    where: { followerId_followingId: { followerId: actorId, followingId: userId } },
-  });
-
-  if (existing) {
-    await prisma.follow.delete({
-      where: { followerId_followingId: { followerId: actorId, followingId: userId } },
-    });
-  }
+  await followService.unfollowUser(actorId, userId);
 
   res.json({ following: false });
 });
@@ -184,26 +185,18 @@ export const getUserFollowers = asyncHandler(async (req: Request, res: Response)
     }
   }
 
-  const follows = await prisma.follow.findMany({
-    where: {
-      followingId: userId,
-      ...(cursorDate ? { createdAt: { lt: cursorDate } } : {}),
-    },
-    orderBy: { createdAt: 'desc' },
-    take: rawLimit + 1,
-    include: {
-      follower: {
-        select: { id: true, username: true, avatar: true, bio: true, verified: true },
-      },
-    },
+  // `userId` here is a User.id, but `Follow.followingId` is the
+  // Account-keyed FK column — this used to filter `followingId: userId`,
+  // which is comparing a User id against Account ids and silently matched
+  // nothing (same root cause class as the write-side FK bug fixed in
+  // followService.ts). Delegate to the shared, User-keyed read path.
+  const { items, nextCursor, hasMore } = await followService.listFollowers(userId, {
+    cursorDate,
+    limit: rawLimit,
   });
 
-  const hasMore = follows.length > rawLimit;
-  const page = follows.slice(0, rawLimit);
-  const nextCursor = hasMore ? page[page.length - 1].createdAt.toISOString() : undefined;
-
   res.json({
-    followers: page.map((f) => f.follower),
+    followers: items,
     nextCursor,
     hasMore,
   });
@@ -233,26 +226,16 @@ export const getUserFollowing = asyncHandler(async (req: Request, res: Response)
     }
   }
 
-  const follows = await prisma.follow.findMany({
-    where: {
-      followerId: userId,
-      ...(cursorDate ? { createdAt: { lt: cursorDate } } : {}),
-    },
-    orderBy: { createdAt: 'desc' },
-    take: rawLimit + 1,
-    include: {
-      following: {
-        select: { id: true, username: true, avatar: true, bio: true, verified: true },
-      },
-    },
+  // Same fix as getUserFollowers above: delegate to the shared, User-keyed
+  // read path instead of filtering the Account-keyed `followerId` column
+  // with a User id.
+  const { items, nextCursor, hasMore } = await followService.listFollowing(userId, {
+    cursorDate,
+    limit: rawLimit,
   });
 
-  const hasMore = follows.length > rawLimit;
-  const page = follows.slice(0, rawLimit);
-  const nextCursor = hasMore ? page[page.length - 1].createdAt.toISOString() : undefined;
-
   res.json({
-    following: page.map((f) => f.following),
+    following: items,
     nextCursor,
     hasMore,
   });

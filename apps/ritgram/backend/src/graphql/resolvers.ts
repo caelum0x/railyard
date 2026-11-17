@@ -11,6 +11,7 @@ import type { GraphQLResolveInfo, ValueNode } from 'graphql';
 import prisma from '../utils/prisma';
 import { FeedService } from '../services/feedService';
 import { blockService } from '../services/blockService';
+import * as followService from '../services/followService';
 import logger from '../utils/logger';
 import type { GraphQLContext } from './index';
 
@@ -585,16 +586,24 @@ const Mutation = {
     const currentUserId = requireAuth(ctx);
     if (currentUserId === args.userId) throw new Error('Cannot follow yourself');
 
-    const existing = await prisma.follow.findUnique({
-      where: { followerId_followingId: { followerId: currentUserId, followingId: args.userId } },
-    });
-
-    if (existing) {
-      await prisma.follow.delete({ where: { id: existing.id } });
-    } else {
-      await prisma.follow.create({
-        data: { followerId: currentUserId, followingId: args.userId },
-      });
+    // `followService` is the single shared implementation of the
+    // Account-resolution fix (same bug class, same fix, as the
+    // already-shipped userController.ts fix, commit `21acdbaa` — this
+    // mutation's `followerId`/`followingId` write used raw User ids
+    // against an Account FK and would 500 on every real attempt; see
+    // followService.ts for the full history).
+    try {
+      const alreadyFollowing = await followService.isFollowing(currentUserId, args.userId);
+      if (alreadyFollowing) {
+        await followService.unfollowUser(currentUserId, args.userId);
+      } else {
+        await followService.followUser(currentUserId, args.userId);
+      }
+    } catch (err) {
+      if (err instanceof followService.FollowAccountMissingError) {
+        throw new Error('User not found');
+      }
+      throw err;
     }
 
     const target = await prisma.user.findUniqueOrThrow({

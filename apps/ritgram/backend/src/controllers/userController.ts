@@ -10,6 +10,7 @@ import { ProfileVisitSource, Prisma } from '@prisma/client';
 import logger from '../utils/logger';
 import { asyncHandler, Errors, ApiError } from '../middleware/errorHandler';
 import { getAllForgeLogins } from '../services/forgeConnectionService';
+import * as followService from '../services/followService';
 
 export const getUser = asyncHandler(async (req: Request, res: Response) => {
   const authReq = req as AuthRequest;
@@ -78,14 +79,7 @@ export const getUser = asyncHandler(async (req: Request, res: Response) => {
 
   // Check if current user follows this user
   const isFollowing = currentUserId && currentUserId !== targetUserId
-    ? !!(await prisma.follow.findUnique({
-        where: {
-          followerUserId_followingUserId: {
-            followerUserId: currentUserId,
-            followingUserId: targetUserId,
-          },
-        },
-      }))
+    ? await followService.isFollowing(currentUserId, targetUserId)
     : false;
 
   // Track profile visit (non-blocking, don't await)
@@ -277,55 +271,37 @@ export const followUser = asyncHandler(async (req: Request, res: Response) => {
     throw Errors.forbidden('Cannot follow this user');
   }
 
-  const existingFollow = await prisma.follow.findUnique({
-    where: {
-      followerUserId_followingUserId: {
-        followerUserId: userId,
-        followingUserId: id,
-      },
-    },
-  });
+  // Toggle. `followService.followUser`/`unfollowUser` are the single shared
+  // implementation of the Account-resolution fix (see followService.ts for
+  // the full history) — socialController.ts, the tRPC social router, and
+  // the GraphQL followUser mutation all call the same functions now rather
+  // than each re-implementing the FK-satisfying write independently.
+  const existing = await followService.isFollowing(userId, id);
 
-  if (existingFollow) {
-    // Unfollow
-    await prisma.follow.delete({ where: { id: existingFollow.id } });
-
+  if (existing) {
+    await followService.unfollowUser(userId, id);
     res.json({ following: false });
   } else {
-    // Follow. `followerId`/`followingId` are required FKs into Account
-    // (not User) — but every other reader of this table (feed ranking,
-    // recommendations, trending, activity feed, analytics, blocking,
-    // data export, muted words...) keys off followerUserId/followingUserId
-    // instead. This used to write only followerId/followingId set to raw
-    // User ids, which almost never matches an existing Account id, so
-    // every follow attempt 500'd on a FK violation (confirmed live,
-    // 2026-11-17). Resolve both sides' Accounts and write all four columns
-    // so the row satisfies the FK *and* is visible to the rest of the app.
-    const [followerAccount, followingAccount] = await Promise.all([
-      prisma.account.findFirst({ where: { userId } }),
-      prisma.account.findFirst({ where: { userId: id } }),
-    ]);
-    if (!followerAccount || !followingAccount) {
-      throw Errors.notFound('Account');
+    let result: followService.FollowWriteResult;
+    try {
+      result = await followService.followUser(userId, id);
+    } catch (err) {
+      if (err instanceof followService.FollowAccountMissingError) {
+        throw Errors.notFound('Account');
+      }
+      throw err;
     }
 
-    await prisma.follow.create({
-      data: {
-        followerId: followerAccount.id,
-        followingId: followingAccount.id,
-        followerUserId: userId,
-        followingUserId: id,
-      },
-    });
-
-    // Create notification
-    const follower = await prisma.user.findUnique({
-      where: { id: userId },
-      select: { username: true },
-    });
-    if (follower) {
-      const { createFollowNotification } = await import('../services/notificationService');
-      await createFollowNotification(id, userId, follower.username!);
+    if (result.created) {
+      // Create notification
+      const follower = await prisma.user.findUnique({
+        where: { id: userId },
+        select: { username: true },
+      });
+      if (follower) {
+        const { createFollowNotification } = await import('../services/notificationService');
+        await createFollowNotification(id, userId, follower.username!);
+      }
     }
 
     res.json({ following: true });
@@ -340,18 +316,7 @@ export const unfollowUser = asyncHandler(async (req: Request, res: Response) => 
   const { id } = req.params;
   const userId = authReq.userId!;
 
-  const existingFollow = await prisma.follow.findUnique({
-    where: {
-      followerUserId_followingUserId: {
-        followerUserId: userId,
-        followingUserId: id,
-      },
-    },
-  });
-
-  if (existingFollow) {
-    await prisma.follow.delete({ where: { id: existingFollow.id } });
-  }
+  await followService.unfollowUser(userId, id);
 
   res.json({ following: false });
 });

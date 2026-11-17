@@ -22,6 +22,7 @@ import FeedService from '../services/feedService';
 import { prisma } from '../utils/prisma';
 import { blockService } from '../services/blockService';
 import { createFollowNotification } from '../services/notificationService';
+import * as followService from '../services/followService';
 import logger from '../utils/logger';
 import { socialRouter } from './routers/social';
 import { notificationsRouter } from './routers/notifications';
@@ -209,14 +210,7 @@ const usersRouter = router({
 
       const isFollowing =
         ctx.userId && ctx.userId !== user.id
-          ? !!(await prisma.follow.findUnique({
-              where: {
-                followerId_followingId: {
-                  followerId: ctx.userId,
-                  followingId: user.id,
-                },
-              },
-            }))
+          ? await followService.isFollowing(ctx.userId, user.id)
           : false;
 
       return {
@@ -253,42 +247,42 @@ const usersRouter = router({
         throw new TRPCError({ code: 'FORBIDDEN', message: 'Cannot follow this user' });
       }
 
-      const existing = await prisma.follow.findUnique({
-        where: {
-          followerId_followingId: {
-            followerId: ctx.userId,
-            followingId: input.userId,
-          },
-        },
-      });
+      // `followService` is the single shared implementation of the
+      // Account-resolution fix (same bug class, same fix, as the
+      // already-shipped userController.ts fix, commit `21acdbaa` — this
+      // mutation's `followerId`/`followingId` write used raw User ids
+      // against an Account FK and would 500 on every real attempt; see
+      // followService.ts for the full history).
+      const existing = await followService.isFollowing(ctx.userId, input.userId);
 
       if (existing) {
-        await prisma.follow.delete({
-          where: {
-            followerId_followingId: {
-              followerId: ctx.userId,
-              followingId: input.userId,
-            },
-          },
-        });
+        await followService.unfollowUser(ctx.userId, input.userId);
         return { following: false };
       }
 
-      await prisma.follow.create({
-        data: { followerId: ctx.userId, followingId: input.userId },
-      });
+      let result: followService.FollowWriteResult;
+      try {
+        result = await followService.followUser(ctx.userId, input.userId);
+      } catch (err) {
+        if (err instanceof followService.FollowAccountMissingError) {
+          throw new TRPCError({ code: 'NOT_FOUND', message: 'Account not found for one of the users' });
+        }
+        throw err;
+      }
 
       // Fire-and-forget notification — does not block the response
-      prisma.user
-        .findUnique({ where: { id: ctx.userId }, select: { username: true } })
-        .then((follower) => {
-          if (follower?.username) {
-            return createFollowNotification(input.userId, ctx.userId, follower.username);
-          }
-        })
-        .catch((err: unknown) => {
-          logger.error('tRPC users.follow: notification error', err);
-        });
+      if (result.created) {
+        prisma.user
+          .findUnique({ where: { id: ctx.userId }, select: { username: true } })
+          .then((follower) => {
+            if (follower?.username) {
+              return createFollowNotification(input.userId, ctx.userId, follower.username);
+            }
+          })
+          .catch((err: unknown) => {
+            logger.error('tRPC users.follow: notification error', err);
+          });
+      }
 
       return { following: true };
     }),

@@ -14,6 +14,7 @@ import { prisma } from '../../utils/prisma';
 import { blockService } from '../../services/blockService';
 import { getSuggestedUsers } from '../../services/socialGraphService';
 import { createFollowNotification } from '../../services/notificationService';
+import * as followService from '../../services/followService';
 import logger from '../../utils/logger';
 
 // ---------------------------------------------------------------------------
@@ -90,22 +91,25 @@ const followRouter = router({
         throw new TRPCError({ code: 'FORBIDDEN', message: 'Cannot follow this user' });
       }
 
-      const existing = await prisma.follow.findUnique({
-        where: {
-          followerId_followingId: {
-            followerId: ctx.userId,
-            followingId: input.userId,
-          },
-        },
-      });
-
-      if (existing) {
-        throw new TRPCError({ code: 'CONFLICT', message: 'Already following this user' });
+      // `followService.followUser` is the single shared implementation of
+      // the Account-resolution fix (same bug class, same fix, as the
+      // already-shipped userController.ts fix, commit `21acdbaa` — this
+      // mutation's `followerId`/`followingId` write used raw User ids
+      // against an Account FK and would 500 on every real attempt; see
+      // followService.ts for the full history).
+      let result: followService.FollowWriteResult;
+      try {
+        result = await followService.followUser(ctx.userId, input.userId);
+      } catch (err) {
+        if (err instanceof followService.FollowAccountMissingError) {
+          throw new TRPCError({ code: 'NOT_FOUND', message: 'Account not found for one of the users' });
+        }
+        throw err;
       }
 
-      await prisma.follow.create({
-        data: { followerId: ctx.userId, followingId: input.userId },
-      });
+      if (!result.created) {
+        throw new TRPCError({ code: 'CONFLICT', message: 'Already following this user' });
+      }
 
       prisma.user
         .findUnique({ where: { id: ctx.userId }, select: { username: true } })
@@ -136,9 +140,7 @@ const followRouter = router({
         });
       }
 
-      await prisma.follow.deleteMany({
-        where: { followerId: ctx.userId, followingId: input.userId },
-      });
+      await followService.unfollowUser(ctx.userId, input.userId);
 
       return { following: false };
     }),
@@ -154,36 +156,49 @@ const followRouter = router({
       }),
     )
     .query(async ({ ctx, input }) => {
+      // `input.userId` is a User.id, but `Follow.followingId` is the
+      // Account-keyed FK column, and `follower`/`following` on the Follow
+      // model resolve to Account rows, not User rows (same root cause
+      // class as the write-side FK bug fixed in followService.ts — see
+      // that file for the full history). Filter and select on the
+      // parallel, User-keyed `followerUserId`/`followingUserId` + user
+      // relations instead, so the ids this returns match the User ids
+      // every other User-facing endpoint uses.
       const follows = await prisma.follow.findMany({
-        where: { followingId: input.userId },
+        where: { followingUserId: input.userId },
         take: input.limit + 1,
         ...(input.cursor
-          ? { cursor: { followerId_followingId: { followerId: input.cursor, followingId: input.userId } }, skip: 1 }
+          ? {
+              cursor: {
+                followerUserId_followingUserId: {
+                  followerUserId: input.cursor,
+                  followingUserId: input.userId,
+                },
+              },
+              skip: 1,
+            }
           : {}),
         orderBy: { createdAt: 'desc' },
         select: {
-          follower: { select: userSelectFields },
+          followerUser: { select: userSelectFields },
         },
       });
 
+      const rows = follows.filter(
+        (f): f is typeof f & { followerUser: NonNullable<typeof f.followerUser> } => !!f.followerUser,
+      );
+
       let nextCursor: string | undefined;
-      if (follows.length > input.limit) {
-        const extra = follows.pop();
-        nextCursor = extra?.follower.id;
+      if (rows.length > input.limit) {
+        const extra = rows.pop();
+        nextCursor = extra?.followerUser.id;
       }
 
       const items = await Promise.all(
-        follows.map(async ({ follower }) => {
+        rows.map(async ({ followerUser: follower }) => {
           const isFollowing =
             ctx.userId && ctx.userId !== follower.id
-              ? !!(await prisma.follow.findUnique({
-                  where: {
-                    followerId_followingId: {
-                      followerId: ctx.userId,
-                      followingId: follower.id,
-                    },
-                  },
-                }))
+              ? await followService.isFollowing(ctx.userId, follower.id)
               : false;
 
           return {
@@ -212,36 +227,44 @@ const followRouter = router({
       }),
     )
     .query(async ({ ctx, input }) => {
+      // Same fix as getFollowers above: User-keyed filter + relation
+      // instead of the Account-keyed `followerId` column and `following`
+      // (Account) relation.
       const follows = await prisma.follow.findMany({
-        where: { followerId: input.userId },
+        where: { followerUserId: input.userId },
         take: input.limit + 1,
         ...(input.cursor
-          ? { cursor: { followerId_followingId: { followerId: input.userId, followingId: input.cursor } }, skip: 1 }
+          ? {
+              cursor: {
+                followerUserId_followingUserId: {
+                  followerUserId: input.userId,
+                  followingUserId: input.cursor,
+                },
+              },
+              skip: 1,
+            }
           : {}),
         orderBy: { createdAt: 'desc' },
         select: {
-          following: { select: userSelectFields },
+          followingUser: { select: userSelectFields },
         },
       });
 
+      const rows = follows.filter(
+        (f): f is typeof f & { followingUser: NonNullable<typeof f.followingUser> } => !!f.followingUser,
+      );
+
       let nextCursor: string | undefined;
-      if (follows.length > input.limit) {
-        const extra = follows.pop();
-        nextCursor = extra?.following.id;
+      if (rows.length > input.limit) {
+        const extra = rows.pop();
+        nextCursor = extra?.followingUser.id;
       }
 
       const items = await Promise.all(
-        follows.map(async ({ following }) => {
+        rows.map(async ({ followingUser: following }) => {
           const isFollowing =
             ctx.userId && ctx.userId !== following.id
-              ? !!(await prisma.follow.findUnique({
-                  where: {
-                    followerId_followingId: {
-                      followerId: ctx.userId,
-                      followingId: following.id,
-                    },
-                  },
-                }))
+              ? await followService.isFollowing(ctx.userId, following.id)
               : false;
 
           return {
