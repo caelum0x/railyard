@@ -21,6 +21,12 @@ export const getUser = asyncHandler(async (req: Request, res: Response) => {
   // resolve either one rather than assuming it's always a cuid. Previously
   // this only matched `id` exactly, so a real profile URL like `/caelum0x`
   // always 404'd (confirmed pre-existing, not forge-specific).
+  // SECURITY (2026-11-17): `email: true` used to be selected unconditionally
+  // in both branches below, so `GET /api/v1/users/:username` leaked any
+  // user's real email to any caller, authenticated or not (confirmed live:
+  // an unauthenticated curl to this route returned the owner's email).
+  // Email is never selected here now — it's attached below, and only when
+  // the viewer is looking at their own profile.
   const user = !id || id === 'me'
     ? currentUserId
       ? await prisma.user.findUnique({
@@ -28,7 +34,6 @@ export const getUser = asyncHandler(async (req: Request, res: Response) => {
           select: {
             id: true,
             username: true,
-            email: true,
             avatar: true,
             bio: true,
             verified: true,
@@ -42,7 +47,6 @@ export const getUser = asyncHandler(async (req: Request, res: Response) => {
         select: {
           id: true,
           username: true,
-          email: true,
           avatar: true,
           bio: true,
           verified: true,
@@ -56,6 +60,12 @@ export const getUser = asyncHandler(async (req: Request, res: Response) => {
   }
 
   const targetUserId = user.id;
+
+  // Only the viewer's own email is ever included, and only via this explicit
+  // follow-up lookup — never as part of the public-profile select above.
+  const email = currentUserId && currentUserId === targetUserId
+    ? (await prisma.user.findUnique({ where: { id: targetUserId }, select: { email: true } }))?.email
+    : undefined;
 
   // Check if there's a block relationship between users (if not viewing own profile)
   if (currentUserId && currentUserId !== targetUserId) {
@@ -99,6 +109,7 @@ export const getUser = asyncHandler(async (req: Request, res: Response) => {
 
   res.json({
     ...user,
+    ...(email !== undefined ? { email } : {}),
     postsCount: user._count.posts,
     followersCount: user._count.followers,
     followingCount: user._count.following,

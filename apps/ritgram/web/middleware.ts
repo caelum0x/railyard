@@ -19,9 +19,18 @@ const publicPaths = [
   '/privacy-policy',
   '/auth/github/callback',
   '/auth/google/callback',
+  '/auth/rithub/callback',
   '/embed',
   '/docs',
   '/import-from-github',
+  // PH launch (2026-11-17): public read-only. `/explore`'s own page
+  // component (app/explore/page.tsx) has no client-side auth redirect — it
+  // already renders trending repos for anonymous visitors — so this was
+  // purely a middleware gate with no matching page-level reason to keep it.
+  // `/feed` and `/trending` were NOT added here: both hardcode
+  // `router.push('/login')` when `!isAuthenticated`, so unlike `/explore`
+  // that's a real feature change, not a small/safe one — left as-is.
+  '/explore',
 ]
 
 export function middleware(request: NextRequest) {

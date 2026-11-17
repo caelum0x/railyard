@@ -92,7 +92,23 @@ export const accountController = {
     const account = await prisma.account.findUnique({
       where: { username },
       include: {
-        user: true,
+        // SECURITY (2026-11-17): this route has no `authenticate` middleware —
+        // it is fully public. `user: true` used to return the entire User row,
+        // including `password` (bcrypt hash), `twoFactorSecret`,
+        // `githubAccessToken` and `lastLoginIp`, to anyone. Select only the
+        // fields a public profile is allowed to show.
+        user: {
+          select: {
+            id: true,
+            username: true,
+            displayName: true,
+            avatar: true,
+            avatarUrl: true,
+            bio: true,
+            verified: true,
+            createdAt: true,
+          },
+        },
         repository: true,
         organization: true,
       },

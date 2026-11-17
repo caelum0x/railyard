@@ -107,6 +107,20 @@ import { applySecurityHeaders, requestId } from './middleware/securityHeaders';
 
 const app = express();
 
+// SECURITY/CORRECTNESS (2026-11-17): the app sits behind Caddy on
+// railyard-box with no trust-proxy config, so every `req.ip` resolved to
+// Caddy's internal docker IP for every real visitor (confirmed live in
+// production logs: every request logged the same `172.20.0.1`, from inside
+// the Mac's own browser as much as from the public internet). Every
+// `express-rate-limit` limiter in src/middleware/rateLimiter.ts keys on
+// `req.ip`, so the rate limit buckets (10 auth attempts/15min, 100 API
+// req/min, etc.) were shared across the *entire* site's traffic combined,
+// not per visitor — a handful of real users would exhaust them for
+// everyone. Caddy is exactly one hop in front of this app, so trust exactly
+// one proxy hop (not `true`, which would trust an attacker-supplied
+// X-Forwarded-For with no proxy in front of it at all).
+app.set('trust proxy', 1);
+
 // Initialize Sentry first
 initSentry(app);
 const httpServer = createServer(app);

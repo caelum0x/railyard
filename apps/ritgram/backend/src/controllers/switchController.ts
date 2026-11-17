@@ -58,7 +58,22 @@ export const switchController = {
     const account = await prisma.account.findUnique({
       where: { id: accountId },
       include: {
-        user: true,
+        // SECURITY (2026-11-17): `user: true` returned the full User row
+        // (password hash, twoFactorSecret, githubAccessToken) of the account
+        // owner to any repo manager / org member switching into a shared
+        // account they don't own, not just to the owner themself.
+        user: {
+          select: {
+            id: true,
+            username: true,
+            displayName: true,
+            avatar: true,
+            avatarUrl: true,
+            bio: true,
+            verified: true,
+            createdAt: true,
+          },
+        },
         repository: { include: { managers: true } },
         organization: { include: { members: true } },
       },

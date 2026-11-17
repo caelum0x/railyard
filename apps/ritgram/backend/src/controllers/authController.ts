@@ -155,7 +155,52 @@ export const authController = {
 
   getMe: asyncHandler(async (req: Request, res: Response) => {
     const authReq = req as AuthRequest;
-    const user = await prisma.user.findUnique({ where: { id: authReq.userId } });
+    // SECURITY (2026-11-17): an unscoped findUnique here used to return the
+    // caller's own bcrypt `password` hash, `twoFactorSecret` and
+    // `githubAccessToken` straight into the JSON response body. This client's
+    // generated `Prisma.UserOmit` type rejects a per-query `omit` here (TS
+    // "not assignable to type 'never'" — no `previewFeatures` flag enables
+    // it in this schema), so use an explicit allow-list `select` instead:
+    // every User field *except* the secrets/hash/token below.
+    const user = await prisma.user.findUnique({
+      where: { id: authReq.userId },
+      select: {
+        id: true,
+        email: true,
+        username: true,
+        displayName: true,
+        avatar: true,
+        avatarUrl: true,
+        bio: true,
+        role: true,
+        githubId: true,
+        githubUsername: true,
+        googleId: true,
+        emailVerified: true,
+        verified: true,
+        isPrivate: true,
+        adultContentEnabled: true,
+        isBanned: true,
+        bannedAt: true,
+        bannedReason: true,
+        isSuspended: true,
+        suspendedUntil: true,
+        suspendedReason: true,
+        warningCount: true,
+        twoFactorEnabled: true,
+        interests: true,
+        location: true,
+        latitude: true,
+        longitude: true,
+        lastLoginAt: true,
+        lastActiveAt: true,
+        scheduledDeletion: true,
+        createdAt: true,
+        updatedAt: true,
+        // Explicitly NOT selected: password, twoFactorSecret,
+        // githubAccessToken, lastLoginIp.
+      },
+    });
     const account = await prisma.account.findFirst({ where: { userId: authReq.userId } });
     res.json({ user, account });
   }),

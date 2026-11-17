@@ -66,9 +66,14 @@ export const replyToStory = asyncHandler(async (req: AuthRequest, res: Response)
     }
   }
 
+  // SECURITY (2026-11-17): `include: { user: true }` on the nested story
+  // returned the story owner's full User row (password hash,
+  // twoFactorSecret, githubAccessToken) to any other authenticated user who
+  // replied to their story — `reply.story.userId` below is a plain scalar
+  // and never needed the nested user relation at all.
   const reply = await prisma.storyReply.create({
     data: { storyId: id, userId, content: content.trim() },
-    include: { story: { include: { user: true } } },
+    include: { story: true },
   });
 
   // Create notification for story owner

@@ -17,7 +17,14 @@ interface StoriesRingProps {
 }
 
 async function fetchStoriesFeed(): Promise<StoryUser[]> {
-  const { data } = await api.get<StoryUser[]>('/api/v1/stories/feed');
+  // FIX (2026-11-17): `api`'s baseURL already ends in `/api` and its
+  // normalizeApiPath() auto-prepends `/v1` to anything not already starting
+  // with `/v1` — the old `/api/v1/stories/feed` call actually resolved to
+  // `/api/v1/api/v1/stories/feed` (double-prefixed, 404). There's also no
+  // `/stories/feed` route on the backend at all; the real "active stories"
+  // endpoint is `GET /api/v1/stories` (mounted root), so `/stories` here
+  // resolves correctly to exactly that.
+  const { data } = await api.get<StoryUser[]>('/stories');
   return Array.isArray(data) ? data : [];
 }
 
@@ -54,7 +61,7 @@ function StoryAvatar({ user, onClick }: StoryAvatarProps) {
           hasUnread
             ? {
                 background:
-                  'linear-gradient(to bottom right, #7C3AED, #4F46E5)',
+                  'var(--primary)',
               }
             : { background: '#374151' }
         }
@@ -113,7 +120,7 @@ function YourStoryButton({ onClick }: { onClick: () => void }) {
         </div>
         <span
           className="absolute bottom-0 right-0 w-5 h-5 rounded-full border-2 border-black flex items-center justify-center text-white text-xs font-bold leading-none"
-          style={{ background: '#4F46E5' }}
+          style={{ background: '#0071e3' }}
           aria-hidden="true"
         >
           +
