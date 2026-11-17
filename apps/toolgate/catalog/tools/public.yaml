@@ -40,6 +40,9 @@
     output:
       results: { $each: /web/results, $map: { title: /title, url: /url, snippet: /description } }
     results_pointer: /results
+  example:
+    input: { q: "rust axum tutorial", limit: 3 }
+    output: { results: [{ title: "Getting started with Axum", url: "https://docs.rs/axum", snippet: "Ergonomic and modular web framework built with Tokio, Tower, and Hyper." }] }
 
 - id: web.read.readable
   capability: web.read
@@ -96,6 +99,9 @@
     output:
       results: { $each: /features, $map: { name: /properties/name, lat: /geometry/coordinates/1, lon: /geometry/coordinates/0, kind: /properties/osm_value } }
     results_pointer: /results
+  example:
+    input: { q: "Brandenburger Tor, Berlin", limit: 1 }
+    output: { results: [{ name: "Brandenburger Tor", lat: 52.5162699, lon: 13.3777034, kind: attraction }] }
 
 - id: weather.forecast.open-meteo
   capability: weather.forecast
@@ -163,6 +169,9 @@
           url: { $first: [/primary_location/landing_page_url, /id] }
           doi: /doi
     results_pointer: /results
+  example:
+    input: { q: "retrieval augmented generation", limit: 1 }
+    output: { results: [{ title: "Corrective Retrieval Augmented Generation", authors: ["Shi-Qi Yan", "Jia-Chen Gu", "Yun Zhu", "Zhen-Hua Ling"], year: 2026, doi: "https://doi.org/10.18653/2026.findings-aacl.151", url: "https://doi.org/10.18653/2026.findings-aacl.151" }] }
 
 - id: research.papers.arxiv
   capability: research.papers.search
@@ -176,6 +185,9 @@
   idempotent: true
   timeout_s: 30
   native: research.papers.arxiv
+  example:
+    input: { q: "retrieval augmented generation", limit: 1 }
+    output: { results: [{ title: "AR-RAG: Autoregressive Retrieval Augmentation for Image Generation", authors: ["Jingyuan Qi", "Zhiyang Xu", "Qifan Wang", "Lifu Huang"], year: 2025, doi: null, url: "http://arxiv.org/abs/2506.06962v3" }] }
 
 - id: dev.github.repos.search
   capability: dev.repo.search
@@ -201,6 +213,9 @@
         $each: /items
         $map: { name: /full_name, url: /html_url, description: /description, stars: /stargazers_count, language: /language }
     results_pointer: /results
+  example:
+    input: { q: "mcp server", limit: 1 }
+    output: { results: [{ name: "punkpeye/awesome-mcp-servers", description: "A collection of MCP servers.", language: null, stars: 97804, url: "https://github.com/punkpeye/awesome-mcp-servers" }], total: 192339 }
 
 - id: dev.package.info.registries
   capability: dev.package.info
@@ -230,6 +245,9 @@
   idempotent: true
   timeout_s: 20
   native: company.sec.filings
+  example:
+    input: { ticker: AAPL, form: "10-K", limit: 1 }
+    output: { cik: "0000320193", name: "Apple Inc.", filings: [{ form: "10-K", filed: "2026-11-03", accession: "0000320193-26-000026", url: "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/aapl-20260926.htm" }] }
 
 - id: company.lei.lookup
   capability: company.identity
@@ -260,6 +278,9 @@
           country: /attributes/entity/legalAddress/country
           city: /attributes/entity/legalAddress/city
     results_pointer: /results
+  example:
+    input: { name: "Apple Inc.", limit: 1 }
+    output: { results: [{ lei: HWUPKR0MPOU8FGXBT394, name: "Apple Inc.", jurisdiction: US-CA, country: US, city: Glendale, status: ACTIVE }] }
 
 - id: domain.dns.lookup
   capability: domain.dns
@@ -321,3 +342,6 @@
           author: /author
           created_at: /created_at
     results_pointer: /results
+  example:
+    input: { q: "model context protocol", limit: 1 }
+    output: { results: [{ title: "Model Context Protocol", url: "https://www.anthropic.com/news/model-context-protocol", points: 872, comments: 258, author: benocodes, created_at: "2024-11-25T16:14:22Z" }] }

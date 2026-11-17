@@ -38,6 +38,9 @@
   price: { basis: per_success, micros: 10000 }
   timeout_s: 60
   native: scribase.db.branch.create
+  example:
+    input: { organization: acme, project: web, environment_id: agent-task-42 }
+    output: {}
 
 - id: scribase.auth.magic_link.send
   capability: auth.magic_link
@@ -49,6 +52,9 @@
   price: { basis: per_success, micros: 400 }
   timeout_s: 20
   native: scribase.auth.magic_link.send
+  example:
+    input: { project_url: "https://acme.scribase.com", email: "user@example.com" }
+    output: { sent: true }
 
 - id: rally.leads.search
   capability: leads.search
@@ -109,6 +115,9 @@
   price: { basis: per_unit, micros: 400, unit: recipient, units_from: /to, max_units: 50 }
   timeout_s: 30
   native: rally.email.send
+  example:
+    input: { from: "hello@acme.com", to: "user@example.com", subject: "Welcome to Acme", text: "Thanks for signing up." }
+    output: {}
 
 - id: menivor.video.render
   capability: video.render
@@ -120,6 +129,9 @@
   price: { basis: per_unit, micros: 20000, unit: second, units_from: /duration_s, default_units: 30, max_units: 180 }
   timeout_s: 60
   native: menivor.video.render
+  example:
+    input: { subject: "Three ways to cut your cloud bill", duration_s: 30, aspect: "9:16" }
+    output: { job_id: "8f3c1a2e", status: queued, poll: menivor.video.status }
 
 - id: menivor.video.status
   capability: video.status
@@ -131,6 +143,9 @@
   price: { basis: per_call, micros: 0 }
   timeout_s: 15
   native: menivor.video.status
+  example:
+    input: { job_id: "8f3c1a2e" }
+    output: { job_id: "8f3c1a2e", state: 1, progress: 100, videos: ["https://menivor.com/videos/8f3c1a2e/final-1.mp4"] }
 
 - id: menivor.tts.speak
   capability: speech.tts
@@ -144,3 +159,6 @@
   idempotent: true
   timeout_s: 60
   native: menivor.tts.speak
+  example:
+    input: { text: "Welcome to Acme.", voice: en-US-AriaNeural-Female }
+    output: { job_id: "5b7d9e10", audio_url: "https://menivor.com/audio/5b7d9e10.mp3" }
