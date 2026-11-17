@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rithub vs GitHub — Rithub</title>
+<meta name="description" content="A plain, fact-checked comparison of Rithub (self-hosted code host) and GitHub: who can disable your account, what it costs, and how to move a repo over in minutes.">
+<link rel="canonical" href="https://rithub.dev/assets/seo/rithub-vs-github.html">
+<link rel="stylesheet" href="/assets/css/railyard-brand.css">
+<style>
+  body{max-width:760px;margin:0 auto;padding:32px 20px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;line-height:1.6;color:#1a1a1a}
+  h1{font-size:28px;margin-bottom:8px}
+  h2{font-size:20px;margin-top:40px}
+  .answer{font-size:18px;padding:16px;border-left:3px solid #444;background:#f6f6f6}
+  .cta{display:inline-block;margin-top:16px;padding:12px 20px;background:#1a1a1a;color:#fff;text-decoration:none;border-radius:4px}
+  table{width:100%;border-collapse:collapse;margin-top:16px}
+  th,td{text-align:left;padding:8px 10px;border-bottom:1px solid #ddd;vertical-align:top}
+  th{font-size:13px;text-transform:uppercase;letter-spacing:.03em;color:#555}
+  code{background:#f0f0f0;padding:2px 5px;border-radius:3px;font-size:14px}
+  pre{background:#f0f0f0;padding:12px;border-radius:4px;overflow-x:auto}
+  ol li, ul li{margin-bottom:8px}
+  footer{margin-top:60px;font-size:13px;opacity:.7}
+</style>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "What is the real difference between Rithub and GitHub?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "GitHub is a hosted platform a third party runs and can suspend your account on. Rithub is a self-hosted code host that runs on our own server, under our own domain, so no outside company decides who stays and who goes. Both speak the same git protocol (clone, push, pull, branches, pull requests, issues)."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does Rithub have the same features as GitHub?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Rithub covers git hosting over HTTPS/SSH, issues, pull requests, code review, webhooks, and a package registry. It does not yet match GitHub's Actions marketplace scale, its enterprise compliance tooling, or its third-party ecosystem size."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How much does Rithub cost compared to GitHub?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Rithub has no per-seat or per-organization billing; it runs on infrastructure already paid for, so hosting repos on it costs nothing extra. GitHub's free tier covers individuals and small teams, but its Team and Enterprise plans bill per seat once a group needs private collaboration at scale."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How do I move a repository from GitHub to Rithub?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Either use Rithub's own Migrate Repository form (paste the GitHub clone URL, one click, done — real commit history comes over intact) or mirror it from the command line: git clone --mirror, then git push --mirror to the new Rithub URL. Both preserve every branch, tag, and commit."
+      }
+    }
+  ]
+}
+</script>
+<script defer src="https://insights.ereboslab.com/s.js" data-site="s_FLXojc0pSLRIIJ6ndYp0p-li"></script>
+</head>
+<body>
+
+<h1>Rithub vs GitHub</h1>
+<p class="answer"><strong>Rithub is a self-hosted alternative to GitHub</strong> — same git workflow (clone, push, pull, branches, pull requests, issues), but it runs on our own server under our own domain, so no outside company can suspend, flag, or lock us out of it. This page sticks to what we have actually verified ourselves; see "what we are not claiming" below for the real gaps.</p>
+
+<h2>Side by side</h2>
+<table>
+<tr><th>Question</th><th>GitHub</th><th>Rithub</th></tr>
+<tr><td>Who can disable your account</td><td>GitHub, at any time, with no appeal that resolves fast enough to matter</td><td>Nobody but us — it runs on a server we control</td></tr>
+<tr><td>Seat / org pricing</td><td>Free tier is generous; Team and Enterprise bill per seat</td><td>No per-seat billing — runs on infrastructure already paid for</td></tr>
+<tr><td>Git protocol</td><td>HTTPS / SSH, clone / push / pull</td><td>Same — HTTPS / SSH, clone / push / pull</td></tr>
+<tr><td>Issues, pull requests, webhooks</td><td>Yes</td><td>Yes</td></tr>
+<tr><td>CI runners</td><td>GitHub Actions, hosted</td><td>Built-in Actions-compatible runners, self-hosted (<code>act_runner</code>)</td></tr>
+<tr><td>Package registry</td><td>GitHub Packages</td><td>Yes, built in</td></tr>
+<tr><td>Third-party ecosystem (Marketplace, scale of integrations)</td><td>Very large</td><td>Smaller — a real, open gap today</td></tr>
+<tr><td>Enterprise compliance tooling</td><td>Mature, dedicated features</td><td>Not yet at that depth — a real, open gap today</td></tr>
+</table>
+
+<h2>Moving a repository over</h2>
+<p>The fastest way, no terminal needed: create a Rithub account (one captcha, no waiting on approval), click <strong>+ → New Migration</strong>, choose GitHub as the source, paste the repo's clone URL, click <strong>Migrate Repository</strong>. We tested this against a real public repo end to end — real commit history came over intact, well under a minute for a small repo.</p>
+<p>Prefer the command line, or want a repeatable mirror you can re-sync later:</p>
+<pre>git clone --mirror https://github.com/you/your-repo.git
+cd your-repo.git
+git push --mirror https://rithub.dev/you/your-repo.git</pre>
+<p>Either way, every branch, tag, and commit comes over — not a partial export.</p>
+
+<h2>What we are not claiming</h2>
+<p>Rithub does not yet match every GitHub feature: GitHub Actions marketplace scale, GitHub's enterprise compliance tooling, or its sheer third-party ecosystem. What it does today: host real git repos with issues, pull requests, a working API, and built-in CI runners, under a server we control. We would rather undersell this than oversell it.</p>
+
+<a class="cta" href="https://rithub.dev/explore/repos">See repositories already running on Rithub</a>
+
+<footer>Rithub — code hosting, built on open-source Gitea (MIT). More guides:
+<a href="/assets/seo/self-hosted-github-alternative.html">self-hosted GitHub alternative</a> ·
+<a href="/assets/seo/gitlab-alternative-self-hosted.html">GitLab alternative, self-hosted</a> ·
+<a href="/assets/seo/bitbucket-alternative.html">Bitbucket alternative</a> ·
+<a href="/assets/seo/private-git-hosting-free.html">private git hosting, free</a> ·
+<a href="/assets/seo/github-account-flagged-move-repos.html">GitHub account flagged? move your repos</a> ·
+<a href="/assets/seo/github-flagged-emergency-checklist.html">GitHub flagged: emergency checklist</a> ·
+<a href="/assets/seo/migrate-from-github-to-self-hosted-git.html">migrate from GitHub to self-hosted git</a> ·
+<a href="/assets/seo/github-to-rithub-migration-checklist.html">GitHub to Rithub migration checklist</a> ·
+<a href="/assets/seo/github-actions-alternative-self-hosted.html">GitHub Actions alternative, self-hosted</a> ·
+<a href="/assets/seo/git-hosting-with-ci-runners.html">git hosting with built-in CI runners</a> ·
+<a href="/assets/seo/move-from-github-5-minutes.html">move from GitHub in 5 minutes</a>.
+</footer>
+</body>
+</html>
