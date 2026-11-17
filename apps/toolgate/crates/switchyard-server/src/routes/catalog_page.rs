@@ -86,6 +86,7 @@ pub(crate) fn catalog_markdown(st: &AppState) -> String {
             continue;
         }
         let mut rows = String::new();
+        let mut snippets = String::new();
         for t in &tools {
             rows.push_str(&format!(
                 "| `{}` | {} | {} | {} |\n",
@@ -94,10 +95,23 @@ pub(crate) fn catalog_markdown(st: &AppState) -> String {
                 t.side_effect.as_str(),
                 price_label(&t.price),
             ));
+            // Same real example-derived snippet `/catalog` (HTML) already
+            // renders per tool -- without this, an agent reading only this
+            // markdown page has to guess field names from the prose alone
+            // (e.g. `domain.dns.lookup`'s real field is `name`, not the
+            // `domain` its id would suggest) and gets a 422 on a
+            // well-intentioned first try. Keeping both renderers reading
+            // the same `curl_snippet()`/`example_input()` means they can
+            // never drift apart again.
+            snippets.push_str(&format!(
+                "`{}`:\n```\n{}\n```\n\n",
+                t.id,
+                curl_snippet(base, t, &st.catalog),
+            ));
         }
         sections.push_str(&format!(
-            "## {}\n\n{}\n\n| Tool | Provider | Effect | Price |\n|---|---|---|---|\n{}\n",
-            c.title, c.description, rows,
+            "## {}\n\n{}\n\n| Tool | Provider | Effect | Price |\n|---|---|---|---|\n{}\n{}",
+            c.title, c.description, rows, snippets,
         ));
     }
     format!(
