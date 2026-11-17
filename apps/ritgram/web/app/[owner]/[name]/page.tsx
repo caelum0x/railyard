@@ -181,6 +181,29 @@ async function fetchForks(fullName: string): Promise<FetchResult<GitHubFork[]>> 
   }
 }
 
+// `generateMetadata` runs before the route streams any HTML, so a
+// `notFound()` thrown here sets a real 404 status. Calling it only inside
+// the page component below is not enough: the root `app/loading.tsx`
+// applies to this route (no more specific `loading.tsx` overrides it),
+// which makes Next.js flush an instant 200 OK loading shell before this
+// async component resolves, locking in a 200 regardless of what the
+// deferred content later throws (same bug, same fix, as `../page.tsx` —
+// found and confirmed live 2026-11-17: a made-up repo name under a real
+// owner still returned 200 after the page-level `notFound()` alone shipped).
+// `fetchRepository`'s `fetch()` is memoized per request by Next.js, so this
+// does not add a second network call.
+export async function generateMetadata({
+  params,
+}: {
+  params: { owner: string; name: string };
+}) {
+  const repository = await fetchRepository(params.owner, params.name);
+  if (!repository) {
+    notFound();
+  }
+  return {};
+}
+
 export default async function RepoProfilePage({
   params,
 }: {
