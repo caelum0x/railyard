@@ -38,7 +38,7 @@ export default function AuthLayout({
           <div className="space-y-4">
             <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 border border-primary/20">
               <span className="w-2 h-2 bg-accent rounded-full animate-pulse" />
-              <span className="text-sm text-foreground-secondary">Join 10,000+ developers</span>
+              <span className="text-sm text-foreground-secondary">Built for developers</span>
             </div>
             
             <h1 className="text-5xl font-bold text-foreground leading-tight">
