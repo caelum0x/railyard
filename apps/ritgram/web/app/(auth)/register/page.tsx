@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { motion } from 'framer-motion'
 import { useAuthStore } from '@/store/authStore'
@@ -13,6 +13,7 @@ import { getErrorMessage } from '@/utils/error'
 
 export default function RegisterPage() {
   const router = useRouter()
+  const searchParams = useSearchParams()
   const { register } = useAuthStore()
   const { showToast } = useToast()
   const [formData, setFormData] = useState({
@@ -46,7 +47,14 @@ export default function RegisterPage() {
       })
       setShowConfetti(true)
       showToast('Welcome to Ritgram! 🎉', 'success')
-      setTimeout(() => router.push('/onboarding/welcome'), 2000)
+      // Pages like /import-from-github link here with ?next=/import-from-github
+      // so a signed-out visitor who already chose an action returns straight to
+      // it instead of being dropped into the generic onboarding flow. Only
+      // accept a same-site path (starts with a single "/") to avoid an open
+      // redirect through this param.
+      const next = searchParams.get('next')
+      const destination = next && next.startsWith('/') && !next.startsWith('//') ? next : '/onboarding/welcome'
+      setTimeout(() => router.push(destination), 2000)
     } catch (err: unknown) {
       const errorMsg = getErrorMessage(err)
       setError(errorMsg)

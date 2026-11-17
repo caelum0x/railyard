@@ -376,8 +376,14 @@ export default function FeedPage() {
           </div>
         ) : posts.length === 0 ? (
           <div style={{ padding: '48px 16px', textAlign: 'center', color: '#94A3B8' }}>
-            <p style={{ marginBottom: 16 }}>Your feed is empty. Follow some developers!</p>
-            <div style={{ display: 'flex', gap: 12, justifyContent: 'center' }}>
+            <p style={{ marginBottom: 16 }}>Your feed is empty. Bring in a repo or follow some developers!</p>
+            <div style={{ display: 'flex', gap: 12, justifyContent: 'center', flexWrap: 'wrap' }}>
+              <button
+                onClick={() => router.push('/import-from-github')}
+                style={{ padding: '10px 20px', background: '#238636', color: '#fff', border: 'none', borderRadius: 8, cursor: 'pointer', fontWeight: 600 }}
+              >
+                Import from GitHub
+              </button>
               <button
                 onClick={() => router.push('/discover')}
                 style={{ padding: '10px 20px', background: '#7C3AED', color: '#fff', border: 'none', borderRadius: 8, cursor: 'pointer', fontWeight: 600 }}

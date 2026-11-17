@@ -30,7 +30,12 @@ export default function RithubVsGitHubPage() {
             >
               git.ereboslab.com
             </a>
-            . Nobody but us decides who stays and who goes.
+            . Nobody but us decides who stays and who goes. If this already happened to you,
+            see{' '}
+            <Link href="/docs/github-account-suspended" className="text-primary underline">
+              what to do if GitHub flagged or suspended your account
+            </Link>
+            .
           </p>
         </section>
 

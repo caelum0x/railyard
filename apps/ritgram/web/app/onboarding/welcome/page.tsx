@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 
-const TOTAL_STEPS = 3
+const TOTAL_STEPS = 4
 const CURRENT_STEP = 1
 
 export default function WelcomePage() {
@@ -120,7 +120,7 @@ export default function WelcomePage() {
             className="text-sm font-medium mb-4 text-center"
             style={{ color: 'var(--foreground-secondary)' }}
           >
-            Connect your GitHub account to get started
+            Optional: connect GitHub for a live activity feed
           </p>
 
           {githubConnected ? (
@@ -169,18 +169,18 @@ export default function WelcomePage() {
           )}
         </div>
 
-        {/* Continue button */}
+        {/* Continue button — never gated on GitHub OAuth, which is not required to
+            get value: the real "move your code" path is /onboarding/first-repo's
+            no-OAuth username-based import, not this optional activity-feed connect. */}
         <button
           type="button"
           onClick={handleContinue}
-          disabled={!githubConnected}
           className="w-full py-3.5 rounded-xl font-semibold text-base mb-4 focus:outline-none focus-visible:ring-2"
           style={{
-            backgroundColor: githubConnected ? 'var(--primary)' : 'var(--surface)',
-            color: githubConnected ? '#fff' : 'var(--foreground-secondary)',
-            border: githubConnected ? 'none' : '1px solid var(--border)',
-            cursor: githubConnected ? 'pointer' : 'not-allowed',
-            opacity: githubConnected ? 1 : 0.6,
+            backgroundColor: 'var(--primary)',
+            color: '#fff',
+            border: 'none',
+            cursor: 'pointer',
             transition: 'background-color 0.15s ease, opacity 0.15s ease',
           }}
         >

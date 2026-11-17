@@ -18,7 +18,7 @@ interface SuggestedUsersResponse {
   users: SuggestedUser[]
 }
 
-const TOTAL_STEPS = 3
+const TOTAL_STEPS = 4
 const CURRENT_STEP = 3
 const SUGGESTED_LIMIT = 12
 const MIN_FOLLOWS = 1
@@ -155,7 +155,7 @@ export default function FollowPage() {
     } finally {
       setFinishing(false)
     }
-    router.push('/feed')
+    router.push('/onboarding/first-repo')
   }
 
   const handleBack = () => {
@@ -436,7 +436,7 @@ export default function FollowPage() {
         <div className="text-center mt-4">
           <button
             type="button"
-            onClick={() => router.push('/feed')}
+            onClick={() => router.push('/onboarding/first-repo')}
             className="text-sm hover:underline focus:outline-none"
             style={{ color: 'var(--foreground-secondary)' }}
           >
