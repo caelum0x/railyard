@@ -107,7 +107,7 @@ export const updateComment = asyncHandler(async (req: AuthRequest, res: Response
   });
 
   // Re-process @mentions on edit so newly-added mentions trigger notifications.
-  // Adapted from munia's isUpdate flow (delete-then-recreate). Since Gitgram's
+  // Adapted from munia's isUpdate flow (delete-then-recreate). Since Ritgram's
   // mention system is notification-based, we diff against the original content
   // and only notify usernames that were NOT already present before the edit —
   // avoiding duplicate notifications for users who were mentioned previously.
@@ -315,7 +315,7 @@ export const replyToComment = asyncHandler(async (req: AuthRequest, res: Respons
  *   cursor  — createdAt ISO string from the last reply of the previous page
  *   limit   — max items per page (default 20, max 50)
  *
- * Cursor pagination adapted from munia (MIT) for Gitgram's Prisma+PG stack.
+ * Cursor pagination adapted from munia (MIT) for Ritgram's Prisma+PG stack.
  */
 export const getCommentReplies = asyncHandler(async (req: AuthRequest, res: Response) => {
   const { commentId } = req.params;

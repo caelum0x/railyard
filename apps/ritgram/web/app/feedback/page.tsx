@@ -160,7 +160,7 @@ export default function FeedbackPage() {
         <div className="mb-8">
           <h1 className="text-3xl font-bold text-foreground">Send Feedback</h1>
           <p className="text-muted mt-2">
-            Help us improve Gitgram by sharing your thoughts, reporting bugs, or suggesting new features.
+            Help us improve Ritgram by sharing your thoughts, reporting bugs, or suggesting new features.
           </p>
         </div>
 
@@ -370,8 +370,8 @@ export default function FeedbackPage() {
           <h3 className="font-semibold text-foreground mb-2">Need immediate help?</h3>
           <p className="text-sm text-muted">
             For urgent issues or account-related problems, please contact our support team at{' '}
-            <a href="mailto:support@gitgram.com" className="text-primary hover:underline">
-              support@gitgram.com
+            <a href="mailto:support@ritgram.ereboslab.com" className="text-primary hover:underline">
+              support@ritgram.ereboslab.com
             </a>
           </p>
         </div>

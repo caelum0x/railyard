@@ -201,7 +201,7 @@ export default function AccessibilitySettingsPage() {
         <div>
           <h1 className="text-2xl font-bold text-[var(--foreground)]">Accessibility</h1>
           <p className="text-sm text-[var(--foreground-secondary)] mt-1">
-            Customise Gitgram to suit your vision, motion, and input preferences.
+            Customise Ritgram to suit your vision, motion, and input preferences.
           </p>
         </div>
         {saving && (

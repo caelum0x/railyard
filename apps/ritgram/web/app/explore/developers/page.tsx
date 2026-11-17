@@ -513,7 +513,7 @@ export default function ExploreDevelopersPage() {
         <div className="mb-8">
           <h1 className="text-2xl font-bold tracking-tight text-white">Discover Developers</h1>
           <p className="mt-1 text-sm text-white/50">
-            Find and follow talented developers from the Gitgram community
+            Find and follow talented developers from the Ritgram community
           </p>
         </div>
 

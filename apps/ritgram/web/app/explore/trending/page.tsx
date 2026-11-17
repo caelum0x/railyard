@@ -120,7 +120,7 @@ export default function ExploreTrendingPage() {
         <div className="mb-6">
           <h1 className="text-3xl font-bold text-foreground">Trending</h1>
           <p className="mt-2 text-sm text-foreground/70">
-            Live ranking from real Gitgram trending entries for posts, repositories, and creators.
+            Live ranking from real Ritgram trending entries for posts, repositories, and creators.
           </p>
         </div>
 

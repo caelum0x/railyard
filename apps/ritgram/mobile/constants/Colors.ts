@@ -1,4 +1,4 @@
-// Gitgram Mobile Design System Colors
+// Ritgram Mobile Design System Colors
 export const Colors = {
   // Core colors
   primary: '#238636', // GitHub Green

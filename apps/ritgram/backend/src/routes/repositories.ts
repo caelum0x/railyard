@@ -139,7 +139,7 @@ router.get('/bookmarks', authenticate, repositoryController.getBookmarks);
  * @swagger
  * /api/v1/repositories/claim:
  *   post:
- *     summary: Claim ownership of a repository on Gitgram
+ *     summary: Claim ownership of a repository on Ritgram
  *     description: >
  *       Validates that the authenticated user owns the repository on GitHub
  *       (requires write/admin permission), then creates or updates the
@@ -302,7 +302,7 @@ router.get('/:owner/:name/export/text', optionalAuth, repositoryController.expor
  *       404:
  *         description: Repository not found
  *   delete:
- *     summary: Remove a repository from Gitgram
+ *     summary: Remove a repository from Ritgram
  *     tags: [Repositories]
  *     security:
  *       - bearerAuth: []
@@ -544,7 +544,7 @@ router.post('/:owner/:name/change-story', authenticate, validate(createChangeSto
  * @swagger
  * /api/v1/repositories/{owner}/{name}/aitm-settings:
  *   get:
- *     summary: Get AITM (Gitgram TimeMachine) settings for a repository
+ *     summary: Get AITM (Ritgram TimeMachine) settings for a repository
  *     tags: [Repositories]
  *     security:
  *       - bearerAuth: []

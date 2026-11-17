@@ -64,7 +64,7 @@ export default function ExploreTagsPage() {
     <div className="max-w-6xl mx-auto py-8 px-4">
       <h1 className="text-3xl font-bold mb-2 text-foreground">Trending Tags</h1>
       <p className="text-sm text-foreground/60 mb-8">
-        Popular hashtags across the Gitgram community
+        Popular hashtags across the Ritgram community
       </p>
 
       {error && (

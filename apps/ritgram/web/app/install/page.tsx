@@ -15,7 +15,7 @@ const STEPS: Record<Platform, Step[]> = {
     {
       icon: '🌐',
       title: 'Open in Safari',
-      description: 'Gitgram PWA installation requires Safari on iOS. Make sure you are visiting app.gitgram.dev in Safari.',
+      description: 'Ritgram PWA installation requires Safari on iOS. Make sure you are visiting app.ritgram.ereboslab.com in Safari.',
     },
     {
       icon: '↑',
@@ -29,15 +29,15 @@ const STEPS: Record<Platform, Step[]> = {
     },
     {
       icon: '🚀',
-      title: 'Launch Gitgram',
-      description: 'Find the Gitgram icon on your home screen. Tap it to open the full-screen app experience.',
+      title: 'Launch Ritgram',
+      description: 'Find the Ritgram icon on your home screen. Tap it to open the full-screen app experience.',
     },
   ],
   android: [
     {
       icon: '🌐',
       title: 'Open in Chrome',
-      description: 'Visit app.gitgram.dev in Google Chrome on your Android device.',
+      description: 'Visit app.ritgram.ereboslab.com in Google Chrome on your Android device.',
     },
     {
       icon: '⋮',
@@ -51,15 +51,15 @@ const STEPS: Record<Platform, Step[]> = {
     },
     {
       icon: '🚀',
-      title: 'Launch Gitgram',
-      description: 'Gitgram now lives on your home screen and app drawer just like a native app.',
+      title: 'Launch Ritgram',
+      description: 'Ritgram now lives on your home screen and app drawer just like a native app.',
     },
   ],
   desktop: [
     {
       icon: '🌐',
       title: 'Open in Chrome or Edge',
-      description: 'Visit app.gitgram.dev in Google Chrome or Microsoft Edge on your computer.',
+      description: 'Visit app.ritgram.ereboslab.com in Google Chrome or Microsoft Edge on your computer.',
     },
     {
       icon: '⊕',
@@ -69,12 +69,12 @@ const STEPS: Record<Platform, Step[]> = {
     {
       icon: '✓',
       title: 'Confirm installation',
-      description: 'Click "Install" in the dialog that appears. Gitgram will open in its own window.',
+      description: 'Click "Install" in the dialog that appears. Ritgram will open in its own window.',
     },
     {
       icon: '🚀',
       title: 'Ready to go',
-      description: 'Gitgram is now installed as a desktop app. Find it in your applications or taskbar.',
+      description: 'Ritgram is now installed as a desktop app. Find it in your applications or taskbar.',
     },
   ],
 }
@@ -146,9 +146,9 @@ export default function InstallPage() {
           <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-[var(--surface)] border border-[var(--border)] mb-4 text-2xl">
             📲
           </div>
-          <h1 className="text-3xl font-bold tracking-tight mb-2">Install Gitgram</h1>
+          <h1 className="text-3xl font-bold tracking-tight mb-2">Install Ritgram</h1>
           <p className="text-[var(--foreground-secondary)] text-base max-w-sm mx-auto">
-            Add Gitgram to your home screen for the fastest, most native experience — no app store required.
+            Add Ritgram to your home screen for the fastest, most native experience — no app store required.
           </p>
         </div>
 
@@ -215,7 +215,7 @@ export default function InstallPage() {
         {installed ? (
           <div className="rounded-xl bg-[var(--surface)] border border-[var(--border)] px-6 py-5 text-center">
             <div className="text-2xl mb-2">🎉</div>
-            <p className="font-semibold mb-1">Gitgram is installed!</p>
+            <p className="font-semibold mb-1">Ritgram is installed!</p>
             <p className="text-sm text-[var(--foreground-secondary)]">
               You're already running the installed version. Enjoy the full experience.
             </p>
@@ -232,7 +232,7 @@ export default function InstallPage() {
         ) : (
           <div className="rounded-xl bg-[var(--surface)] border border-[var(--border)] px-6 py-5 text-center">
             <p className="text-sm text-[var(--foreground-secondary)]">
-              Follow the steps above for your platform to install Gitgram on your device.
+              Follow the steps above for your platform to install Ritgram on your device.
             </p>
           </div>
         )}
@@ -252,7 +252,7 @@ interface BeforeInstallPromptEvent extends Event {
 }
 
 /**
- * Self-contained visual preview of the Gitgram app shell rendered with the
+ * Self-contained visual preview of the Ritgram app shell rendered with the
  * real theme tokens. Used on the install page so users see what the installed
  * PWA looks like without shipping a heavy screenshot asset.
  */
@@ -262,12 +262,12 @@ function AppPreview() {
       <div
         className="w-full max-w-[260px] rounded-[28px] border border-[var(--border)] bg-[var(--surface)] p-3 shadow-xl"
         role="img"
-        aria-label="Preview of the Gitgram app feed"
+        aria-label="Preview of the Ritgram app feed"
       >
         {/* Status bar */}
         <div className="flex items-center justify-between px-2 pb-2">
           <span className="text-[10px] font-medium text-[var(--foreground-secondary)]">9:41</span>
-          <span className="text-[10px] font-bold text-[var(--primary)]">Gitgram</span>
+          <span className="text-[10px] font-bold text-[var(--primary)]">Ritgram</span>
           <span className="text-[10px] text-[var(--foreground-secondary)]">▮▮▮</span>
         </div>
 

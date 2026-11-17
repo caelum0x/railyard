@@ -23,39 +23,39 @@ export const viewport: Viewport = {
 }
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://gitgram.app'),
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://ritgram.ereboslab.com'),
   title: {
-    default: 'Gitgram - Where Code Becomes Community',
-    template: '%s | Gitgram',
+    default: 'Ritgram - Where Code Becomes Community',
+    template: '%s | Ritgram',
   },
   description: 'The social platform for developers. Share GitHub projects, discover trending repositories, connect with developers worldwide, and build your coding portfolio.',
   keywords: ['developer social network', 'GitHub', 'code sharing', 'developer community', 'open source', 'coding portfolio'],
-  authors: [{ name: 'Gitgram' }],
+  authors: [{ name: 'Ritgram' }],
   manifest: '/manifest.json',
   appleWebApp: {
     capable: true,
     statusBarStyle: 'black-translucent',
-    title: 'Gitgram',
+    title: 'Ritgram',
   },
   openGraph: {
     type: 'website',
     locale: 'en_US',
-    url: 'https://gitgram.app',
-    siteName: 'Gitgram',
-    title: 'Gitgram - Where Code Becomes Community',
+    url: 'https://ritgram.ereboslab.com',
+    siteName: 'Ritgram',
+    title: 'Ritgram - Where Code Becomes Community',
     description: 'The social platform for developers. Share GitHub projects, discover trending repositories, and connect with developers worldwide.',
     images: [
       {
         url: '/og-image.png',
         width: 1200,
         height: 630,
-        alt: 'Gitgram - Where Code Becomes Community',
+        alt: 'Ritgram - Where Code Becomes Community',
       },
     ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Gitgram - Where Code Becomes Community',
+    title: 'Ritgram - Where Code Becomes Community',
     description: 'The social platform for developers. Share GitHub projects, discover trending repositories, and connect with developers worldwide.',
     images: ['/og-image.png'],
   },

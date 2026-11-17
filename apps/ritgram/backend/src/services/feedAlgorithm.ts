@@ -215,7 +215,7 @@ export async function getPersonalizedFeed(userId: string, page: number, limit: n
 // row, content types are interleaved, and duplicate IDs are removed.
 //
 // Algorithm ported from Bluesky social-app (MIT) FeedTuner — adapted for
-// Gitgram's multi-type feed (posts, repos, reels, snippets).
+// Ritgram's multi-type feed (posts, repos, reels, snippets).
 
 const MAX_AUTHOR_RUN = 2;
 const REPO_INTERVAL = 4;  // insert a repo/reel every N posts

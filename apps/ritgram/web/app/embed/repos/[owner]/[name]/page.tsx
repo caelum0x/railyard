@@ -64,7 +64,7 @@ function langColor(lang: string): string {
 function BrandLogo() {
   return (
     <Link
-      href="https://gitgram.dev"
+      href="https://ritgram.ereboslab.com"
       target="_blank"
       rel="noopener noreferrer"
       style={{ display: 'flex', alignItems: 'center', gap: 5, textDecoration: 'none' }}
@@ -74,7 +74,7 @@ function BrandLogo() {
         <path d="M7 17V9.5L12 7l5 2.5V17" stroke="#fff" strokeWidth="1.8" strokeLinejoin="round" />
         <path d="M9.5 17v-4.5h5V17" stroke="#fff" strokeWidth="1.8" strokeLinejoin="round" />
       </svg>
-      <span style={{ fontSize: 11, fontWeight: 700, color: '#A78BFA', letterSpacing: '-0.01em' }}>Gitgram</span>
+      <span style={{ fontSize: 11, fontWeight: 700, color: '#A78BFA', letterSpacing: '-0.01em' }}>Ritgram</span>
     </Link>
   )
 }
@@ -111,7 +111,7 @@ export default function EmbedRepoPage() {
     return () => { cancelled = true }
   }, [owner, repoName])
 
-  const repoUrl = `https://gitgram.dev/${owner}/${repoName}`
+  const repoUrl = `https://ritgram.ereboslab.com/${owner}/${repoName}`
   const s = buildStyles(isDark)
 
   if (loading) {

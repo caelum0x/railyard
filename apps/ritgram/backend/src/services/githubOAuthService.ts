@@ -280,7 +280,7 @@ async function resolvePrimaryEmail(user: GitHubUser, accessToken: string): Promi
  * Updates: avatar, bio, display name, location, website, follower/following counts.
  * Silently logs and returns if the stored token is missing or the API call fails.
  *
- * @param userId - Internal Gitgram user ID
+ * @param userId - Internal Ritgram user ID
  */
 export async function refreshUserGitHubData(userId: string): Promise<void> {
   const user = await prisma.user.findUnique({
@@ -321,8 +321,8 @@ export async function refreshUserGitHubData(userId: string): Promise<void> {
  * 1. Exchange the authorization code for tokens
  * 2. Fetch the GitHub user profile
  * 3. Resolve the primary email
- * 4. Find an existing Gitgram user by GitHub ID or email (link / create as needed)
- * 5. Issue Gitgram JWT access + refresh tokens
+ * 4. Find an existing Ritgram user by GitHub ID or email (link / create as needed)
+ * 5. Issue Ritgram JWT access + refresh tokens
  * 6. Persist a new session
  *
  * @param code  - Authorization code from GitHub's callback
@@ -338,7 +338,7 @@ export async function handleCallback(code: string, state: string): Promise<Callb
   // Step 3 — Resolve email
   const resolvedEmail = await resolvePrimaryEmail(githubUser, githubTokens.access_token);
 
-  // Step 4 — Upsert Gitgram user
+  // Step 4 — Upsert Ritgram user
   const { dbUser, isNewUser } = await upsertUser(githubUser, githubTokens.access_token, resolvedEmail);
 
   // Step 5 — Generate JWTs
@@ -503,7 +503,7 @@ async function upsertUser(
     },
   });
 
-  logger.info(`Created new Gitgram user ${newUser.id} from GitHub @${githubUser.login}`);
+  logger.info(`Created new Ritgram user ${newUser.id} from GitHub @${githubUser.login}`);
   return { dbUser: newUser, isNewUser: true };
 }
 

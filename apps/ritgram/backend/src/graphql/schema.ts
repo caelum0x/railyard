@@ -1,7 +1,7 @@
 /**
  * GraphQL Schema Definition
  *
- * Defines types, queries, and mutations for the Gitgram API.
+ * Defines types, queries, and mutations for the Ritgram API.
  * Mirrors the Prisma data model and aligns with the REST/tRPC surface.
  */
 

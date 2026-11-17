@@ -191,7 +191,7 @@ const helpTopics: HelpTopic[] = [
   {
     slug: 'api-and-integrations',
     title: 'API & Integrations',
-    description: 'Gitgram API reference, webhooks, and third-party integrations.',
+    description: 'Ritgram API reference, webhooks, and third-party integrations.',
     articleCount: 12,
     icon: (
       <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -217,7 +217,7 @@ const recentArticles: RecentArticle[] = [
     slug: 'how-to-link-github-account',
     category: 'Getting Started',
     categorySlug: 'getting-started',
-    title: 'How to link your GitHub account to Gitgram',
+    title: 'How to link your GitHub account to Ritgram',
     excerpt: 'Connect your GitHub account to automatically import your repositories, display your contribution graph, and verify your developer identity.',
     readTime: '3 min read',
   },
@@ -242,14 +242,14 @@ const recentArticles: RecentArticle[] = [
     category: 'Repositories',
     categorySlug: 'repositories',
     title: 'Claiming ownership of your GitHub repositories',
-    excerpt: 'Verify that a public GitHub repository belongs to you so it appears on your Gitgram profile with full social stats.',
+    excerpt: 'Verify that a public GitHub repository belongs to you so it appears on your Ritgram profile with full social stats.',
     readTime: '3 min read',
   },
   {
     slug: 'premium-plan-features',
     category: 'Premium',
     categorySlug: 'premium',
-    title: 'What is included in Gitgram Premium?',
+    title: 'What is included in Ritgram Premium?',
     excerpt: 'A complete breakdown of every feature unlocked by Premium: verified badge, advanced analytics, custom themes, ad-free browsing, and more.',
     readTime: '6 min read',
   },
@@ -331,7 +331,7 @@ export default function HelpPage() {
             <p style={{ color: 'var(--foreground-secondary)' }}>
               No topics matched your search. Try a different term or{' '}
               <a
-                href="mailto:support@gitgram.dev"
+                href="mailto:support@ritgram.ereboslab.com"
                 style={{ color: 'var(--primary)' }}
                 className="hover:underline"
               >
@@ -466,7 +466,7 @@ export default function HelpPage() {
                 Our support team typically responds within 24 hours on business days.
               </p>
               <a
-                href="mailto:support@gitgram.dev"
+                href="mailto:support@ritgram.ereboslab.com"
                 className="flex items-center justify-center gap-2 w-full py-2.5 px-4 rounded-lg font-semibold text-sm transition-colors"
                 style={{
                   backgroundColor: 'var(--primary)',
@@ -543,7 +543,7 @@ export default function HelpPage() {
                 </a>
 
                 <a
-                  href="https://status.gitgram.dev"
+                  href="https://status.ritgram.ereboslab.com"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="flex items-center gap-3 p-3 rounded-lg text-sm transition-colors"

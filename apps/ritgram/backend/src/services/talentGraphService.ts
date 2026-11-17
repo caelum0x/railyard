@@ -231,8 +231,8 @@ export async function getTalentGraph(userId: string, options: { publicView?: boo
       : {
           id: `project-record:${project.id}`,
           kind: 'project_record',
-          label: 'Gitgram project record',
-          detail: 'Project details saved by this Gitgram account.',
+          label: 'Ritgram project record',
+          detail: 'Project details saved by this Ritgram account.',
           occurredAt: project.updatedAt,
           sourceUrl: project.url || project.repoUrl,
         };
@@ -282,7 +282,7 @@ export async function getTalentGraph(userId: string, options: { publicView?: boo
           id: `repository-manager:${manager.id}`,
           kind: 'project_record',
           label: `${manager.role.toLowerCase()} access recorded`,
-          detail: 'Maintainer access is recorded in Gitgram for this repository.',
+          detail: 'Maintainer access is recorded in Ritgram for this repository.',
           occurredAt: manager.createdAt,
           sourceUrl: repository.htmlUrl,
         };

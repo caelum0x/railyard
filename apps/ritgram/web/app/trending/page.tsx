@@ -1491,7 +1491,7 @@ export default function TrendingPage() {
               <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
             </svg>
             <h1 style={{ fontSize: '28px', fontWeight: '800', margin: 0, background: `linear-gradient(135deg, ${COLORS.text}, ${COLORS.primary})`, WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
-              Trending on Gitgram
+              Trending on Ritgram
             </h1>
           </div>
           <p style={{ color: COLORS.textSecondary, fontSize: '14px', margin: 0 }}>

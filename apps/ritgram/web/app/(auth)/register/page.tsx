@@ -45,7 +45,7 @@ export default function RegisterPage() {
         password: formData.password
       })
       setShowConfetti(true)
-      showToast('Welcome to Gitgram! 🎉', 'success')
+      showToast('Welcome to Ritgram! 🎉', 'success')
       setTimeout(() => router.push('/onboarding/welcome'), 2000)
     } catch (err: unknown) {
       const errorMsg = getErrorMessage(err)

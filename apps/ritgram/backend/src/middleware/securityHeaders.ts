@@ -51,7 +51,7 @@ export const contentSecurityPolicy = (req: Request, res: Response, next: NextFun
     'connect-src': [
       "'self'",
       'https://api.github.com',
-      'wss://*.gitgram.com',
+      'wss://*.ritgram.ereboslab.com',
       isDev ? 'ws://localhost:*' : '',
       isDev ? 'http://localhost:*' : '',
     ].filter(Boolean),

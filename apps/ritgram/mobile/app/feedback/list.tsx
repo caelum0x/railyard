@@ -103,7 +103,7 @@ export default function FeedbackListScreen() {
       ) : (
         <EmptyState
           title="No feedback submitted"
-          message="Your feedback helps us improve Gitgram"
+          message="Your feedback helps us improve Ritgram"
           icon="💬"
         />
       )}

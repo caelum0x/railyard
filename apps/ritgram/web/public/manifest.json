@@ -1,6 +1,6 @@
 {
-  "name": "Gitgram",
-  "short_name": "Gitgram",
+  "name": "Ritgram",
+  "short_name": "Ritgram",
   "description": "The social network for developers",
   "start_url": "/feed",
   "display": "standalone",

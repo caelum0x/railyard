@@ -553,7 +553,7 @@ export default function TrendingDevelopersPage() {
             </h1>
           </div>
           <p style={{ color: COLORS.textSecondary, fontSize: '14px', margin: 0 }}>
-            Developers gaining the most followers on Gitgram
+            Developers gaining the most followers on Ritgram
           </p>
         </div>
 

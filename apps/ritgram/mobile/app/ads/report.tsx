@@ -60,7 +60,7 @@ export default function ReportAdScreen() {
       <Header title="Report Ad" />
       <View style={styles.content}>
         <Text style={styles.instruction}>
-          Help us keep Gitgram safe by reporting ads that violate our policies.
+          Help us keep Ritgram safe by reporting ads that violate our policies.
         </Text>
 
         <Text style={styles.label}>Why are you reporting this ad?</Text>

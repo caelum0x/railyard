@@ -8,7 +8,7 @@ export default function SplashScreen() {
       <View style={styles.content}>
         {/* GitHub Logo SVG as text/emoji for simplicity */}
         <Text style={styles.logo}>🐙</Text>
-        <Text style={styles.appName}>Gitgram</Text>
+        <Text style={styles.appName}>Ritgram</Text>
       </View>
     </View>
   );

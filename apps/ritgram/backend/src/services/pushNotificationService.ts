@@ -10,7 +10,7 @@ const EXPO_PUSH_URL = process.env.EXPO_PUSH_URL || 'https://exp.host/--/api/v2/p
 
 const VAPID_PUBLIC_KEY = process.env.VAPID_PUBLIC_KEY;
 const VAPID_PRIVATE_KEY = process.env.VAPID_PRIVATE_KEY;
-const VAPID_SUBJECT = process.env.VAPID_SUBJECT || 'mailto:support@gitgram.dev';
+const VAPID_SUBJECT = process.env.VAPID_SUBJECT || 'mailto:support@ritgram.ereboslab.com';
 
 let webPushConfigured = false;
 

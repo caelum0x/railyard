@@ -309,7 +309,7 @@ export default function HomeScreen() {
         <View style={styles.header}>
           <View style={styles.headerLeft}>
             <Text style={styles.headerIcon}>💻</Text>
-            <Text style={styles.headerTitle}>Gitgram</Text>
+            <Text style={styles.headerTitle}>Ritgram</Text>
           </View>
         </View>
         <View style={styles.skeletonList}>
@@ -373,7 +373,7 @@ export default function HomeScreen() {
       <Animated.View style={[styles.header, styles.headerAbsolute, headerAnimStyle]}>
         <View style={styles.headerLeft}>
           <Text style={styles.headerIcon}>💻</Text>
-          <Text style={styles.headerTitle}>Gitgram</Text>
+          <Text style={styles.headerTitle}>Ritgram</Text>
         </View>
         <View style={styles.headerRight}>
           <TouchableOpacity

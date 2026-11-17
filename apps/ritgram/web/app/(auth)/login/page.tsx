@@ -104,7 +104,7 @@ export default function LoginPage() {
           </svg>
         </motion.div>
         <h1 className="text-3xl font-bold text-foreground mb-2">Welcome back</h1>
-        <p className="text-foreground-secondary">Sign in to continue to Gitgram</p>
+        <p className="text-foreground-secondary">Sign in to continue to Ritgram</p>
       </div>
 
       {/* Form Card */}

@@ -238,7 +238,7 @@ app.use('/health', healthRoutes);
 // Root route
 app.get('/', (req, res) => {
   res.json({
-    name: 'Gitgram API',
+    name: 'Ritgram API',
     version: '1.0.0',
     status: 'running',
     endpoints: {

@@ -280,7 +280,7 @@ const ENV_VARS: EnvVarSpec[] = [
     name: 'EMAIL_FROM',
     description: 'Default sender address for emails',
     tier: 'optional',
-    defaultValue: 'Gitgram <noreply@gitgram.app>',
+    defaultValue: 'Ritgram <noreply@ritgram.ereboslab.com>',
   },
 
   // ── Monitoring ──
@@ -351,7 +351,7 @@ const ENV_VARS: EnvVarSpec[] = [
     name: 'API_URL',
     description: 'Public API base URL (for webhook registration)',
     tier: 'optional',
-    defaultValue: 'https://api.gitgram.com',
+    defaultValue: 'https://ritgram.ereboslab.com/api',
   },
   {
     name: 'APP_URL',

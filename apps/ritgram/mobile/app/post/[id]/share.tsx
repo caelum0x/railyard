@@ -26,7 +26,7 @@ export default function SharePostScreen() {
       action: async () => {
         try {
           await Share.share({
-            message: `Check out this post on Gitgram! https://gitgram.app/post/${id}`,
+            message: `Check out this post on Ritgram! https://ritgram.ereboslab.com/post/${id}`,
           });
         } catch (error) {
           Alert.alert('Error', 'Failed to share');
@@ -38,7 +38,7 @@ export default function SharePostScreen() {
       label: 'Copy Link',
       icon: 'content-copy',
       action: async () => {
-        Clipboard.setString(`https://gitgram.app/post/${id}`);
+        Clipboard.setString(`https://ritgram.ereboslab.com/post/${id}`);
         Alert.alert('Success', 'Link copied to clipboard');
       },
     },

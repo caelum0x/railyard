@@ -374,7 +374,7 @@ const FORGE_LABEL: Record<ForgeKind, string> = { github: 'GitHub', gitea: 'Gitea
 
 /** Public URL the forge should deliver to. GitHub keeps its historical path. */
 function incomingWebhookUrl(forge: ForgeKind): string {
-  const apiUrl = process.env.API_URL || 'https://api.gitgram.com';
+  const apiUrl = process.env.API_URL || 'https://ritgram.ereboslab.com/api';
   return forge === 'github'
     ? `${apiUrl}/api/v1/github/webhooks/incoming`
     : `${apiUrl}/api/v1/forge/webhooks/incoming`;
@@ -399,7 +399,7 @@ export async function registerWebhook(
   });
 
   if (!repository) {
-    throw new Error('Repository not found. Please add it to Gitgram first.');
+    throw new Error('Repository not found. Please add it to Ritgram first.');
   }
 
   // Check if webhook already exists
@@ -825,7 +825,7 @@ export async function autoPostGitHubActivity(
 
 /**
  * Build a combined activity feed for a user:
- * - Gitgram posts authored by accounts the user follows
+ * - Ritgram posts authored by accounts the user follows
  * - Raw GitHub events for those same users (shown as activity cards when no post exists)
  *
  * Supports cursor-based pagination via `cursor` (a Post.createdAt ISO string).

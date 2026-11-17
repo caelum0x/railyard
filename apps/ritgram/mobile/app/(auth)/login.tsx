@@ -88,7 +88,7 @@ export default function LoginScreen() {
             <View style={styles.logoContainer}>
               <Text style={styles.logoIcon}>💻</Text>
             </View>
-            <Text style={styles.appName}>Gitgram</Text>
+            <Text style={styles.appName}>Ritgram</Text>
             <Text style={styles.tagline}>Where code tells a story.</Text>
           </View>
 
@@ -156,7 +156,7 @@ export default function LoginScreen() {
           {/* Sign Up Link */}
           <View style={styles.footer}>
             <Text style={styles.footerText}>
-              New to Gitgram?{' '}
+              New to Ritgram?{' '}
               <Text style={styles.signUpLink} onPress={() => router.push('/(auth)/register')}>
                 Create an account
               </Text>

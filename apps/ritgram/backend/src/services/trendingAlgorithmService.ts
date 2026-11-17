@@ -2,7 +2,7 @@
  * trendingAlgorithmService.ts
  *
  * Sophisticated trending algorithm that combines:
- *  1. Local Gitgram engagement signals (likes, comments, shares, saves, follows)
+ *  1. Local Ritgram engagement signals (likes, comments, shares, saves, follows)
  *  2. GitHub stars and fork velocity (from gh-social bridge)
  *  3. Time decay factor (fresher content gets a boost)
  *  4. Network effects (content from followed users is boosted 2x)
@@ -258,7 +258,7 @@ export async function getTrendingPosts(
 
 /**
  * Return trending repositories by merging:
- *  - Gitgram local follower growth (repos gaining followers recently)
+ *  - Ritgram local follower growth (repos gaining followers recently)
  *  - GitHub trending data fetched via `ghSocialBridge.fetchGitHubTrending()`
  *
  * Repositories that appear in both sources receive a combined score.
@@ -273,7 +273,7 @@ export async function getTrendingRepositories(
     Date.now() - TRENDING_WINDOW_HOURS * 60 * 60 * 1000
   );
 
-  // Fetch Gitgram repos with recent follower growth in parallel with GitHub trending
+  // Fetch Ritgram repos with recent follower growth in parallel with GitHub trending
   const [gitgramRepos, githubTrending] = await Promise.allSettled([
     prisma.repository.findMany({
       where: {
@@ -309,7 +309,7 @@ export async function getTrendingRepositories(
   // must include the forge or they'd wrongly merge into one trending entry.
   const resultMap = new Map<string, TrendingRepositoryResult>();
 
-  // Process Gitgram-local repos (any forge — github or gitea)
+  // Process Ritgram-local repos (any forge — github or gitea)
   if (gitgramRepos.status === 'fulfilled') {
     for (const repo of gitgramRepos.value) {
       const key = `${repo.forge}:${repo.fullName.toLowerCase()}`;
@@ -338,10 +338,10 @@ export async function getTrendingRepositories(
       });
     }
   } else {
-    logger.warn('[trendingAlgorithm] Failed to fetch Gitgram repos', gitgramRepos.reason);
+    logger.warn('[trendingAlgorithm] Failed to fetch Ritgram repos', gitgramRepos.reason);
   }
 
-  // Process GitHub trending repos and merge with Gitgram data — this source is
+  // Process GitHub trending repos and merge with Ritgram data — this source is
   // always GitHub, so it only ever merges with a local `github:` entry.
   if (githubTrending.status === 'fulfilled') {
     for (const ghRepo of githubTrending.value) {

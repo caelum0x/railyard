@@ -114,7 +114,7 @@ export async function createNotification(
     } else if (pushEnabled) {
       // Step 6: Send push notification if user is offline
       await sendPushNotificationToUser(userId, {
-        title: PUSH_TITLES[type] || 'Gitgram',
+        title: PUSH_TITLES[type] || 'Ritgram',
         body: content,
         data: {
           type,
@@ -131,11 +131,11 @@ export async function createNotification(
     const adapterType = TYPE_TO_ADAPTER[type] ?? 'system';
     dispatcher.dispatch({
       userId,
-      title: PUSH_TITLES[type] || 'Gitgram',
+      title: PUSH_TITLES[type] || 'Ritgram',
       body: content,
       type: adapterType,
       data: { notificationId: notification.id, postId, actorId },
-      url: postId ? `https://gitgram.com/post/${postId}` : undefined,
+      url: postId ? `https://ritgram.ereboslab.com/post/${postId}` : undefined,
     }).catch((err: unknown) => {
       logger.error('NotificationDispatcher: dispatch error', err);
     });
@@ -251,7 +251,7 @@ export async function getUnreadCount(userId: string): Promise<number> {
 
 // ── Notification grouping ─────────────────────────────────────────────────────
 // Ports the grouping algorithm from Bluesky social-app (MIT) adapted for
-// Gitgram's notification schema. Same-type notifications on the same subject
+// Ritgram's notification schema. Same-type notifications on the same subject
 // within a 48-hour window are collapsed into one grouped entry so the feed
 // shows "Alice and 2 others liked your post" instead of three separate rows.
 

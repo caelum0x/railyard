@@ -1,7 +1,7 @@
 export default function AboutPage() {
   return (
     <div className="max-w-4xl mx-auto py-16 px-4">
-      <h1 className="text-5xl font-bold mb-6">About Gitgram</h1>
+      <h1 className="text-5xl font-bold mb-6">About Ritgram</h1>
       <p className="text-xl text-muted mb-8">A social platform for developers to share projects, connect, and collaborate.</p>
       
       <div className="space-y-8">
@@ -23,7 +23,7 @@ export default function AboutPage() {
 
         <section>
           <h2 className="text-2xl font-bold mb-4">Contact</h2>
-          <p className="text-muted">Email: hello@gitgram.app</p>
+          <p className="text-muted">Email: hello@ritgram.ereboslab.com</p>
         </section>
       </div>
     </div>

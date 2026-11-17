@@ -171,7 +171,7 @@ export const trendingController = {
   /**
    * GET /api/v1/trending/repositories
    * Trending repositories with star count + language, merging GitHub trending data.
-   * Uses the algorithm service which fuses local Gitgram engagement with live GitHub trending.
+   * Uses the algorithm service which fuses local Ritgram engagement with live GitHub trending.
    */
   getTrendingRepositories: asyncHandler(async (req: Request, res: Response) => {
     const limit = Math.min(Number(req.query.limit) || 20, 50);

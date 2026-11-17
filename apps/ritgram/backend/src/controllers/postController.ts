@@ -224,7 +224,7 @@ export const createPost = asyncHandler(async (req: AuthRequest, res: Response) =
 /**
  * Derive the thread-root key for a feed post.
  *
- * Gitgram posts are flat (no native reply chain), so the closest analog to a
+ * Ritgram posts are flat (no native reply chain), so the closest analog to a
  * Bluesky thread is an AITM change-story progression: a run of posts about the
  * same AITM project/checkpoint. Collapsing those keeps a busy change-story from
  * flooding the following feed, surfacing its highest-ranked entry once.

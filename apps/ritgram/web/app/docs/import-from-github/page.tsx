@@ -59,7 +59,7 @@ cd your-repo.git
 git push --mirror https://git.ereboslab.com/you/your-repo.git`}
           </pre>
           <p className="text-muted mt-3">
-            Once it's on Rithub, connect it in Settings → Account → &quot;Rithub (Gitea)&quot;
+            Once it's on Rithub, connect it in Settings → Account → &quot;Rithub&quot;
             with a personal access token from your Rithub account (Settings → Applications
             there), and it syncs into your Ritgram profile the same way a GitHub repo does.
           </p>
@@ -69,8 +69,8 @@ git push --mirror https://git.ereboslab.com/you/your-repo.git`}
           <h2 className="text-2xl font-bold mb-3">Questions</h2>
           <p className="text-muted">
             Email{' '}
-            <a href="mailto:hello@gitgram.app" className="text-primary underline">
-              hello@gitgram.app
+            <a href="mailto:hello@ritgram.ereboslab.com" className="text-primary underline">
+              hello@ritgram.ereboslab.com
             </a>{' '}
             and we&apos;ll help you move everything over.
           </p>

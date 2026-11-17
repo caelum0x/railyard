@@ -101,11 +101,11 @@ function githubAvatarUrl(login: string): string {
  * Resolve the owner of a repository to a real User shape.
  *
  * Resolution order (all real, DB- or GitHub-derived — never fabricated):
- *  1. The Gitgram user who claimed the repo.
- *  2. The Gitgram user whose githubUsername matches the repo's GitHub owner
+ *  1. The Ritgram user who claimed the repo.
+ *  2. The Ritgram user whose githubUsername matches the repo's GitHub owner
  *     (they have an account but have not explicitly claimed this repo).
  *  3. A GitHub-derived owner: the real owner login + real GitHub avatar. Counts
- *     are 0 and unverified because the owner has no Gitgram presence — these are
+ *     are 0 and unverified because the owner has no Ritgram presence — these are
  *     accurate facts about an off-platform owner, not arbitrary stand-ins.
  */
 async function resolveRepositoryOwner(repo: {

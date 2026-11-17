@@ -18,7 +18,7 @@ export interface TOTPStatus {
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
-const APP_NAME = 'Gitgram';
+const APP_NAME = 'Ritgram';
 const TOTP_PERIOD = 30; // seconds per window
 const TOTP_DIGITS = 6;
 const BACKUP_CODE_COUNT = 10;

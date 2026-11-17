@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Gitgram",
+    "name": "Ritgram",
     "slug": "gitgram",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -42,14 +42,14 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Allow Gitgram to access your camera to take photos and record videos."
+          "cameraPermission": "Allow Ritgram to access your camera to take photos and record videos."
         }
       ],
       [
         "expo-media-library",
         {
-          "photosPermission": "Allow Gitgram to access your photos.",
-          "savePhotosPermission": "Allow Gitgram to save photos.",
+          "photosPermission": "Allow Ritgram to access your photos.",
+          "savePhotosPermission": "Allow Ritgram to save photos.",
           "isAccessMediaLocationEnabled": true
         }
       ],

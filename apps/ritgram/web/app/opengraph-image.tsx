@@ -1,6 +1,6 @@
 import { ImageResponse } from 'next/og'
 
-export const alt = 'Gitgram - Where Code Becomes Community'
+export const alt = 'Ritgram - Where Code Becomes Community'
 export const size = {
   width: 1200,
   height: 630,
@@ -44,10 +44,10 @@ export default function OGImage() {
               fontWeight: 700,
             }}
           >
-            G
+            R
           </div>
           <span style={{ color: 'white', fontSize: 48, fontWeight: 700 }}>
-            Gitgram
+            Ritgram
           </span>
         </div>
         <p style={{ color: '#94a3b8', fontSize: 28, margin: 0 }}>

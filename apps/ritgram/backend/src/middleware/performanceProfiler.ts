@@ -1,7 +1,7 @@
 /**
  * performanceProfiler.ts
  *
- * Per-request performance profiling middleware for the Gitgram backend.
+ * Per-request performance profiling middleware for the Ritgram backend.
  *
  * Captures, for every request:
  *   - total duration + time-to-first-byte (TTFB)

@@ -6,7 +6,7 @@
  *
  * Adapted from munia's per-action mutation hooks (usePostLikesMutations,
  * useFollowsMutations, etc.) into a single generic helper that works with
- * Gitgram's existing like/comment/follow actions.
+ * Ritgram's existing like/comment/follow actions.
  *
  * Usage:
  *   const { mutate } = useOptimisticMutation({

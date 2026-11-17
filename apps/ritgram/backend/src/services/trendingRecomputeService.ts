@@ -2,7 +2,7 @@
  * trendingRecomputeService.ts
  *
  * Background job service that periodically recomputes trending scores for the
- * five surfaceable entity types on Gitgram:
+ * five surfaceable entity types on Ritgram:
  *
  *   1. Posts        — engagement (likes, comments, shares) with recency decay
  *   2. Repositories — stars/forks gained in the window + recent local activity

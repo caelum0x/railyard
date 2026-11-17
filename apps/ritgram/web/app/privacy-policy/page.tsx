@@ -8,7 +8,7 @@ export default function PrivacyPolicyPage() {
       <h1 className="text-4xl font-bold mb-2">Privacy Policy</h1>
       <p className="text-sm text-muted mb-8">Effective Date: February 16, 2026</p>
       <div className="space-y-8 text-muted">
-        <p>This Privacy Policy describes how Gitgram (&quot;we&quot;, &quot;us&quot;, or &quot;our&quot;) collects, uses, and shares your personal information when you use our platform and services (&quot;Service&quot;). We are committed to protecting your privacy and handling your data transparently.</p>
+        <p>This Privacy Policy describes how Ritgram (&quot;we&quot;, &quot;us&quot;, or &quot;our&quot;) collects, uses, and shares your personal information when you use our platform and services (&quot;Service&quot;). We are committed to protecting your privacy and handling your data transparently.</p>
 
         <section>
           <h2 className="text-2xl font-bold text-foreground mb-3">1. Information We Collect</h2>
@@ -97,7 +97,7 @@ export default function PrivacyPolicyPage() {
             <li><strong className="text-foreground">Restriction:</strong> Request restriction of processing under certain conditions</li>
             <li><strong className="text-foreground">Withdraw Consent:</strong> Withdraw consent at any time where processing is based on consent</li>
           </ul>
-          <p className="mt-2"><strong className="text-foreground">California Residents (CCPA):</strong> You have the right to know what personal information is collected, request deletion, and opt out of the sale of personal information. We do not sell personal information. To exercise these rights, contact us at <a href="mailto:privacy@gitgram.app" className="text-primary hover:underline">privacy@gitgram.app</a>.</p>
+          <p className="mt-2"><strong className="text-foreground">California Residents (CCPA):</strong> You have the right to know what personal information is collected, request deletion, and opt out of the sale of personal information. We do not sell personal information. To exercise these rights, contact us at <a href="mailto:privacy@ritgram.ereboslab.com" className="text-primary hover:underline">privacy@ritgram.ereboslab.com</a>.</p>
         </section>
 
         <section>
@@ -118,7 +118,7 @@ export default function PrivacyPolicyPage() {
 
         <section>
           <h2 className="text-2xl font-bold text-foreground mb-3">9. Children&apos;s Privacy</h2>
-          <p>The Service is not directed to children under 13 years of age. We do not knowingly collect personal information from children under 13. If we learn that we have collected personal information from a child under 13, we will promptly delete that information. If you believe a child under 13 has provided us with personal information, please contact us at <a href="mailto:privacy@gitgram.app" className="text-primary hover:underline">privacy@gitgram.app</a>.</p>
+          <p>The Service is not directed to children under 13 years of age. We do not knowingly collect personal information from children under 13. If we learn that we have collected personal information from a child under 13, we will promptly delete that information. If you believe a child under 13 has provided us with personal information, please contact us at <a href="mailto:privacy@ritgram.ereboslab.com" className="text-primary hover:underline">privacy@ritgram.ereboslab.com</a>.</p>
         </section>
 
         <section>
@@ -151,7 +151,7 @@ export default function PrivacyPolicyPage() {
         <section>
           <h2 className="text-2xl font-bold text-foreground mb-3">14. Contact Us</h2>
           <p className="mb-2">If you have questions about this Privacy Policy or wish to exercise your privacy rights, please contact us at:</p>
-          <p>Email: <a href="mailto:privacy@gitgram.app" className="text-primary hover:underline">privacy@gitgram.app</a></p>
+          <p>Email: <a href="mailto:privacy@ritgram.ereboslab.com" className="text-primary hover:underline">privacy@ritgram.ereboslab.com</a></p>
           <p className="mt-4">For GDPR-related inquiries, you also have the right to lodge a complaint with your local data protection authority.</p>
         </section>
       </div>

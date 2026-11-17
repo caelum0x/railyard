@@ -440,7 +440,7 @@ function LandingPage() {
               Ready to Join?
             </h2>
             <p className="text-lg text-foreground-secondary mb-8 max-w-xl mx-auto">
-              Join thousands of developers who are already using Gitgram to showcase their work and grow their network.
+              Join thousands of developers who are already using Ritgram to showcase their work and grow their network.
             </p>
             <Link
               href="/register"
@@ -485,7 +485,7 @@ function LandingPage() {
           </div>
           <div className="pt-8 border-t border-border flex flex-col md:flex-row justify-between items-center gap-4">
             <p className="text-sm text-foreground-secondary">
-              © {new Date().getFullYear()} Gitgram. All rights reserved.
+              © {new Date().getFullYear()} Ritgram. All rights reserved.
             </p>
             <p className="text-sm text-foreground-secondary">
               Built for developers, by developers.

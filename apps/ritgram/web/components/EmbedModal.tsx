@@ -20,7 +20,7 @@ interface EmbedModalProps {
 }
 
 const EMBED_WIDTH = 560
-const BASE_URL = 'https://gitgram.dev'
+const BASE_URL = 'https://ritgram.ereboslab.com'
 
 const EMBED_HEIGHT_MAP: Record<EmbedType, Record<EmbedSize, number>> = {
   post:    { normal: 300, compact: 220 },

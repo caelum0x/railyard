@@ -14,10 +14,10 @@ export interface GitHubActivityFeedProps {
   githubUsername?: string;
 }
 
-type GitgramEventType = 'POST';
+type RitgramEventType = 'POST';
 type GitHubEventType = 'PushEvent' | 'PullRequestEvent' | 'IssuesEvent' | 'WatchEvent' | 'ForkEvent';
 
-interface GitgramPost {
+interface RitgramPost {
   id: string;
   content: string;
   createdAt: string;
@@ -90,7 +90,7 @@ interface GitHubEvent {
 interface FeedItem {
   kind: 'gitgram';
   sortKey: string;
-  data: GitgramPost;
+  data: RitgramPost;
 }
 
 interface GitHubFeedItem {
@@ -101,8 +101,8 @@ interface GitHubFeedItem {
 
 type ActivityItem = FeedItem | GitHubFeedItem;
 
-interface GitgramFeedPage {
-  posts: GitgramPost[];
+interface RitgramFeedPage {
+  posts: RitgramPost[];
   nextCursor: string | null;
 }
 
@@ -113,11 +113,11 @@ interface GitHubActivityPage {
 
 // ── Fetchers ──────────────────────────────────────────────────────────────────
 
-async function fetchGitgramActivity(cursor?: string): Promise<GitgramFeedPage> {
+async function fetchRitgramActivity(cursor?: string): Promise<RitgramFeedPage> {
   const params: Record<string, string> = {};
   if (cursor) params.cursor = cursor;
   const res = await api.get('/v1/social/activity-feed', { params });
-  const raw = res.data as { posts?: GitgramPost[]; nextCursor?: string | null };
+  const raw = res.data as { posts?: RitgramPost[]; nextCursor?: string | null };
   return {
     posts: raw.posts ?? [],
     nextCursor: raw.nextCursor ?? null,
@@ -138,7 +138,7 @@ async function fetchGitHubActivity(username: string, cursor?: string): Promise<G
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 function mergeAndSort(
-  gitgramPages: GitgramFeedPage[],
+  gitgramPages: RitgramFeedPage[],
   githubPages: GitHubActivityPage[]
 ): ActivityItem[] {
   const gitgramItems: FeedItem[] = gitgramPages
@@ -384,7 +384,7 @@ interface ShareButtonProps {
   onShared: (draftId: string) => void;
 }
 
-function ShareToGitgramButton({ event, onShared }: ShareButtonProps) {
+function ShareToRitgramButton({ event, onShared }: ShareButtonProps) {
   const mutation = useMutation({
     mutationFn: () => draftService.createDraft(buildShareContent(event)),
     onSuccess: (draft) => {
@@ -397,7 +397,7 @@ function ShareToGitgramButton({ event, onShared }: ShareButtonProps) {
       onClick={() => mutation.mutate()}
       disabled={mutation.isPending || mutation.isSuccess}
       className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700 hover:text-gray-900 dark:hover:text-gray-100 disabled:opacity-60 disabled:cursor-not-allowed transition-colors"
-      aria-label="Share this GitHub event as a Gitgram post draft"
+      aria-label="Share this GitHub event as a Ritgram post draft"
     >
       {mutation.isPending ? (
         <>
@@ -420,7 +420,7 @@ function ShareToGitgramButton({ event, onShared }: ShareButtonProps) {
             <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
             <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
           </svg>
-          <span>Share to Gitgram</span>
+          <span>Share to Ritgram</span>
         </>
       )}
     </button>
@@ -493,7 +493,7 @@ function GitHubEventCard({ event }: GitHubEventCardProps) {
               {formatDistanceToNow(new Date(event.createdAt), { addSuffix: true })}
             </time>
 
-            <ShareToGitgramButton event={event} onShared={setSharedDraftId} />
+            <ShareToRitgramButton event={event} onShared={setSharedDraftId} />
 
             {sharedDraftId && (
               <Link
@@ -510,12 +510,12 @@ function GitHubEventCard({ event }: GitHubEventCardProps) {
   );
 }
 
-interface GitgramPostCardProps {
-  post: GitgramPost;
+interface RitgramPostCardProps {
+  post: RitgramPost;
   onLike: (id: string, liked: boolean) => void;
 }
 
-function GitgramPostCard({ post, onLike }: GitgramPostCardProps) {
+function RitgramPostCard({ post, onLike }: RitgramPostCardProps) {
   return (
     <article
       className="bg-white dark:bg-gray-800 rounded-lg p-4 border border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600 transition-colors"
@@ -619,10 +619,10 @@ export default function GitHubActivityFeed({ username, githubUsername }: GitHubA
   const queryClient = useQueryClient();
   const sentinelRef = useRef<HTMLDivElement>(null);
 
-  // Gitgram activity feed — cursor-based infinite query
+  // Ritgram activity feed — cursor-based infinite query
   const gitgramQuery = useInfiniteQuery({
     queryKey: ['activity-feed', username],
-    queryFn: ({ pageParam }) => fetchGitgramActivity(pageParam as string | undefined),
+    queryFn: ({ pageParam }) => fetchRitgramActivity(pageParam as string | undefined),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
   });
@@ -759,7 +759,7 @@ export default function GitHubActivityFeed({ username, githubUsername }: GitHubA
       {feedItems.map((item) => {
         if (item.kind === 'gitgram') {
           return (
-            <GitgramPostCard
+            <RitgramPostCard
               key={`gitgram-${item.data.id}`}
               post={item.data}
               onLike={(id, liked) => likeMutation.mutate({ id, liked })}

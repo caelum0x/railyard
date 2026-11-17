@@ -27,7 +27,7 @@ interface SuggestedFollow {
   githubId: number;
   avatarUrl: string;
   profileUrl: string;
-  /** The Gitgram user ID if they already have an account, null otherwise */
+  /** The Ritgram user ID if they already have an account, null otherwise */
   gitgramUserId: string | null;
 }
 
@@ -40,7 +40,7 @@ interface StarredRepoSuggestion {
   language: string | null;
   topics: string[];
   htmlUrl: string;
-  /** true if the repo is already tracked in Gitgram's repository table */
+  /** true if the repo is already tracked in Ritgram's repository table */
   isTracked: boolean;
 }
 
@@ -65,9 +65,9 @@ const MAX_PAGES = 5; // GitHub paginates at 100/page — fetch up to 500 items
 // ─── Service ────────────────────────────────────────────────────────────────
 
 /**
- * Import a user's GitHub followers and map them to Gitgram accounts.
+ * Import a user's GitHub followers and map them to Ritgram accounts.
  *
- * For each GitHub follower we check whether they already have a Gitgram
+ * For each GitHub follower we check whether they already have a Ritgram
  * account (matched by `githubUsername` on the User model).  The result
  * distinguishes between "already on platform" and "suggested invite".
  */
@@ -111,7 +111,7 @@ export async function syncFollowers(
     if (data.length < 100) break;
   }
 
-  // Match followers against existing Gitgram users
+  // Match followers against existing Ritgram users
   const followerLogins = allFollowers.map(f => f.login);
   const existingUsers = await prisma.user.findMany({
     where: { githubUsername: { in: followerLogins } },
@@ -153,7 +153,7 @@ export async function syncFollowers(
 /**
  * Import a user's GitHub starred repos and surface them as content suggestions.
  *
- * For each starred repo we check whether it is already tracked in Gitgram's
+ * For each starred repo we check whether it is already tracked in Ritgram's
  * `repository` table.  The result lets the frontend offer "follow this repo"
  * or "see posts about this repo" actions.
  */
@@ -211,7 +211,7 @@ export async function syncStarredRepos(
     if (data.length < 100) break;
   }
 
-  // Check which repos are already tracked in Gitgram
+  // Check which repos are already tracked in Ritgram
   const fullNames = allStarred.map(r => r.fullName);
   const trackedRepos = await prisma.repository.findMany({
     where: { forge: 'github', fullName: { in: fullNames } },
@@ -245,10 +245,10 @@ export async function syncStarredRepos(
 }
 
 /**
- * Sync GitHub followers → Gitgram social graph.
+ * Sync GitHub followers → Ritgram social graph.
  *
- * For every GitHub follower who is already on Gitgram, creates a Follow
- * record so the user's Gitgram feed reflects their real GitHub network.
+ * For every GitHub follower who is already on Ritgram, creates a Follow
+ * record so the user's Ritgram feed reflects their real GitHub network.
  * Idempotent: existing follows are skipped.
  *
  * Ported from gh-social's follow/unfollow action pattern (MIT).
@@ -259,7 +259,7 @@ export async function syncAndAutoFollow(
 ): Promise<{ newFollows: number; alreadyFollowing: number; inviteNeeded: number }> {
   const { suggestions } = await syncFollowers(userId, githubToken);
 
-  // Only care about followers who have a Gitgram account
+  // Only care about followers who have a Ritgram account
   const onPlatform = suggestions.filter(s => s.gitgramUserId !== null);
 
   if (onPlatform.length === 0) {
@@ -283,7 +283,7 @@ export async function syncAndAutoFollow(
       skipDuplicates: true,
     });
 
-    logger.info(`GitHub social sync: auto-followed ${toCreate.length} Gitgram users for ${userId}`);
+    logger.info(`GitHub social sync: auto-followed ${toCreate.length} Ritgram users for ${userId}`);
   }
 
   return {
@@ -294,9 +294,9 @@ export async function syncAndAutoFollow(
 }
 
 /**
- * Wire starred repos into Gitgram's repository follower table.
+ * Wire starred repos into Ritgram's repository follower table.
  *
- * For every starred repo that is already tracked in Gitgram, creates a
+ * For every starred repo that is already tracked in Ritgram, creates a
  * RepositoryFollower record so the user's feed surfaces its activity.
  */
 export async function syncStarredAsFollows(

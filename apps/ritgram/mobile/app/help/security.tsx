@@ -16,7 +16,7 @@ export default function SecurityHelpScreen() {
         <View style={styles.section}>
           <Text style={styles.heading}>Keeping Your Account Safe</Text>
           <Text style={styles.paragraph}>
-            Protect your Gitgram account with these security features and best practices.
+            Protect your Ritgram account with these security features and best practices.
           </Text>
         </View>
 
@@ -75,7 +75,7 @@ export default function SecurityHelpScreen() {
             Protect yourself from scams:
           </Text>
           <View style={styles.steps}>
-            <Text style={styles.step}>- Gitgram will never ask for your password via email</Text>
+            <Text style={styles.step}>- Ritgram will never ask for your password via email</Text>
             <Text style={styles.step}>- Check URLs before entering credentials</Text>
             <Text style={styles.step}>- Be suspicious of urgent security alerts</Text>
             <Text style={styles.step}>- Report suspicious messages or accounts</Text>

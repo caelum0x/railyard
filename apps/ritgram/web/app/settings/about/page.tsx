@@ -6,7 +6,7 @@ export default function AboutPage() {
   return (
     <div className="min-h-screen bg-background">
       <div className="max-w-2xl mx-auto py-8 px-4">
-        <h1 className="text-2xl font-bold text-foreground mb-6">About Gitgram</h1>
+        <h1 className="text-2xl font-bold text-foreground mb-6">About Ritgram</h1>
 
         <div className="space-y-6">
           <div className="bg-surface rounded-lg p-6">

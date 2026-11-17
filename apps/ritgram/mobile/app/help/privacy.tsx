@@ -16,7 +16,7 @@ export default function PrivacyHelpScreen() {
         <View style={styles.section}>
           <Text style={styles.heading}>Managing Your Privacy</Text>
           <Text style={styles.paragraph}>
-            Control who can see your content and interact with you on Gitgram.
+            Control who can see your content and interact with you on Ritgram.
           </Text>
         </View>
 

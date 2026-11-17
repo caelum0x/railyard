@@ -33,7 +33,7 @@ export default function FollowingHelpScreen() {
         <View style={styles.section}>
           <Text style={styles.subheading}>Following Repositories</Text>
           <Text style={styles.paragraph}>
-            On Gitgram, repositories can also act as accounts:
+            On Ritgram, repositories can also act as accounts:
           </Text>
           <View style={styles.steps}>
             <Text style={styles.step}>- Search for repositories you're interested in</Text>

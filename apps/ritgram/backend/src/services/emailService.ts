@@ -66,7 +66,7 @@ const baseEmailTemplate = (content: string, previewText?: string): string => `
   <meta name="x-apple-disable-message-reformatting">
   <meta name="color-scheme" content="dark light">
   <meta name="supported-color-schemes" content="dark light">
-  <title>Gitgram</title>
+  <title>Ritgram</title>
   ${previewText ? `<!--[if !mso]><!--><meta name="description" content="${previewText}"><!--<![endif]-->` : ''}
   <style>
     /* Reset */
@@ -339,7 +339,7 @@ const baseEmailTemplate = (content: string, previewText?: string): string => `
     <div class="email-container">
       <div class="email-header">
         <a href="${process.env.FRONTEND_URL}" class="logo">
-          <span class="logo-icon">📦</span>Gitgram
+          <span class="logo-icon">📦</span>Ritgram
         </a>
       </div>
       <div class="email-content">
@@ -353,10 +353,10 @@ const baseEmailTemplate = (content: string, previewText?: string): string => `
           <a href="${process.env.FRONTEND_URL}/settings/notifications">Unsubscribe</a>
         </div>
         <p class="footer-text">
-          © ${new Date().getFullYear()} Gitgram. Share your code with the world.
+          © ${new Date().getFullYear()} Ritgram. Share your code with the world.
         </p>
         <p class="footer-text" style="margin-top: 8px;">
-          This email was sent to you because you have a Gitgram account.
+          This email was sent to you because you have a Ritgram account.
         </p>
       </div>
     </div>
@@ -424,7 +424,7 @@ const templates: EmailTemplates = {
   verification: (username: string, verifyUrl: string) => `
     <h1>Verify your email address</h1>
     <p>Hi ${username},</p>
-    <p>Thanks for signing up for Gitgram! Please verify your email address to get started.</p>
+    <p>Thanks for signing up for Ritgram! Please verify your email address to get started.</p>
 
     <div style="text-align: center; margin: 32px 0;">
       <a href="${verifyUrl}" class="btn btn-primary">Verify Email Address</a>
@@ -436,7 +436,7 @@ const templates: EmailTemplates = {
       <div class="code-block" style="margin-top: 12px;">${verifyUrl}</div>
     </div>
 
-    <p class="text-muted">This link will expire in 24 hours. If you didn't create a Gitgram account, you can safely ignore this email.</p>
+    <p class="text-muted">This link will expire in 24 hours. If you didn't create a Ritgram account, you can safely ignore this email.</p>
   `,
 
   passwordReset: (resetUrl: string) => `
@@ -461,7 +461,7 @@ const templates: EmailTemplates = {
   `,
 
   welcome: (username: string) => `
-    <h1>Welcome to Gitgram! 🎉</h1>
+    <h1>Welcome to Ritgram! 🎉</h1>
     <p>Hi ${username},</p>
     <p>Your account has been created successfully. You're now part of a community of developers sharing their code and projects with the world.</p>
 
@@ -520,7 +520,7 @@ const templates: EmailTemplates = {
   accountDeletionScheduled: (username: string, deleteDate: Date, reactivateUrl: string) => `
     <h1>Account deletion scheduled</h1>
     <p>Hi ${username},</p>
-    <p>We've received your request to delete your Gitgram account. Your account is scheduled to be permanently deleted on:</p>
+    <p>We've received your request to delete your Ritgram account. Your account is scheduled to be permanently deleted on:</p>
 
     <div class="card card-danger" style="text-align: center;">
       <p style="font-size: 20px; font-weight: 600; margin: 0; color: ${BRAND_COLORS.danger};">
@@ -548,15 +548,15 @@ const templates: EmailTemplates = {
   accountDeleted: (username: string) => `
     <h1>Account deleted</h1>
     <p>Hi ${username},</p>
-    <p>Your Gitgram account has been permanently deleted as requested. All your data has been removed from our systems.</p>
+    <p>Your Ritgram account has been permanently deleted as requested. All your data has been removed from our systems.</p>
 
     <div class="card">
       <p style="margin: 0;">We're sorry to see you go. If you have any feedback about your experience, we'd love to hear from you.</p>
     </div>
 
-    <p class="text-muted">If you ever want to return, you're always welcome to create a new account at <a href="${process.env.FRONTEND_URL}" style="color: ${BRAND_COLORS.primary};">gitgram.app</a>.</p>
+    <p class="text-muted">If you ever want to return, you're always welcome to create a new account at <a href="${process.env.FRONTEND_URL}" style="color: ${BRAND_COLORS.primary};">ritgram.ereboslab.com</a>.</p>
 
-    <p>Thank you for being part of the Gitgram community.</p>
+    <p>Thank you for being part of the Ritgram community.</p>
   `,
 
   securityAlert: (username: string, alert: SecurityAlertData) => `
@@ -607,7 +607,7 @@ const templates: EmailTemplates = {
 
   weeklyDigest: (username: string, digest: WeeklyDigestData) => `
     <h1>Your Weekly Digest 📊</h1>
-    <p>Hi ${username}, here's how your week on Gitgram went:</p>
+    <p>Hi ${username}, here's how your week on Ritgram went:</p>
 
     <table style="width: 100%; margin: 24px 0; border-spacing: 12px;">
       <tr>
@@ -696,7 +696,7 @@ const templates: EmailTemplates = {
   twoFactorEnabled: (username: string) => `
     <h1>✅ Two-Factor Authentication Enabled</h1>
     <p>Hi ${username},</p>
-    <p>Two-factor authentication has been successfully enabled for your Gitgram account. Your account is now more secure!</p>
+    <p>Two-factor authentication has been successfully enabled for your Ritgram account. Your account is now more secure!</p>
 
     <div class="card card-highlight">
       <p style="margin: 0;"><strong>What this means:</strong></p>
@@ -720,7 +720,7 @@ const templates: EmailTemplates = {
   twoFactorDisabled: (username: string) => `
     <h1>⚠️ Two-Factor Authentication Disabled</h1>
     <p>Hi ${username},</p>
-    <p>Two-factor authentication has been disabled for your Gitgram account.</p>
+    <p>Two-factor authentication has been disabled for your Ritgram account.</p>
 
     <div class="card card-warning">
       <p style="margin: 0;"><strong>Your account is less secure now</strong></p>
@@ -742,7 +742,7 @@ const templates: EmailTemplates = {
   loginFromNewDevice: (username: string, deviceInfo: DeviceInfo) => `
     <h1>New sign-in detected</h1>
     <p>Hi ${username},</p>
-    <p>We noticed a new sign-in to your Gitgram account:</p>
+    <p>We noticed a new sign-in to your Ritgram account:</p>
 
     <div class="card">
       <table style="width: 100%; font-size: 14px;">
@@ -808,10 +808,10 @@ const templates: EmailTemplates = {
   subscriptionConfirmation: (username: string, plan: string, price: string) => `
     <h1>Subscription confirmed! 🎉</h1>
     <p>Hi ${username},</p>
-    <p>Thank you for subscribing to Gitgram ${plan}! Your subscription is now active.</p>
+    <p>Thank you for subscribing to Ritgram ${plan}! Your subscription is now active.</p>
 
     <div class="card card-highlight" style="text-align: center;">
-      <p style="font-size: 24px; font-weight: 700; margin: 0; color: ${BRAND_COLORS.primary};">Gitgram ${plan}</p>
+      <p style="font-size: 24px; font-weight: 700; margin: 0; color: ${BRAND_COLORS.primary};">Ritgram ${plan}</p>
       <p style="font-size: 32px; font-weight: 700; margin: 16px 0;">${price}<span style="font-size: 16px; color: ${BRAND_COLORS.textMuted};">/month</span></p>
     </div>
 
@@ -832,7 +832,7 @@ const templates: EmailTemplates = {
   subscriptionCanceled: (username: string, endDate: Date) => `
     <h1>Subscription canceled</h1>
     <p>Hi ${username},</p>
-    <p>We're sorry to see you go! Your Gitgram Pro subscription has been canceled.</p>
+    <p>We're sorry to see you go! Your Ritgram Pro subscription has been canceled.</p>
 
     <div class="card card-highlight">
       <p style="margin: 0;"><strong>Your Pro benefits will remain active until:</strong></p>
@@ -901,7 +901,7 @@ const shouldSendEmail = async (
 // EMAIL SENDING FUNCTIONS
 // ============================================================================
 
-const DEFAULT_FROM = process.env.EMAIL_FROM || 'Gitgram <noreply@gitgram.app>';
+const DEFAULT_FROM = process.env.EMAIL_FROM || 'Ritgram <noreply@ritgram.ereboslab.com>';
 
 export const sendVerificationEmail = async (email: string, username: string, token: string) => {
   const verifyUrl = `${process.env.FRONTEND_URL}/verify-email?token=${token}`;
@@ -910,8 +910,8 @@ export const sendVerificationEmail = async (email: string, username: string, tok
     await resend.emails.send({
       from: DEFAULT_FROM,
       to: email,
-      subject: 'Verify your Gitgram account',
-      html: baseEmailTemplate(templates.verification(username, verifyUrl), 'Please verify your email to get started with Gitgram'),
+      subject: 'Verify your Ritgram account',
+      html: baseEmailTemplate(templates.verification(username, verifyUrl), 'Please verify your email to get started with Ritgram'),
     });
     logger.info(`Verification email sent to ${email}`);
   } catch (error) {
@@ -927,7 +927,7 @@ export const sendPasswordResetEmail = async (email: string, token: string) => {
     await resend.emails.send({
       from: DEFAULT_FROM,
       to: email,
-      subject: 'Reset your Gitgram password',
+      subject: 'Reset your Ritgram password',
       html: baseEmailTemplate(templates.passwordReset(resetUrl), 'Reset your password'),
     });
     logger.info(`Password reset email sent to ${email}`);
@@ -942,8 +942,8 @@ export const sendWelcomeEmail = async (email: string, username: string) => {
     await resend.emails.send({
       from: DEFAULT_FROM,
       to: email,
-      subject: 'Welcome to Gitgram!',
-      html: baseEmailTemplate(templates.welcome(username), 'Your Gitgram account is ready'),
+      subject: 'Welcome to Ritgram!',
+      html: baseEmailTemplate(templates.welcome(username), 'Your Ritgram account is ready'),
     });
     logger.info(`Welcome email sent to ${email}`);
   } catch (error) {
@@ -960,7 +960,7 @@ export const sendNotificationEmail = async (
     await resend.emails.send({
       from: DEFAULT_FROM,
       to: email,
-      subject: `New ${notification.type} on Gitgram`,
+      subject: `New ${notification.type} on Ritgram`,
       html: baseEmailTemplate(templates.notification(username, notification), notification.content.substring(0, 100)),
     });
     logger.info(`Notification email sent to ${email}`);
@@ -1131,7 +1131,7 @@ export const sendAccountDeletionScheduledEmail = async (
     await resend.emails.send({
       from: DEFAULT_FROM,
       to: email,
-      subject: 'Your Gitgram account deletion is scheduled',
+      subject: 'Your Ritgram account deletion is scheduled',
       html: baseEmailTemplate(templates.accountDeletionScheduled(username, deleteDate, reactivateUrl), 'Your account deletion has been scheduled'),
     });
     logger.info(`Account deletion scheduled email sent to ${email}`);
@@ -1146,7 +1146,7 @@ export const sendAccountDeletedEmail = async (email: string, username: string) =
     await resend.emails.send({
       from: DEFAULT_FROM,
       to: email,
-      subject: 'Your Gitgram account has been deleted',
+      subject: 'Your Ritgram account has been deleted',
       html: baseEmailTemplate(templates.accountDeleted(username), 'Your account has been deleted'),
     });
     logger.info(`Account deleted email sent to ${email}`);
@@ -1190,7 +1190,7 @@ export const sendWeeklyDigestEmail = async (
     await resend.emails.send({
       from: DEFAULT_FROM,
       to: email,
-      subject: 'Your Weekly Gitgram Digest',
+      subject: 'Your Weekly Ritgram Digest',
       html: baseEmailTemplate(templates.weeklyDigest(username, digest), `${digest.profileViews} profile views, ${digest.newFollowers} new followers this week`),
     });
     logger.info(`Weekly digest email sent to ${email}`);
@@ -1216,7 +1216,7 @@ export const sendNewFollowerEmail = async (
     await resend.emails.send({
       from: DEFAULT_FROM,
       to: email,
-      subject: `${followerName} started following you on Gitgram`,
+      subject: `${followerName} started following you on Ritgram`,
       html: baseEmailTemplate(templates.newFollower(username, followerName, followerAvatar), `${followerName} is now following you`),
     });
     logger.info(`New follower email sent to ${email}`);
@@ -1282,7 +1282,7 @@ export const sendLoginFromNewDeviceEmail = async (
     await resend.emails.send({
       from: DEFAULT_FROM,
       to: email,
-      subject: 'New sign-in to your Gitgram account',
+      subject: 'New sign-in to your Ritgram account',
       html: baseEmailTemplate(templates.loginFromNewDevice(username, deviceInfo), `New sign-in from ${deviceInfo.browser} on ${deviceInfo.os}`),
     });
     logger.info(`New device login email sent to ${email}`);
@@ -1301,7 +1301,7 @@ export const sendDataExportReadyEmail = async (
     await resend.emails.send({
       from: DEFAULT_FROM,
       to: email,
-      subject: 'Your Gitgram data export is ready',
+      subject: 'Your Ritgram data export is ready',
       html: baseEmailTemplate(templates.dataExportReady(username, downloadUrl, expiresAt), 'Your data export is ready for download'),
     });
     logger.info(`Data export ready email sent to ${email}`);
@@ -1321,7 +1321,7 @@ export const sendSubscriptionConfirmationEmail = async (
     await resend.emails.send({
       from: DEFAULT_FROM,
       to: email,
-      subject: `Welcome to Gitgram ${plan}!`,
+      subject: `Welcome to Ritgram ${plan}!`,
       html: baseEmailTemplate(templates.subscriptionConfirmation(username, plan, price), `Your ${plan} subscription is active`),
     });
     logger.info(`Subscription confirmation email sent to ${email}`);
@@ -1339,7 +1339,7 @@ export const sendSubscriptionCanceledEmail = async (
     await resend.emails.send({
       from: DEFAULT_FROM,
       to: email,
-      subject: 'Your Gitgram subscription has been canceled',
+      subject: 'Your Ritgram subscription has been canceled',
       html: baseEmailTemplate(templates.subscriptionCanceled(username, endDate), 'Your subscription has been canceled'),
     });
     logger.info(`Subscription canceled email sent to ${email}`);

@@ -59,11 +59,11 @@ export async function scheduleAccountDeletion(
     try {
       await sendEmail({
         to: user.email,
-        subject: 'Your Gitgram Account Deletion Request',
+        subject: 'Your Ritgram Account Deletion Request',
         html: `
           <h2>Account Deletion Scheduled</h2>
           <p>Hi ${user.username || 'there'},</p>
-          <p>We've received your request to delete your Gitgram account.</p>
+          <p>We've received your request to delete your Ritgram account.</p>
           <p><strong>Your account will be permanently deleted on ${deletionDate.toLocaleDateString()}.</strong></p>
           <p>During the next ${GRACE_PERIOD_DAYS} days:</p>
           <ul>
@@ -74,7 +74,7 @@ export async function scheduleAccountDeletion(
           <p>If you didn't request this, please <a href="${process.env.FRONTEND_URL}/login">log in to your account</a> immediately to cancel the deletion.</p>
           <p>Before deletion, you can <a href="${process.env.FRONTEND_URL}/settings/account/export">download your data</a>.</p>
           <p>We're sorry to see you go!</p>
-          <p>- The Gitgram Team</p>
+          <p>- The Ritgram Team</p>
         `,
       });
     } catch (emailError) {
@@ -133,15 +133,15 @@ export async function cancelAccountDeletion(userId: string): Promise<{ success: 
     try {
       await sendEmail({
         to: user.email,
-        subject: 'Gitgram Account Deletion Cancelled',
+        subject: 'Ritgram Account Deletion Cancelled',
         html: `
           <h2>Account Deletion Cancelled</h2>
           <p>Hi ${user.username || 'there'},</p>
           <p>Your account deletion request has been successfully cancelled.</p>
-          <p>Your Gitgram account is now fully active again.</p>
+          <p>Your Ritgram account is now fully active again.</p>
           <p>If you didn't cancel this request, please <a href="${process.env.FRONTEND_URL}/settings/security">review your security settings</a>.</p>
           <p>Welcome back!</p>
-          <p>- The Gitgram Team</p>
+          <p>- The Ritgram Team</p>
         `,
       });
     } catch (emailError) {

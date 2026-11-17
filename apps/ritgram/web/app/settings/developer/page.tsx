@@ -451,7 +451,7 @@ export default function DeveloperSettingsPage() {
       {/* ------------------------------------------------------------------ */}
       <Section
         title="Personal Access Tokens"
-        description="Use tokens to authenticate with the Gitgram API from scripts and CLI tools."
+        description="Use tokens to authenticate with the Ritgram API from scripts and CLI tools."
         action={
           <button onClick={() => setTokenModalOpen(true)} className={primaryBtnCls}>
             Generate new token
@@ -499,7 +499,7 @@ export default function DeveloperSettingsPage() {
       {/* ------------------------------------------------------------------ */}
       <Section
         title="OAuth Apps"
-        description="Applications you've registered to authenticate Gitgram users."
+        description="Applications you've registered to authenticate Ritgram users."
         action={
           <button
             onClick={() => setOAuthFormOpen((v) => !v)}
@@ -519,7 +519,7 @@ export default function DeveloperSettingsPage() {
                 type="text"
                 value={oauthName}
                 onChange={(e) => setOAuthName(e.target.value)}
-                placeholder="My Gitgram Integration"
+                placeholder="My Ritgram Integration"
                 className={inputCls}
               />
             </div>

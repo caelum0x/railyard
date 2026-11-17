@@ -21,13 +21,13 @@ export default function AboutScreen() {
       id: 'terms',
       label: 'Terms of Service',
       icon: 'description',
-      url: 'https://gitgram.app/terms',
+      url: 'https://ritgram.ereboslab.com/terms',
     },
     {
       id: 'privacy',
       label: 'Privacy Policy',
       icon: 'privacy-tip',
-      url: 'https://gitgram.app/privacy',
+      url: 'https://ritgram.ereboslab.com/privacy',
     },
     {
       id: 'github',
@@ -39,7 +39,7 @@ export default function AboutScreen() {
       id: 'support',
       label: 'Support',
       icon: 'help',
-      url: 'https://gitgram.app/support',
+      url: 'https://ritgram.ereboslab.com/support',
     },
   ];
 
@@ -57,12 +57,12 @@ export default function AboutScreen() {
       <View style={styles.content}>
         <View style={styles.logoContainer}>
           <Text style={styles.logo}>📱</Text>
-          <Text style={styles.appName}>Gitgram</Text>
+          <Text style={styles.appName}>Ritgram</Text>
           <Text style={styles.version}>Version {appVersion}</Text>
         </View>
 
         <Text style={styles.description}>
-          Gitgram is a social platform for GitHub projects. Share your code, discover amazing projects, and connect with developers around the world.
+          Ritgram is a social platform for GitHub projects. Share your code, discover amazing projects, and connect with developers around the world.
         </Text>
 
         <View style={styles.section}>
@@ -83,10 +83,10 @@ export default function AboutScreen() {
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Credits</Text>
           <Text style={styles.creditText}>
-            Built with ❤️ by the Gitgram team
+            Built with ❤️ by the Ritgram team
           </Text>
           <Text style={styles.creditText}>
-            © {new Date().getFullYear()} Gitgram. All rights reserved.
+            © {new Date().getFullYear()} Ritgram. All rights reserved.
           </Text>
         </View>
       </View>

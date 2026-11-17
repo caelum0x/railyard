@@ -5,7 +5,7 @@ import { useState, useEffect } from 'react'
 
 const testimonials = [
   {
-    text: "Gitgram helped me showcase my projects and connect with amazing developers!",
+    text: "Ritgram helped me showcase my projects and connect with amazing developers!",
     author: "Sarah Chen",
     role: "Full Stack Developer",
     avatar: "SC"

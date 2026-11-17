@@ -291,7 +291,7 @@ export function ShareMenu({ url, title, description, postId }: ShareMenuProps) {
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <span style={{ fontSize: 22, fontWeight: 800, color: '#58a6ff' }}>Gitgram</span>
+            <span style={{ fontSize: 22, fontWeight: 800, color: '#58a6ff' }}>Ritgram</span>
           </div>
           <h2 style={{ fontSize: 28, fontWeight: 700, lineHeight: 1.25, margin: 0 }}>
             {title}

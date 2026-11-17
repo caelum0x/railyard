@@ -1,7 +1,7 @@
 /**
  * githubActivityTransformer.ts
  *
- * Transforms raw GitHub Events API payloads into Gitgram-native FeedItems.
+ * Transforms raw GitHub Events API payloads into Ritgram-native FeedItems.
  * Supports: PushEvent, PullRequestEvent, CreateEvent, WatchEvent, ForkEvent.
  *
  * All functions are pure (no I/O, no side-effects) and operate on typed
@@ -105,7 +105,7 @@ export interface GitHubEvent {
 }
 
 // ---------------------------------------------------------------------------
-// Gitgram FeedItem type
+// Ritgram FeedItem type
 // ---------------------------------------------------------------------------
 
 export interface FeedItemMetadata {
@@ -287,7 +287,7 @@ function buildMetadata(event: GitHubEvent): FeedItemMetadata {
 // ---------------------------------------------------------------------------
 
 /**
- * Transforms an array of raw GitHub Events API events into Gitgram FeedItems.
+ * Transforms an array of raw GitHub Events API events into Ritgram FeedItems.
  * Events with unrecognised types are still transformed with a generic content string.
  */
 export function transformGitHubEvents(events: GitHubEvent[]): FeedItem[] {

@@ -76,7 +76,7 @@ export default function WelcomePage() {
             className="inline-flex items-center justify-center w-20 h-20 rounded-2xl mb-6"
             style={{ backgroundColor: 'var(--surface)', border: '1px solid var(--border)' }}
           >
-            {/* Gitgram icon — stylised G mark */}
+            {/* Ritgram icon — stylised G mark */}
             <svg
               width="44"
               height="44"
@@ -96,7 +96,7 @@ export default function WelcomePage() {
             className="text-4xl font-bold mb-3 tracking-tight"
             style={{ color: 'var(--foreground)' }}
           >
-            Gitgram
+            Ritgram
           </h1>
           <p
             className="text-lg leading-relaxed"

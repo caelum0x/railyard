@@ -6,7 +6,7 @@
  * Ported from Bluesky's `FeedTuner.preferredLangOnly` + the
  * `src/state/preferences/feed-tuners.tsx` wiring (which feeds the viewer's
  * `contentLanguages` into the tuner). Bluesky calls `isPostInLanguage(post,
- * preferredLangsCode2)` per post; Gitgram precomputes the same per-post match
+ * preferredLangsCode2)` per post; Ritgram precomputes the same per-post match
  * flag here so the tuner (services/feedTuner.ts) stays content-agnostic.
  *
  * The list of preferred natural languages is read from the existing

@@ -38,7 +38,7 @@ export default function RepoCard({ repo }: RepoCardProps) {
   const handleShare = async () => {
     try {
       await Share.share({
-        message: `Check out ${repo.fullName} on Gitgram!\nhttps://github.com/${repo.fullName}`,
+        message: `Check out ${repo.fullName} on Ritgram!\nhttps://github.com/${repo.fullName}`,
       });
     } catch (e) {
       console.error('Share error', e);

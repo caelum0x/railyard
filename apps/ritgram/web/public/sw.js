@@ -252,7 +252,7 @@ async function networkFirstWithOfflineFallback(cacheName, request) {
 // --- Push notifications ------------------------------------------------------
 
 self.addEventListener('push', (event) => {
-  let data = { title: 'Gitgram', body: 'You have a new notification', url: '/notifications' };
+  let data = { title: 'Ritgram', body: 'You have a new notification', url: '/notifications' };
 
   try {
     if (event.data) {

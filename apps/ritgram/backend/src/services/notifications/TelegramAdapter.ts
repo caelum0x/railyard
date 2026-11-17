@@ -129,7 +129,7 @@ export class TelegramAdapter implements NotificationAdapter {
 
     if (payload.url) {
       message.reply_markup = {
-        inline_keyboard: [[{ text: 'Open in Gitgram', url: payload.url }]],
+        inline_keyboard: [[{ text: 'Open in Ritgram', url: payload.url }]],
       };
     }
 

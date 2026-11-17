@@ -84,7 +84,7 @@ function Avatar({ user, isDark }: { user: EmbedUserProfile; isDark: boolean }) {
 function BrandLogo() {
   return (
     <Link
-      href="https://gitgram.dev"
+      href="https://ritgram.ereboslab.com"
       target="_blank"
       rel="noopener noreferrer"
       style={{ display: 'flex', alignItems: 'center', gap: 5, textDecoration: 'none' }}
@@ -94,7 +94,7 @@ function BrandLogo() {
         <path d="M7 17V9.5L12 7l5 2.5V17" stroke="#fff" strokeWidth="1.8" strokeLinejoin="round" />
         <path d="M9.5 17v-4.5h5V17" stroke="#fff" strokeWidth="1.8" strokeLinejoin="round" />
       </svg>
-      <span style={{ fontSize: 11, fontWeight: 700, color: '#A78BFA', letterSpacing: '-0.01em' }}>Gitgram</span>
+      <span style={{ fontSize: 11, fontWeight: 700, color: '#A78BFA', letterSpacing: '-0.01em' }}>Ritgram</span>
     </Link>
   )
 }
@@ -130,7 +130,7 @@ export default function EmbedUserPage() {
     return () => { cancelled = true }
   }, [username])
 
-  const profileUrl = `https://gitgram.dev/${username}`
+  const profileUrl = `https://ritgram.ereboslab.com/${username}`
   const s = buildStyles(isDark)
 
   if (loading) {
@@ -237,7 +237,7 @@ export default function EmbedUserPage() {
             color: '#fff', transition: 'opacity 0.15s',
           }}
         >
-          Follow on Gitgram
+          Follow on Ritgram
         </Link>
       </div>
 
@@ -245,7 +245,7 @@ export default function EmbedUserPage() {
       <div style={s.footer}>
         <BrandLogo />
         <span style={{ fontSize: 10, color: isDark ? '#475569' : '#94a3b8' }}>
-          gitgram.dev/{username}
+          ritgram.ereboslab.com/{username}
         </span>
       </div>
     </div>

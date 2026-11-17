@@ -258,7 +258,7 @@ export const repositoryController = {
   }),
 
   // PUT /api/repositories/:owner/:name
-  // Update repository profile (customize for Gitgram)
+  // Update repository profile (customize for Ritgram)
   update: asyncHandler(async (req: AuthRequest, res: Response) => {
     const { owner, name } = req.params;
     const userId = req.userId!;
@@ -285,7 +285,7 @@ export const repositoryController = {
   }),
 
   // DELETE /api/repositories/:owner/:name
-  // Remove repository from Gitgram (doesn't delete from GitHub)
+  // Remove repository from Ritgram (doesn't delete from GitHub)
   remove: asyncHandler(async (req: AuthRequest, res: Response) => {
     const { owner, name } = req.params;
     const userId = req.userId!;
@@ -303,7 +303,7 @@ export const repositoryController = {
       data: { status: 'inactive' },
     });
 
-    res.json({ message: 'Repository removed from Gitgram' });
+    res.json({ message: 'Repository removed from Ritgram' });
   }),
 
   // GET /api/repositories/:owner/:name/followers

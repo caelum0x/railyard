@@ -9,7 +9,7 @@ const CACHE_TTL = 24 * 60 * 60; // 24 hours in seconds
 const CACHE_PREFIX = 'link_preview:';
 const REQUEST_TIMEOUT = 10000; // 10 seconds
 const MAX_CONTENT_LENGTH = 5 * 1024 * 1024; // 5MB max
-const USER_AGENT = 'Gitgram-LinkPreview/1.0 (compatible; +https://gitgram.com/bot)';
+const USER_AGENT = 'Ritgram-LinkPreview/1.0 (compatible; +https://ritgram.ereboslab.com/bot)';
 
 // URL regex pattern for extracting URLs from text
 const URL_REGEX = /https?:\/\/(www\.)?[-a-zA-Z0-9@:%._\+~#=]{1,256}\.[a-zA-Z0-9()]{1,6}\b([-a-zA-Z0-9()@:%_\+.~#?&//=]*)/gi;

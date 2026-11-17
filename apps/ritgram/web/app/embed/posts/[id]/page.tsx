@@ -102,7 +102,7 @@ export default function EmbedPostPage() {
     return () => { cancelled = true }
   }, [postId])
 
-  const postUrl = `https://gitgram.dev/posts/${postId}`
+  const postUrl = `https://ritgram.ereboslab.com/posts/${postId}`
 
   // ─── Loading state ─────────────────────────────────────────────────────────
   if (loading) {
@@ -179,7 +179,7 @@ export default function EmbedPostPage() {
         </div>
       </div>
 
-      {/* Gitgram branding bar */}
+      {/* Ritgram branding bar */}
       <div style={styles.brandBar}>
         <BrandLogo />
         <Link
@@ -188,7 +188,7 @@ export default function EmbedPostPage() {
           rel="noopener noreferrer"
           style={{ fontSize: 11, color: '#7C3AED', textDecoration: 'none', fontWeight: 500 }}
         >
-          View on Gitgram
+          View on Ritgram
         </Link>
       </div>
     </div>
@@ -200,7 +200,7 @@ export default function EmbedPostPage() {
 function BrandLogo() {
   return (
     <Link
-      href="https://gitgram.dev"
+      href="https://ritgram.ereboslab.com"
       target="_blank"
       rel="noopener noreferrer"
       style={{ display: 'flex', alignItems: 'center', gap: 5, textDecoration: 'none' }}
@@ -211,7 +211,7 @@ function BrandLogo() {
         <path d="M9.5 17v-4.5h5V17" stroke="#fff" strokeWidth="1.8" strokeLinejoin="round" />
       </svg>
       <span style={{ fontSize: 12, fontWeight: 700, color: '#A78BFA', letterSpacing: '-0.01em' }}>
-        Gitgram
+        Ritgram
       </span>
     </Link>
   )

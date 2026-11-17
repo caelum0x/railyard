@@ -1,6 +1,6 @@
 /**
  * Pure helpers for trimming GitHub API payloads to only the fields
- * Gitgram actually stores and displays.
+ * Ritgram actually stores and displays.
  *
  * Ported from external/gh-social/src/server/helpers/trimGitHubData.ts (MIT).
  */

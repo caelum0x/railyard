@@ -133,7 +133,7 @@ export function getInitials(name: string): string {
 // ---------------------------------------------------------------------------
 
 /**
- * Builds the Gitgram in-app URL for a repository.
+ * Builds the Ritgram in-app URL for a repository.
  *
  * Example: buildRepoUrl("torvalds", "linux") → "/torvalds/linux"
  */

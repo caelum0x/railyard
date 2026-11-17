@@ -215,7 +215,7 @@ export default function CollaboratePage() {
     )
   }
 
-  const displayName = graph.profile.displayName || graph.profile.username || graph.profile.githubUsername || 'Gitgram member'
+  const displayName = graph.profile.displayName || graph.profile.username || graph.profile.githubUsername || 'Ritgram member'
   const isOwnerView = !publicUsername
   const summary = [
     ['Projects', graph.summary.projectCount],
@@ -230,7 +230,7 @@ export default function CollaboratePage() {
         <header className="grid lg:grid-cols-[1fr_320px]">
           <div className="border-b border-black p-5 sm:p-8 lg:border-b-0 lg:border-r lg:p-12">
             <div className="mb-14 flex flex-wrap items-center justify-between gap-4 font-mono text-[10px] uppercase tracking-[0.18em]">
-              <span>Gitgram / Talent Graph / {isOwnerView ? 'Owner dossier' : 'Public dossier'}</span>
+              <span>Ritgram / Talent Graph / {isOwnerView ? 'Owner dossier' : 'Public dossier'}</span>
               <span>Generated {formatDate(graph.generatedAt)}</span>
             </div>
             <p className="mb-3 font-mono text-xs font-semibold uppercase tracking-[0.18em] text-[#0038ff]">
@@ -240,7 +240,7 @@ export default function CollaboratePage() {
               Work that speaks for itself.
             </h1>
             <p className="mt-8 max-w-2xl text-base leading-7 text-black/65 sm:text-lg">
-              Repository access, connected GitHub projects, recorded activity, and collaboration paths—assembled from evidence already held by Gitgram.
+              Repository access, connected GitHub projects, recorded activity, and collaboration paths—assembled from evidence already held by Ritgram.
             </p>
           </div>
 
@@ -338,7 +338,7 @@ export default function CollaboratePage() {
 
             <div>
               {graph.collaborators.length > 0 ? graph.collaborators.map((collaborator, index) => {
-                const name = collaborator.displayName || collaborator.username || collaborator.githubUsername || 'Gitgram collaborator'
+                const name = collaborator.displayName || collaborator.username || collaborator.githubUsername || 'Ritgram collaborator'
                 return (
                   <article key={collaborator.id} className={`${index > 0 ? 'border-t border-black' : ''} p-5 sm:p-7`}>
                     <div className="flex flex-wrap items-start justify-between gap-4">
@@ -351,7 +351,7 @@ export default function CollaboratePage() {
                       </div>
                       {collaborator.username && (
                         <Link href={`/${collaborator.username}`} className="border-b border-black pb-1 font-mono text-[10px] uppercase tracking-[0.12em] hover:text-[#0038ff]">
-                          View Gitgram profile
+                          View Ritgram profile
                         </Link>
                       )}
                     </div>
@@ -370,7 +370,7 @@ export default function CollaboratePage() {
               }) : (
                 <div className="p-5 sm:p-8">
                   <p className="text-xl font-semibold tracking-[-0.03em]">No shared-maintainer links are recorded.</p>
-                  <p className="mt-3 text-sm leading-6 text-black/60">Collaboration edges appear after more than one Gitgram member manages the same repository.</p>
+                  <p className="mt-3 text-sm leading-6 text-black/60">Collaboration edges appear after more than one Ritgram member manages the same repository.</p>
                 </div>
               )}
             </div>

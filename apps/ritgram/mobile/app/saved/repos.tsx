@@ -174,7 +174,7 @@ export default function FollowedReposScreen() {
   const handleShare = useCallback(async (repo: FollowedRepo) => {
     try {
       await Share.share({
-        message: `Check out ${repo.fullName} on Gitgram!\n${repoUrl(repo)}`,
+        message: `Check out ${repo.fullName} on Ritgram!\n${repoUrl(repo)}`,
       });
     } catch (err: unknown) {
       Alert.alert('Error', getErrorMessage(err));

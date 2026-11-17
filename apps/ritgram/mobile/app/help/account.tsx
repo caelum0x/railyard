@@ -14,9 +14,9 @@ export default function AccountHelpScreen() {
       <Header title="Create an Account" />
       <ScrollView style={styles.content}>
         <View style={styles.section}>
-          <Text style={styles.heading}>Getting Started with Gitgram</Text>
+          <Text style={styles.heading}>Getting Started with Ritgram</Text>
           <Text style={styles.paragraph}>
-            Gitgram connects developers and GitHub repositories in a social media format.
+            Ritgram connects developers and GitHub repositories in a social media format.
             Here's how to create your account:
           </Text>
         </View>
@@ -24,11 +24,11 @@ export default function AccountHelpScreen() {
         <View style={styles.section}>
           <Text style={styles.subheading}>Sign Up with GitHub</Text>
           <Text style={styles.paragraph}>
-            The easiest way to join Gitgram is to sign up with your GitHub account:
+            The easiest way to join Ritgram is to sign up with your GitHub account:
           </Text>
           <View style={styles.steps}>
             <Text style={styles.step}>1. Tap "Continue with GitHub" on the login screen</Text>
-            <Text style={styles.step}>2. Authorize Gitgram to access your GitHub profile</Text>
+            <Text style={styles.step}>2. Authorize Ritgram to access your GitHub profile</Text>
             <Text style={styles.step}>3. Your account will be created automatically</Text>
           </View>
         </View>

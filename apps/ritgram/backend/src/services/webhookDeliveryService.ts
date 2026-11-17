@@ -1,7 +1,7 @@
 /**
  * Outgoing webhook delivery service.
  *
- * Handles scheduling, signing, delivering, and retrying Gitgram webhooks
+ * Handles scheduling, signing, delivering, and retrying Ritgram webhooks
  * sent to external subscriber URLs whenever repository or profile events occur.
  */
 
@@ -243,13 +243,13 @@ export async function attemptDelivery(deliveryId: string): Promise<DeliveryResul
 
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
-    'User-Agent': 'Gitgram-Webhook/1.0',
-    'X-Gitgram-Event': deliveryRecord.event,
-    'X-Gitgram-Delivery': deliveryId_,
+    'User-Agent': 'Ritgram-Webhook/1.0',
+    'X-Ritgram-Event': deliveryRecord.event,
+    'X-Ritgram-Delivery': deliveryId_,
   };
 
   if (webhookConfig.secret) {
-    headers['X-Gitgram-Signature'] = signPayload(payload, webhookConfig.secret);
+    headers['X-Ritgram-Signature'] = signPayload(payload, webhookConfig.secret);
   }
 
   const startTime = Date.now();

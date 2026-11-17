@@ -117,7 +117,7 @@ export class DiscordAdapter implements NotificationAdapter {
       title: payload.title,
       description: payload.body,
       color: TYPE_COLOR[payload.type],
-      footer: { text: `Gitgram · ${TYPE_LABEL[payload.type]}` },
+      footer: { text: `Ritgram · ${TYPE_LABEL[payload.type]}` },
       timestamp: new Date().toISOString(),
     };
 

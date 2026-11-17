@@ -30,7 +30,7 @@ const plans = [
     name: 'Free',
     price: '$0',
     period: 'forever',
-    description: 'Perfect for getting started with Gitgram',
+    description: 'Perfect for getting started with Ritgram',
     features: [
       'Basic profile',
       'Post updates & code snippets',
@@ -494,7 +494,7 @@ function SubscriptionContent() {
         <div className="mt-16 text-center p-8 bg-gradient-to-r from-primary/10 to-accent/10 rounded-2xl border border-primary/20">
           <h2 className="text-2xl font-bold mb-4">Ready to Get Started?</h2>
           <p className="text-muted mb-6 max-w-xl mx-auto">
-            Join thousands of developers who are already using Gitgram to showcase their work and connect with the community.
+            Join thousands of developers who are already using Ritgram to showcase their work and connect with the community.
           </p>
           <button
             onClick={() => router.push('/register')}

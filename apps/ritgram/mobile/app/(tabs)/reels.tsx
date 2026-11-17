@@ -142,10 +142,10 @@ export default function ReelsScreen() {
 
   const handleShare = useCallback(async (reel: any) => {
     try {
-      const shareUrl = `https://gitgram.app/reels/${reel.id}`;
+      const shareUrl = `https://ritgram.ereboslab.com/reels/${reel.id}`;
       const message = reel.caption
-        ? `Check out this reel on Gitgram: "${reel.caption}" - ${shareUrl}`
-        : `Check out this reel on Gitgram: ${shareUrl}`;
+        ? `Check out this reel on Ritgram: "${reel.caption}" - ${shareUrl}`
+        : `Check out this reel on Ritgram: ${shareUrl}`;
 
       const result = await Share.share({
         message,

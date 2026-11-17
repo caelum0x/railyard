@@ -25,7 +25,7 @@ export default function ShareReelScreen() {
       action: async () => {
         try {
           await Share.share({
-            message: `Check out this reel on Gitgram! https://gitgram.app/reel/${id}`,
+            message: `Check out this reel on Ritgram! https://ritgram.ereboslab.com/reel/${id}`,
           });
         } catch (error) {
           Alert.alert('Error', 'Failed to share');

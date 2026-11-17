@@ -68,13 +68,13 @@ export interface GithubRef {
   owner: string
   /** Repository name — only present when type === 'repo'. */
   name?: string
-  /** The canonical Gitgram path this GitHub URL maps to (each account/repo is a Gitgram profile). */
+  /** The canonical Ritgram path this GitHub URL maps to (each account/repo is a Ritgram profile). */
   gitgramPath: string
 }
 
 /**
- * Transform a GitHub URL (or owner / owner/repo shorthand) into the Gitgram account it maps to.
- * Every GitHub account and repository is a first-class Gitgram profile that can host the project's
+ * Transform a GitHub URL (or owner / owner/repo shorthand) into the Ritgram account it maps to.
+ * Every GitHub account and repository is a first-class Ritgram profile that can host the project's
  * posts, demos, photos, reels, and snippets:
  *   https://github.com/caelum0x            -> { type:'user', owner:'caelum0x', gitgramPath:'/caelum0x' }
  *   https://github.com/caelum0x/settlekit  -> { type:'repo', owner:'caelum0x', name:'settlekit', gitgramPath:'/caelum0x/settlekit' }

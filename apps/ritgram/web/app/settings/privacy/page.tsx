@@ -566,7 +566,7 @@ export default function PrivacySettingsPage() {
               />
               <SettingRow
                 label="Show Activity Status"
-                description="Let others see when you were last active on Gitgram"
+                description="Let others see when you were last active on Ritgram"
                 checked={settings.showActivityStatus}
                 onChange={() => toggle('showActivityStatus')}
               />
@@ -586,7 +586,7 @@ export default function PrivacySettingsPage() {
             >
               <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', padding: '4px 0' }}>
                 {([
-                  { value: 'everyone', label: 'Everyone', desc: 'Anyone on Gitgram can message you' },
+                  { value: 'everyone', label: 'Everyone', desc: 'Anyone on Ritgram can message you' },
                   { value: 'followers', label: 'Followers Only', desc: 'Only people you follow back can message you' },
                   { value: 'nobody', label: 'Nobody', desc: 'Disable all incoming messages' },
                 ] as const).map(opt => (
@@ -706,7 +706,7 @@ export default function PrivacySettingsPage() {
             {/* ── 5. Your Data ──────────────────────────────────────────────── */}
             <SectionCard
               title="Your Data"
-              subtitle="Request a full export of all data Gitgram holds about your account."
+              subtitle="Request a full export of all data Ritgram holds about your account."
             >
               <div
                 style={{

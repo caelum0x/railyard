@@ -199,19 +199,19 @@ function FaqSection() {
   const faqs: Array<{ q: string; a: string }> = [
     {
       q: 'Why should I claim my repository?',
-      a: 'Claiming your repository gives it a social profile on Gitgram. You can post updates, attract followers, share code snippets, and turn your open-source work into a community — like GitHub meets Instagram.',
+      a: 'Claiming your repository gives it a social profile on Ritgram. You can post updates, attract followers, share code snippets, and turn your open-source work into a community — like GitHub meets Instagram.',
     },
     {
       q: 'What does claiming actually do?',
-      a: 'It creates a dedicated account page for your repository (e.g. gitgram.app/owner/repo), lets you publish posts and change stories, and links the repo to your Gitgram profile. You become its verified manager.',
+      a: 'It creates a dedicated account page for your repository (e.g. ritgram.ereboslab.com/owner/repo), lets you publish posts and change stories, and links the repo to your Ritgram profile. You become its verified manager.',
     },
     {
       q: 'Is it free?',
-      a: 'Claiming repositories is completely free. Gitgram offers optional paid features like verified badges and analytics, but the core social experience — including claiming — costs nothing.',
+      a: 'Claiming repositories is completely free. Ritgram offers optional paid features like verified badges and analytics, but the core social experience — including claiming — costs nothing.',
     },
     {
       q: 'Can I claim repositories I do not own?',
-      a: 'No. Gitgram verifies your GitHub write access via OAuth before allowing a claim. Only repository owners and collaborators with push permissions can claim.',
+      a: 'No. Ritgram verifies your GitHub write access via OAuth before allowing a claim. Only repository owners and collaborators with push permissions can claim.',
     },
     {
       q: 'What if my GitHub account is not connected?',
@@ -333,7 +333,7 @@ export default function ClaimPage() {
         (r) => r.owner.toLowerCase() === username.toLowerCase(),
       );
 
-      // Determine which repos are already claimed by checking the Gitgram DB
+      // Determine which repos are already claimed by checking the Ritgram DB
       // The backend exposes fullName on the existing account — we use a best-effort
       // approach: try to GET each claimed repo page and mark ones that 404 as unclaimed.
       // For performance we skip this and treat all as unclaimed until user claims them
@@ -430,7 +430,7 @@ export default function ClaimPage() {
             <h1 className="text-3xl font-bold text-[var(--foreground)]">Claim Your Repositories</h1>
           </div>
           <p className="text-[var(--foreground-secondary)] text-base max-w-xl leading-relaxed">
-            Turn your GitHub repositories into social profiles on Gitgram. Post updates, attract
+            Turn your GitHub repositories into social profiles on Ritgram. Post updates, attract
             followers, share code snippets, and build a community around your open-source work.
           </p>
         </header>
@@ -588,7 +588,7 @@ export default function ClaimPage() {
                   />
                 ),
                 title: 'Claim with one click',
-                body: 'Click Claim on any repository. Gitgram verifies your GitHub write access and creates its social profile.',
+                body: 'Click Claim on any repository. Ritgram verifies your GitHub write access and creates its social profile.',
               },
               {
                 icon: (

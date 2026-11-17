@@ -80,8 +80,8 @@ export const authController = {
     const verifyUrl = `${process.env.FRONTEND_URL || 'http://localhost:3000'}/verify-email?token=${verificationToken}`;
     sendEmail({
       to: email,
-      subject: 'Verify your Gitgram email',
-      html: `<p>Welcome to Gitgram! Click <a href="${verifyUrl}">here</a> to verify your email.</p>`
+      subject: 'Verify your Ritgram email',
+      html: `<p>Welcome to Ritgram! Click <a href="${verifyUrl}">here</a> to verify your email.</p>`
     }).catch(err => logger.error('Failed to send verification email:', err));
 
     const token = signAccessToken({ userId: user.id });
@@ -304,7 +304,7 @@ export const authController = {
     const resetUrl = `${process.env.FRONTEND_URL || 'http://localhost:3000'}/reset-password?token=${resetToken}`;
     await sendEmail({
       to: email,
-      subject: 'Reset your Gitgram password',
+      subject: 'Reset your Ritgram password',
       html: `
         <h2>Password Reset Request</h2>
         <p>You requested to reset your password. Click the link below to set a new password:</p>
@@ -438,7 +438,7 @@ export const authController = {
     const verifyUrl = `${process.env.FRONTEND_URL || 'http://localhost:3000'}/verify-email?token=${verificationToken}`;
     await sendEmail({
       to: user.email,
-      subject: 'Verify your Gitgram email',
+      subject: 'Verify your Ritgram email',
       html: `<p>Click <a href="${verifyUrl}">here</a> to verify your email address.</p>`
     });
 
@@ -500,14 +500,14 @@ export const authController = {
     // Send account recovery email
     await sendEmail({
       to: email,
-      subject: 'Gitgram Account Recovery',
+      subject: 'Ritgram Account Recovery',
       html: `
         <h2>Account Recovery</h2>
-        <p>We received a request to recover your Gitgram account.</p>
+        <p>We received a request to recover your Ritgram account.</p>
         <p>If you can't access your account, please try:</p>
         <ul>
           <li><a href="${process.env.FRONTEND_URL}/forgot-password">Reset your password</a></li>
-          <li>Contact support at support@gitgram.com</li>
+          <li>Contact support at support@ritgram.ereboslab.com</li>
         </ul>
         <p>If you didn't request this, please ignore this email.</p>
       `
@@ -740,7 +740,7 @@ export const authController = {
     res.json({
       message: 'Open your authenticator app to get the current code',
       note: 'Codes refresh every 30 seconds. If you lost access to your authenticator, use a backup code.',
-      support: 'If you cannot access your account, contact support@gitgram.app',
+      support: 'If you cannot access your account, contact support@ritgram.ereboslab.com',
     });
   })
 };

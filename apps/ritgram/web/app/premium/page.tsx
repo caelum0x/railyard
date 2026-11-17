@@ -406,7 +406,7 @@ export default function PremiumPage() {
         <div className="relative z-10 max-w-3xl mx-auto text-center">
           <div className="inline-flex items-center gap-2 bg-purple-900/40 border border-purple-700/50 rounded-full px-4 py-1.5 text-sm text-purple-300 mb-6">
             <span className="w-2 h-2 rounded-full bg-purple-400 animate-pulse" aria-hidden="true" />
-            Gitgram Premium
+            Ritgram Premium
           </div>
           <h1 className="text-5xl sm:text-6xl font-extrabold leading-tight mb-6">
             Unlock the full{' '}
@@ -417,7 +417,7 @@ export default function PremiumPage() {
                 WebkitTextFillColor: 'transparent',
               }}
             >
-              Gitgram
+              Ritgram
             </span>{' '}
             experience
           </h1>

@@ -352,7 +352,7 @@ export const sendWelcomeEmail = (
   // emailService via re-export below (see bottom of file).
   return enqueue({
     to: email,
-    subject: 'Welcome to Gitgram!',
+    subject: 'Welcome to Ritgram!',
     html: JSON.stringify({ __action: 'welcomeEmail', userId, email, username }),
     priority,
     maxAttempts: 3,
@@ -367,7 +367,7 @@ export const sendPasswordResetEmail = (
 ): string =>
   enqueue({
     to: email,
-    subject: 'Reset your Gitgram password',
+    subject: 'Reset your Ritgram password',
     html: JSON.stringify({ __action: 'passwordResetEmail', userId, email, token }),
     priority,
     maxAttempts: 3,
@@ -382,7 +382,7 @@ export const sendNotificationDigest = (
 ): string =>
   enqueue({
     to: email,
-    subject: `You have ${notifications.length} new notification${notifications.length !== 1 ? 's' : ''} on Gitgram`,
+    subject: `You have ${notifications.length} new notification${notifications.length !== 1 ? 's' : ''} on Ritgram`,
     html: JSON.stringify({ __action: 'notificationDigest', userId, email, username, notifications }),
     priority,
     maxAttempts: 2,

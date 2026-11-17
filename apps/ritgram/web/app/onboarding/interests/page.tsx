@@ -139,7 +139,7 @@ export default function InterestsPage() {
             What are you interested in?
           </h1>
           <p style={{ color: 'var(--foreground-secondary)' }} className="text-base">
-            Pick at least {MIN_SELECTIONS} topics to personalise your Gitgram feed.
+            Pick at least {MIN_SELECTIONS} topics to personalise your Ritgram feed.
           </p>
         </div>
 

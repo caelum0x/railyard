@@ -1,5 +1,5 @@
 /**
- * tRPC entry point for the Gitgram backend.
+ * tRPC entry point for the Ritgram backend.
  *
  * Exports:
  *   - `appRouter`    — the merged application router

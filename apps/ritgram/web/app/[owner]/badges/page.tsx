@@ -154,7 +154,7 @@ const BADGE_DEFINITIONS: BadgeDefinition[] = [
   {
     id: 'early-adopter',
     name: 'Early Adopter',
-    description: 'Joined Gitgram in its first month',
+    description: 'Joined Ritgram in its first month',
     icon: '🚀',
     category: 'platform',
     xp: 150,
@@ -162,7 +162,7 @@ const BADGE_DEFINITIONS: BadgeDefinition[] = [
   {
     id: 'power-user',
     name: 'Power User',
-    description: 'Active on Gitgram for 365 days',
+    description: 'Active on Ritgram for 365 days',
     icon: '⚡',
     category: 'platform',
     xp: 1200,

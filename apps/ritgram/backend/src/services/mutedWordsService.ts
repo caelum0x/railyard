@@ -6,7 +6,7 @@
  * Ported from Bluesky's `hasMutedWord` matcher (@atproto/api moderation) and the
  * `AppBskyActorDefs.MutedWord` config shape (value / targets / actorTarget /
  * expiresAt). The atproto implementation lives in a non-portable package, so the
- * matcher is re-implemented here against Gitgram's stack while preserving the
+ * matcher is re-implemented here against Ritgram's stack while preserving the
  * original semantics:
  *
  *   - `targets: ['content']`     matches post text AND tags.

@@ -8,7 +8,7 @@ import logger from '../utils/logger';
 // (web/app/[owner]/[name]/insights/page.tsx).
 //
 // Data is derived from webhook-sourced RepositoryActivity rows and from
-// Gitgram Post / PostView records. Where a data source is unavailable we
+// Ritgram Post / PostView records. Where a data source is unavailable we
 // return well-formed zero/empty structures so the UI degrades gracefully.
 // ============================================
 
@@ -154,7 +154,7 @@ interface ResolvedRepo {
 
 /**
  * Resolve an owner + name pair to a repository id. Returns null when no such
- * repository exists in Gitgram.
+ * repository exists in Ritgram.
  */
 export async function resolveRepoId(owner: string, name: string): Promise<ResolvedRepo | null> {
   const repo = await prisma.repository.findUnique({

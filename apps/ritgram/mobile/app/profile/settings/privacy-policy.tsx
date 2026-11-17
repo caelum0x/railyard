@@ -48,10 +48,10 @@ export default function PrivacyPolicyScreen() {
 
         <Text style={styles.sectionTitle}>6. Contact Us</Text>
         <Text style={styles.text}>
-          If you have questions about this Privacy Policy, please contact us at privacy@gitgram.app
+          If you have questions about this Privacy Policy, please contact us at privacy@ritgram.ereboslab.com
         </Text>
 
-        <Text style={styles.link} onPress={() => handleOpenLink('https://gitgram.app/privacy')}>
+        <Text style={styles.link} onPress={() => handleOpenLink('https://ritgram.ereboslab.com/privacy')}>
           View full privacy policy online
         </Text>
       </ScrollView>

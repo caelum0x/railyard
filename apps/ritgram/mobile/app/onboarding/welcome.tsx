@@ -15,7 +15,7 @@ export default function WelcomeScreen() {
     <View style={styles.container}>
       <View style={styles.content}>
         <Text style={styles.emoji}>🚀</Text>
-        <Text style={styles.title}>Welcome to Gitgram</Text>
+        <Text style={styles.title}>Welcome to Ritgram</Text>
         <Text style={styles.subtitle}>
           The social platform for GitHub projects. Share your code, discover amazing projects, and connect with developers.
         </Text>

@@ -23,27 +23,27 @@ export default function TermsOfServiceScreen() {
 
         <Text style={styles.sectionTitle}>1. Acceptance of Terms</Text>
         <Text style={styles.text}>
-          By accessing and using Gitgram, you accept and agree to be bound by the terms and provision of this agreement.
+          By accessing and using Ritgram, you accept and agree to be bound by the terms and provision of this agreement.
         </Text>
 
         <Text style={styles.sectionTitle}>2. Use License</Text>
         <Text style={styles.text}>
-          Permission is granted to temporarily use Gitgram for personal, non-commercial use. This is the grant of a license, not a transfer of title.
+          Permission is granted to temporarily use Ritgram for personal, non-commercial use. This is the grant of a license, not a transfer of title.
         </Text>
 
         <Text style={styles.sectionTitle}>3. User Content</Text>
         <Text style={styles.text}>
-          You are responsible for all content you post on Gitgram. You agree not to post content that is illegal, harmful, or violates others' rights.
+          You are responsible for all content you post on Ritgram. You agree not to post content that is illegal, harmful, or violates others' rights.
         </Text>
 
         <Text style={styles.sectionTitle}>4. Prohibited Uses</Text>
         <Text style={styles.text}>
-          You may not use Gitgram in any way that could damage, disable, overburden, or impair the service or interfere with any other party's use of the service.
+          You may not use Ritgram in any way that could damage, disable, overburden, or impair the service or interfere with any other party's use of the service.
         </Text>
 
         <Text style={styles.sectionTitle}>5. Intellectual Property</Text>
         <Text style={styles.text}>
-          All content on Gitgram, including but not limited to text, graphics, logos, and software, is the property of Gitgram or its content suppliers.
+          All content on Ritgram, including but not limited to text, graphics, logos, and software, is the property of Ritgram or its content suppliers.
         </Text>
 
         <Text style={styles.sectionTitle}>6. Termination</Text>
@@ -53,10 +53,10 @@ export default function TermsOfServiceScreen() {
 
         <Text style={styles.sectionTitle}>7. Contact Us</Text>
         <Text style={styles.text}>
-          If you have questions about these Terms, please contact us at legal@gitgram.app
+          If you have questions about these Terms, please contact us at legal@ritgram.ereboslab.com
         </Text>
 
-        <Text style={styles.link} onPress={() => handleOpenLink('https://gitgram.app/terms')}>
+        <Text style={styles.link} onPress={() => handleOpenLink('https://ritgram.ereboslab.com/terms')}>
           View full terms of service online
         </Text>
       </ScrollView>

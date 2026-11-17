@@ -79,7 +79,7 @@ function CalendarIcon() {
 
 const articleDatabase: Record<string, ArticleData> = {
   'how-to-link-github-account': {
-    title: 'How to link your GitHub account to Gitgram',
+    title: 'How to link your GitHub account to Ritgram',
     category: 'Getting Started',
     categorySlug: 'getting-started',
     lastUpdated: 'June 12, 2026',
@@ -90,8 +90,8 @@ const articleDatabase: Record<string, ArticleData> = {
         heading: 'Overview',
         level: 2,
         body: [
-          'Linking your GitHub account to Gitgram lets you import your repositories automatically, display your GitHub contribution graph on your profile, and verify that you are the true owner of any repositories you claim.',
-          'The connection uses GitHub OAuth, so Gitgram never stores your GitHub password.',
+          'Linking your GitHub account to Ritgram lets you import your repositories automatically, display your GitHub contribution graph on your profile, and verify that you are the true owner of any repositories you claim.',
+          'The connection uses GitHub OAuth, so Ritgram never stores your GitHub password.',
         ],
       },
       {
@@ -99,7 +99,7 @@ const articleDatabase: Record<string, ArticleData> = {
         heading: 'Before you begin',
         level: 2,
         body: [
-          'You must have an existing Gitgram account. If you do not have one yet, create an account first.',
+          'You must have an existing Ritgram account. If you do not have one yet, create an account first.',
           'You must have a GitHub account. The GitHub account must have at least one public repository for the import to populate your profile.',
         ],
       },
@@ -108,11 +108,11 @@ const articleDatabase: Record<string, ArticleData> = {
         heading: 'Linking your account step by step',
         level: 2,
         body: [
-          '1. Open your Gitgram profile and click the Settings icon in the left sidebar, then choose Connected accounts.',
+          '1. Open your Ritgram profile and click the Settings icon in the left sidebar, then choose Connected accounts.',
           '2. Under the GitHub section, click Connect GitHub Account.',
-          '3. You will be redirected to GitHub. Review the permissions Gitgram is requesting — read-only access to your public profile and repositories — then click Authorize gitgram.',
-          '4. GitHub redirects you back to Gitgram. Your username and avatar will appear in the Connected accounts panel.',
-          '5. Gitgram begins importing your public repositories in the background. This usually takes less than 60 seconds for accounts with fewer than 500 repositories.',
+          '3. You will be redirected to GitHub. Review the permissions Ritgram is requesting — read-only access to your public profile and repositories — then click Authorize gitgram.',
+          '4. GitHub redirects you back to Ritgram. Your username and avatar will appear in the Connected accounts panel.',
+          '5. Ritgram begins importing your public repositories in the background. This usually takes less than 60 seconds for accounts with fewer than 500 repositories.',
         ],
       },
       {
@@ -120,9 +120,9 @@ const articleDatabase: Record<string, ArticleData> = {
         heading: 'What gets imported',
         level: 2,
         body: [
-          'Public repositories: all public repos appear on your Gitgram profile with star count, fork count, and primary language.',
+          'Public repositories: all public repos appear on your Ritgram profile with star count, fork count, and primary language.',
           'Contribution graph: your GitHub contribution heatmap is displayed on your profile page.',
-          'Pinned repositories: repos you have pinned on GitHub are also pinned on your Gitgram profile by default.',
+          'Pinned repositories: repos you have pinned on GitHub are also pinned on your Ritgram profile by default.',
         ],
       },
       {
@@ -148,7 +148,7 @@ const articleDatabase: Record<string, ArticleData> = {
     relatedArticles: [
       { slug: 'claim-repository-ownership', title: 'Claiming ownership of your GitHub repositories', readTime: '3 min read' },
       { slug: 'complete-your-profile', title: 'Completing your developer profile', readTime: '4 min read' },
-      { slug: 'create-your-account', title: 'Creating your Gitgram account', readTime: '2 min read' },
+      { slug: 'create-your-account', title: 'Creating your Ritgram account', readTime: '2 min read' },
     ],
   },
   'two-factor-authentication': {
@@ -163,8 +163,8 @@ const articleDatabase: Record<string, ArticleData> = {
         heading: 'What is two-factor authentication?',
         level: 2,
         body: [
-          'Two-factor authentication (2FA) adds a second verification step when you log in to Gitgram. Even if someone learns your password, they cannot access your account without the second factor.',
-          'Gitgram supports two methods: an authenticator app (recommended) or SMS text messages.',
+          'Two-factor authentication (2FA) adds a second verification step when you log in to Ritgram. Even if someone learns your password, they cannot access your account without the second factor.',
+          'Ritgram supports two methods: an authenticator app (recommended) or SMS text messages.',
         ],
       },
       {
@@ -186,7 +186,7 @@ const articleDatabase: Record<string, ArticleData> = {
         body: [
           '1. Go to Settings > Security > Two-factor authentication and click Enable.',
           '2. Choose SMS as your method and enter your phone number including the country code.',
-          '3. Gitgram sends a verification code to your phone. Enter the code to confirm.',
+          '3. Ritgram sends a verification code to your phone. Enter the code to confirm.',
           'Note: SMS 2FA is less secure than an authenticator app. We strongly recommend using an app if possible.',
         ],
       },
@@ -195,7 +195,7 @@ const articleDatabase: Record<string, ArticleData> = {
         heading: 'Recovery codes',
         level: 2,
         body: [
-          'When you enable 2FA, Gitgram generates 10 single-use recovery codes. Each code can be used once to log in if you cannot access your authenticator app or phone.',
+          'When you enable 2FA, Ritgram generates 10 single-use recovery codes. Each code can be used once to log in if you cannot access your authenticator app or phone.',
           'Store your recovery codes in a password manager or secure offline location. You can generate new codes at any time from Settings > Security > Two-factor authentication > View recovery codes.',
         ],
       },
@@ -227,7 +227,7 @@ const articleDatabase: Record<string, ArticleData> = {
         heading: 'Overview',
         level: 2,
         body: [
-          'Gitgram code snippets let you share syntax-highlighted code with your followers. Snippets support over 50 programming languages and can be embedded on external websites.',
+          'Ritgram code snippets let you share syntax-highlighted code with your followers. Snippets support over 50 programming languages and can be embedded on external websites.',
         ],
       },
       {
@@ -237,7 +237,7 @@ const articleDatabase: Record<string, ArticleData> = {
         body: [
           '1. Click the Create button (plus icon) in the left sidebar and choose Code Snippet.',
           '2. Paste or type your code in the editor.',
-          '3. Select the programming language from the dropdown. Gitgram will also attempt to auto-detect the language.',
+          '3. Select the programming language from the dropdown. Ritgram will also attempt to auto-detect the language.',
           '4. Add an optional title and description to give context.',
           '5. Click Post to publish, or Save draft to finish later.',
         ],
@@ -247,7 +247,7 @@ const articleDatabase: Record<string, ArticleData> = {
         heading: 'Supported languages',
         level: 2,
         body: [
-          'Gitgram supports syntax highlighting for TypeScript, JavaScript, Python, Go, Rust, Java, Kotlin, Swift, C, C++, C#, Ruby, PHP, HTML, CSS, SQL, Bash, YAML, JSON, Markdown, and many more.',
+          'Ritgram supports syntax highlighting for TypeScript, JavaScript, Python, Go, Rust, Java, Kotlin, Swift, C, C++, C#, Ruby, PHP, HTML, CSS, SQL, Bash, YAML, JSON, Markdown, and many more.',
           'If your language is not listed, choose Plain Text and the code will still render in a monospaced font.',
         ],
       },
@@ -363,7 +363,7 @@ function ArticleNotFound({ slug }: { slug: string }) {
               Back to Help Center
             </Link>
             <a
-              href="mailto:support@gitgram.dev"
+              href="mailto:support@ritgram.ereboslab.com"
               className="py-2 px-4 rounded-lg text-sm font-semibold transition-opacity"
               style={{ backgroundColor: 'var(--primary)', color: '#ffffff' }}
             >
@@ -655,7 +655,7 @@ export default function HelpArticlePage() {
                     Our team will review this article. You can also contact support for personalized help.
                   </p>
                   <a
-                    href="mailto:support@gitgram.dev"
+                    href="mailto:support@ritgram.ereboslab.com"
                     className="text-sm font-medium hover:underline transition-colors"
                     style={{ color: 'var(--primary)' }}
                   >
@@ -765,7 +765,7 @@ export default function HelpArticlePage() {
                 Our support team is here to help you.
               </p>
               <a
-                href="mailto:support@gitgram.dev"
+                href="mailto:support@ritgram.ereboslab.com"
                 className="flex items-center justify-center gap-2 w-full py-2 px-4 rounded-lg text-sm font-semibold transition-opacity"
                 style={{ backgroundColor: 'var(--primary)', color: '#ffffff' }}
                 onMouseEnter={(e) => {

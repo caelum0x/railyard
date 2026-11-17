@@ -14,7 +14,7 @@ export default function PostingHelpScreen() {
       <Header title="How to Post" />
       <ScrollView style={styles.content}>
         <View style={styles.section}>
-          <Text style={styles.heading}>Creating Content on Gitgram</Text>
+          <Text style={styles.heading}>Creating Content on Ritgram</Text>
           <Text style={styles.paragraph}>
             Share your code, projects, and development journey with the community.
           </Text>
@@ -35,7 +35,7 @@ export default function PostingHelpScreen() {
         <View style={styles.section}>
           <Text style={styles.subheading}>Sharing Code Snippets</Text>
           <Text style={styles.paragraph}>
-            Gitgram supports syntax-highlighted code snippets:
+            Ritgram supports syntax-highlighted code snippets:
           </Text>
           <View style={styles.steps}>
             <Text style={styles.step}>- Use the code snippet button in the composer</Text>

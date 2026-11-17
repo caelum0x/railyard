@@ -41,7 +41,7 @@ export default function Navigation() {
         <div className="flex items-center justify-between h-16">
           <div className="flex items-center gap-8">
             <Link href="/" className="text-2xl font-bold bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent">
-              Gitgram
+              Ritgram
             </Link>
             <div className="hidden md:flex gap-4">
               {links.map((link) => (

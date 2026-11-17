@@ -40,7 +40,7 @@ export interface TunableFeedItem {
    * that share the same thread root collapse to a single entry (the most recent)
    * so a busy thread surfaces once instead of flooding the feed.
    *
-   * In Gitgram a "thread" is the set of posts about the same subject. Callers
+   * In Ritgram a "thread" is the set of posts about the same subject. Callers
    * derive this from a stable subject key — typically the repository id or the
    * AITM project/checkpoint id. When absent, the item is treated as its own
    * thread root and is never collapsed.
@@ -80,7 +80,7 @@ export interface TunableFeedItem {
    * kept (never filtered out) so undetected posts are not silently hidden.
    *
    * Ported from Bluesky's `FeedTuner.preferredLangOnly` (which calls
-   * `isPostInLanguage`); Gitgram precomputes the per-item match flag in
+   * `isPostInLanguage`); Ritgram precomputes the per-item match flag in
    * services/languagePreferenceService.ts before tuning, so the tuner stays
    * content-agnostic and does no language detection itself.
    */

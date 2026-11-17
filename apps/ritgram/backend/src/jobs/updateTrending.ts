@@ -79,8 +79,8 @@ export async function calculateTrendingScores() {
             // Calculate score based on:
             // - GitHub stars (weight: 1)
             // - Forks (weight: 2)
-            // - Gitgram posts (weight: 10)
-            // - Gitgram followers (weight: 5)
+            // - Ritgram posts (weight: 10)
+            // - Ritgram followers (weight: 5)
             // - Recency (decay factor)
 
             const daysSinceUpdate = Math.floor(

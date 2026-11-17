@@ -181,7 +181,7 @@ export default function RepoDetail() {
     }
   }, [owner, name, newComment, postingComment]);
 
-  // The owner segment doubles as an organization slug on Gitgram. Opening it
+  // The owner segment doubles as an organization slug on Ritgram. Opening it
   // routes to the org profile, which resolves by slug and shows a graceful
   // "not found" state for owners that are individual users rather than orgs.
   const handleOpenOwner = useCallback(() => {

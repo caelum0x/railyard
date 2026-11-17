@@ -1,7 +1,7 @@
 /**
  * Environment Contract
  *
- * Canonical definition of every environment variable the Gitgram backend
+ * Canonical definition of every environment variable the Ritgram backend
  * recognises, its tier (required / production / optional), default value,
  * and a custom validator.
  *
@@ -320,7 +320,7 @@ export const ENV_CONTRACT: EnvVarDef[] = [
     name: 'EMAIL_FROM',
     description: 'Default sender address for emails',
     tier: 'optional',
-    defaultValue: 'Gitgram <noreply@gitgram.app>',
+    defaultValue: 'Ritgram <noreply@ritgram.ereboslab.com>',
   },
 
   // ── Monitoring ──
@@ -504,7 +504,7 @@ export const ENV_CONTRACT: EnvVarDef[] = [
   // ── AITM Integration ──
   {
     name: 'AITM_API_URL',
-    description: 'Gitgram TimeMachine API base URL (for change stories)',
+    description: 'Ritgram TimeMachine API base URL (for change stories)',
     tier: 'optional',
   },
   {

@@ -17,28 +17,28 @@ interface FAQItem {
 
 const faqs: FAQItem[] = [
   {
-    question: 'What is Gitgram?',
-    answer: 'Gitgram is a social media platform designed for developers. It combines the familiar social media experience with GitHub integration, allowing you to share code, showcase projects, and connect with other developers.',
+    question: 'What is Ritgram?',
+    answer: 'Ritgram is a social media platform designed for developers. It combines the familiar social media experience with GitHub integration, allowing you to share code, showcase projects, and connect with other developers.',
   },
   {
-    question: 'How is Gitgram different from other social networks?',
-    answer: 'Gitgram is built specifically for developers. It features code snippet sharing with syntax highlighting, GitHub repository integration, programming language filters, and a community focused on software development.',
+    question: 'How is Ritgram different from other social networks?',
+    answer: 'Ritgram is built specifically for developers. It features code snippet sharing with syntax highlighting, GitHub repository integration, programming language filters, and a community focused on software development.',
   },
   {
-    question: 'Can I use Gitgram without a GitHub account?',
+    question: 'Can I use Ritgram without a GitHub account?',
     answer: 'Yes! You can sign up with just an email address. However, linking a GitHub account unlocks additional features like repository sharing and automatic profile enrichment.',
   },
   {
-    question: 'What can I post on Gitgram?',
+    question: 'What can I post on Ritgram?',
     answer: 'You can post text updates, images, videos, code snippets, and repository showcases. Reels and Stories are also available for short-form content.',
   },
   {
     question: 'How do repository accounts work?',
-    answer: 'On Gitgram, repositories can have their own social accounts. If you maintain a repository, you can claim it and post updates, share releases, and engage with users following that project.',
+    answer: 'On Ritgram, repositories can have their own social accounts. If you maintain a repository, you can claim it and post updates, share releases, and engage with users following that project.',
   },
   {
-    question: 'Is Gitgram free?',
-    answer: 'Yes, Gitgram is free to use. We offer optional premium subscriptions for advanced features like analytics, scheduling, and additional storage.',
+    question: 'Is Ritgram free?',
+    answer: 'Yes, Ritgram is free to use. We offer optional premium subscriptions for advanced features like analytics, scheduling, and additional storage.',
   },
   {
     question: 'How do I report inappropriate content?',
@@ -58,11 +58,11 @@ const faqs: FAQItem[] = [
   },
   {
     question: 'How do I contact support?',
-    answer: 'You can contact our support team at support@gitgram.app or use the "Report a Problem" feature in Settings > Help.',
+    answer: 'You can contact our support team at support@ritgram.ereboslab.com or use the "Report a Problem" feature in Settings > Help.',
   },
   {
-    question: 'What languages does Gitgram support?',
-    answer: 'Gitgram currently supports English with more languages coming soon. Code syntax highlighting supports all major programming languages.',
+    question: 'What languages does Ritgram support?',
+    answer: 'Ritgram currently supports English with more languages coming soon. Code syntax highlighting supports all major programming languages.',
   },
 ];
 
@@ -105,7 +105,7 @@ export default function FAQHelpScreen() {
             Didn't find what you're looking for?
           </Text>
           <Text style={styles.footerLink}>
-            Contact support@gitgram.app
+            Contact support@ritgram.ereboslab.com
           </Text>
         </View>
       </ScrollView>

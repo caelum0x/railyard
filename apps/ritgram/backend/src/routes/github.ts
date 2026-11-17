@@ -14,7 +14,7 @@ const router = Router();
  * @swagger
  * /api/v1/github/sync:
  *   post:
- *     summary: Sync GitHub projects to Gitgram
+ *     summary: Sync GitHub projects to Ritgram
  *     tags: [GitHub]
  *     security:
  *       - bearerAuth: []

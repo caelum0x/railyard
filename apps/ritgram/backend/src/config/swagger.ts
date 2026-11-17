@@ -4,12 +4,12 @@ const options: swaggerJsdoc.Options = {
   definition: {
     openapi: '3.0.0',
     info: {
-      title: 'Gitgram API',
+      title: 'Ritgram API',
       version: '1.0.0',
-      description: 'API documentation for Gitgram - Instagram + Reels for GitHub projects',
+      description: 'API documentation for Ritgram - Instagram + Reels for GitHub projects',
       contact: {
-        name: 'Gitgram Support',
-        email: 'support@gitgram.com',
+        name: 'Ritgram Support',
+        email: 'support@ritgram.ereboslab.com',
       },
     },
     servers: [
@@ -18,7 +18,7 @@ const options: swaggerJsdoc.Options = {
         description: 'Development server',
       },
       {
-        url: 'https://api.gitgram.com',
+        url: 'https://ritgram.ereboslab.com/api',
         description: 'Production server',
       },
     ],

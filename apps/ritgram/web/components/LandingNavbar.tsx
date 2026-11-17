@@ -18,7 +18,7 @@ export default function LandingNavbar() {
                 <path d="M9 18c-4.51 2-5-2-7-2" />
               </svg>
             </div>
-            <span className="text-xl font-bold text-foreground">Gitgram</span>
+            <span className="text-xl font-bold text-foreground">Ritgram</span>
           </Link>
 
           {/* Nav Links */}

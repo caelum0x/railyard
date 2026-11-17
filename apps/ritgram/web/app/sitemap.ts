@@ -1,6 +1,6 @@
 import type { MetadataRoute } from 'next'
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://gitgram.app'
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://ritgram.ereboslab.com'
 
 // Static, always-public marketing/discovery routes. User/repo profile pages
 // are dynamic ([username], [owner]/[repo]) and intentionally left out here

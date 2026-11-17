@@ -1,5 +1,5 @@
 /**
- * Central type definitions for the Gitgram web app.
+ * Central type definitions for the Ritgram web app.
  * All shared domain models live here; import from '@/types/gitgram'.
  */
 

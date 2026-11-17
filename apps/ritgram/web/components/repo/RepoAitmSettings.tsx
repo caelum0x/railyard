@@ -116,7 +116,7 @@ export default function RepoAitmSettings({ owner, name }: RepoAitmSettingsProps)
         <div>
           <h3 className="text-sm font-semibold text-foreground">AITM Change Story Settings</h3>
           <p className="text-xs text-foreground-secondary">
-            Connect Gitgram TimeMachine to auto-generate change stories from checkpoints.
+            Connect Ritgram TimeMachine to auto-generate change stories from checkpoints.
           </p>
         </div>
       </div>

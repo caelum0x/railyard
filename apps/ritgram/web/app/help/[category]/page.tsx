@@ -127,19 +127,19 @@ const categoryData: Record<string, CategoryConfig> = {
   'getting-started': {
     title: 'Getting Started',
     description:
-      'Everything you need to know to create your Gitgram account, set up your profile, and start connecting with the developer community.',
+      'Everything you need to know to create your Ritgram account, set up your profile, and start connecting with the developer community.',
     icon: null,
     articles: [
       {
         slug: 'create-your-account',
-        title: 'Creating your Gitgram account',
+        title: 'Creating your Ritgram account',
         excerpt: 'Sign up with email, GitHub OAuth, or Google. Verify your email and complete the onboarding wizard.',
         readTime: '2 min read',
         updatedAt: 'Jun 10, 2026',
       },
       {
         slug: 'how-to-link-github-account',
-        title: 'How to link your GitHub account to Gitgram',
+        title: 'How to link your GitHub account to Ritgram',
         excerpt: 'Connect your GitHub account to automatically import repositories, display contribution graphs, and verify your identity.',
         readTime: '3 min read',
         updatedAt: 'Jun 12, 2026',
@@ -168,21 +168,21 @@ const categoryData: Record<string, CategoryConfig> = {
       {
         slug: 'understanding-your-feed',
         title: 'Understanding your home feed',
-        excerpt: 'How the Gitgram feed algorithm works and how to customise what you see.',
+        excerpt: 'How the Ritgram feed algorithm works and how to customise what you see.',
         readTime: '3 min read',
         updatedAt: 'Jun 14, 2026',
       },
       {
         slug: 'mobile-app-setup',
-        title: 'Setting up the Gitgram mobile app',
-        excerpt: 'Download, install, and configure the Gitgram app on iOS and Android.',
+        title: 'Setting up the Ritgram mobile app',
+        excerpt: 'Download, install, and configure the Ritgram app on iOS and Android.',
         readTime: '3 min read',
         updatedAt: 'Jun 11, 2026',
       },
       {
         slug: 'keyboard-shortcuts',
         title: 'Keyboard shortcuts reference',
-        excerpt: 'A full list of keyboard shortcuts to navigate Gitgram faster on desktop.',
+        excerpt: 'A full list of keyboard shortcuts to navigate Ritgram faster on desktop.',
         readTime: '2 min read',
         updatedAt: 'Jun 2, 2026',
       },
@@ -230,7 +230,7 @@ const categoryData: Record<string, CategoryConfig> = {
       {
         slug: 'embed-a-snippet',
         title: 'Embedding code snippets on external sites',
-        excerpt: 'Generate an embed script to display a Gitgram snippet on your blog or documentation site.',
+        excerpt: 'Generate an embed script to display a Ritgram snippet on your blog or documentation site.',
         readTime: '4 min read',
         updatedAt: 'Jun 11, 2026',
       },
@@ -279,7 +279,7 @@ const categoryData: Record<string, CategoryConfig> = {
   security: {
     title: 'Security',
     description:
-      'Protect your Gitgram account with two-factor authentication, review connected apps, and respond to suspicious activity.',
+      'Protect your Ritgram account with two-factor authentication, review connected apps, and respond to suspicious activity.',
     icon: null,
     articles: [
       {
@@ -313,7 +313,7 @@ const categoryData: Record<string, CategoryConfig> = {
       {
         slug: 'phishing-and-scams',
         title: 'Recognizing and reporting phishing attempts',
-        excerpt: 'How to spot fake Gitgram emails and messages, and what to do if you suspect you have been targeted.',
+        excerpt: 'How to spot fake Ritgram emails and messages, and what to do if you suspect you have been targeted.',
         readTime: '4 min read',
         updatedAt: 'Jun 10, 2026',
       },
@@ -326,7 +326,7 @@ const categoryData: Record<string, CategoryConfig> = {
       },
       {
         slug: 'delete-account',
-        title: 'Deleting your Gitgram account',
+        title: 'Deleting your Ritgram account',
         excerpt: 'How to permanently delete your account and all associated data, including the 30-day grace period.',
         readTime: '3 min read',
         updatedAt: 'Jun 5, 2026',
@@ -550,7 +550,7 @@ export default function HelpCategoryPage() {
                 Contact our support team for personalized help.
               </p>
               <a
-                href="mailto:support@gitgram.dev"
+                href="mailto:support@ritgram.ereboslab.com"
                 className="flex items-center justify-center gap-2 w-full py-2 px-4 rounded-lg font-semibold text-sm transition-opacity"
                 style={{ backgroundColor: 'var(--primary)', color: '#ffffff' }}
                 onMouseEnter={(e) => {

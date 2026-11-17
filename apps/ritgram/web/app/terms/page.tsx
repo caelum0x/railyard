@@ -10,12 +10,12 @@ export default function TermsPage() {
       <div className="space-y-8 text-muted">
         <section>
           <h2 className="text-2xl font-bold text-foreground mb-3">1. Acceptance of Terms</h2>
-          <p>By accessing or using Gitgram (&quot;Service&quot;), operated by Gitgram (&quot;we&quot;, &quot;us&quot;, or &quot;our&quot;), you agree to be bound by these Terms of Service (&quot;Terms&quot;). If you do not agree to these Terms, you may not access or use the Service. We reserve the right to update these Terms at any time, and your continued use of the Service constitutes acceptance of any modifications.</p>
+          <p>By accessing or using Ritgram (&quot;Service&quot;), operated by Ritgram (&quot;we&quot;, &quot;us&quot;, or &quot;our&quot;), you agree to be bound by these Terms of Service (&quot;Terms&quot;). If you do not agree to these Terms, you may not access or use the Service. We reserve the right to update these Terms at any time, and your continued use of the Service constitutes acceptance of any modifications.</p>
         </section>
 
         <section>
           <h2 className="text-2xl font-bold text-foreground mb-3">2. Description of Service</h2>
-          <p>Gitgram is a social platform for developers that integrates with GitHub. The Service allows users to share code, projects, and updates; connect with other developers; discover repositories and trending projects; and build a developer portfolio. We may modify, suspend, or discontinue any aspect of the Service at any time without prior notice.</p>
+          <p>Ritgram is a social platform for developers that integrates with GitHub. The Service allows users to share code, projects, and updates; connect with other developers; discover repositories and trending projects; and build a developer portfolio. We may modify, suspend, or discontinue any aspect of the Service at any time without prior notice.</p>
         </section>
 
         <section>
@@ -65,7 +65,7 @@ export default function TermsPage() {
 
         <section>
           <h2 className="text-2xl font-bold text-foreground mb-3">7. Subscriptions and Billing</h2>
-          <p className="mb-2">Gitgram offers free and paid subscription plans. For paid plans:</p>
+          <p className="mb-2">Ritgram offers free and paid subscription plans. For paid plans:</p>
           <ul className="list-disc list-inside space-y-1 ml-4">
             <li>Fees are billed in advance on a monthly basis</li>
             <li>All fees are non-refundable except as required by law or as stated in our refund policy</li>
@@ -78,7 +78,7 @@ export default function TermsPage() {
 
         <section>
           <h2 className="text-2xl font-bold text-foreground mb-3">8. Intellectual Property</h2>
-          <p>The Service, including its original content (excluding User Content), features, and functionality, is owned by Gitgram and is protected by international copyright, trademark, patent, trade secret, and other intellectual property laws. Our trademarks and trade dress may not be used in connection with any product or service without our prior written consent.</p>
+          <p>The Service, including its original content (excluding User Content), features, and functionality, is owned by Ritgram and is protected by international copyright, trademark, patent, trade secret, and other intellectual property laws. Our trademarks and trade dress may not be used in connection with any product or service without our prior written consent.</p>
         </section>
 
         <section>
@@ -93,7 +93,7 @@ export default function TermsPage() {
 
         <section>
           <h2 className="text-2xl font-bold text-foreground mb-3">11. Limitation of Liability</h2>
-          <p>To the maximum extent permitted by applicable law, Gitgram and its officers, directors, employees, and agents shall not be liable for any indirect, incidental, special, consequential, or punitive damages, including but not limited to loss of profits, data, use, goodwill, or other intangible losses, resulting from your access to or use of (or inability to access or use) the Service.</p>
+          <p>To the maximum extent permitted by applicable law, Ritgram and its officers, directors, employees, and agents shall not be liable for any indirect, incidental, special, consequential, or punitive damages, including but not limited to loss of profits, data, use, goodwill, or other intangible losses, resulting from your access to or use of (or inability to access or use) the Service.</p>
         </section>
 
         <section>
@@ -125,7 +125,7 @@ export default function TermsPage() {
         <section>
           <h2 className="text-2xl font-bold text-foreground mb-3">16. Contact Information</h2>
           <p>If you have any questions about these Terms of Service, please contact us at:</p>
-          <p className="mt-2">Email: <a href="mailto:legal@gitgram.app" className="text-primary hover:underline">legal@gitgram.app</a></p>
+          <p className="mt-2">Email: <a href="mailto:legal@ritgram.ereboslab.com" className="text-primary hover:underline">legal@ritgram.ereboslab.com</a></p>
         </section>
       </div>
     </div>

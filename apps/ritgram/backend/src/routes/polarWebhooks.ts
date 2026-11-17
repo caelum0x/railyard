@@ -288,9 +288,9 @@ async function handleSubscriptionUpsert(
   const tierLabel = tier.charAt(0).toUpperCase() + tier.slice(1);
   enqueueSubscriptionEmail(
     user.email,
-    `Your Gitgram ${tierLabel} subscription is active`,
+    `Your Ritgram ${tierLabel} subscription is active`,
     buildSubscriptionEmailHtml(
-      `Welcome to Gitgram ${tierLabel}!`,
+      `Welcome to Ritgram ${tierLabel}!`,
       `Your ${tierLabel} plan is now active. Enjoy all the features it unlocks.`,
     ),
   );
@@ -338,7 +338,7 @@ async function handleSubscriptionCanceled(payload: PolarSubscriptionPayload): Pr
 
   enqueueSubscriptionEmail(
     user.email,
-    'Your Gitgram subscription has been canceled',
+    'Your Ritgram subscription has been canceled',
     buildSubscriptionEmailHtml(
       'Subscription Canceled',
       `Your subscription has been canceled and will remain active until ${periodEndDisplay}.`,
@@ -383,7 +383,7 @@ async function handleSubscriptionRevoked(payload: PolarSubscriptionPayload): Pro
 
   enqueueSubscriptionEmail(
     user.email,
-    'Your Gitgram subscription has been revoked',
+    'Your Ritgram subscription has been revoked',
     buildSubscriptionEmailHtml(
       'Subscription Revoked',
       'Your subscription has been revoked and your account has been downgraded to the free plan.',
@@ -452,7 +452,7 @@ async function handleOrderCreated(payload: PolarOrderPayload): Promise<void> {
   const tierLabel = tier.charAt(0).toUpperCase() + tier.slice(1);
   enqueueSubscriptionEmail(
     user.email,
-    `Your Gitgram ${tierLabel} order is confirmed`,
+    `Your Ritgram ${tierLabel} order is confirmed`,
     buildSubscriptionEmailHtml(
       'Order Confirmed',
       `Thank you for your purchase! Your ${tierLabel} features are now active.`,
@@ -494,7 +494,7 @@ async function handleBenefitGranted(payload: PolarBenefitGrantPayload): Promise<
 
   enqueueSubscriptionEmail(
     user.email,
-    'A new benefit has been granted to your Gitgram account',
+    'A new benefit has been granted to your Ritgram account',
     buildSubscriptionEmailHtml(
       'Benefit Granted',
       `The feature "${benefitDescription}" has been enabled on your account.`,
@@ -533,7 +533,7 @@ async function handleBenefitRevoked(payload: PolarBenefitGrantPayload): Promise<
 
   enqueueSubscriptionEmail(
     user.email,
-    'A benefit has been removed from your Gitgram account',
+    'A benefit has been removed from your Ritgram account',
     buildSubscriptionEmailHtml(
       'Benefit Revoked',
       `The feature "${benefitDescription}" has been disabled on your account.`,

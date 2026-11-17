@@ -206,7 +206,7 @@ async function checkEmail(): Promise<ServiceHealth> {
       responseTime: Date.now() - start,
       details: {
         provider: 'resend',
-        fromEmail: process.env.EMAIL_FROM || 'noreply@gitgram.com',
+        fromEmail: process.env.EMAIL_FROM || 'noreply@ritgram.ereboslab.com',
       },
     };
   } catch (error: any) {

@@ -128,7 +128,7 @@ export class SlackAdapter implements NotificationAdapter {
         elements: [
           {
             type: 'button',
-            text: { type: 'plain_text', text: 'Open in Gitgram', emoji: true },
+            text: { type: 'plain_text', text: 'Open in Ritgram', emoji: true },
             url: payload.url,
           } as unknown as { type: string; text: string },
         ],
@@ -137,7 +137,7 @@ export class SlackAdapter implements NotificationAdapter {
 
     blocks.push({
       type: 'context',
-      elements: [{ type: 'mrkdwn', text: `Gitgram \u00b7 ${payload.type}` }],
+      elements: [{ type: 'mrkdwn', text: `Ritgram \u00b7 ${payload.type}` }],
     });
 
     return {

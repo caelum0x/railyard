@@ -760,7 +760,7 @@ export const githubController = {
 
   /**
    * Follow a GitHub user on GitHub.com using the user's OAuth token.
-   * When the followed GitHub user maps to a Gitgram account, send them an
+   * When the followed GitHub user maps to a Ritgram account, send them an
    * in-app notification (mirrors gh-social's follow notification).
    * PUT /api/v1/github/follow-user/:username
    */
@@ -772,7 +772,7 @@ export const githubController = {
     const github = new GitHubService(token)
     const following = await github.followUser(username)
 
-    // Notify the target if they have a Gitgram account linked to this GitHub login.
+    // Notify the target if they have a Ritgram account linked to this GitHub login.
     const actor = await prisma.user.findUnique({
       where: { id: userId },
       select: { username: true },

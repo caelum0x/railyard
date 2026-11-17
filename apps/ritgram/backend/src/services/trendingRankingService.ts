@@ -323,7 +323,7 @@ async function collectRepoSignals(
   repo.activities.forEach((a) => eventTimestamps.push(a.createdAt.getTime()));
   repo.followers.forEach((f) => eventTimestamps.push(f.createdAt.getTime()));
 
-  // Social signals from Gitgram posts about this repo
+  // Social signals from Ritgram posts about this repo
   let totalPostLikes = 0;
   let totalPostComments = 0;
   for (const post of repo.posts) {

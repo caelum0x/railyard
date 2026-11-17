@@ -16,7 +16,7 @@ const TYPE_SUBJECT: Record<NotificationType, string> = {
   follow: 'New Follower',
   mention: 'You were mentioned',
   message: 'New Message',
-  system: 'Gitgram Update',
+  system: 'Ritgram Update',
 };
 
 /** Accent colour for the notification banner */
@@ -36,7 +36,7 @@ const TYPE_COLOR: Record<NotificationType, string> = {
  *
  * Env vars:
  *   - `RESEND_API_KEY`
- *   - `EMAIL_FROM` (optional, defaults to `notifications@gitgram.com`)
+ *   - `EMAIL_FROM` (optional, defaults to `notifications@ritgram.ereboslab.com`)
  *
  * The recipient address is taken from `payload.data.email`.
  */
@@ -50,7 +50,7 @@ export class EmailAdapter implements NotificationAdapter {
   };
 
   private apiKey: string | undefined;
-  private from: string = 'Gitgram <notifications@gitgram.com>';
+  private from: string = 'Ritgram <notifications@ritgram.ereboslab.com>';
 
   isConfigured(): boolean {
     return Boolean(process.env.RESEND_API_KEY);
@@ -137,7 +137,7 @@ export class EmailAdapter implements NotificationAdapter {
              <a href="${this.escapeHtml(payload.url)}"
                 style="display:inline-block;padding:12px 24px;background:${color};
                        color:#fff;text-decoration:none;border-radius:6px;font-weight:600;">
-               Open in Gitgram
+               Open in Ritgram
              </a>
            </td>
          </tr>`
@@ -167,7 +167,7 @@ export class EmailAdapter implements NotificationAdapter {
         <!-- Footer -->
         <tr><td style="padding:32px;border-top:1px solid #30363d;">
           <p style="margin:0;font-size:12px;color:#484f58;text-align:center;">
-            Gitgram &mdash; The repository-first social network
+            Ritgram &mdash; The repository-first social network
           </p>
         </td></tr>
       </table>

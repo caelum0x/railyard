@@ -798,7 +798,7 @@ export default function CreateStoryPage() {
                     <p className="text-sm font-medium text-white capitalize">{option}</p>
                     <p className="text-xs text-zinc-500">
                       {option === 'everyone'
-                        ? 'Visible to all Gitgram users'
+                        ? 'Visible to all Ritgram users'
                         : 'Only your followers can see this'}
                     </p>
                   </div>

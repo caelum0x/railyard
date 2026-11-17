@@ -52,7 +52,7 @@ export default function HelpCenterScreen() {
   ];
 
   const handleContactSupport = () => {
-    Linking.openURL('mailto:support@gitgram.app?subject=Support Request');
+    Linking.openURL('mailto:support@ritgram.ereboslab.com?subject=Support Request');
   };
 
   const renderCategory = (category: any) => (

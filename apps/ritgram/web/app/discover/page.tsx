@@ -588,7 +588,7 @@ function ActiveDiscussionsSection() {
 }
 
 // ---------------------------------------------------------------------------
-// New to Gitgram section
+// New to Ritgram section
 // ---------------------------------------------------------------------------
 
 function NewDevelopersSection() {
@@ -614,7 +614,7 @@ function NewDevelopersSection() {
   return (
     <section aria-labelledby="new-developers-heading">
       <SectionHeader
-        title="New to Gitgram"
+        title="New to Ritgram"
         icon="👋"
         href="/discover/suggested"
         linkLabel="See more"
@@ -753,7 +753,7 @@ function WeeklyDigestCard() {
         <span className="text-3xl" aria-hidden="true">✅</span>
         <p className="text-sm font-semibold text-[var(--foreground)]">You're subscribed!</p>
         <p className="text-xs text-[var(--foreground-secondary)]">
-          You'll receive the Gitgram weekly digest every Monday.
+          You'll receive the Ritgram weekly digest every Monday.
         </p>
       </div>
     )
@@ -873,7 +873,7 @@ export default function DiscoverPage() {
         <ActiveDiscussionsSection />
 
         {/* ------------------------------------------------------------------ */}
-        {/* New to Gitgram                                                       */}
+        {/* New to Ritgram                                                       */}
         {/* ------------------------------------------------------------------ */}
         <NewDevelopersSection />
 

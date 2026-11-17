@@ -2,7 +2,7 @@
  * ghSocialBridge.ts
  *
  * Bridges gh-social patterns (followingsCache, usernameCache, trimGitHubData)
- * into the Gitgram backend.
+ * into the Ritgram backend.
  *
  * Provides three public functions:
  *  - fetchGitHubTrending    — trending repos via GitHub Search API
@@ -52,7 +52,7 @@ interface FollowingsCacheEntry {
  * Per-token in-memory following-list cache.
  * Key: GitHub access token (identifies the authenticated user).
  * Mirrors gh-social's `userNameToFollowingUsernameListsCache` but keyed on
- * the token rather than the Clerk userId (Gitgram backend doesn't use Clerk).
+ * the token rather than the Clerk userId (Ritgram backend doesn't use Clerk).
  */
 const followingsCache = new Map<string, FollowingsCacheEntry>();
 

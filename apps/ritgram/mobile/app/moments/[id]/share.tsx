@@ -25,7 +25,7 @@ export default function ShareMomentScreen() {
       action: async () => {
         try {
           await Share.share({
-            message: `Check out this moment on Gitgram! https://gitgram.app/moments/${id}`,
+            message: `Check out this moment on Ritgram! https://ritgram.ereboslab.com/moments/${id}`,
           });
         } catch (error) {
           Alert.alert('Error', 'Failed to share');

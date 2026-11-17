@@ -146,7 +146,7 @@ export class GitHubRecommendationService {
                 (now.getTime() - repository.createdAt.getTime()) / (1000 * 60 * 60 * 24)
             );
 
-            // Get Gitgram-specific metrics
+            // Get Ritgram-specific metrics
             const gitgramMetrics = await prisma.repository.findUnique({
                 where: { id: repository.id },
                 include: {

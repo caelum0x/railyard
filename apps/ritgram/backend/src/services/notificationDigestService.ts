@@ -63,7 +63,7 @@ interface DigestPreference {
 // CONSTANTS
 // ============================================================================
 
-const APP_URL = process.env.APP_PUBLIC_URL ?? 'https://gitgram.dev';
+const APP_URL = process.env.APP_PUBLIC_URL ?? 'https://ritgram.ereboslab.com';
 const MAX_ITEMS_PER_SECTION = 10;
 const MAX_TRENDING_REPOS = 5;
 
@@ -356,8 +356,8 @@ const sendDigestForUser = async (
   const itemCount = digest.sections.reduce((sum, section) => sum + section.items.length, 0);
   const subject =
     period === 'daily'
-      ? `Your Gitgram daily digest - ${itemCount} update${itemCount !== 1 ? 's' : ''}`
-      : `Your Gitgram weekly digest - ${itemCount} update${itemCount !== 1 ? 's' : ''}`;
+      ? `Your Ritgram daily digest - ${itemCount} update${itemCount !== 1 ? 's' : ''}`
+      : `Your Ritgram weekly digest - ${itemCount} update${itemCount !== 1 ? 's' : ''}`;
 
   const jobId = enqueue({
     to: digest.user.email,
@@ -453,7 +453,7 @@ export const formatDigestHtml = (digest: DigestData): string => {
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Your Gitgram digest</title>
+  <title>Your Ritgram digest</title>
 </head>
 <body style="margin:0;padding:0;background:#f3f4f6;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;">
   <table role="presentation" width="100%" style="background:#f3f4f6;padding:24px 0;">
@@ -464,7 +464,7 @@ export const formatDigestHtml = (digest: DigestData): string => {
             <td>
               <h1 style="font-size:22px;color:#111827;margin:0 0 4px 0;">Hi ${username},</h1>
               <p style="font-size:14px;color:#6b7280;margin:0 0 24px 0;">
-                Here's what happened on Gitgram ${periodLabel}.
+                Here's what happened on Ritgram ${periodLabel}.
               </p>
               ${sectionsHtml}
               <hr style="border:none;border-top:1px solid #e5e7eb;margin:24px 0;" />

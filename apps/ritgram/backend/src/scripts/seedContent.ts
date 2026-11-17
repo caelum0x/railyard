@@ -7,7 +7,7 @@ const DEMO_USERS = [
     username: 'gitgram_official',
     email: 'hello@gitgram.dev',
     password: 'password123',
-    bio: 'Official Gitgram account. Follow us for updates!',
+    bio: 'Official Ritgram account. Follow us for updates!',
     avatar: 'https://github.com/gitgram.png',
     verified: true,
   },

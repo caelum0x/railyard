@@ -67,9 +67,9 @@ export default function ShareCheckpointButton({
       {isOpen && (
         <div className="absolute right-0 top-full z-50 mt-2 w-80 rounded-xl border border-border bg-card shadow-lg">
           <div className="p-4">
-            <h4 className="text-sm font-semibold mb-2">Share to Gitgram</h4>
+            <h4 className="text-sm font-semibold mb-2">Share to Ritgram</h4>
             <p className="text-xs text-muted mb-3">
-              Share this checkpoint as a Change Story post on your Gitgram feed.
+              Share this checkpoint as a Change Story post on your Ritgram feed.
             </p>
             <textarea
               value={caption}

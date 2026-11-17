@@ -31,9 +31,9 @@ export const sendWebhook = async (
   try {
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
-      'User-Agent': 'Gitgram-Webhook/1.0',
-      'X-Gitgram-Event': payload.event,
-      'X-Gitgram-Delivery': crypto.randomUUID(),
+      'User-Agent': 'Ritgram-Webhook/1.0',
+      'X-Ritgram-Event': payload.event,
+      'X-Ritgram-Delivery': crypto.randomUUID(),
     };
 
     if (secret) {
@@ -41,7 +41,7 @@ export const sendWebhook = async (
         .createHmac('sha256', secret)
         .update(JSON.stringify(payload))
         .digest('hex');
-      headers['X-Gitgram-Signature'] = `sha256=${signature}`;
+      headers['X-Ritgram-Signature'] = `sha256=${signature}`;
     }
 
     const response = await axios.post(url, payload, {
@@ -203,7 +203,7 @@ export const testWebhook = async (id: string, userId: string) => {
 
   const testPayload: WebhookPayload = {
     event: 'test',
-    data: { message: 'This is a test webhook delivery from Gitgram' },
+    data: { message: 'This is a test webhook delivery from Ritgram' },
     timestamp: Date.now(),
   };
 

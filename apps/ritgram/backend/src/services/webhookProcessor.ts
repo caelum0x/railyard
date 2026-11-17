@@ -109,7 +109,7 @@ interface ResolvedRepo {
 }
 
 /**
- * Look up the Gitgram user behind a forge login.
+ * Look up the Ritgram user behind a forge login.
  * GitHub: User.githubUsername (legacy) or a github ForgeConnection.
  * Gitea:  the user's gitea ForgeConnection login.
  * Returns null if no connected user is found or if they have no Account record.
@@ -140,7 +140,7 @@ async function resolveUserByForgeLogin(
 }
 
 /**
- * Look up a claimed Gitgram repository by its GitHub full name.
+ * Look up a claimed Ritgram repository by its GitHub full name.
  * Returns null if the repo is not found or has not been claimed.
  */
 async function resolveClaimedRepo(
@@ -160,7 +160,7 @@ async function resolveClaimedRepo(
 }
 
 /**
- * Create a Gitgram post associated with a user and optionally a repository.
+ * Create a Ritgram post associated with a user and optionally a repository.
  */
 async function createWebhookPost(
   accountId: string,
@@ -192,8 +192,8 @@ async function createWebhookPost(
  * Creates a post: "Pushed X commits to owner/name (branch)"
  *
  * Guards:
- * - Sender must have a connected Gitgram account (githubUsername match)
- * - The repository must be claimed on Gitgram
+ * - Sender must have a connected Ritgram account (githubUsername match)
+ * - The repository must be claimed on Ritgram
  */
 export async function processGitHubPush(
   payload: GitHubPushPayload
@@ -203,7 +203,7 @@ export async function processGitHubPush(
   const resolvedUser = await resolveUserByForgeLogin(sender.login, payload.forge ?? 'github');
   if (!resolvedUser) {
     logger.debug(
-      `webhookProcessor: push ignored — no Gitgram user for GitHub login "${sender.login}"`
+      `webhookProcessor: push ignored — no Ritgram user for GitHub login "${sender.login}"`
     );
     return;
   }
@@ -261,7 +261,7 @@ export async function processGitHubPullRequest(
   const resolvedUser = await resolveUserByForgeLogin(sender.login, payload.forge ?? 'github');
   if (!resolvedUser) {
     logger.debug(
-      `webhookProcessor: pull_request ignored — no Gitgram user for "${sender.login}"`
+      `webhookProcessor: pull_request ignored — no Ritgram user for "${sender.login}"`
     );
     return;
   }
@@ -311,7 +311,7 @@ export async function processGitHubRelease(
   const resolvedUser = await resolveUserByForgeLogin(sender.login, payload.forge ?? 'github');
   if (!resolvedUser) {
     logger.debug(
-      `webhookProcessor: release ignored — no Gitgram user for "${sender.login}"`
+      `webhookProcessor: release ignored — no Ritgram user for "${sender.login}"`
     );
     return;
   }

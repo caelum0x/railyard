@@ -397,7 +397,7 @@ export default function AccountProfileEditPage() {
 
   const handleConnectGitea = useCallback(async () => {
     if (!giteaToken.trim()) {
-      setGiteaError('Enter a Rithub (Gitea) access token')
+      setGiteaError('Enter a Rithub access token')
       return
     }
     setGiteaError('')
@@ -754,12 +754,12 @@ export default function AccountProfileEditPage() {
         </FieldGroup>
 
         <FieldGroup
-          label="Rithub (Gitea)"
+          label="Rithub"
           htmlFor="giteaToken"
           hint={
             giteaConnection
               ? undefined
-              : 'Personal access token from your Gitea instance (Settings > Applications).'
+              : 'Personal access token from your Rithub instance (Settings > Applications).'
           }
           error={giteaError}
         >
@@ -803,7 +803,7 @@ export default function AccountProfileEditPage() {
                     setGiteaToken(e.target.value)
                     setGiteaError('')
                   }}
-                  placeholder="Gitea access token"
+                  placeholder="Rithub access token"
                   className={`${giteaError ? inputErrCls : inputCls} flex-1`}
                   autoComplete="off"
                 />

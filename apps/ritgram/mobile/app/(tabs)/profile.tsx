@@ -81,8 +81,8 @@ export default function ProfileScreen() {
     if (!user) return;
     try {
       await Share.share({
-        message: `Check out @${user.username} on Gitgram`,
-        url: `https://gitgram.app/${user.username}`,
+        message: `Check out @${user.username} on Ritgram`,
+        url: `https://ritgram.ereboslab.com/${user.username}`,
       });
     } catch (error) {
       logger.error('Share profile error:', error);

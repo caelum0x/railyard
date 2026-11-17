@@ -105,7 +105,7 @@ export const repoService = {
   shareRepo: async (owner: string, name: string) => {
     const url = `${typeof window !== 'undefined' ? window.location.origin : ''}${buildRepoPath(owner, name)}`;
     if (typeof navigator !== 'undefined' && navigator.share) {
-      await navigator.share({ url, title: `${owner}/${name} on Gitgram` });
+      await navigator.share({ url, title: `${owner}/${name} on Ritgram` });
     } else if (typeof navigator !== 'undefined' && navigator.clipboard) {
       await navigator.clipboard.writeText(url);
     }

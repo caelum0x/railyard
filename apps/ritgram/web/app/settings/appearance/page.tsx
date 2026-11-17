@@ -335,7 +335,7 @@ export default function AppearanceSettingsPage() {
         <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
 
           {/* ── 1. Theme ──────────────────────────────────────────────────── */}
-          <SectionCard title="Theme" subtitle="Choose how Gitgram looks to you. Changes apply immediately.">
+          <SectionCard title="Theme" subtitle="Choose how Ritgram looks to you. Changes apply immediately.">
             <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
               {([
                 { value: 'dark', label: 'Dark' },
