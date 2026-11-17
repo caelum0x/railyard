@@ -57,7 +57,14 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: 'Ritgram - Where Code Becomes Community',
     description: 'The social platform for developers. Share GitHub projects, discover trending repositories, and connect with developers worldwide.',
-    images: ['/og-image.png'],
+    // No `images` here (found + fixed 2026-11-17): `/og-image.png` is not a
+    // real file -- there's only the file-convention `app/opengraph-image.tsx`
+    // route, and Next.js only lets that convention auto-fill `og:image`, not
+    // `twitter:image`, once an explicit `twitter.images` array is present.
+    // Confirmed live: og:image correctly resolved to
+    // `/opengraph-image?<hash>` (200) while twitter:image pointed at the
+    // nonexistent `/og-image.png` (404). Omitting `images` here lets
+    // Next.js fall back to the same opengraph-image route for Twitter too.
   },
   robots: {
     index: true,
