@@ -675,7 +675,9 @@ export const authController = {
   deleteAccount: asyncHandler(async (req: Request, res: Response) => {
     const authReq = req as AuthRequest;
     const userId = authReq.userId!;
-    const { password } = req.body;
+    // req.body is `undefined` (not `{}`) when a DELETE request has no
+    // Content-Type: application/json body — destructuring it directly 500s.
+    const { password } = req.body || {};
 
     const user = await prisma.user.findUnique({ where: { id: userId } });
     if (!user) {

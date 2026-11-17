@@ -5,7 +5,7 @@ import FeedService from '../services/feedService';
 import { AuthRequest } from '../middleware/auth';
 import { repositoryService } from '../services/repositoryService';
 import { processMentionsForPost, processMentionsForComment } from '../services/mentionService';
-import { processLinkPreviewsForPost } from '../services/linkPreviewService';
+import { processLinkPreviewsForPost, deleteLinkPreviewsForPost } from '../services/linkPreviewService';
 import { blockService } from '../services/blockService';
 import logger from '../utils/logger';
 import { uploadMedia } from '../services/storageService';
@@ -715,6 +715,60 @@ export const unlikePost = asyncHandler(async (req: AuthRequest, res: Response) =
   ]);
 
   res.json({ message: 'Post unliked', liked: false, likesCount: Math.max(0, updatedPost.likesCount) });
+});
+
+// Edits a post's text content, hashtags and linked repository. Ownership is
+// already enforced by the `requireOwnershipOrRole('Post')` route middleware,
+// so this only has to re-derive the post's new link previews + hashtag links.
+export const updatePost = asyncHandler(async (req: AuthRequest, res: Response) => {
+  // Existence + ownership are already enforced by the route's
+  // requireOwnershipOrRole('Post') middleware (404/403 before this runs).
+  const { id } = req.params;
+  const { content, hashtags, repositoryId } = req.body;
+  const trimmedContent = (content as string).trim();
+
+  const post = await prisma.post.update({
+    where: { id },
+    data: {
+      content: trimmedContent,
+      ...(repositoryId !== undefined ? { repositoryId: repositoryId || null } : {}),
+    },
+    include: {
+      user: {
+        select: { id: true, username: true, avatar: true, verified: true }
+      },
+      repository: true
+    }
+  });
+
+  // Replace the post's hashtag links when the client sent a new list.
+  if (Array.isArray(hashtags)) {
+    await prisma.postHashtag.deleteMany({ where: { postId: id } });
+    await Promise.all(
+      hashtags.map(async (tag: string) => {
+        const hashtag = await prisma.hashtag.upsert({
+          where: { name: tag },
+          create: { name: tag, count: 1 },
+          update: { count: { increment: 1 } }
+        });
+        await prisma.postHashtag.create({
+          data: { postId: id, hashtagId: hashtag.id }
+        });
+      })
+    );
+  }
+
+  // Content changed → regenerate link previews from scratch rather than
+  // leaving stale ones from the pre-edit text.
+  let linkPreviews: any[] = [];
+  try {
+    await deleteLinkPreviewsForPost(id);
+    linkPreviews = await processLinkPreviewsForPost(id, trimmedContent);
+  } catch (linkError) {
+    logger.error('Error refreshing link previews for edited post:', linkError);
+  }
+
+  res.json({ post: { ...post, linkPreviews } });
 });
 
 export const deletePost = asyncHandler(async (req: AuthRequest, res: Response) => {

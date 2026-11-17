@@ -14,6 +14,7 @@ import {
   createPostFromCheckpointValidator,
   getPostsValidator,
   postIdValidator,
+  updatePostValidator,
   createCommentValidator,
   getCommentsValidator,
 } from '../validators/postValidator';
@@ -304,6 +305,7 @@ router.get('/:id', optionalAuth, validate(postIdValidator), postController.getPo
 import { requireOwnershipOrRole } from '../middleware/authorization';
 
 router.delete('/:id', authenticate, validate(postIdValidator), requireOwnershipOrRole('Post'), postController.deletePost);
+router.put('/:id', authenticate, validate(updatePostValidator), requireOwnershipOrRole('Post'), postController.updatePost);
 
 // Comments
 router.get('/:id/comments', optionalAuth, validate(getCommentsValidator), postController.getComments);

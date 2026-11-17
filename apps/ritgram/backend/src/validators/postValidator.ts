@@ -105,7 +105,10 @@ export const postIdValidator = [
     .withMessage('Post ID must be a string'),
 ];
 
-export const createCommentValidator = [
+// Mirrors createPostValidator (also no .escape() — same reasoning: React
+// auto-escapes on render, see the NOTE above). Edit requires non-empty
+// content since the edit UI never attaches new media.
+export const updatePostValidator = [
   param('id')
     .notEmpty()
     .withMessage('Post ID is required')
@@ -114,10 +117,42 @@ export const createCommentValidator = [
   body('content')
     .trim()
     .notEmpty()
+    .withMessage('Content is required')
+    .isLength({ max: 2200 })
+    .withMessage('Content must not exceed 2200 characters'),
+  body('hashtags')
+    .optional()
+    .isArray()
+    .withMessage('Hashtags must be an array'),
+  body('hashtags.*')
+    .optional()
+    .isString()
+    .isLength({ max: 50 })
+    .withMessage('Each hashtag must be a string with max 50 characters'),
+  body('repositoryId')
+    .optional()
+    .isString()
+    .withMessage('repositoryId must be a string'),
+];
+
+export const createCommentValidator = [
+  param('id')
+    .notEmpty()
+    .withMessage('Post ID is required')
+    .isString()
+    .withMessage('Post ID must be a string'),
+  // NOTE: intentionally no .escape() here — same reasoning as
+  // createPostValidator above: every renderer of comment.content
+  // (CommentThread.tsx via linkifyText, RealTimeComments.tsx via plain
+  // JSX) relies on React's own auto-escaping, never dangerouslySetInnerHTML.
+  // .escape() only HTML-entity-mangled literal "/" in comment URLs
+  // (https://x.com -> https:&#x2F;&#x2F;x.com as stored).
+  body('content')
+    .trim()
+    .notEmpty()
     .withMessage('Comment content is required')
     .isLength({ min: 1, max: 500 })
-    .withMessage('Comment must be between 1 and 500 characters')
-    .escape(),
+    .withMessage('Comment must be between 1 and 500 characters'),
 ];
 
 export const getCommentsValidator = [
