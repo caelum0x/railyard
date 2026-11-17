@@ -130,6 +130,25 @@ services:
       GITEA__repository__DEFAULT_PRIVATE: "private"
       GITEA__actions__ENABLED: "true"
       GITEA__actions__DEFAULT_ACTIONS_URL: github
+      # --- migrations: one-click "Import from GitHub" (/repo/migrate) ----------
+      # 2026-11-17 (wave7): this section was ABSENT entirely, which per
+      # Gitea's own docs means ALLOWED_DOMAINS defaults to blank == every
+      # domain allowed, not just github.com -- the live migrate form could
+      # already hit any http(s) URL the signed-in user typed, a real SSRF
+      # surface (internal railyard-box services, cloud metadata endpoints,
+      # etc.) that nobody had scoped down yet. First attempt used literal
+      # "github.com" only -- a real live test caught that Gitea's GitHub
+      # migrator actually dials api.github.com (metadata/issues/PRs) and
+      # codeload.github.com (archive downloads) as separate hostnames, so
+      # an exact match alone 500'd every real import ("migration can only
+      # call allowed HTTP servers ... deny 'api.github.com'"). Glob
+      # wildcards fixed it. Confirmed live end-to-end after this change: a
+      # real github.com/octocat/Hello-World migration succeeds (3 commits,
+      # 3 branches); the same flow against gitlab.com now fails fast with
+      # Gitea's own "You can not import from disallowed hosts" 422 instead
+      # of ever issuing the fetch.
+      GITEA__migrations__ALLOWED_DOMAINS: "github.com,*.github.com,*.githubusercontent.com"
+      GITEA__migrations__ALLOW_LOCALNETWORKS: "false"
       # --- accounts: native Gitea auth, or Railyard SSO once registered --------
       # CLOSED (backlog item 5, was TODO(railyard-sso)): apps/console now
       # exposes a real OIDC discovery endpoint (lib/oidc.ts, /oidc/{authorize,
