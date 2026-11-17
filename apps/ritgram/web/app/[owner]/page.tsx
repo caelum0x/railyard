@@ -14,20 +14,26 @@
  *
  * Second bug found the same day, live-verified after the first fix deployed:
  * the page component's own `notFound()` above was NOT enough on its own.
- * `app/loading.tsx` exists at the root of the app and applies to every route
- * (including this one) that has no more specific `loading.tsx` of its own,
- * which makes Next.js stream an instant 200 OK loading-skeleton *shell*
- * before this async component (and its `notFound()` call) has resolved —
- * and once that shell has started streaming, the response's HTTP status is
- * already locked at 200, no matter what the deferred content later throws.
- * Confirmed live: curl on a brand-new, never-requested `/[owner]` value
- * still returned 200 with the loading-skeleton HTML, immediately after
- * confirming the backend API itself correctly 404s for that username.
- * `generateMetadata` below runs *before* any part of the route streams
- * (it has to, since it fills in `<head>`), so it is not subject to the same
- * loading.tsx/Suspense deferral — calling `notFound()` there sets a real
- * 404 status. `fetchProfile`'s `fetch()` call is automatically memoized by
- * Next.js per request, so this does not double the network call.
+ * `app/loading.tsx` used to exist at the root of the app and applied to
+ * every route (including this one) with no more specific `loading.tsx` of
+ * its own, which made Next.js stream an instant 200 OK loading-skeleton
+ * *shell* before this async component (and its `notFound()` call) had
+ * resolved — once that shell starts streaming, the response's HTTP status
+ * is locked at 200, no matter what the deferred content later throws.
+ * Confirmed live, twice: curl on a brand-new, never-requested `/[owner]`
+ * value kept returning 200 with the loading-skeleton HTML even with a
+ * `generateMetadata` below also calling `notFound()` (metadata generation
+ * turned out not to be exempt from the same deferral here — the response
+ * body literally contained `<template data-dgst="NEXT_NOT_FOUND">`, proof
+ * Next.js *did* resolve the 404 internally, just after the 200 shell had
+ * already gone out). Root `app/loading.tsx` has been deleted — this is the
+ * actual fix; every other top-level route either has its own scoped
+ * `loading.tsx` (feed/messages/search/settings, all unaffected by this
+ * deletion) or renders fast enough not to need one. `generateMetadata`
+ * below is kept anyway as a harmless, correct defensive check (and gets
+ * the `<head>` title right for a 404 if any future `loading.tsx` narrows
+ * back in on this route) — `fetchProfile`'s `fetch()` call is automatically
+ * memoized by Next.js per request, so it does not double the network call.
  *
  * All interactive state (follow button, tab switching, lazy-loaded
  * posts/repos/liked, contribution-year picker) now lives in the client
