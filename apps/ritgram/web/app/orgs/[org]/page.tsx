@@ -191,7 +191,7 @@ function FollowOrgButton({ orgId, initialIsFollowing }: FollowOrgButtonProps) {
         opacity: loading ? 0.6 : 1,
         transition: 'background 0.15s',
         background: isFollowing ? 'var(--surface-secondary)' : 'var(--primary)',
-        color: isFollowing ? 'var(--foreground)' : '#0A0C10',
+        color: isFollowing ? 'var(--foreground)' : '#000000',
         border: isFollowing ? '1px solid var(--border)' : 'none',
       }}
     >
@@ -241,8 +241,8 @@ function StarIcon() {
 }
 
 const ROLE_STYLES: Record<MemberRole, { bg: string; color: string }> = {
-  Owner: { bg: 'rgba(210, 153, 34, 0.15)', color: 'var(--warning)' },
-  Admin: { bg: 'rgba(88, 166, 255, 0.15)', color: 'var(--primary)' },
+  Owner: { bg: 'rgba(255, 159, 10, 0.15)', color: 'var(--warning)' },
+  Admin: { bg: 'rgba(0, 113, 227, 0.15)', color: 'var(--primary)' },
   Member: { bg: 'var(--surface-secondary)', color: 'var(--foreground-secondary)' },
 }
 

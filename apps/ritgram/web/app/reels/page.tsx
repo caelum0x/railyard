@@ -74,7 +74,7 @@ const LANGUAGE_COLOURS: Record<string, string> = {
 }
 
 function getLanguageColour(lang: string): string {
-  return LANGUAGE_COLOURS[lang.toLowerCase()] ?? '#8b949e'
+  return LANGUAGE_COLOURS[lang.toLowerCase()] ?? '#98989d'
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -116,13 +116,13 @@ function CodeDisplay({ code, language }: CodeDisplayProps) {
       >
         <pre
           className="text-sm leading-relaxed font-mono p-6 pt-8 select-none"
-          style={{ color: '#c9d1d9', minHeight: '100%' }}
+          style={{ color: '#f5f5f7', minHeight: '100%' }}
         >
           {lines.map((line, i) => (
             <div key={i} className="flex gap-4 group">
               <span
                 className="select-none flex-shrink-0 w-6 text-right"
-                style={{ color: '#30363d' }}
+                style={{ color: '#38383a' }}
               >
                 {i + 1}
               </span>
@@ -134,7 +134,7 @@ function CodeDisplay({ code, language }: CodeDisplayProps) {
         <div
           className="sticky bottom-0 left-0 right-0 h-16 pointer-events-none"
           style={{
-            background: `linear-gradient(to bottom, transparent, #0d1117)`,
+            background: 'rgba(0,0,0,0.5)',
           }}
         />
       </div>
@@ -297,7 +297,7 @@ function ReelCard({ reel, isActive, onAdvance }: ReelCardProps) {
   return (
     <div className="relative h-screen w-full snap-start flex flex-col overflow-hidden select-none">
       {/* ── Background: dark code editor feel ── */}
-      <div className="absolute inset-0" style={{ background: '#0d1117' }} />
+      <div className="absolute inset-0" style={{ background: '#000000' }} />
 
       {/* Subtle language-tinted top bar */}
       <div
@@ -347,7 +347,7 @@ function ReelCard({ reel, isActive, onAdvance }: ReelCardProps) {
       {/* ── Horizontal divider ── */}
       <div
         className="absolute left-4 right-4 z-10"
-        style={{ top: '62vh', height: '1px', background: '#21262d' }}
+        style={{ top: '62vh', height: '1px', background: '#2c2c2e' }}
       />
 
       {/* ── Bottom info bar ── */}
@@ -369,7 +369,7 @@ function ReelCard({ reel, isActive, onAdvance }: ReelCardProps) {
           ) : (
             <div
               className="w-8 h-8 rounded-full border border-white/20 flex items-center justify-center text-white text-xs font-bold flex-shrink-0"
-              style={{ background: '#21262d' }}
+              style={{ background: '#2c2c2e' }}
             >
               {reel.user.username[0]?.toUpperCase()}
             </div>
@@ -385,9 +385,9 @@ function ReelCard({ reel, isActive, onAdvance }: ReelCardProps) {
               }}
               className="ml-1 px-2 py-0.5 rounded text-xs font-medium"
               style={{
-                background: '#238636',
+                background: '#0071e3',
                 color: 'white',
-                border: '1px solid #2ea043',
+                border: '1px solid #0077ed',
               }}
             >
               Follow
@@ -434,7 +434,7 @@ function ReelCard({ reel, isActive, onAdvance }: ReelCardProps) {
                 key={tag}
                 href={`/hashtag/${tag.replace(/^#/, '')}`}
                 className="text-xs font-medium transition-colors"
-                style={{ color: '#58a6ff' }}
+                style={{ color: '#0071e3' }}
               >
                 #{tag.replace(/^#/, '')}
               </Link>
@@ -459,7 +459,7 @@ function ReelCard({ reel, isActive, onAdvance }: ReelCardProps) {
           ) : (
             <div
               className="w-11 h-11 rounded-full border-2 border-white/30 flex items-center justify-center text-white text-sm font-bold"
-              style={{ background: '#21262d' }}
+              style={{ background: '#2c2c2e' }}
             >
               {reel.user.username[0]?.toUpperCase()}
             </div>
@@ -467,8 +467,8 @@ function ReelCard({ reel, isActive, onAdvance }: ReelCardProps) {
           {/* Follow indicator dot */}
           {!isFollowing && (
             <div
-              className="absolute -bottom-1 -right-0.5 w-4 h-4 rounded-full border-2 border-[#0d1117] flex items-center justify-center"
-              style={{ background: '#238636' }}
+              className="absolute -bottom-1 -right-0.5 w-4 h-4 rounded-full border-2 border-[#000000] flex items-center justify-center"
+              style={{ background: '#0071e3' }}
             >
               <svg className="w-2 h-2 text-white" fill="none" stroke="currentColor" strokeWidth={3} viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
@@ -642,7 +642,7 @@ export default function ReelsPage() {
   // ── Loading state ──
   if (isLoading) {
     return (
-      <div className="fixed inset-0 flex items-center justify-center" style={{ background: '#0d1117' }}>
+      <div className="fixed inset-0 flex items-center justify-center" style={{ background: '#000000' }}>
         <div className="flex flex-col items-center gap-3">
           <div className="w-10 h-10 border-2 border-white/20 border-t-white rounded-full animate-spin" />
           <p className="text-white/50 text-sm font-mono">loading reels...</p>
@@ -654,7 +654,7 @@ export default function ReelsPage() {
   // ── Error state ──
   if (isError) {
     return (
-      <div className="fixed inset-0 flex items-center justify-center" style={{ background: '#0d1117' }}>
+      <div className="fixed inset-0 flex items-center justify-center" style={{ background: '#000000' }}>
         <div className="text-center px-6">
           <p className="text-white text-lg font-semibold mb-2">Something went wrong</p>
           <p className="text-white/50 text-sm">Could not load reels. Please try again.</p>
@@ -666,7 +666,7 @@ export default function ReelsPage() {
   // ── Empty state ──
   if (allReels.length === 0) {
     return (
-      <div className="fixed inset-0 flex items-center justify-center" style={{ background: '#0d1117' }}>
+      <div className="fixed inset-0 flex items-center justify-center" style={{ background: '#000000' }}>
         <div className="text-center px-6">
           <svg className="w-12 h-12 mx-auto mb-4 text-white/20" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
@@ -676,7 +676,7 @@ export default function ReelsPage() {
           <Link
             href="/reels/create"
             className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-semibold text-white"
-            style={{ background: '#238636' }}
+            style={{ background: '#0071e3' }}
           >
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
@@ -715,7 +715,7 @@ export default function ReelsPage() {
         href="/reels/create"
         aria-label="Create reel"
         className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2 px-4 py-2.5 rounded-full text-sm font-semibold text-white shadow-lg"
-        style={{ background: '#238636', border: '1px solid #2ea043' }}
+        style={{ background: '#0071e3', border: '1px solid #0077ed' }}
       >
         <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
@@ -763,7 +763,7 @@ export default function ReelsPage() {
         {isFetchingNextPage && (
           <div
             className="h-screen w-full snap-start flex items-center justify-center"
-            style={{ background: '#0d1117' }}
+            style={{ background: '#000000' }}
           >
             <div className="w-8 h-8 border-2 border-white/20 border-t-white rounded-full animate-spin" />
           </div>
@@ -772,7 +772,7 @@ export default function ReelsPage() {
         {!hasNextPage && allReels.length > 0 && (
           <div
             className="h-24 w-full flex items-center justify-center"
-            style={{ background: '#0d1117' }}
+            style={{ background: '#000000' }}
           >
             <p className="text-white/30 text-sm font-mono">// end of feed</p>
           </div>

@@ -273,7 +273,7 @@ export default function ExplorePage() {
                   href={buildRepoPath(ownerLogin, repo.name)}
                   className="relative bg-surface border border-border rounded-xl p-5 hover:border-primary/30 transition group overflow-hidden"
                 >
-                    <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-bl from-primary/5 to-transparent rounded-bl-full" />
+                    <div className="absolute top-0 right-0 w-32 h-32 bg-primary/10 rounded-bl-full" />
                     <div className="flex items-start gap-3">
                       {avatarUrl ? (
                         <img src={avatarUrl} alt={ownerLogin} className="w-12 h-12 rounded-xl" />

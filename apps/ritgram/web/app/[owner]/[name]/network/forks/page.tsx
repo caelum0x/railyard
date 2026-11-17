@@ -74,7 +74,7 @@ const LANGUAGE_COLORS: Record<string, string> = {
 }
 
 function getLanguageColor(language: string): string {
-  return LANGUAGE_COLORS[language] ?? '#8b949e'
+  return LANGUAGE_COLORS[language] ?? '#98989d'
 }
 
 // ─── Helpers ───────────────────────────────────────────────────────────────────

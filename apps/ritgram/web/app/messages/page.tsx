@@ -20,23 +20,10 @@ interface UserSearchResult {
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
-const GRADIENT_PALETTES = [
-  'from-violet-500 to-purple-600',
-  'from-blue-500 to-cyan-500',
-  'from-emerald-500 to-teal-600',
-  'from-orange-500 to-rose-500',
-  'from-pink-500 to-fuchsia-600',
-  'from-amber-500 to-yellow-400',
-  'from-sky-500 to-indigo-600',
-  'from-lime-500 to-green-600',
-]
+const AVATAR_BG = 'bg-primary'
 
-function gradientForUsername(username: string): string {
-  let hash = 0
-  for (let i = 0; i < username.length; i++) {
-    hash = (hash * 31 + username.charCodeAt(i)) | 0
-  }
-  return GRADIENT_PALETTES[Math.abs(hash) % GRADIENT_PALETTES.length]
+function gradientForUsername(_username: string): string {
+  return AVATAR_BG
 }
 
 function formatTimestamp(dateStr: string): string {
@@ -75,7 +62,7 @@ function Avatar({ user, size = 44, isOnline = false }: AvatarProps) {
           />
         ) : (
           <div
-            className={`w-full h-full flex items-center justify-center bg-gradient-to-br ${gradient}`}
+            className={`w-full h-full flex items-center justify-center ${gradient}`}
           >
             <span
               className="font-semibold text-white"
@@ -203,13 +190,13 @@ function NewConversationModal({ onClose, onSelect }: NewConversationModalProps) 
                 background: 'var(--background)',
                 border: '1px solid var(--border)',
                 color: 'var(--foreground)',
-                '--tw-ring-color': '#7C3AED55',
+                '--tw-ring-color': 'var(--primary)55',
               } as React.CSSProperties}
             />
             {loading && (
               <svg
                 className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 animate-spin"
-                style={{ color: '#7C3AED' }}
+                style={{ color: 'var(--primary)' }}
                 fill="none" viewBox="0 0 24 24"
               >
                 <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
@@ -309,7 +296,7 @@ function ConversationRow({ conversation, isSelected, isOnline, onClick }: Conver
           {unreadCount > 0 && (
             <span
               className="shrink-0 inline-flex items-center justify-center rounded-full text-[10px] font-bold text-white min-w-[18px] h-[18px] px-1"
-              style={{ background: '#7C3AED' }}
+              style={{ background: 'var(--primary)' }}
             >
               {unreadCount > 99 ? '99+' : unreadCount}
             </span>
@@ -447,7 +434,7 @@ export default function MessagesPage() {
             {totalUnread > 0 && (
               <span
                 className="inline-flex items-center justify-center rounded-full text-[10px] font-bold text-white min-w-[20px] h-5 px-1.5"
-                style={{ background: '#7C3AED' }}
+                style={{ background: 'var(--primary)' }}
               >
                 {totalUnread > 99 ? '99+' : totalUnread}
               </span>
@@ -457,7 +444,7 @@ export default function MessagesPage() {
             onClick={() => setShowNewConversation(true)}
             title="New message"
             className="rounded-lg p-2 transition-colors hover:bg-[var(--surface-secondary)]"
-            style={{ color: '#7C3AED' }}
+            style={{ color: 'var(--primary)' }}
           >
             <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
@@ -510,7 +497,7 @@ export default function MessagesPage() {
                 className="w-14 h-14 rounded-2xl flex items-center justify-center"
                 style={{ background: '#1A1A2E' }}
               >
-                <svg className="w-7 h-7" style={{ color: '#7C3AED' }} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+                <svg className="w-7 h-7" style={{ color: 'var(--primary)' }} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
                   <path strokeLinecap="round" strokeLinejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
                 </svg>
               </div>
@@ -546,7 +533,7 @@ export default function MessagesPage() {
           className="w-20 h-20 rounded-3xl flex items-center justify-center"
           style={{ background: '#1A1A2E' }}
         >
-          <svg className="w-10 h-10" style={{ color: '#7C3AED' }} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+          <svg className="w-10 h-10" style={{ color: 'var(--primary)' }} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
           </svg>
         </div>
@@ -561,7 +548,7 @@ export default function MessagesPage() {
         <button
           onClick={() => setShowNewConversation(true)}
           className="px-5 py-2.5 rounded-xl text-sm font-semibold text-white transition-opacity hover:opacity-90"
-          style={{ background: '#7C3AED' }}
+          style={{ background: 'var(--primary)' }}
         >
           New Message
         </button>

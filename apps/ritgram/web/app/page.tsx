@@ -92,20 +92,6 @@ function LandingPage() {
     <div className="min-h-screen bg-background overflow-hidden">
       <LandingNavbar />
 
-      {/* Animated Background */}
-      <div className="fixed inset-0 pointer-events-none">
-        <div className="absolute inset-0 opacity-20">
-          <div className="absolute inset-0" style={{
-            backgroundImage: `linear-gradient(rgba(88, 166, 255, 0.1) 1px, transparent 1px),
-                             linear-gradient(90deg, rgba(88, 166, 255, 0.1) 1px, transparent 1px)`,
-            backgroundSize: '50px 50px'
-          }} />
-        </div>
-        <div className="absolute top-20 left-20 w-72 h-72 bg-primary/20 rounded-full blur-3xl animate-pulse" />
-        <div className="absolute bottom-20 right-20 w-96 h-96 bg-accent/20 rounded-full blur-3xl animate-pulse" style={{ animationDelay: '1s' }} />
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-primary/5 rounded-full blur-3xl" />
-      </div>
-
       {/* Hero Section */}
       <section className="relative pt-32 pb-20 px-4">
         <div className="max-w-7xl mx-auto text-center">
@@ -129,7 +115,7 @@ function LandingPage() {
             Where Code
             <br />
             Becomes{' '}
-            <span className="bg-gradient-to-r from-primary via-accent to-primary bg-clip-text text-transparent">
+            <span className="text-primary">
               Community
             </span>
           </motion.h1>
@@ -209,7 +195,7 @@ function LandingPage() {
                 transition={{ delay: i * 0.1 }}
                 className="text-center"
               >
-                <div className="text-3xl md:text-4xl font-bold bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
+                <div className="text-3xl md:text-4xl font-bold text-primary">
                   {stat.value}
                 </div>
                 <div className="text-sm text-foreground-secondary mt-1">{stat.label}</div>
@@ -268,7 +254,7 @@ function LandingPage() {
             >
               <h2 className="text-3xl md:text-4xl font-bold text-foreground mb-6">
                 Powered by{' '}
-                <span className="bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
+                <span className="text-primary">
                   GitHub
                 </span>
               </h2>
@@ -308,9 +294,9 @@ function LandingPage() {
               className="relative"
             >
               {/* Mock GitHub Card */}
-              <div className="bg-card border border-border rounded-xl p-6 shadow-2xl shadow-primary/5">
+              <div className="bg-card border border-border rounded-xl p-6">
                 <div className="flex items-center gap-3 mb-4">
-                  <div className="w-10 h-10 rounded-full bg-gradient-to-br from-primary to-accent" />
+                  <div className="w-10 h-10 rounded-full bg-primary/10" />
                   <div>
                     <div className="font-semibold text-foreground text-sm">developer</div>
                     <div className="text-xs text-foreground-secondary">shared a repository</div>
@@ -390,7 +376,7 @@ function LandingPage() {
                 transition={{ delay: i * 0.1 }}
                 className={`p-6 rounded-xl border transition-all ${
                   plan.highlighted
-                    ? 'bg-card border-primary shadow-lg shadow-primary/10 scale-105'
+                    ? 'bg-card border-primary'
                     : 'bg-card/50 border-border hover:border-primary/30'
                 }`}
               >
@@ -446,7 +432,7 @@ function LandingPage() {
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
-            className="p-12 rounded-2xl bg-gradient-to-r from-primary/10 to-accent/10 border border-primary/20"
+            className="p-12 rounded-2xl bg-primary/10 border border-primary/20"
           >
             <h2 className="text-3xl md:text-4xl font-bold text-foreground mb-4">
               Ready to Join?
@@ -513,7 +499,7 @@ function AuthenticatedHome() {
   const [refreshKey, setRefreshKey] = useState(0)
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+    <div className="min-h-screen bg-background">
       <Navigation />
       <div className="max-w-2xl mx-auto px-4 py-8">
         <CreatePost onPostCreated={() => setRefreshKey(k => k + 1)} />

@@ -236,7 +236,7 @@ export default function CreatePost({ onPostCreated }: { onPostCreated?: () => vo
       )}
 
       <div className="flex gap-3 relative">
-        <div className="w-10 h-10 rounded-full bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center text-white font-bold flex-shrink-0">
+        <div className="w-10 h-10 rounded-full bg-primary flex items-center justify-center text-white font-bold flex-shrink-0">
           {user?.avatar ? (
             <img src={user.avatar} alt={displayName} className="w-10 h-10 rounded-full object-cover" />
           ) : (

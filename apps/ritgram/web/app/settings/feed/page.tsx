@@ -134,7 +134,7 @@ function Toggle({ checked, onChange, disabled = false }: ToggleProps) {
         border: 'none',
         cursor: disabled ? 'not-allowed' : 'pointer',
         transition: 'background-color 0.2s',
-        backgroundColor: disabled ? '#3a3a5c' : checked ? '#7C3AED' : '#3a3a5c',
+        backgroundColor: disabled ? '#3a3a5c' : checked ? 'var(--primary)' : '#3a3a5c',
         flexShrink: 0,
         opacity: disabled ? 0.5 : 1,
       }}
@@ -211,8 +211,8 @@ function CheckboxItem({ label, checked, onChange }: CheckboxItemProps) {
           width: '18px',
           height: '18px',
           borderRadius: '4px',
-          border: `2px solid ${checked ? '#7C3AED' : '#4b5563'}`,
-          backgroundColor: checked ? '#7C3AED' : 'transparent',
+          border: `2px solid ${checked ? 'var(--primary)' : '#4b5563'}`,
+          backgroundColor: checked ? 'var(--primary)' : 'transparent',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
@@ -298,7 +298,7 @@ function SliderRow({ label, description, value, min, max, step, leftLabel, right
           WebkitAppearance: 'none',
           height: '6px',
           borderRadius: '9999px',
-          background: `linear-gradient(to right, #7C3AED ${pct}%, #3a3a5c ${pct}%)`,
+          background: `linear-gradient(to right, var(--primary) ${pct}%, var(--surface-secondary) ${pct}%)`,
           outline: 'none',
           cursor: 'pointer',
         }}
@@ -483,7 +483,7 @@ export default function FeedSettingsPage() {
             onClick={() => window.location.reload()}
             style={{
               padding: '10px 24px',
-              backgroundColor: '#7C3AED',
+              backgroundColor: 'var(--primary)',
               color: '#fff',
               border: 'none',
               borderRadius: '8px',
@@ -710,14 +710,14 @@ export default function FeedSettingsPage() {
                   WebkitAppearance: 'none',
                   height: '6px',
                   borderRadius: '9999px',
-                  background: `linear-gradient(to right, #7C3AED ${settings.recencyBias}%, #3a3a5c ${settings.recencyBias}%)`,
+                  background: `linear-gradient(to right, var(--primary) ${settings.recencyBias}%, var(--surface-secondary) ${settings.recencyBias}%)`,
                   outline: 'none',
                   cursor: 'pointer',
                 }}
               />
               <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '6px' }}>
                 <span style={{ fontSize: '12px', color: '#4b5563' }}>Prefer trending</span>
-                <span style={{ fontSize: '12px', color: '#7C3AED', fontWeight: 600 }}>
+                <span style={{ fontSize: '12px', color: 'var(--primary)', fontWeight: 600 }}>
                   {settings.recencyBias < 35 ? 'Trending' : settings.recencyBias > 65 ? 'Newest' : 'Balanced'}
                 </span>
                 <span style={{ fontSize: '12px', color: '#4b5563' }}>Prefer newest</span>
@@ -771,7 +771,7 @@ export default function FeedSettingsPage() {
               flex: 1,
               minWidth: '180px',
               padding: '12px 24px',
-              backgroundColor: saving ? '#5b21b6' : '#7C3AED',
+              backgroundColor: saving ? '#5b21b6' : 'var(--primary)',
               color: '#fff',
               border: 'none',
               borderRadius: '8px',

@@ -112,9 +112,9 @@ export default function CodeBlock({
   const lines = code.split('\n');
 
   return (
-    <div className="rounded-lg overflow-hidden border border-gray-700 bg-[#0d1117] my-3">
+    <div className="rounded-lg overflow-hidden border border-gray-700 bg-[#000000] my-3">
       {/* Header */}
-      <div className="flex items-center justify-between px-4 py-2 bg-[#161b22] border-b border-gray-700">
+      <div className="flex items-center justify-between px-4 py-2 bg-[#1c1c1e] border-b border-gray-700">
         <div className="flex items-center gap-3">
           {/* Terminal dots */}
           <div className="flex items-center gap-1.5">
@@ -209,7 +209,7 @@ export default function CodeBlock({
 // Inline code component for single backticks
 export function InlineCode({ children }: { children: React.ReactNode }) {
   return (
-    <code className="px-1.5 py-0.5 mx-0.5 rounded bg-gray-800 text-pink-400 text-sm font-mono">
+    <code className="px-1.5 py-0.5 mx-0.5 rounded bg-gray-800 text-primary text-sm font-mono">
       {children}
     </code>
   );

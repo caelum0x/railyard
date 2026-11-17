@@ -202,7 +202,7 @@ export default function GitHubProfileCard({
         <button
           onClick={() => followMutation.mutate()}
           disabled={followMutation.isPending || followMutation.isSuccess}
-          className="flex-1 py-2 rounded-lg text-sm font-medium bg-purple-600 text-white hover:bg-purple-700 disabled:opacity-60 disabled:cursor-not-allowed transition-colors"
+          className="flex-1 py-2 rounded-lg text-sm font-medium bg-primary text-white hover:bg-primary disabled:opacity-60 disabled:cursor-not-allowed transition-colors"
           aria-label={`Follow ${displayName} on Ritgram`}
         >
           {followMutation.isPending

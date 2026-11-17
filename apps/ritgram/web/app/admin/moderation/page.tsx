@@ -101,7 +101,7 @@ function StatCard({
     green: 'bg-green-50 dark:bg-green-900/30 border-green-200 dark:border-green-800',
     blue: 'bg-blue-50 dark:bg-blue-900/30 border-blue-200 dark:border-blue-800',
     orange: 'bg-orange-50 dark:bg-orange-900/30 border-orange-200 dark:border-orange-800',
-    purple: 'bg-purple-50 dark:bg-purple-900/30 border-purple-200 dark:border-purple-800',
+    purple: 'bg-primary dark:bg-primary/30 border-primary dark:border-primary',
   };
 
   const textColorClasses: Record<string, string> = {
@@ -111,7 +111,7 @@ function StatCard({
     green: 'text-green-700 dark:text-green-300',
     blue: 'text-blue-700 dark:text-blue-300',
     orange: 'text-orange-700 dark:text-orange-300',
-    purple: 'text-purple-700 dark:text-purple-300',
+    purple: 'text-primary dark:text-primary',
   };
 
   return (
@@ -180,7 +180,7 @@ function ReportCard({
             </span>
           )}
           {report.autoFlagged && (
-            <span className="px-2 py-0.5 text-xs font-semibold bg-purple-500 text-white rounded-full">
+            <span className="px-2 py-0.5 text-xs font-semibold bg-primary text-white rounded-full">
               AUTO-FLAGGED
             </span>
           )}
@@ -943,7 +943,7 @@ export default function ModerationPage() {
                           {log.action}
                         </span>
                         {log.automated && (
-                          <span className="ml-1 px-1 py-0.5 text-xs bg-purple-100 text-purple-800 rounded">
+                          <span className="ml-1 px-1 py-0.5 text-xs bg-primary text-primary rounded">
                             AUTO
                           </span>
                         )}

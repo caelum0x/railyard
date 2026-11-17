@@ -23,23 +23,10 @@ interface UserSearchProps {
   className?: string
 }
 
-const GRADIENT_PALETTES = [
-  'from-violet-500 to-purple-600',
-  'from-blue-500 to-cyan-500',
-  'from-emerald-500 to-teal-600',
-  'from-orange-500 to-rose-500',
-  'from-pink-500 to-fuchsia-600',
-  'from-amber-500 to-yellow-400',
-  'from-sky-500 to-indigo-600',
-  'from-lime-500 to-green-600',
-]
+const AVATAR_BG = 'bg-primary'
 
-function getGradientForUsername(username: string): string {
-  let hash = 0
-  for (let i = 0; i < username.length; i++) {
-    hash = (hash * 31 + username.charCodeAt(i)) | 0
-  }
-  return GRADIENT_PALETTES[Math.abs(hash) % GRADIENT_PALETTES.length]
+function getGradientForUsername(_username: string): string {
+  return AVATAR_BG
 }
 
 function useDebounce<T>(value: T, delay: number): T {
@@ -257,7 +244,7 @@ export default function UserSearch({ onSelect, placeholder = 'Search users…', 
                           />
                         ) : (
                           <div
-                            className={`flex h-full w-full items-center justify-center bg-gradient-to-br ${gradient}`}
+                            className={`flex h-full w-full items-center justify-center ${gradient}`}
                             aria-hidden="true"
                           >
                             <span className="text-sm font-semibold text-white">{initial}</span>

@@ -127,7 +127,7 @@ export default function WelcomePage() {
             <div
               className="flex items-center justify-center gap-3 w-full py-3.5 rounded-xl font-semibold text-base"
               style={{
-                backgroundColor: 'rgba(35, 134, 54, 0.15)',
+                backgroundColor: 'rgba(0, 113, 227, 0.15)',
                 border: '1px solid var(--accent)',
                 color: 'var(--accent)',
               }}

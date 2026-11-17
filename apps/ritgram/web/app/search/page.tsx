@@ -330,7 +330,7 @@ function Avatar({
   return (
     <div
       className={`${sizeClass} rounded-full flex items-center justify-center text-xs font-bold`}
-      style={{ background: 'linear-gradient(135deg,#7C3AED,#a855f7)', color: '#fff' }}
+      style={{ background: 'var(--primary)', color: '#fff' }}
     >
       {username[0]?.toUpperCase() ?? '?'}
     </div>
@@ -405,7 +405,7 @@ function PeopleCard({ user }: { user: SearchUser }) {
         style={
           following
             ? {}
-            : { background: 'linear-gradient(135deg,#7C3AED,#a855f7)' }
+            : { background: 'var(--primary)' }
         }
         aria-label={following ? `Unfollow ${handle}` : `Follow ${handle}`}
       >
@@ -496,7 +496,7 @@ function SnippetCard({ snippet }: { snippet: SearchSnippet }) {
       </div>
       <pre
         className="px-4 py-3 text-xs font-mono overflow-hidden leading-5 select-none"
-        style={{ color: '#8b949e', background: 'rgba(0,0,0,0.25)' }}
+        style={{ color: '#98989d', background: 'rgba(0,0,0,0.25)' }}
       >
         {previewLines}
         {snippet.code.split('\n').length > 3 && (
@@ -707,7 +707,7 @@ function EmptyState({ type, query }: { type: string; query: string }) {
         className="w-14 h-14 rounded-2xl flex items-center justify-center mx-auto mb-4"
         style={{ background: 'rgba(124,58,237,0.12)' }}
       >
-        <svg className="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="#7C3AED">
+        <svg className="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="var(--primary)">
           <path
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -753,9 +753,9 @@ function SectionHeader({
         <button
           onClick={() => onShowAll(showAllTab)}
           className="text-xs font-medium transition-colors"
-          style={{ color: '#7C3AED' }}
-          onMouseEnter={(e) => (e.currentTarget.style.color = '#a855f7')}
-          onMouseLeave={(e) => (e.currentTarget.style.color = '#7C3AED')}
+          style={{ color: 'var(--primary)' }}
+          onMouseEnter={(e) => (e.currentTarget.style.color = '#0071e3')}
+          onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--primary)')}
         >
           Show all
         </button>
@@ -1184,7 +1184,7 @@ function SearchPageInner() {
               {/* Search icon */}
               <svg
                 className="absolute left-4 top-1/2 -translate-y-1/2 w-4.5 h-4.5 pointer-events-none"
-                style={{ color: '#7C3AED' }}
+                style={{ color: 'var(--primary)' }}
                 fill="none"
                 viewBox="0 0 24 24"
                 stroke="currentColor"
@@ -1229,7 +1229,7 @@ function SearchPageInner() {
                   className="absolute right-3 top-1/2 -translate-y-1/2 hidden sm:flex items-center gap-0.5 px-1.5 py-0.5 rounded text-xs"
                   style={{
                     background: 'rgba(124,58,237,0.1)',
-                    color: '#7C3AED',
+                    color: 'var(--primary)',
                     border: '1px solid rgba(124,58,237,0.25)',
                     fontFamily: 'inherit',
                   }}
@@ -1263,7 +1263,7 @@ function SearchPageInner() {
               type="submit"
               disabled={loading || !inputValue.trim()}
               className="shrink-0 px-5 py-3.5 rounded-xl text-sm font-semibold text-white transition-opacity disabled:opacity-50"
-              style={{ background: 'linear-gradient(135deg,#7C3AED,#a855f7)' }}
+              style={{ background: 'var(--primary)' }}
             >
               Search
             </button>
@@ -1290,7 +1290,7 @@ function SearchPageInner() {
                         type="button"
                         onClick={() => { clearRecentSearches(); setRecentSearches([]) }}
                         className="text-xs transition-colors"
-                        style={{ color: '#7C3AED' }}
+                        style={{ color: 'var(--primary)' }}
                       >
                         Clear all
                       </button>
@@ -1347,7 +1347,7 @@ function SearchPageInner() {
                         onMouseEnter={(e) => (e.currentTarget.style.background = 'rgba(124,58,237,0.08)')}
                         onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
                       >
-                        <svg className="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="#7C3AED">
+                        <svg className="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="var(--primary)">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                         </svg>
                         <span className="text-sm text-foreground">{s}</span>
@@ -1365,7 +1365,7 @@ function SearchPageInner() {
             {trendingLoading ? (
               <section>
                 <div className="flex items-center gap-2 mb-4">
-                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="#7C3AED">
+                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="var(--primary)">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
                   </svg>
                   <h2 className="text-sm font-semibold text-foreground-secondary uppercase tracking-wider">
@@ -1391,7 +1391,7 @@ function SearchPageInner() {
             ) : trendingSearches.length > 0 ? (
               <section>
                 <div className="flex items-center gap-2 mb-4">
-                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="#7C3AED">
+                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="var(--primary)">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
                   </svg>
                   <h2 className="text-sm font-semibold text-foreground-secondary uppercase tracking-wider">
@@ -1426,7 +1426,7 @@ function SearchPageInner() {
                         )}
                       </div>
                       <svg
-                        className="w-4 h-4 text-foreground-secondary shrink-0 transition-colors group-hover:text-purple-400"
+                        className="w-4 h-4 text-foreground-secondary shrink-0 transition-colors group-hover:text-primary"
                         fill="none" viewBox="0 0 24 24" stroke="currentColor"
                       >
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
@@ -1447,7 +1447,7 @@ function SearchPageInner() {
                     type="button"
                     onClick={() => { clearRecentSearches(); setRecentSearches([]) }}
                     className="text-xs transition-colors"
-                    style={{ color: '#7C3AED' }}
+                    style={{ color: 'var(--primary)' }}
                   >
                     Clear all
                   </button>
@@ -1508,7 +1508,7 @@ function SearchPageInner() {
                       className="w-10 h-10 rounded-full flex items-center justify-center transition-colors"
                       style={{ background: 'rgba(124,58,237,0.15)' }}
                     >
-                      <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="#7C3AED">
+                      <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="var(--primary)">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={link.d} />
                       </svg>
                     </div>
@@ -1548,14 +1548,14 @@ function SearchPageInner() {
                     className="flex-1 px-3 py-2 rounded-lg text-xs font-semibold transition-all whitespace-nowrap"
                     style={
                       isActive
-                        ? { background: 'linear-gradient(135deg,#7C3AED,#a855f7)', color: '#fff' }
-                        : { color: '#8b949e' }
+                        ? { background: 'var(--primary)', color: '#fff' }
+                        : { color: '#98989d' }
                     }
                     onMouseEnter={(e) => {
                       if (!isActive) e.currentTarget.style.color = '#e6edf3'
                     }}
                     onMouseLeave={(e) => {
-                      if (!isActive) e.currentTarget.style.color = '#8b949e'
+                      if (!isActive) e.currentTarget.style.color = '#98989d'
                     }}
                   >
                     {tab.label}
@@ -1775,7 +1775,7 @@ function SearchPageInner() {
               <div className="flex justify-center py-6">
                 <div
                   className="w-6 h-6 rounded-full border-2 border-t-transparent animate-spin"
-                  style={{ borderColor: 'rgba(124,58,237,0.4)', borderTopColor: '#7C3AED' }}
+                  style={{ borderColor: 'rgba(124,58,237,0.4)', borderTopColor: 'var(--primary)' }}
                 />
               </div>
             )}

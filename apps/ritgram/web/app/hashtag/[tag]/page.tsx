@@ -163,7 +163,7 @@ export default function HashtagPage() {
       {/* Header */}
       <div
         style={{
-          background: 'linear-gradient(135deg, #1A0A2E 0%, #0F0F1A 60%)',
+          background: '#0F0F1A',
           borderBottom: '1px solid #2D2D50',
           padding: '32px 16px 24px',
         }}
@@ -189,7 +189,7 @@ export default function HashtagPage() {
                   letterSpacing: '-0.02em',
                 }}
               >
-                <span style={{ color: '#7C3AED' }}>#</span>
+                <span style={{ color: 'var(--primary)' }}>#</span>
                 {tag}
               </h1>
               {total != null && (
@@ -211,9 +211,9 @@ export default function HashtagPage() {
               style={{
                 padding: '10px 24px',
                 borderRadius: '9999px',
-                border: following ? '2px solid #7C3AED' : 'none',
-                background: following ? 'transparent' : '#7C3AED',
-                color: following ? '#7C3AED' : '#FFFFFF',
+                border: following ? '2px solid var(--primary)' : 'none',
+                background: following ? 'transparent' : 'var(--primary)',
+                color: following ? 'var(--primary)' : '#FFFFFF',
                 fontWeight: 700,
                 fontSize: '0.9rem',
                 cursor: followLoading ? 'not-allowed' : 'pointer',
@@ -255,8 +255,8 @@ export default function HashtagPage() {
                 background: 'none',
                 border: 'none',
                 borderBottom:
-                  sort === option.value ? '2px solid #7C3AED' : '2px solid transparent',
-                color: sort === option.value ? '#7C3AED' : '#94A3B8',
+                  sort === option.value ? '2px solid var(--primary)' : '2px solid transparent',
+                color: sort === option.value ? 'var(--primary)' : '#94A3B8',
                 fontWeight: sort === option.value ? 700 : 500,
                 fontSize: '0.9rem',
                 cursor: 'pointer',
@@ -306,7 +306,7 @@ export default function HashtagPage() {
             }}
           >
             <div style={{ fontSize: '3rem', marginBottom: '12px' }}>
-              <span style={{ color: '#7C3AED', opacity: 0.4 }}>#</span>
+              <span style={{ color: 'var(--primary)', opacity: 0.4 }}>#</span>
             </div>
             <p style={{ fontWeight: 600, fontSize: '1rem', color: '#94A3B8' }}>
               No posts yet for #{tag}
@@ -359,7 +359,7 @@ function LoadingSpinner({ small = false }: { small?: boolean }) {
           width: size,
           height: size,
           border: `${border}px solid #2D2D50`,
-          borderTopColor: '#7C3AED',
+          borderTopColor: 'var(--primary)',
           borderRadius: '50%',
           animation: 'gg-spin 0.7s linear infinite',
         }}

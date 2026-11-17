@@ -231,7 +231,7 @@ export function EmbedModal({ isOpen, onClose, id, name, embedType = 'post' }: Em
             Embed code
           </label>
           <div className="relative">
-            <pre className="rounded-lg bg-[#0d1117] border border-[var(--border)] px-4 py-3 text-xs text-[#c9d1d9] font-mono overflow-x-auto whitespace-pre leading-relaxed">
+            <pre className="rounded-lg bg-[#000000] border border-[var(--border)] px-4 py-3 text-xs text-[#f5f5f7] font-mono overflow-x-auto whitespace-pre leading-relaxed">
               {embedCode}
             </pre>
             <button

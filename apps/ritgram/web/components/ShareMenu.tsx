@@ -117,7 +117,7 @@ export function ShareMenu({ url, title, description, postId }: ShareMenuProps) {
       const dataUrl = await toPng(captureRef.current, {
         pixelRatio: 2,
         cacheBust: true,
-        backgroundColor: '#0d1117',
+        backgroundColor: '#000000',
       })
 
       const link = document.createElement('a')
@@ -281,7 +281,7 @@ export function ShareMenu({ url, title, description, postId }: ShareMenuProps) {
           style={{
             width: 600,
             padding: 40,
-            backgroundColor: '#0d1117',
+            backgroundColor: '#000000',
             color: '#e6edf3',
             fontFamily: 'system-ui, -apple-system, sans-serif',
             display: 'flex',
@@ -291,13 +291,13 @@ export function ShareMenu({ url, title, description, postId }: ShareMenuProps) {
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <span style={{ fontSize: 22, fontWeight: 800, color: '#58a6ff' }}>Ritgram</span>
+            <span style={{ fontSize: 22, fontWeight: 800, color: '#0071e3' }}>Ritgram</span>
           </div>
           <h2 style={{ fontSize: 28, fontWeight: 700, lineHeight: 1.25, margin: 0 }}>
             {title}
           </h2>
           {description && (
-            <p style={{ fontSize: 16, lineHeight: 1.5, color: '#8b949e', margin: 0 }}>
+            <p style={{ fontSize: 16, lineHeight: 1.5, color: '#98989d', margin: 0 }}>
               {description.slice(0, 280)}
             </p>
           )}

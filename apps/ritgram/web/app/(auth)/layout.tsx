@@ -1,10 +1,6 @@
 'use client'
 
 import { motion } from 'framer-motion'
-import { AnimatedStats } from './components/AnimatedStats'
-import { ProjectShowcase } from './components/ProjectShowcase'
-import { LiveActivity } from './components/LiveActivity'
-import { Testimonials } from './components/Testimonials'
 
 export default function AuthLayout({
   children,
@@ -18,14 +14,12 @@ export default function AuthLayout({
         initial={{ opacity: 0, x: -20 }}
         animate={{ opacity: 1, x: 0 }}
         transition={{ duration: 0.6 }}
-        className="hidden lg:flex lg:w-1/2 relative bg-gradient-to-br from-background-light via-background to-background-dark p-12 items-center justify-center overflow-hidden"
+        className="hidden lg:flex lg:w-1/2 relative bg-primary/10 p-12 items-center justify-center overflow-hidden"
       >
         {/* Animated Background Grid */}
         <div className="absolute inset-0 opacity-20">
           <div className="absolute inset-0" style={{
-            backgroundImage: `linear-gradient(rgba(88, 166, 255, 0.1) 1px, transparent 1px),
-                             linear-gradient(90deg, rgba(88, 166, 255, 0.1) 1px, transparent 1px)`,
-            backgroundSize: '50px 50px'
+            backgroundColor: 'transparent'
           }} />
         </div>
 
@@ -44,7 +38,7 @@ export default function AuthLayout({
             <h1 className="text-5xl font-bold text-foreground leading-tight">
               Where Code<br />
               Becomes<br />
-              <span className="bg-gradient-to-r from-primary via-accent to-primary bg-clip-text text-transparent">
+              <span className="text-primary">
                 Community
               </span>
             </h1>
@@ -54,17 +48,14 @@ export default function AuthLayout({
             </p>
           </div>
 
-          {/* Animated Stats */}
-          <AnimatedStats />
-
           {/* Feature List */}
           <div className="space-y-3">
             {[
-              { icon: '🚀', text: 'Share GitHub projects as social posts' },
-              { icon: '🔍', text: 'Discover trending repositories' },
-              { icon: '🌍', text: 'Connect with developers globally' },
-              { icon: '💼', text: 'Build your coding portfolio' }
-            ].map((feature, i) => (
+              'Share GitHub projects as social posts',
+              'Discover trending repositories',
+              'Connect with developers globally',
+              'Build your coding portfolio'
+            ].map((text, i) => (
               <motion.div
                 key={i}
                 initial={{ opacity: 0, x: -20 }}
@@ -72,20 +63,13 @@ export default function AuthLayout({
                 transition={{ delay: 0.2 + i * 0.1 }}
                 className="flex items-center gap-3 text-foreground-secondary"
               >
-                <span className="text-2xl">{feature.icon}</span>
-                <span>{feature.text}</span>
+                <svg className="w-5 h-5 text-primary flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                </svg>
+                <span>{text}</span>
               </motion.div>
             ))}
           </div>
-
-          {/* Project Showcase */}
-          <ProjectShowcase />
-
-          {/* Live Activity */}
-          <LiveActivity />
-
-          {/* Testimonials */}
-          <Testimonials />
         </div>
       </motion.div>
 

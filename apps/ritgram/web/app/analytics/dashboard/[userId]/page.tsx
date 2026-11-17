@@ -136,7 +136,7 @@ function InteractionBreakdownChart({ data }: {
     likes: '#ef4444',
     comments: '#3b82f6',
     saves: '#f59e0b',
-    shares: '#8b5cf6',
+    shares: '#0071e3',
   }
 
   const totalCount = data.reduce((sum, d) => sum + d.count, 0)
@@ -574,7 +574,7 @@ export default function UserAnalyticsDashboard() {
                 <h3 className="text-lg font-semibold text-foreground mb-4">Engagement Rate Trend</h3>
                 <EngagementTrendChart
                   data={engagementData.dailyEngagement}
-                  color="#8b5cf6"
+                  color="#0071e3"
                 />
               </div>
               <div className="bg-surface rounded-xl p-6 border border-border">

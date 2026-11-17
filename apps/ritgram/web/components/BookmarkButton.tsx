@@ -55,8 +55,8 @@ export default function BookmarkButton({
       disabled={isPending}
       aria-label={isSaved ? 'Remove bookmark' : 'Bookmark'}
       aria-pressed={isSaved}
-      className={`inline-flex items-center justify-center transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7C3AED] rounded disabled:opacity-50 ${className}`}
-      style={{ color: isSaved ? '#7C3AED' : 'var(--foreground-secondary, #8b949e)' }}
+      className={`inline-flex items-center justify-center transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] rounded disabled:opacity-50 ${className}`}
+      style={{ color: isSaved ? 'var(--primary)' : 'var(--foreground-secondary, #98989d)' }}
     >
       <svg
         viewBox="0 0 24 24"

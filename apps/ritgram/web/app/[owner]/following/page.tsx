@@ -15,7 +15,7 @@ const API_URL =
 const COLORS = {
   bg: '#0F0F1A',
   surface: '#1A1A2E',
-  primary: '#7C3AED',
+  primary: 'var(--primary)',
   primaryHover: '#6D28D9',
   border: '#2D2D4E',
   textPrimary: '#F1F0FF',

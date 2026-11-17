@@ -132,10 +132,10 @@ function OpenIcon({ size = 16 }: { size?: number }) {
 function ClosedIcon({ size = 16 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 16 16" fill="none" aria-label="Closed issue" role="img">
-      <circle cx="8" cy="8" r="6.5" fill="#8b949e" stroke="#8b949e" strokeWidth="1.5" />
+      <circle cx="8" cy="8" r="6.5" fill="#98989d" stroke="#98989d" strokeWidth="1.5" />
       <path
         d="M5 8l2 2 4-4"
-        stroke="#0d1117"
+        stroke="#000000"
         strokeWidth="1.5"
         strokeLinecap="round"
         strokeLinejoin="round"

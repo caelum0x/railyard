@@ -66,8 +66,22 @@ api.interceptors.response.use(
     // Initialize retry count
     originalRequest._retryCount = originalRequest._retryCount || 0
 
+    // The global AuthBootstrap (app/providers.tsx) calls GET /auth/me on every
+    // page load, on every route, public or not, to silently populate auth
+    // state. For a signed-out visitor this 401 is the normal, expected
+    // result -- not a session that needs recovering -- so it must never
+    // trigger the hard redirect below. Without this guard, every anonymous
+    // visit to any page (including /login and /register themselves) forced
+    // a `window.location.href = '/login'` a second or two after load: the
+    // reload re-ran AuthBootstrap, 401'd again, and redirected again,
+    // forever. Found live 2026-11-17 while verifying the design pass --
+    // confirmed via a fresh, cookie-less browser context repeatedly bounced
+    // from /register to /login in a loop.
+    const isAuthCheckRequest = typeof originalRequest.url === 'string' &&
+      (originalRequest.url.includes('/auth/me') || originalRequest.url.includes('/auth/refresh'))
+
     // Handle 401 unauthorized - try token refresh
-    if (error.response?.status === 401 && !originalRequest._retry) {
+    if (error.response?.status === 401 && !originalRequest._retry && !isAuthCheckRequest) {
       originalRequest._retry = true
 
       const refreshed = await refreshAccessToken()

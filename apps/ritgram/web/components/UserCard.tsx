@@ -70,7 +70,7 @@ function Avatar({ user, size }: { user: UserCardUser; size: 'sm' | 'lg' }) {
 
   return (
     <div
-      className={`${sizeClass} rounded-full bg-gradient-to-br from-[var(--primary)]/60 to-purple-600/60 flex items-center justify-center shrink-0`}
+      className={`${sizeClass} rounded-full bg-primary/10 flex items-center justify-center shrink-0`}
       aria-hidden="true"
     >
       <span className={`${textClass} font-semibold text-white`}>

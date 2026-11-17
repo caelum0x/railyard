@@ -308,7 +308,7 @@ export default function SearchBar({ placeholder = 'Search...', className = '', a
           onBlur={handleBlur}
           onKeyDown={handleKeyDown}
           placeholder={placeholder}
-          className="w-full pl-9 pr-8 py-2 rounded-lg border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 text-sm text-gray-900 dark:text-gray-100 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition"
+          className="w-full pl-9 pr-8 py-2 rounded-lg border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 text-sm text-gray-900 dark:text-gray-100 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition"
         />
 
         {/* Clear button */}
@@ -355,7 +355,7 @@ export default function SearchBar({ placeholder = 'Search...', className = '', a
             const isActive = idx === activeIndex;
             const baseClasses = `flex items-center gap-3 px-3 py-2 cursor-pointer text-sm transition-colors ${
               isActive
-                ? 'bg-purple-50 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300'
+                ? 'bg-primary dark:bg-primary/30 text-primary dark:text-primary'
                 : 'hover:bg-gray-50 dark:hover:bg-gray-700 text-gray-800 dark:text-gray-200'
             }`;
 
@@ -408,7 +408,7 @@ export default function SearchBar({ placeholder = 'Search...', className = '', a
                           unoptimized
                         />
                       ) : (
-                        <span className="h-6 w-6 rounded-full bg-gradient-to-br from-purple-400 to-pink-400 shrink-0 flex items-center justify-center text-white text-xs font-bold">
+                        <span className="h-6 w-6 rounded-full bg-primary shrink-0 flex items-center justify-center text-white text-xs font-bold">
                           {item.user.username[0]?.toUpperCase() ?? '?'}
                         </span>
                       )}
@@ -437,12 +437,12 @@ export default function SearchBar({ placeholder = 'Search...', className = '', a
 
                   {item.kind === 'search' && (
                     <>
-                      <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 shrink-0 text-purple-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                      <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 shrink-0 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                         <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 1 1 5 11a6 6 0 0 1 12 0z" />
                       </svg>
                       <span>
                         Search for{' '}
-                        <span className="font-semibold text-purple-600 dark:text-purple-400">
+                        <span className="font-semibold text-primary dark:text-primary">
                           &ldquo;{item.query}&rdquo;
                         </span>
                       </span>

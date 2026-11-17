@@ -54,7 +54,7 @@ export default function AccountSwitcher() {
         onClick={() => setIsOpen(!isOpen)}
         className="flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800"
       >
-        <div className="w-8 h-8 rounded-full bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center text-white font-bold">
+        <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-white font-bold">
           {currentAccount.username[0].toUpperCase()}
         </div>
         <div className="text-left">
@@ -77,7 +77,7 @@ export default function AccountSwitcher() {
                   currentAccount.id === account.id ? 'bg-gray-100 dark:bg-gray-800' : ''
                 }`}
               >
-                <div className="w-10 h-10 rounded-full bg-gradient-to-br from-blue-500 to-purple-500 flex items-center justify-center text-white font-bold">
+                <div className="w-10 h-10 rounded-full bg-primary flex items-center justify-center text-white font-bold">
                   {account.username[0].toUpperCase()}
                 </div>
                 <div className="flex-1 text-left">

@@ -57,7 +57,7 @@ interface LanguageBadgeProps {
 }
 
 function LanguageBadge({ language }: LanguageBadgeProps) {
-  const color = LANGUAGE_COLORS[language] ?? '#8b949e';
+  const color = LANGUAGE_COLORS[language] ?? '#98989d';
   return (
     <span className="flex items-center gap-1.5 text-xs text-[var(--foreground-secondary)]">
       <span
@@ -110,7 +110,7 @@ function RepoCard({ repo, claimed, claiming, onClaim }: RepoCardProps) {
           <button
             onClick={() => onClaim(repo)}
             disabled={claiming}
-            className="flex-shrink-0 px-4 py-1.5 rounded-lg bg-primary/10 hover:from-purple-500 hover:to-violet-500 disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-semibold transition-all"
+            className="flex-shrink-0 px-4 py-1.5 rounded-lg bg-primary hover:bg-primary-hover disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-semibold transition-all"
           >
             {claiming ? (
               <span className="flex items-center gap-1.5">
@@ -418,7 +418,7 @@ export default function ClaimPage() {
         {/* ------------------------------------------------------------------ */}
         <header className="mb-10">
           <div className="flex items-center gap-3 mb-3">
-            <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center flex-shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center flex-shrink-0">
               <svg className="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 20 20">
                 <path
                   fillRule="evenodd"
@@ -606,8 +606,8 @@ export default function ClaimPage() {
                 key={step.title}
                 className="bg-[var(--surface)] border border-[var(--border)] rounded-xl p-5 flex flex-col gap-3"
               >
-                <div className="w-9 h-9 rounded-lg bg-purple-600/15 flex items-center justify-center">
-                  <svg className="w-5 h-5 text-purple-400" fill="currentColor" viewBox="0 0 20 20">
+                <div className="w-9 h-9 rounded-lg bg-primary/15 flex items-center justify-center">
+                  <svg className="w-5 h-5 text-primary" fill="currentColor" viewBox="0 0 20 20">
                     {step.icon}
                   </svg>
                 </div>

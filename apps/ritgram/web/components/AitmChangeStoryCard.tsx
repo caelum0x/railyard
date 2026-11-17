@@ -109,7 +109,7 @@ export default function AitmChangeStoryCard({
   return (
     <div className="overflow-hidden rounded-xl border border-border bg-card transition hover:border-blue-500/30">
       {/* ---- Header ---- */}
-      <div className="flex items-start justify-between gap-3 bg-gradient-to-r from-blue-500/5 to-purple-500/5 px-4 py-3">
+      <div className="flex items-start justify-between gap-3 bg-primary/10 px-4 py-3">
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 mb-1">
             <svg className="h-4 w-4 flex-shrink-0 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2}>
@@ -234,7 +234,7 @@ export default function AitmChangeStoryCard({
 
           {/* Code diff preview placeholder for selected file */}
           {diffPreviewFile && filesExpanded && (
-            <div className="mt-2 overflow-hidden rounded-lg border border-border bg-[#0d1117]">
+            <div className="mt-2 overflow-hidden rounded-lg border border-border bg-[#000000]">
               <div className="flex items-center justify-between border-b border-gray-700 px-3 py-2">
                 <span className="font-mono text-xs text-gray-400">{diffPreviewFile}</span>
                 <button

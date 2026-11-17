@@ -18,7 +18,7 @@ export default function AdPost({ ad }: { ad: any }) {
       <div className="p-4">
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-2">
-            <div className="w-10 h-10 bg-gradient-to-r from-blue-500 to-purple-500 rounded-full flex items-center justify-center text-white font-bold">
+            <div className="w-10 h-10 bg-primary rounded-full flex items-center justify-center text-white font-bold">
               Ad
             </div>
             <div>

@@ -343,8 +343,8 @@ function ComposeContent() {
       .replace(/^# (.*$)/gm, '<h1 class="text-2xl font-bold my-2">$1</h1>')
       .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
       .replace(/\*([^*]+)\*/g, '<em>$1</em>')
-      .replace(/`([^`]+)`/g, '<code class="px-1.5 py-0.5 rounded bg-surface-secondary text-pink-400 text-sm font-mono">$1</code>')
-      .replace(/```(\w*)\n([\s\S]*?)```/g, '<pre class="p-3 rounded-lg bg-[#0d1117] my-2 overflow-x-auto"><code class="text-sm font-mono text-gray-300">$2</code></pre>')
+      .replace(/`([^`]+)`/g, '<code class="px-1.5 py-0.5 rounded bg-surface-secondary text-primary text-sm font-mono">$1</code>')
+      .replace(/```(\w*)\n([\s\S]*?)```/g, '<pre class="p-3 rounded-lg bg-[#000000] my-2 overflow-x-auto"><code class="text-sm font-mono text-gray-300">$2</code></pre>')
       .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" class="text-primary hover:underline">$1</a>')
       .replace(/^- (.*$)/gm, '<li class="ml-4 list-disc">$1</li>')
       .replace(/\n/g, '<br/>')
@@ -639,7 +639,7 @@ function ComposeContent() {
             onClick={() => setType(tab.key as ComposeType)}
             className={`flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium transition-all ${
               type === tab.key
-                ? 'bg-primary text-white shadow-lg shadow-primary/25'
+                ? 'bg-primary text-white'
                 : 'bg-surface border border-border hover:bg-surface-secondary'
             }`}
           >

@@ -102,21 +102,21 @@ interface TabDef {
 // ─── Theme constants (CSS variable backed) ─────────────────────────────────────
 
 const cssVars: Record<string, string> = {
-  '--ins-bg': '#0d1117',
-  '--ins-surface': '#161b22',
-  '--ins-surface-alt': '#0d1117',
-  '--ins-border': '#30363d',
-  '--ins-border-muted': '#21262d',
+  '--ins-bg': '#000000',
+  '--ins-surface': '#1c1c1e',
+  '--ins-surface-alt': '#000000',
+  '--ins-border': '#38383a',
+  '--ins-border-muted': '#2c2c2e',
   '--ins-text': '#e6edf3',
-  '--ins-text-muted': '#8b949e',
-  '--ins-text-soft': '#c9d1d9',
-  '--ins-accent': '#238636',
-  '--ins-accent-bright': '#2ea043',
-  '--ins-blue': '#58a6ff',
+  '--ins-text-muted': '#98989d',
+  '--ins-text-soft': '#f5f5f7',
+  '--ins-accent': '#0071e3',
+  '--ins-accent-bright': '#0077ed',
+  '--ins-blue': '#0071e3',
   '--ins-purple': '#a371f7',
   '--ins-orange': '#db6d28',
   '--ins-danger': '#f85149',
-  '--ins-add': '#2ea043',
+  '--ins-add': '#0077ed',
   '--ins-del': '#f85149',
 }
 
@@ -686,7 +686,7 @@ function ContributorsPanel({ owner, name, active }: { owner: string; name: strin
             <AreaChart
               series={c.series.map((s) => s.commits)}
               stroke="var(--ins-accent-bright)"
-              fill="rgba(46, 160, 67, 0.18)"
+              fill="rgba(0, 119, 237, 0.18)"
               ariaLabel={`Commit activity over time for ${c.login}`}
             />
           </article>

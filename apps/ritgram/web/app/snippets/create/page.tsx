@@ -190,7 +190,7 @@ function PreviewPanel({ values }: PreviewPanelProps) {
           {values.code.trim() && (
             <div
               className="rounded-lg overflow-auto"
-              style={{ backgroundColor: '#0d1117', border: '1px solid var(--border)' }}
+              style={{ backgroundColor: '#000000', border: '1px solid var(--border)' }}
             >
               <div
                 className="flex items-center justify-between px-3 py-1.5 border-b"
@@ -399,7 +399,7 @@ export default function CreateSnippetPage() {
           {submitError && (
             <div
               className="flex items-center gap-2 px-4 py-3 rounded-lg text-sm"
-              style={{ backgroundColor: 'rgba(218,54,51,0.12)', color: 'var(--error)' }}
+              style={{ backgroundColor: 'rgba(255, 69, 58,0.12)', color: 'var(--error)' }}
               role="alert"
             >
               <svg className="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">

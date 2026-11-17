@@ -7,7 +7,7 @@ export function Confetti() {
   const [particles, setParticles] = useState<Array<{ id: number; x: number; color: string }>>([])
 
   useEffect(() => {
-    const colors = ['#58a6ff', '#238636', '#d29922', '#da3633']
+    const colors = ['#0071e3', '#0071e3', '#ff9f0a', '#ff453a']
     const newParticles = Array.from({ length: 50 }, (_, i) => ({
       id: i,
       x: Math.random() * 100,

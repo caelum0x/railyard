@@ -34,23 +34,12 @@ interface UserSearchResult {
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 
-const GRADIENT_PALETTES = [
-  'from-violet-500 to-purple-600',
-  'from-blue-500 to-cyan-500',
-  'from-emerald-500 to-teal-600',
-  'from-orange-500 to-rose-500',
-  'from-pink-500 to-fuchsia-600',
-  'from-amber-500 to-yellow-400',
-]
+const AVATAR_BG = 'bg-primary'
 
 const SEARCH_DEBOUNCE_MS = 300
 
-function gradientFor(username: string): string {
-  let hash = 0
-  for (let i = 0; i < username.length; i++) {
-    hash = (hash * 31 + username.charCodeAt(i)) | 0
-  }
-  return GRADIENT_PALETTES[Math.abs(hash) % GRADIENT_PALETTES.length]
+function gradientFor(_username: string): string {
+  return AVATAR_BG
 }
 
 // ── Avatar ────────────────────────────────────────────────────────────────────
@@ -79,7 +68,7 @@ function Avatar({ username, avatar, size = 40 }: AvatarProps) {
 
   return (
     <div
-      className={`${sizeClass} rounded-full bg-gradient-to-br ${gradient} flex items-center justify-center flex-shrink-0 font-semibold text-white`}
+      className={`${sizeClass} rounded-full ${gradient} flex items-center justify-center flex-shrink-0 font-semibold text-white`}
     >
       {username[0]?.toUpperCase() ?? '?'}
     </div>

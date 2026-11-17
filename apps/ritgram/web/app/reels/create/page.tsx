@@ -136,7 +136,7 @@ function getDefaultSnippet(language: string): string {
 }
 
 function getLangColour(lang: string): string {
-  return LANGUAGE_COLOURS[lang.toLowerCase()] ?? '#8b949e'
+  return LANGUAGE_COLOURS[lang.toLowerCase()] ?? '#98989d'
 }
 
 /**
@@ -181,8 +181,8 @@ function MiniCodePreview({ code, language, title, description, hashtags }: MiniC
     <div
       className="relative rounded-2xl overflow-hidden flex flex-col"
       style={{
-        background: '#0d1117',
-        border: '1px solid #30363d',
+        background: '#000000',
+        border: '1px solid #38383a',
         height: 560,
         width: '100%',
         maxWidth: 280,
@@ -209,11 +209,11 @@ function MiniCodePreview({ code, language, title, description, hashtags }: MiniC
       <div className="flex-1 overflow-hidden px-3 pb-2" style={{ maxHeight: 320 }}>
         <pre
           className="text-xs leading-relaxed font-mono overflow-hidden"
-          style={{ color: '#c9d1d9' }}
+          style={{ color: '#f5f5f7' }}
         >
           {lines.slice(0, 22).map((line, i) => (
             <div key={i} className="flex gap-3">
-              <span className="select-none w-4 text-right flex-shrink-0" style={{ color: '#30363d' }}>
+              <span className="select-none w-4 text-right flex-shrink-0" style={{ color: '#38383a' }}>
                 {i + 1}
               </span>
               <span className="flex-1 whitespace-pre truncate">{line || ' '}</span>
@@ -221,15 +221,15 @@ function MiniCodePreview({ code, language, title, description, hashtags }: MiniC
           ))}
           {lines.length > 22 && (
             <div className="flex gap-3 opacity-30">
-              <span className="w-4 text-right flex-shrink-0" style={{ color: '#30363d' }}>…</span>
-              <span className="flex-1" style={{ color: '#58a6ff' }}>+{lines.length - 22} more lines</span>
+              <span className="w-4 text-right flex-shrink-0" style={{ color: '#38383a' }}>…</span>
+              <span className="flex-1" style={{ color: '#0071e3' }}>+{lines.length - 22} more lines</span>
             </div>
           )}
         </pre>
       </div>
 
       {/* Divider */}
-      <div className="h-px mx-3 flex-shrink-0" style={{ background: '#21262d' }} />
+      <div className="h-px mx-3 flex-shrink-0" style={{ background: '#2c2c2e' }} />
 
       {/* Bottom info */}
       <div className="px-3 pt-2 pb-3 flex-shrink-0 space-y-1">
@@ -237,7 +237,7 @@ function MiniCodePreview({ code, language, title, description, hashtags }: MiniC
         <div className="flex items-center gap-2">
           <div
             className="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold text-white"
-            style={{ background: '#238636' }}
+            style={{ background: '#0071e3' }}
           >
             Y
           </div>
@@ -255,7 +255,7 @@ function MiniCodePreview({ code, language, title, description, hashtags }: MiniC
         {tags.length > 0 && (
           <div className="flex flex-wrap gap-1 pt-0.5">
             {tags.slice(0, 3).map((tag) => (
-              <span key={tag} className="text-xs" style={{ color: '#58a6ff' }}>
+              <span key={tag} className="text-xs" style={{ color: '#0071e3' }}>
                 #{tag}
               </span>
             ))}
@@ -436,12 +436,12 @@ function CreateCodeReelInner() {
   return (
     <div
       className="min-h-screen"
-      style={{ background: '#0a0c10', color: '#c9d1d9' }}
+      style={{ background: '#000000', color: '#f5f5f7' }}
     >
       {/* Top bar */}
       <div
         className="sticky top-0 z-30 flex items-center justify-between px-4 py-3"
-        style={{ background: '#0a0c10', borderBottom: '1px solid #21262d' }}
+        style={{ background: '#000000', borderBottom: '1px solid #2c2c2e' }}
       >
         <div className="flex items-center gap-3">
           <Link
@@ -461,7 +461,7 @@ function CreateCodeReelInner() {
           <Link
             href="/reel/drafts"
             className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium text-white/60 hover:text-white transition-colors"
-            style={{ border: '1px solid #21262d' }}
+            style={{ border: '1px solid #2c2c2e' }}
           >
             Drafts
           </Link>
@@ -470,7 +470,7 @@ function CreateCodeReelInner() {
             onClick={handleSaveDraft}
             disabled={savingDraft || isSubmitting}
             className="flex items-center gap-2 px-4 py-1.5 rounded-lg text-sm font-semibold text-white/80 disabled:opacity-50 transition-all"
-            style={{ background: '#21262d', border: '1px solid #30363d' }}
+            style={{ background: '#2c2c2e', border: '1px solid #38383a' }}
           >
             {savingDraft ? 'Saving...' : 'Save draft'}
           </button>
@@ -479,7 +479,7 @@ function CreateCodeReelInner() {
             type="submit"
             disabled={isSubmitting}
             className="flex items-center gap-2 px-4 py-1.5 rounded-lg text-sm font-semibold text-white disabled:opacity-50 transition-all"
-            style={{ background: '#238636', border: '1px solid #2ea043' }}
+            style={{ background: '#0071e3', border: '1px solid #0077ed' }}
           >
             {isSubmitting ? (
               <>
@@ -522,7 +522,7 @@ function CreateCodeReelInner() {
           {/* Title */}
           <div className="space-y-1.5">
             <label className="block text-xs font-semibold text-white/60 uppercase tracking-wider">
-              Title <span style={{ color: '#da3633' }}>*</span>
+              Title <span style={{ color: '#ff453a' }}>*</span>
             </label>
             <input
               type="text"
@@ -533,12 +533,12 @@ function CreateCodeReelInner() {
               required
               className="w-full rounded-lg px-3 py-2.5 text-sm outline-none transition-colors"
               style={{
-                background: '#161b22',
-                border: '1px solid #30363d',
-                color: '#c9d1d9',
+                background: '#1c1c1e',
+                border: '1px solid #38383a',
+                color: '#f5f5f7',
               }}
               onFocus={(e) => (e.currentTarget.style.borderColor = langColour)}
-              onBlur={(e) => (e.currentTarget.style.borderColor = '#30363d')}
+              onBlur={(e) => (e.currentTarget.style.borderColor = '#38383a')}
             />
             <p className="text-xs text-white/30">{title.length}/120</p>
           </div>
@@ -556,12 +556,12 @@ function CreateCodeReelInner() {
               maxLength={500}
               className="w-full rounded-lg px-3 py-2.5 text-sm outline-none resize-none transition-colors"
               style={{
-                background: '#161b22',
-                border: '1px solid #30363d',
-                color: '#c9d1d9',
+                background: '#1c1c1e',
+                border: '1px solid #38383a',
+                color: '#f5f5f7',
               }}
               onFocus={(e) => (e.currentTarget.style.borderColor = langColour)}
-              onBlur={(e) => (e.currentTarget.style.borderColor = '#30363d')}
+              onBlur={(e) => (e.currentTarget.style.borderColor = '#38383a')}
             />
             <p className="text-xs text-white/30">{description.length}/500</p>
           </div>
@@ -569,7 +569,7 @@ function CreateCodeReelInner() {
           {/* Language select */}
           <div className="space-y-1.5">
             <label className="block text-xs font-semibold text-white/60 uppercase tracking-wider">
-              Language <span style={{ color: '#da3633' }}>*</span>
+              Language <span style={{ color: '#ff453a' }}>*</span>
             </label>
             <div className="flex flex-wrap gap-2">
               {SUPPORTED_LANGUAGES.map((lang) => {
@@ -589,9 +589,9 @@ function CreateCodeReelInner() {
                             border: `1px solid ${colour}`,
                           }
                         : {
-                            background: '#161b22',
-                            color: '#8b949e',
-                            border: '1px solid #30363d',
+                            background: '#1c1c1e',
+                            color: '#98989d',
+                            border: '1px solid #38383a',
                           }
                     }
                   >
@@ -606,7 +606,7 @@ function CreateCodeReelInner() {
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
               <label className="block text-xs font-semibold text-white/60 uppercase tracking-wider">
-                Code Snippet <span style={{ color: '#da3633' }}>*</span>
+                Code Snippet <span style={{ color: '#ff453a' }}>*</span>
               </label>
               <span className="text-xs text-white/30 font-mono">
                 {code.split('\n').length} lines
@@ -614,12 +614,12 @@ function CreateCodeReelInner() {
             </div>
             <div
               className="relative rounded-lg overflow-hidden"
-              style={{ border: `1px solid #30363d` }}
+              style={{ border: `1px solid #38383a` }}
             >
               {/* Editor header bar */}
               <div
                 className="flex items-center justify-between px-3 py-2"
-                style={{ background: '#161b22', borderBottom: '1px solid #21262d' }}
+                style={{ background: '#1c1c1e', borderBottom: '1px solid #2c2c2e' }}
               >
                 <div className="flex gap-1.5">
                   <div className="w-2.5 h-2.5 rounded-full" style={{ background: '#ff5f57' }} />
@@ -644,8 +644,8 @@ function CreateCodeReelInner() {
                 placeholder={`// Paste your ${language} code here`}
                 className="w-full px-4 py-3 text-sm font-mono resize-none outline-none"
                 style={{
-                  background: '#0d1117',
-                  color: '#c9d1d9',
+                  background: '#000000',
+                  color: '#f5f5f7',
                   lineHeight: '1.6',
                   tabSize: 2,
                 }}
@@ -665,12 +665,12 @@ function CreateCodeReelInner() {
               placeholder="owner/repo"
               className="w-full rounded-lg px-3 py-2.5 text-sm outline-none font-mono transition-colors"
               style={{
-                background: '#161b22',
-                border: '1px solid #30363d',
-                color: '#c9d1d9',
+                background: '#1c1c1e',
+                border: '1px solid #38383a',
+                color: '#f5f5f7',
               }}
               onFocus={(e) => (e.currentTarget.style.borderColor = langColour)}
-              onBlur={(e) => (e.currentTarget.style.borderColor = '#30363d')}
+              onBlur={(e) => (e.currentTarget.style.borderColor = '#38383a')}
             />
           </div>
 
@@ -686,12 +686,12 @@ function CreateCodeReelInner() {
               placeholder="react, typescript, algorithms"
               className="w-full rounded-lg px-3 py-2.5 text-sm outline-none transition-colors"
               style={{
-                background: '#161b22',
-                border: '1px solid #30363d',
-                color: '#c9d1d9',
+                background: '#1c1c1e',
+                border: '1px solid #38383a',
+                color: '#f5f5f7',
               }}
               onFocus={(e) => (e.currentTarget.style.borderColor = langColour)}
-              onBlur={(e) => (e.currentTarget.style.borderColor = '#30363d')}
+              onBlur={(e) => (e.currentTarget.style.borderColor = '#38383a')}
             />
             <p className="text-xs text-white/30">Comma-separated, e.g. react, hooks, typescript</p>
           </div>
@@ -699,7 +699,7 @@ function CreateCodeReelInner() {
           {/* Tips */}
           <div
             className="rounded-lg p-4 space-y-2"
-            style={{ background: '#161b22', border: '1px solid #21262d' }}
+            style={{ background: '#1c1c1e', border: '1px solid #2c2c2e' }}
           >
             <h3 className="text-xs font-semibold text-white/50 uppercase tracking-wider">Tips for a great code reel</h3>
             <ul className="space-y-1.5">
@@ -723,7 +723,7 @@ function CreateCodeReelInner() {
               type="submit"
               disabled={isSubmitting}
               className="w-full py-3 rounded-xl text-sm font-semibold text-white disabled:opacity-50 transition-all flex items-center justify-center gap-2"
-              style={{ background: '#238636', border: '1px solid #2ea043' }}
+              style={{ background: '#0071e3', border: '1px solid #0077ed' }}
             >
               {isSubmitting ? (
                 <>
@@ -748,7 +748,7 @@ function CreateCodeReelInner() {
           style={{
             width: 340,
             flexShrink: 0,
-            borderLeft: '1px solid #21262d',
+            borderLeft: '1px solid #2c2c2e',
             minHeight: 'calc(100vh - 56px)',
           }}
         >
@@ -779,7 +779,7 @@ export default function CreateCodeReelPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen" style={{ background: '#0a0c10' }}>
+        <div className="min-h-screen" style={{ background: '#000000' }}>
           <div className="flex items-center justify-center min-h-screen">
             <div className="w-6 h-6 border-2 border-white/20 border-t-white rounded-full animate-spin" />
           </div>

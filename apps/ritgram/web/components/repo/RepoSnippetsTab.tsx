@@ -17,18 +17,18 @@ function languageBadge(lang: string) {
     javascript: 'bg-yellow-500/10 text-yellow-600',
     python: 'bg-green-500/10 text-green-500',
     rust: 'bg-orange-500/10 text-orange-500',
-    go: 'bg-cyan-500/10 text-cyan-600',
+    go: 'bg-primary/10 text-primary',
     java: 'bg-red-500/10 text-red-500',
     ruby: 'bg-red-600/10 text-red-600',
     swift: 'bg-orange-400/10 text-orange-400',
-    kotlin: 'bg-purple-500/10 text-purple-500',
-    php: 'bg-indigo-400/10 text-indigo-400',
+    kotlin: 'bg-primary/10 text-primary',
+    php: 'bg-primary/10 text-primary',
     shell: 'bg-emerald-500/10 text-emerald-500',
     html: 'bg-orange-400/10 text-orange-400',
-    css: 'bg-purple-400/10 text-purple-400',
+    css: 'bg-primary/10 text-primary',
     sql: 'bg-blue-400/10 text-blue-400',
     c: 'bg-gray-500/10 text-gray-500',
-    'c++': 'bg-pink-500/10 text-pink-500',
+    'c++': 'bg-primary/10 text-primary',
   };
   return colors[lang.toLowerCase()] || 'bg-gray-400/10 text-gray-400';
 }

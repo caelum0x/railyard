@@ -209,8 +209,8 @@ function LineChart({ data }: LineChartProps) {
       >
         <defs>
           <linearGradient id="area-grad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#7C3AED" stopOpacity="0.35" />
-            <stop offset="100%" stopColor="#7C3AED" stopOpacity="0.02" />
+            <stop offset="0%" stopColor="var(--primary)" stopOpacity="0.35" />
+            <stop offset="100%" stopColor="var(--primary)" stopOpacity="0.02" />
           </linearGradient>
         </defs>
 
@@ -259,7 +259,7 @@ function LineChart({ data }: LineChartProps) {
         <path
           d={linePath}
           fill="none"
-          stroke="#7C3AED"
+          stroke="var(--primary)"
           strokeWidth="2"
           strokeLinejoin="round"
           strokeLinecap="round"
@@ -273,16 +273,16 @@ function LineChart({ data }: LineChartProps) {
               x2={tooltip.x}
               y1={PAD_TOP}
               y2={PAD_TOP + chartH}
-              stroke="#7C3AED"
+              stroke="var(--primary)"
               strokeWidth="1"
               strokeDasharray="3 3"
             />
-            <circle cx={tooltip.x} cy={tooltip.y} r="5" fill="#7C3AED" />
+            <circle cx={tooltip.x} cy={tooltip.y} r="5" fill="var(--primary)" />
             <circle
               cx={tooltip.x}
               cy={tooltip.y}
               r="8"
-              fill="#7C3AED"
+              fill="var(--primary)"
               fillOpacity="0.25"
             />
           </>
@@ -320,13 +320,13 @@ interface LanguageBarChartProps {
 }
 
 const LANG_COLORS = [
-  '#7C3AED',
+  'var(--primary)',
   '#2563EB',
   '#059669',
   '#D97706',
   '#DC2626',
   '#0891B2',
-  '#7C3AED',
+  'var(--primary)',
 ]
 
 function LanguageBarChart({ data }: LanguageBarChartProps) {
@@ -407,7 +407,7 @@ function TopPostsTable({ posts }: TopPostsTableProps) {
   const indicator = (key: SortKey) => {
     if (key !== sortKey) return <span className="opacity-30 ml-1">↕</span>
     return (
-      <span className="ml-1 text-[#7C3AED]">{sortDir === 'asc' ? '↑' : '↓'}</span>
+      <span className="ml-1 text-[var(--primary)]">{sortDir === 'asc' ? '↑' : '↓'}</span>
     )
   }
 
@@ -504,7 +504,7 @@ function AudienceSection({ locations, referrals }: AudienceProps) {
   const maxRef = Math.max(...referrals.map((r) => r.count), 1)
 
   const referralColor = (source: string) => {
-    if (source === 'direct') return '#7C3AED'
+    if (source === 'direct') return 'var(--primary)'
     if (source === 'search') return '#2563EB'
     if (source === 'social') return '#059669'
     return '#6B7280'
@@ -530,7 +530,7 @@ function AudienceSection({ locations, referrals }: AudienceProps) {
                 </span>
                 <div className="flex-1 bg-[var(--background)] rounded-full h-2">
                   <div
-                    className="h-2 rounded-full bg-[#7C3AED] transition-all duration-500"
+                    className="h-2 rounded-full bg-[var(--primary)] transition-all duration-500"
                     style={{ width: `${(loc.count / maxLoc) * 100}%` }}
                   />
                 </div>
@@ -641,7 +641,7 @@ export default function AnalyticsDashboardPage() {
                 onClick={() => handlePeriodChange(value)}
                 className={`px-4 py-1.5 rounded-md text-sm font-medium transition-colors ${
                   period === value
-                    ? 'bg-[#7C3AED] text-white'
+                    ? 'bg-[var(--primary)] text-white'
                     : 'text-[var(--foreground-secondary)] hover:text-[var(--foreground)]'
                 }`}
               >
@@ -654,7 +654,7 @@ export default function AnalyticsDashboardPage() {
         {/* ── Loading ── */}
         {loading && (
           <div className="flex items-center justify-center h-64">
-            <div className="w-8 h-8 border-2 border-[#7C3AED] border-t-transparent rounded-full animate-spin" />
+            <div className="w-8 h-8 border-2 border-[var(--primary)] border-t-transparent rounded-full animate-spin" />
           </div>
         )}
 
@@ -664,7 +664,7 @@ export default function AnalyticsDashboardPage() {
             <p className="text-[var(--error)]">{error}</p>
             <button
               onClick={() => fetchDashboard(period)}
-              className="px-4 py-2 bg-[#7C3AED] text-white rounded-lg text-sm hover:bg-[#6D28D9] transition-colors"
+              className="px-4 py-2 bg-[var(--primary)] text-white rounded-lg text-sm hover:bg-[#6D28D9] transition-colors"
             >
               Retry
             </button>

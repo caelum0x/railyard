@@ -17,18 +17,18 @@ function languageColor(lang?: string): string {
     JavaScript: 'bg-yellow-400',
     Python: 'bg-green-500',
     Rust: 'bg-orange-600',
-    Go: 'bg-cyan-500',
+    Go: 'bg-primary',
     Java: 'bg-red-500',
-    'C++': 'bg-pink-500',
+    'C++': 'bg-primary',
     C: 'bg-gray-500',
     Ruby: 'bg-red-600',
     Swift: 'bg-orange-500',
-    Kotlin: 'bg-purple-500',
-    PHP: 'bg-indigo-400',
+    Kotlin: 'bg-primary',
+    PHP: 'bg-primary',
     Dart: 'bg-teal-500',
     Shell: 'bg-emerald-600',
     HTML: 'bg-orange-400',
-    CSS: 'bg-purple-400',
+    CSS: 'bg-primary',
   };
   return colors[lang || ''] || 'bg-gray-400';
 }
@@ -40,12 +40,12 @@ export default function RepoHero({ repository, onFollow }: RepoHeroProps) {
   return (
     <div className="relative overflow-hidden rounded-xl border border-border bg-card">
       {/* Gradient banner */}
-      <div className="h-32 bg-gradient-to-r from-purple-600 via-blue-600 to-cyan-500" />
+      <div className="h-32 bg-primary/10" />
 
       <div className="relative px-6 pb-6">
         {/* Avatar */}
         <div className="-mt-12 mb-4 flex items-end justify-between">
-          <div className="flex h-24 w-24 items-center justify-center rounded-xl border-4 border-card bg-gradient-to-br from-purple-500 to-blue-600 text-3xl font-bold text-white shadow-lg">
+          <div className="flex h-24 w-24 items-center justify-center rounded-xl border-4 border-card bg-primary text-3xl font-bold text-white shadow-lg">
             {ownerInitial}
           </div>
           <div className="flex items-center gap-3">

@@ -415,7 +415,7 @@ export default function OrganizationSettingsPage({ params }: PageProps) {
                 fontSize: 14,
                 fontWeight: 600,
                 background: 'var(--primary)',
-                color: '#0A0C10',
+                color: '#000000',
                 border: 'none',
                 cursor: 'pointer',
               }}

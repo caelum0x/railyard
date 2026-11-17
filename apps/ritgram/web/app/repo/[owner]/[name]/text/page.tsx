@@ -119,7 +119,7 @@ export default function RepositoryTextPage() {
     : buildRepoTextRawPath(owner, name)
 
   return (
-    <div className="min-h-screen bg-[radial-gradient(circle_at_top_left,_rgba(252,211,77,0.18),_transparent_30%),linear-gradient(180deg,_#0b0f19_0%,_#111827_45%,_#0b1220_100%)] text-white">
+    <div className="min-h-screen bg-[#0b0f19] text-white">
       <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
         <div className="mb-6 rounded-3xl border border-white/10 bg-white/5 p-6 shadow-2xl shadow-black/20 backdrop-blur">
           <div className="mb-4 flex flex-wrap items-start justify-between gap-4">
@@ -246,7 +246,7 @@ export default function RepositoryTextPage() {
             </div>
           ) : error ? (
             <div className="px-5 py-8">
-              <p className="text-sm text-rose-300">{error}</p>
+              <p className="text-sm text-primary">{error}</p>
             </div>
           ) : (
             <pre className="overflow-x-auto px-5 py-6 text-[13px] leading-6 text-slate-100">

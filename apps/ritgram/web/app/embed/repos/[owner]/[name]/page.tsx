@@ -56,7 +56,7 @@ const LANG_COLORS: Record<string, string> = {
 }
 
 function langColor(lang: string): string {
-  return LANG_COLORS[lang.toLowerCase()] ?? '#7C3AED'
+  return LANG_COLORS[lang.toLowerCase()] ?? 'var(--primary)'
 }
 
 // ─── Brand logo ───────────────────────────────────────────────────────────────
@@ -70,7 +70,7 @@ function BrandLogo() {
       style={{ display: 'flex', alignItems: 'center', gap: 5, textDecoration: 'none' }}
     >
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
-        <rect width="24" height="24" rx="6" fill="#7C3AED" />
+        <rect width="24" height="24" rx="6" fill="var(--primary)" />
         <path d="M7 17V9.5L12 7l5 2.5V17" stroke="#fff" strokeWidth="1.8" strokeLinejoin="round" />
         <path d="M9.5 17v-4.5h5V17" stroke="#fff" strokeWidth="1.8" strokeLinejoin="round" />
       </svg>
@@ -153,15 +153,15 @@ export default function EmbedRepoPage() {
       <div style={s.body}>
         {/* Repo name + icon */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
-          <svg width="16" height="16" fill="none" stroke={isDark ? '#8b949e' : '#57606a'} strokeWidth={1.8} viewBox="0 0 24 24" style={{ flexShrink: 0 }}>
+          <svg width="16" height="16" fill="none" stroke={isDark ? '#98989d' : '#6e6e73'} strokeWidth={1.8} viewBox="0 0 24 24" style={{ flexShrink: 0 }}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M3 7a2 2 0 012-2h14a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2V7z" />
             <path strokeLinecap="round" strokeLinejoin="round" d="M3 7l9 6 9-6" />
           </svg>
-          <span style={{ fontSize: 15, fontWeight: 700, color: isDark ? '#58a6ff' : '#0969da', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+          <span style={{ fontSize: 15, fontWeight: 700, color: isDark ? '#0071e3' : '#0969da', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
             {repo.fullName ?? `${owner}/${repoName}`}
           </span>
           {repo.isPrivate && (
-            <span style={{ fontSize: 9, fontWeight: 600, padding: '1px 5px', borderRadius: 999, border: `1px solid ${isDark ? '#30363d' : '#d0d7de'}`, color: isDark ? '#8b949e' : '#57606a', flexShrink: 0 }}>
+            <span style={{ fontSize: 9, fontWeight: 600, padding: '1px 5px', borderRadius: 999, border: `1px solid ${isDark ? '#38383a' : '#d0d7de'}`, color: isDark ? '#98989d' : '#6e6e73', flexShrink: 0 }}>
               Private
             </span>
           )}
@@ -192,10 +192,10 @@ export default function EmbedRepoPage() {
 
           {/* Forks */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-            <svg width="14" height="14" fill="none" stroke={isDark ? '#8b949e' : '#57606a'} strokeWidth={1.8} viewBox="0 0 24 24">
+            <svg width="14" height="14" fill="none" stroke={isDark ? '#98989d' : '#6e6e73'} strokeWidth={1.8} viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" d="M7 5a2 2 0 100 4 2 2 0 000-4zm10 0a2 2 0 100 4 2 2 0 000-4zm-5 10a2 2 0 100 4 2 2 0 000-4zM7 9v2a5 5 0 0010 0V9M12 15v-4" />
             </svg>
-            <span style={{ fontSize: 12, color: isDark ? '#8b949e' : '#57606a' }}>
+            <span style={{ fontSize: 12, color: isDark ? '#98989d' : '#6e6e73' }}>
               {formatCount(repo.forks ?? 0)}
             </span>
           </div>
@@ -204,7 +204,7 @@ export default function EmbedRepoPage() {
           {repo.language && (
             <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
               <span style={{ width: 10, height: 10, borderRadius: '50%', background: langColor(repo.language), display: 'inline-block', flexShrink: 0 }} />
-              <span style={{ fontSize: 12, color: isDark ? '#8b949e' : '#57606a' }}>{repo.language}</span>
+              <span style={{ fontSize: 12, color: isDark ? '#98989d' : '#6e6e73' }}>{repo.language}</span>
             </div>
           )}
         </div>
@@ -227,8 +227,8 @@ export default function EmbedRepoPage() {
             {repo.topics.slice(0, 4).map((topic) => (
               <span key={topic} style={{
                 fontSize: 10, fontWeight: 500, padding: '2px 7px', borderRadius: 999,
-                background: isDark ? '#0d1117' : '#ddf4ff',
-                color: isDark ? '#58a6ff' : '#0969da',
+                background: isDark ? '#000000' : '#ddf4ff',
+                color: isDark ? '#0071e3' : '#0969da',
                 border: `1px solid ${isDark ? '#1f3a5c' : '#b6e3ff'}`,
               }}>
                 {topic}
@@ -246,8 +246,8 @@ export default function EmbedRepoPage() {
             display: 'block', textAlign: 'center', padding: '7px 14px',
             borderRadius: 8, textDecoration: 'none', fontSize: 12, fontWeight: 600,
             background: isDark
-              ? 'linear-gradient(135deg, #238636 0%, #196127 100%)'
-              : 'linear-gradient(135deg, #2da44e 0%, #1a7f37 100%)',
+              ? '#0071e3'
+              : '#30D158',
             color: '#fff', marginTop: 'auto',
           }}
         >
@@ -270,8 +270,8 @@ export default function EmbedRepoPage() {
 
 function buildStyles(isDark: boolean): Record<string, React.CSSProperties> {
   const bg = isDark ? '#0F0F1A' : '#ffffff'
-  const surface = isDark ? '#161b22' : '#f6f8fa'
-  const border = isDark ? '#21262d' : '#d0d7de'
+  const surface = isDark ? '#1c1c1e' : '#f6f8fa'
+  const border = isDark ? '#2c2c2e' : '#d0d7de'
 
   return {
     shell: {
@@ -289,7 +289,7 @@ function buildStyles(isDark: boolean): Record<string, React.CSSProperties> {
     },
     skel: {
       height: 10, borderRadius: 4,
-      background: isDark ? '#21262d' : '#e1e4e8',
+      background: isDark ? '#2c2c2e' : '#e1e4e8',
       marginBottom: 6,
     },
   }

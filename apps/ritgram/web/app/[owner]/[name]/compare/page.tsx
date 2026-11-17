@@ -86,14 +86,14 @@ const STATUS_STYLE: Record<FileStatus, { bg: string; text: string; label: string
   modified: { bg: 'bg-[#1c2a3a]', text: 'text-[var(--primary)]',   label: 'M' },
   added:    { bg: 'bg-[#1a2e1a]', text: 'text-[var(--accent)]',    label: 'A' },
   deleted:  { bg: 'bg-[#2e1a1a]', text: 'text-[var(--error)]',     label: 'D' },
-  renamed:  { bg: 'bg-[#2a1a2e]', text: 'text-purple-400',         label: 'R' },
+  renamed:  { bg: 'bg-[#2a1a2e]', text: 'text-primary',         label: 'R' },
 };
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
 function getLangColor(filename: string): string {
   const ext = filename.split('.').pop()?.toLowerCase() ?? '';
-  return LANG_COLOR[ext] ?? '#8b949e';
+  return LANG_COLOR[ext] ?? '#98989d';
 }
 
 function getExt(filename: string): string {

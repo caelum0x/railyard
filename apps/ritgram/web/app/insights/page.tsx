@@ -201,7 +201,7 @@ export default function InsightsPage() {
                 <p className="text-sm text-muted mt-1">Active Posters</p>
               </div>
               <div className="p-4 bg-background rounded-lg text-center">
-                <p className="text-3xl font-bold text-purple-500">{demographics?.influencers || 0}</p>
+                <p className="text-3xl font-bold text-primary">{demographics?.influencers || 0}</p>
                 <p className="text-sm text-muted mt-1">Influencers</p>
               </div>
               <div className="p-4 bg-background rounded-lg text-center">

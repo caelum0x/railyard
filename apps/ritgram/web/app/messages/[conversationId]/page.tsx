@@ -29,23 +29,10 @@ interface DateGroup {
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
-const GRADIENT_PALETTES = [
-  'from-violet-500 to-purple-600',
-  'from-blue-500 to-cyan-500',
-  'from-emerald-500 to-teal-600',
-  'from-orange-500 to-rose-500',
-  'from-pink-500 to-fuchsia-600',
-  'from-amber-500 to-yellow-400',
-  'from-sky-500 to-indigo-600',
-  'from-lime-500 to-green-600',
-]
+const AVATAR_BG = 'bg-primary'
 
-function gradientForUsername(username: string): string {
-  let hash = 0
-  for (let i = 0; i < username.length; i++) {
-    hash = (hash * 31 + username.charCodeAt(i)) | 0
-  }
-  return GRADIENT_PALETTES[Math.abs(hash) % GRADIENT_PALETTES.length]
+function gradientForUsername(_username: string): string {
+  return AVATAR_BG
 }
 
 function dateLabelFor(date: Date): string {
@@ -112,7 +99,7 @@ function Avatar({ user, size = 40, isOnline = false }: AvatarProps) {
           />
         ) : (
           <div
-            className={`w-full h-full flex items-center justify-center bg-gradient-to-br ${gradient}`}
+            className={`w-full h-full flex items-center justify-center ${gradient}`}
           >
             <span className="font-semibold text-white" style={{ fontSize: size * 0.38 }}>
               {initial}
@@ -191,7 +178,7 @@ function MessageBubble({ message, isMine, showAvatar, otherUser, isLastInGroup }
               : 'rounded-2xl rounded-bl-md'
           } ${message.isOptimistic ? 'opacity-70' : ''}`}
           style={{
-            background: isMine ? '#7C3AED' : '#1A1A2E',
+            background: isMine ? 'var(--primary)' : '#1A1A2E',
             color: isMine ? '#fff' : 'var(--foreground)',
           }}
         >
@@ -506,7 +493,7 @@ export default function ConversationPage() {
           <button
             onClick={() => router.push('/messages')}
             className="text-xs font-medium transition-colors hover:underline"
-            style={{ color: '#7C3AED' }}
+            style={{ color: 'var(--primary)' }}
           >
             All chats
           </button>
@@ -635,7 +622,7 @@ export default function ConversationPage() {
                 className="w-14 h-14 rounded-2xl flex items-center justify-center"
                 style={{ background: '#1A1A2E' }}
               >
-                <svg className="w-7 h-7" style={{ color: '#7C3AED' }} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+                <svg className="w-7 h-7" style={{ color: 'var(--primary)' }} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
                   <path strokeLinecap="round" strokeLinejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
                 </svg>
               </div>
@@ -749,7 +736,7 @@ export default function ConversationPage() {
               disabled={!inputValue.trim() || sending}
               className="shrink-0 mb-1 w-9 h-9 rounded-full flex items-center justify-center transition-all disabled:opacity-40 disabled:cursor-not-allowed hover:opacity-90 active:scale-95"
               style={{
-                background: inputValue.trim() ? '#7C3AED' : '#1A1A2E',
+                background: inputValue.trim() ? 'var(--primary)' : '#1A1A2E',
                 border: inputValue.trim() ? 'none' : '1px solid var(--border)',
               }}
               title="Send message (Enter)"

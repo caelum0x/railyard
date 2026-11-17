@@ -674,7 +674,7 @@ export default function CreateStoryPage() {
                     onClick={() => setDuration(d)}
                     className={`flex-1 py-2 rounded-lg text-sm font-medium border transition-all ${
                       duration === d
-                        ? 'bg-primary text-white border-primary shadow-md shadow-primary/20'
+                        ? 'bg-primary text-white border-primary'
                         : 'bg-surface border-border hover:bg-surface-secondary'
                     }`}
                   >

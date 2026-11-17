@@ -410,3 +410,172 @@ export const authenticateWithGoogle = async (code: string): Promise<AuthResult> 
     isNewUser,
   };
 };
+
+// ---------------------------------------------------------------------------
+// Rithub (Gitea) OAuth2 — "Sign in with Rithub" (added 2026-11-17)
+//
+// Gitea has no dedicated `User.giteaId` column (unlike GitHub/Google), so
+// identity is resolved through the existing per-forge `ForgeConnection` table
+// (forge: 'gitea', forgeUserId), the same table the PAT-based "connect Gitea"
+// flow already writes to (see forgeController.connectGitea). An OAuth2 sign-in
+// and a PAT connect therefore converge on the same user once either exists.
+//
+// Gitea's own REST API (`/api/v1/user`) requires `Authorization: Bearer
+// <token>` for OAuth2 access tokens (PATs use `Authorization: token <token>`,
+// which is what GiteaForgeAdapter sends elsewhere — not reused here on purpose).
+// ---------------------------------------------------------------------------
+
+interface GiteaUser {
+  id: number;
+  login: string;
+  email: string | null;
+  avatar_url: string;
+  full_name: string | null;
+}
+
+function giteaBaseUrl(): string {
+  return (process.env.GITEA_BASE_URL || 'https://rithub.dev').replace(/\/+$/, '');
+}
+
+/** Exchange a Gitea OAuth2 authorization code for an access token. */
+export const getGiteaAccessToken = async (code: string): Promise<string> => {
+  const clientId = process.env.GITEA_OAUTH_CLIENT_ID;
+  const clientSecret = process.env.GITEA_OAUTH_CLIENT_SECRET;
+  const redirectUri = process.env.GITEA_OAUTH_REDIRECT_URI;
+
+  if (!clientId || !clientSecret || !redirectUri) {
+    throw new Error('Rithub OAuth not configured');
+  }
+
+  const response = await axios.post(
+    `${giteaBaseUrl()}/login/oauth/access_token`,
+    {
+      client_id: clientId,
+      client_secret: clientSecret,
+      code,
+      grant_type: 'authorization_code',
+      redirect_uri: redirectUri,
+    },
+    { headers: { Accept: 'application/json', 'Content-Type': 'application/json' } }
+  );
+
+  if (response.data.error) {
+    logger.error('Rithub OAuth error:', response.data);
+    throw new Error(response.data.error_description || 'Rithub authentication failed');
+  }
+
+  return response.data.access_token;
+};
+
+/** Fetch the authenticated user's profile from Gitea using an OAuth2 bearer token. */
+export const getGiteaUser = async (accessToken: string): Promise<GiteaUser> => {
+  const response = await axios.get(`${giteaBaseUrl()}/api/v1/user`, {
+    headers: { Authorization: `Bearer ${accessToken}` },
+  });
+  return response.data;
+};
+
+/** Authenticate (sign in or sign up) with Rithub (Gitea) OAuth2. */
+export const authenticateWithGitea = async (code: string): Promise<AuthResult> => {
+  const giteaAccessToken = await getGiteaAccessToken(code);
+  const giteaUser = await getGiteaUser(giteaAccessToken);
+  const giteaUserId = giteaUser.id.toString();
+
+  // 1) Existing Rithub-linked user?
+  let user = await prisma.user.findFirst({
+    where: { forgeConnections: { some: { forge: 'gitea', forgeUserId: giteaUserId } } },
+  });
+
+  let isNewUser = false;
+
+  if (!user && giteaUser.email) {
+    // 2) Existing account with the same email — link Rithub to it.
+    user = await prisma.user.findUnique({ where: { email: giteaUser.email } });
+  }
+
+  if (!user) {
+    // 3) Brand new account from a Rithub identity.
+    isNewUser = true;
+    const email = giteaUser.email || `${giteaUser.login}@users.rithub.dev`;
+    user = await prisma.user.create({
+      data: {
+        email,
+        username: giteaUser.login,
+        displayName: giteaUser.full_name || giteaUser.login,
+        avatar: giteaUser.avatar_url,
+        emailVerified: Boolean(giteaUser.email),
+      },
+    });
+
+    await prisma.account.create({
+      data: {
+        type: 'USER',
+        username: giteaUser.login,
+        displayName: giteaUser.full_name || giteaUser.login,
+        avatar: giteaUser.avatar_url,
+        userId: user.id,
+      },
+    });
+  }
+
+  await upsertForgeConnection({
+    userId: user.id,
+    forge: 'gitea',
+    accessToken: giteaAccessToken,
+    forgeUserId: giteaUserId,
+    login: giteaUser.login,
+    tokenType: 'oauth',
+    baseUrl: giteaBaseUrl(),
+    avatarUrl: giteaUser.avatar_url ?? null,
+    profileUrl: `${giteaBaseUrl()}/${giteaUser.login}`,
+  }).catch((error: unknown) => {
+    logger.error('Rithub OAuth: failed to upsert forge connection', error);
+  });
+
+  let account = await prisma.account.findFirst({ where: { userId: user.id } });
+  if (!account) {
+    account = await prisma.account.create({
+      data: {
+        type: 'USER',
+        username: user.username || giteaUser.login,
+        displayName: user.displayName || giteaUser.full_name || giteaUser.login,
+        avatar: user.avatar,
+        userId: user.id,
+      },
+    });
+  }
+
+  const accessToken = jwt.sign(
+    { userId: user.id },
+    config.jwt.secret,
+    { expiresIn: config.jwt.expiresIn as jwt.SignOptions['expiresIn'] }
+  );
+  const refreshToken = jwt.sign(
+    { userId: user.id },
+    config.jwt.secret,
+    { expiresIn: config.jwt.refreshExpiresIn as jwt.SignOptions['expiresIn'] }
+  );
+
+  await prisma.session.create({
+    data: {
+      userId: user.id,
+      refreshToken,
+      expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+    },
+  });
+
+  logger.info(`Rithub auth successful for user ${user.id} (${isNewUser ? 'new' : 'existing'})`);
+
+  return {
+    user: {
+      id: user.id,
+      email: user.email,
+      username: user.username,
+      avatar: user.avatar,
+    },
+    account,
+    accessToken,
+    refreshToken,
+    isNewUser,
+  };
+};

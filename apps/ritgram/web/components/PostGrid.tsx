@@ -112,7 +112,7 @@ function PostCell({ post }: { post: GridPost }) {
             position: 'absolute',
             inset: 0,
             background:
-              'linear-gradient(135deg, #1A1A2E 0%, #16213E 50%, #0F3460 100%)',
+              '#1A1A2E',
           }}
         />
       )}
@@ -127,7 +127,7 @@ function PostCell({ post }: { post: GridPost }) {
           justifyContent: 'flex-end',
           padding: '10px 12px',
           background:
-            'linear-gradient(to top, rgba(15,15,26,0.85) 0%, transparent 60%)',
+            'rgba(0,0,0,0.5)',
         }}
       >
         <p

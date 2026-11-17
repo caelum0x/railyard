@@ -33,7 +33,7 @@ const TOP_OFFSET = 22;
 const BOTTOM_PADDING = 10;
 
 const COLORS: Record<ColorLevel, string> = {
-  0: 'var(--contribution-empty, #161b22)',
+  0: 'var(--contribution-empty, #1c1c1e)',
   1: '#0e4429',
   2: '#006d32',
   3: '#26a641',
@@ -204,7 +204,7 @@ export function ContributionGraph({
               x={LEFT_OFFSET - 6}
               y={TOP_OFFSET + di * CELL_STEP + CELL_SIZE - 1}
               fontSize={9}
-              fill="var(--foreground-secondary, #8b949e)"
+              fill="var(--foreground-secondary, #98989d)"
               textAnchor="end"
               dominantBaseline="auto"
             >
@@ -220,7 +220,7 @@ export function ContributionGraph({
             x={LEFT_OFFSET + colIndex * CELL_STEP}
             y={TOP_OFFSET - 6}
             fontSize={9}
-            fill="var(--foreground-secondary, #8b949e)"
+            fill="var(--foreground-secondary, #98989d)"
           >
             {label}
           </text>
@@ -264,9 +264,9 @@ export function ContributionGraph({
             left: tooltip.x,
             top: tooltip.y,
             transform: 'translate(-50%, -100%)',
-            backgroundColor: 'var(--surface-secondary, #21262d)',
-            color: 'var(--foreground, #c9d1d9)',
-            border: '1px solid var(--border, #30363d)',
+            backgroundColor: 'var(--surface-secondary, #2c2c2e)',
+            color: 'var(--foreground, #f5f5f7)',
+            border: '1px solid var(--border, #38383a)',
           }}
         >
           <strong>{tooltip.count}</strong>{' '}
@@ -276,7 +276,7 @@ export function ContributionGraph({
 
       {/* Legend */}
       {showLegend && (
-        <div className="mt-2 flex items-center gap-1 text-xs" style={{ color: 'var(--foreground-secondary, #8b949e)' }}>
+        <div className="mt-2 flex items-center gap-1 text-xs" style={{ color: 'var(--foreground-secondary, #98989d)' }}>
           <span>Less</span>
           {([0, 1, 2, 3, 4] as ColorLevel[]).map((level) => (
             <svg key={level} width={CELL_SIZE} height={CELL_SIZE} style={{ display: 'block' }}>

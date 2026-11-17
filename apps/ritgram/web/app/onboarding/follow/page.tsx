@@ -220,7 +220,7 @@ export default function FollowPage() {
               onClick={handleFollowAll}
               className="shrink-0 px-4 py-2 rounded-lg text-sm font-semibold focus:outline-none focus-visible:ring-2"
               style={{
-                backgroundColor: 'rgba(88, 166, 255, 0.12)',
+                backgroundColor: 'rgba(0, 113, 227, 0.12)',
                 border: '1px solid var(--primary)',
                 color: 'var(--primary)',
               }}
@@ -236,7 +236,7 @@ export default function FollowPage() {
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium"
             style={{
               backgroundColor: following.size >= MIN_FOLLOWS
-                ? 'rgba(88, 166, 255, 0.12)'
+                ? 'rgba(0, 113, 227, 0.12)'
                 : 'var(--surface)',
               color: following.size >= MIN_FOLLOWS
                 ? 'var(--primary)'
@@ -267,8 +267,8 @@ export default function FollowPage() {
           <div
             className="flex items-center gap-3 rounded-xl px-4 py-3 mb-5 text-sm"
             style={{
-              backgroundColor: 'rgba(218, 54, 51, 0.1)',
-              border: '1px solid rgba(218, 54, 51, 0.3)',
+              backgroundColor: 'rgba(255, 69, 58, 0.1)',
+              border: '1px solid rgba(255, 69, 58, 0.3)',
               color: 'var(--error)',
             }}
           >
@@ -391,8 +391,8 @@ export default function FollowPage() {
           <div
             className="flex items-center gap-3 rounded-xl px-4 py-3 mb-5 text-sm"
             style={{
-              backgroundColor: 'rgba(218, 54, 51, 0.1)',
-              border: '1px solid rgba(218, 54, 51, 0.3)',
+              backgroundColor: 'rgba(255, 69, 58, 0.1)',
+              border: '1px solid rgba(255, 69, 58, 0.3)',
               color: 'var(--error)',
             }}
           >

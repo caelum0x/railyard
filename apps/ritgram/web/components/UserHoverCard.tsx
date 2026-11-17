@@ -108,7 +108,7 @@ export function UserHoverCard({ username, children }: UserHoverCardProps) {
                   className="h-14 w-14 rounded-full object-cover"
                 />
               ) : (
-                <span className="flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-[var(--primary)]/60 to-purple-600/60 text-lg font-semibold text-white">
+                <span className="flex h-14 w-14 items-center justify-center rounded-full bg-primary text-lg font-semibold text-white">
                   {data.username.slice(0, 2).toUpperCase()}
                 </span>
               )}

@@ -102,13 +102,13 @@ export default function RepositorySocialCard({
   const extraTopics = topics.length - MAX_VISIBLE_TOPICS;
 
   return (
-    <article className="bg-white dark:bg-gray-800 rounded-xl p-4 border border-gray-200 dark:border-gray-700 hover:border-purple-400 dark:hover:border-purple-500 transition-colors duration-200">
+    <article className="bg-white dark:bg-gray-800 rounded-xl p-4 border border-gray-200 dark:border-gray-700 hover:border-primary dark:hover:border-primary transition-colors duration-200">
       <div className="flex items-start justify-between gap-3">
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2">
             <Link
               href={buildRepoPath(owner, name)}
-              className="font-semibold text-gray-900 dark:text-gray-100 hover:text-purple-600 dark:hover:text-purple-400 hover:underline truncate block"
+              className="font-semibold text-gray-900 dark:text-gray-100 hover:text-primary dark:hover:text-primary hover:underline truncate block"
               title={fullName}
             >
               {fullName}
@@ -138,7 +138,7 @@ export default function RepositorySocialCard({
           className={`shrink-0 px-4 py-1.5 rounded-full text-sm font-medium border transition-colors duration-150 disabled:opacity-50 disabled:cursor-not-allowed ${
             state.isFollowed
               ? 'border-gray-300 dark:border-gray-600 bg-transparent text-gray-700 dark:text-gray-300 hover:border-red-400 hover:text-red-500 dark:hover:border-red-400 dark:hover:text-red-400'
-              : 'border-transparent bg-purple-600 text-white hover:bg-purple-700 dark:bg-purple-500 dark:hover:bg-purple-600'
+              : 'border-transparent bg-primary text-white hover:bg-primary dark:bg-primary dark:hover:bg-primary'
           }`}
         >
           {state.isFollowed ? 'Following' : 'Follow'}

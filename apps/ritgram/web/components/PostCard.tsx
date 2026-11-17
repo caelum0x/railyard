@@ -245,7 +245,7 @@ export default function PostCard({ post, onLike }: PostCardProps) {
                 width: '48px',
                 height: '48px',
                 borderRadius: '50%',
-                background: 'linear-gradient(135deg, #7C3AED, #4F46E5)',
+                background: 'var(--primary)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -341,7 +341,7 @@ export default function PostCard({ post, onLike }: PostCardProps) {
               key={tag}
               style={{
                 background: 'rgba(124, 58, 237, 0.1)',
-                color: '#7C3AED',
+                color: 'var(--primary)',
                 borderRadius: '20px',
                 padding: '2px 10px',
                 fontSize: '13px',
@@ -442,7 +442,7 @@ export default function PostCard({ post, onLike }: PostCardProps) {
           onMouseEnter={(e) => {
             const btn = e.currentTarget as HTMLButtonElement
             btn.style.background = 'rgba(124,58,237,0.1)'
-            btn.style.color = '#7C3AED'
+            btn.style.color = 'var(--primary)'
           }}
           onMouseLeave={(e) => {
             const btn = e.currentTarget as HTMLButtonElement

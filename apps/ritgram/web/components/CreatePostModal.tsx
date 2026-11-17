@@ -86,7 +86,7 @@ function highlightHashtags(text: string): JSX.Element[] {
   return parts.map((part, i) => {
     if (/^#\w+$/.test(part)) {
       return (
-        <span key={i} className="text-purple-400">
+        <span key={i} className="text-primary">
           {part}
         </span>
       )
@@ -204,7 +204,7 @@ function PostTab({
     <div className="space-y-4">
       {/* Author row */}
       <div className="flex items-center gap-3">
-        <div className="w-9 h-9 rounded-full bg-gradient-to-br from-[var(--primary)] to-purple-500 flex-shrink-0 overflow-hidden">
+        <div className="w-9 h-9 rounded-full bg-primary/10 flex-shrink-0 overflow-hidden">
           {user?.avatar ? (
             <img src={user.avatar} alt={user.username} className="w-full h-full object-cover" />
           ) : null}

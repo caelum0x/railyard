@@ -40,7 +40,7 @@ function ActivityIcon({ eventType }: { eventType?: string }) {
   }
   if (type.includes('pull') || type.includes('pr')) {
     return (
-      <svg className="h-4 w-4 text-purple-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2}>
+      <svg className="h-4 w-4 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2}>
         <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16m-7 6h7" />
       </svg>
     );
@@ -219,22 +219,22 @@ export default function RepoActivityTab({ owner, name, initialActivities, posts 
       {showPlatformActivity && platformPosts.length > 0 && (
         <section>
           <div className="mb-3 flex items-center gap-2">
-            <svg className="h-5 w-5 text-purple-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2}>
+            <svg className="h-5 w-5 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z" />
             </svg>
             <h2 className="text-base font-semibold text-foreground">On-Platform Activity</h2>
-            <span className="rounded-full bg-purple-500/10 px-2 py-0.5 text-xs font-medium text-purple-500">
+            <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
               {platformPosts.length}
             </span>
           </div>
           <div className="space-y-2">
             {platformPosts.slice(0, 5).map((post) => (
-              <div key={post.id} className="flex items-start gap-3 rounded-lg border border-border bg-card px-4 py-3 transition hover:border-purple-500/20">
-                <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-purple-500/10">
+              <div key={post.id} className="flex items-start gap-3 rounded-lg border border-border bg-card px-4 py-3 transition hover:border-primary/20">
+                <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-primary/10">
                   {post.user?.avatar ? (
                     <img src={post.user.avatar} alt={post.user.username} className="h-full w-full rounded-full object-cover" />
                   ) : (
-                    <span className="text-xs font-semibold text-purple-500">
+                    <span className="text-xs font-semibold text-primary">
                       {post.user?.username?.[0]?.toUpperCase() || '?'}
                     </span>
                   )}

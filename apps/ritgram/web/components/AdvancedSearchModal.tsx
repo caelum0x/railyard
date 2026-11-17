@@ -233,7 +233,7 @@ export function AdvancedSearchModal({
                     aria-pressed={active}
                     className="px-2.5 py-1 rounded-md text-xs font-medium transition-colors"
                     style={{
-                      background: active ? 'rgba(88,166,255,0.15)' : 'var(--background)',
+                      background: active ? 'rgba(0, 113, 227,0.15)' : 'var(--background)',
                       color: active ? 'var(--primary)' : 'var(--foreground-secondary)',
                       border: `1px solid ${active ? 'var(--primary)' : 'var(--border)'}`,
                     }}

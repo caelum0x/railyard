@@ -281,7 +281,7 @@ export default function HelpPage() {
       <div
         className="py-16 px-4 text-center"
         style={{
-          background: 'linear-gradient(180deg, var(--surface) 0%, var(--background) 100%)',
+          background: 'var(--surface)',
           borderBottom: '1px solid var(--border)',
         }}
       >

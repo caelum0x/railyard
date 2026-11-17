@@ -12,7 +12,7 @@ export default function OGImage() {
     (
       <div
         style={{
-          background: 'linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0f172a 100%)',
+          background: '#1C1C1E',
           width: '100%',
           height: '100%',
           display: 'flex',

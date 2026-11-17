@@ -141,9 +141,9 @@ function WidgetBody({ initialRepo, onClose }: WidgetBodyProps) {
           onClick={handleConvert}
           disabled={loading}
           className={cn(
-            'flex shrink-0 items-center gap-2 rounded-xl bg-gradient-to-r from-accent to-accent-hover',
-            'px-5 py-2.5 text-sm font-semibold text-white shadow',
-            'transition-all duration-200 hover:shadow-lg hover:shadow-accent/20',
+            'flex shrink-0 items-center gap-2 rounded-xl bg-primary',
+            'px-5 py-2.5 text-sm font-semibold text-white',
+            'transition-colors duration-200 hover:bg-primary-hover',
             'disabled:cursor-not-allowed disabled:opacity-50',
             'focus:outline-none focus:ring-2 focus:ring-primary/20',
           )}

@@ -203,7 +203,7 @@ export default function NearbyPage() {
                     className="block bg-white dark:bg-gray-800 rounded-lg p-4 border border-gray-200 dark:border-gray-700 hover:shadow-md transition"
                   >
                     <div className="flex items-start gap-3">
-                      <div className="w-10 h-10 rounded-full bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center text-white font-bold">
+                      <div className="w-10 h-10 rounded-full bg-primary flex items-center justify-center text-white font-bold">
                         {post.user.avatar ? (
                           <img src={post.user.avatar} alt={post.user.username} className="w-full h-full rounded-full object-cover" />
                         ) : (
@@ -255,7 +255,7 @@ export default function NearbyPage() {
                     className="bg-white dark:bg-gray-800 rounded-lg p-4 border border-gray-200 dark:border-gray-700 hover:shadow-md transition"
                   >
                     <div className="flex items-center gap-3">
-                      <div className="w-12 h-12 rounded-full bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center text-white font-bold">
+                      <div className="w-12 h-12 rounded-full bg-primary flex items-center justify-center text-white font-bold">
                         {user.avatar ? (
                           <img src={user.avatar} alt={user.username} className="w-full h-full rounded-full object-cover" />
                         ) : (

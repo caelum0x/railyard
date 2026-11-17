@@ -148,7 +148,7 @@ export default function RepoFeedTab({ owner, name, initialPosts }: RepoFeedTabPr
                 </span>
               )}
               {!story && post.repositoryTag && (
-                <span className="rounded-full bg-purple-500/10 px-2.5 py-0.5 text-xs font-medium text-purple-500">
+                <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary">
                   repo post
                 </span>
               )}

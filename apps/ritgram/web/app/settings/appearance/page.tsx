@@ -126,7 +126,7 @@ function OptionCard({ selected, onClick, children }: OptionCardProps) {
         minWidth: '120px',
         padding: '14px 12px',
         borderRadius: '10px',
-        border: `2px solid ${selected ? '#7C3AED' : 'rgba(255,255,255,0.1)'}`,
+        border: `2px solid ${selected ? 'var(--primary)' : 'rgba(255,255,255,0.1)'}`,
         backgroundColor: selected ? 'rgba(124,58,237,0.14)' : 'transparent',
         cursor: 'pointer',
         transition: 'border-color 0.15s, background-color 0.15s',
@@ -148,7 +148,7 @@ function ThemePreview({ theme }: { theme: Theme }) {
   const bg = isDark ? '#0F0F1A' : '#f4f5f7'
   const bar = isDark ? '#1A1A2E' : '#ffffff'
   const line1 = isDark ? '#2d2d44' : '#e0e0e0'
-  const accent = '#7C3AED'
+  const accent = 'var(--primary)'
 
   if (theme === 'system') {
     return (
@@ -284,7 +284,7 @@ export default function AppearanceSettingsPage() {
             height: '32px',
             borderRadius: '50%',
             border: '3px solid rgba(124,58,237,0.3)',
-            borderTopColor: '#7C3AED',
+            borderTopColor: 'var(--primary)',
             animation: 'spin 0.8s linear infinite',
           }}
         />
@@ -363,7 +363,7 @@ export default function AppearanceSettingsPage() {
                         width: '6px',
                         height: '6px',
                         borderRadius: '50%',
-                        backgroundColor: '#7C3AED',
+                        backgroundColor: 'var(--primary)',
                       }}
                     />
                   )}
@@ -424,7 +424,7 @@ export default function AppearanceSettingsPage() {
                     minWidth: '100px',
                     padding: '14px 12px',
                     borderRadius: '10px',
-                    border: `2px solid ${settings.fontSize === opt.value ? '#7C3AED' : 'rgba(255,255,255,0.1)'}`,
+                    border: `2px solid ${settings.fontSize === opt.value ? 'var(--primary)' : 'rgba(255,255,255,0.1)'}`,
                     backgroundColor: settings.fontSize === opt.value ? 'rgba(124,58,237,0.14)' : 'transparent',
                     cursor: 'pointer',
                     display: 'flex',
@@ -484,7 +484,7 @@ export default function AppearanceSettingsPage() {
                     gap: '14px',
                     padding: '14px 16px',
                     borderRadius: '10px',
-                    border: `2px solid ${settings.feedDensity === opt.value ? '#7C3AED' : 'rgba(255,255,255,0.08)'}`,
+                    border: `2px solid ${settings.feedDensity === opt.value ? 'var(--primary)' : 'rgba(255,255,255,0.08)'}`,
                     backgroundColor: settings.feedDensity === opt.value ? 'rgba(124,58,237,0.1)' : 'transparent',
                     cursor: 'pointer',
                     transition: 'border-color 0.15s',
@@ -495,7 +495,7 @@ export default function AppearanceSettingsPage() {
                     name="feedDensity"
                     checked={settings.feedDensity === opt.value}
                     onChange={() => update('feedDensity', opt.value)}
-                    style={{ accentColor: '#7C3AED', flexShrink: 0 }}
+                    style={{ accentColor: 'var(--primary)', flexShrink: 0 }}
                   />
                   {/* Mini density preview */}
                   <div
@@ -546,7 +546,7 @@ export default function AppearanceSettingsPage() {
             style={{
               width: '100%',
               padding: '14px',
-              backgroundColor: '#7C3AED',
+              backgroundColor: 'var(--primary)',
               color: '#fff',
               border: 'none',
               borderRadius: '10px',

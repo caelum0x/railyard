@@ -151,7 +151,7 @@ export default function CodeSnippetEditor({
         </div>
 
         {/* Editor */}
-        <div className="flex-1 overflow-hidden relative bg-[#0d1117]">
+        <div className="flex-1 overflow-hidden relative bg-[#000000]">
           <div className="flex h-full overflow-auto" style={{ maxHeight: '400px' }}>
             {/* Line numbers */}
             <div className="flex-shrink-0 py-4 pl-4 pr-2 text-right select-none border-r border-gray-800">

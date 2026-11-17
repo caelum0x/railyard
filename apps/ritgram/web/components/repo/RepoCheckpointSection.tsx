@@ -33,7 +33,7 @@ export default function RepoCheckpointSection({ owner, name, posts }: RepoCheckp
   const displayed = showAll ? checkpointPosts : checkpointPosts.slice(0, 3);
 
   return (
-    <section className="rounded-xl border border-blue-500/20 bg-gradient-to-r from-blue-500/5 to-purple-500/5 overflow-hidden">
+    <section className="rounded-xl border border-blue-500/20 bg-primary/10 overflow-hidden">
       {/* Header */}
       <div className="flex items-center justify-between border-b border-blue-500/20 px-5 py-3">
         <div className="flex items-center gap-2">

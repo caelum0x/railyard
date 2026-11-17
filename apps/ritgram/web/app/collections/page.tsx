@@ -67,7 +67,7 @@ function PrivacyBadge({ isPrivate }: PrivacyBadgeProps) {
     <span
       className="inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full"
       style={{
-        background: isPrivate ? 'rgba(210,153,34,0.15)' : 'rgba(35,134,54,0.15)',
+        background: isPrivate ? 'rgba(255, 159, 10,0.15)' : 'rgba(0, 113, 227,0.15)',
         color: isPrivate ? 'var(--warning)' : 'var(--accent)',
         border: `1px solid ${isPrivate ? 'var(--warning)' : 'var(--accent)'}`,
       }}

@@ -164,11 +164,7 @@ function SkeletonCard({ featured }: { featured?: boolean }) {
 // Featured developer card
 // ---------------------------------------------------------------------------
 
-const FEATURED_GRADIENTS = [
-  'from-violet-600/25 via-purple-600/15 to-transparent',
-  'from-blue-600/25 via-cyan-600/15 to-transparent',
-  'from-emerald-600/25 via-teal-600/15 to-transparent',
-];
+const FEATURED_CARD_BG = 'bg-surface';
 
 interface FeaturedDevCardProps {
   dev: Developer;
@@ -178,14 +174,13 @@ interface FeaturedDevCardProps {
 }
 
 function FeaturedDevCard({ dev, gradientIndex, followingSet, onFollow }: FeaturedDevCardProps) {
-  const gradient = FEATURED_GRADIENTS[gradientIndex % FEATURED_GRADIENTS.length];
+  const gradient = FEATURED_CARD_BG;
   const isFollowing = followingSet.has(dev.username);
-  const langColor = dev.topLanguage ? (LANGUAGE_COLORS[dev.topLanguage] ?? '#8b949e') : null;
+  const langColor = dev.topLanguage ? (LANGUAGE_COLORS[dev.topLanguage] ?? '#98989d') : null;
 
   return (
-    <div className={`relative flex flex-col rounded-2xl border border-white/10 bg-gradient-to-br ${gradient} p-6 overflow-hidden`}>
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(255,255,255,0.03),transparent_70%)]" />
-      <div className="relative">
+    <div className={`relative flex flex-col rounded-2xl border border-white/10 ${gradient} p-6 overflow-hidden`}>
+            <div className="relative">
         <div className="mb-4 flex items-center gap-4">
           <Link href={`/${dev.username}`}>
             {dev.avatar ? (
@@ -198,7 +193,7 @@ function FeaturedDevCard({ dev, gradientIndex, followingSet, onFollow }: Feature
                 unoptimized
               />
             ) : (
-              <div className="flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-br from-violet-500 to-blue-600 text-xl font-bold text-white ring-2 ring-white/10">
+              <div className="flex h-16 w-16 items-center justify-center rounded-full bg-primary text-xl font-bold text-white ring-2 ring-white/10">
                 {avatarInitials(dev)}
               </div>
             )}
@@ -294,7 +289,7 @@ interface DevCardProps {
 
 function DevCard({ dev, followingSet, onFollow }: DevCardProps) {
   const isFollowing = followingSet.has(dev.username);
-  const langColor = dev.topLanguage ? (LANGUAGE_COLORS[dev.topLanguage] ?? '#8b949e') : null;
+  const langColor = dev.topLanguage ? (LANGUAGE_COLORS[dev.topLanguage] ?? '#98989d') : null;
 
   return (
     <div className="group flex items-center gap-4 rounded-xl border border-white/8 bg-white/[0.03] px-5 py-4 transition hover:border-white/18 hover:bg-white/[0.06]">
@@ -309,7 +304,7 @@ function DevCard({ dev, followingSet, onFollow }: DevCardProps) {
             unoptimized
           />
         ) : (
-          <div className="flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-br from-violet-500 to-blue-600 text-sm font-bold text-white transition group-hover:ring-2 group-hover:ring-white/15">
+          <div className="flex h-11 w-11 items-center justify-center rounded-full bg-primary text-sm font-bold text-white transition group-hover:ring-2 group-hover:ring-white/15">
             {avatarInitials(dev)}
           </div>
         )}

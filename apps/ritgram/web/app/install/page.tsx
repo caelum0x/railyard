@@ -279,7 +279,7 @@ function AppPreview() {
  className="w-9 h-9 rounded-full flex-shrink-0"
  style={{
  background:
- 'linear-gradient(135deg, var(--primary), var(--accent))',
+ 'var(--primary)',
  padding: 2,
  }}
  >

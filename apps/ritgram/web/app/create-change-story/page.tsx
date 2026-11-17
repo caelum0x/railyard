@@ -862,7 +862,7 @@ function FileRow({ file }: { file: AitmFileDiff }) {
         )}
       </button>
       {expanded && patchLines.length > 0 && (
-        <div className="overflow-x-auto border-t border-border/50 bg-[#0d1117] px-4 py-2">
+        <div className="overflow-x-auto border-t border-border/50 bg-[#000000] px-4 py-2">
           <pre className="text-xs leading-5 text-gray-300">
             {patchLines.map((line, idx) => {
               let lineClass = '';

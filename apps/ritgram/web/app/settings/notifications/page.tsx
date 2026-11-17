@@ -111,7 +111,7 @@ function Toggle({ checked, onChange, disabled = false }: ToggleProps) {
         border: 'none',
         cursor: disabled ? 'not-allowed' : 'pointer',
         transition: 'background-color 0.2s',
-        backgroundColor: disabled ? '#3a3a5c' : checked ? '#7C3AED' : '#3a3a5c',
+        backgroundColor: disabled ? '#3a3a5c' : checked ? 'var(--primary)' : '#3a3a5c',
         flexShrink: 0,
         opacity: disabled ? 0.5 : 1,
       }}
@@ -327,7 +327,7 @@ export default function NotificationsSettingsPage() {
             onClick={() => window.location.reload()}
             style={{
               padding: '10px 24px',
-              backgroundColor: '#7C3AED',
+              backgroundColor: 'var(--primary)',
               color: '#fff',
               border: 'none',
               borderRadius: '8px',

@@ -54,7 +54,7 @@ function PrivacyToggle({ isPrivate, onChange }: PrivacyToggleProps) {
           onClick={() => onChange(false)}
           className="flex-1 flex items-center gap-3 rounded-lg px-4 py-3 transition-colors text-left"
           style={{
-            background: !isPrivate ? 'rgba(35,134,54,0.1)' : 'var(--surface-secondary)',
+            background: !isPrivate ? 'rgba(0, 113, 227,0.1)' : 'var(--surface-secondary)',
             border: `1px solid ${!isPrivate ? 'var(--accent)' : 'var(--border)'}`,
           }}
         >
@@ -84,7 +84,7 @@ function PrivacyToggle({ isPrivate, onChange }: PrivacyToggleProps) {
           onClick={() => onChange(true)}
           className="flex-1 flex items-center gap-3 rounded-lg px-4 py-3 transition-colors text-left"
           style={{
-            background: isPrivate ? 'rgba(210,153,34,0.1)' : 'var(--surface-secondary)',
+            background: isPrivate ? 'rgba(255, 159, 10,0.1)' : 'var(--surface-secondary)',
             border: `1px solid ${isPrivate ? 'var(--warning)' : 'var(--border)'}`,
           }}
         >

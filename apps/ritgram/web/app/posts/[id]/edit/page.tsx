@@ -32,7 +32,7 @@ function renderMarkdownPreview(text: string): string {
     .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
     .replace(/\*([^*]+)\*/g, '<em>$1</em>')
     .replace(/#{1,3} (.+)/g, '<strong style="font-size:16px">$1</strong>')
-    .replace(/(#[a-zA-Z0-9_]+)/g, '<span style="color:#7C3AED">$1</span>')
+    .replace(/(#[a-zA-Z0-9_]+)/g, '<span style="color:var(--primary)">$1</span>')
     .replace(/\n/g, '<br />')
 }
 
@@ -289,7 +289,7 @@ export default function EditPostPage() {
       background: 'none',
       border: 'none',
       cursor: 'pointer',
-      color: '#7C3AED',
+      color: 'var(--primary)',
       padding: 0,
       lineHeight: 1,
       fontSize: 16,
@@ -345,7 +345,7 @@ export default function EditPostPage() {
     } as React.CSSProperties,
     saveBtn: {
       padding: '9px 24px',
-      background: '#7C3AED',
+      background: 'var(--primary)',
       color: '#FFFFFF',
       border: 'none',
       borderRadius: 8,
@@ -392,7 +392,7 @@ export default function EditPostPage() {
             {loadError ?? 'Post not found.'}
           </div>
           <div style={{ textAlign: 'center', marginTop: 16 }}>
-            <Link href={`/posts/${postId}`} style={{ color: '#7C3AED', fontSize: 14 }}>
+            <Link href={`/posts/${postId}`} style={{ color: 'var(--primary)', fontSize: 14 }}>
               Back to post
             </Link>
           </div>

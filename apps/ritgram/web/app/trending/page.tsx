@@ -162,7 +162,7 @@ const COLORS = {
   bg: '#0F0F1A',
   surface: '#1A1A2E',
   border: '#2D2D50',
-  primary: '#7C3AED',
+  primary: 'var(--primary)',
   primaryLight: 'rgba(124,58,237,0.15)',
   primaryHover: 'rgba(124,58,237,0.25)',
   text: '#E2E8F0',
@@ -476,7 +476,7 @@ function DeveloperCard({ dev }: { dev: TrendingDeveloper }) {
               width: '44px',
               height: '44px',
               borderRadius: '50%',
-              background: 'linear-gradient(135deg, #7C3AED, #4F46E5)',
+              background: 'var(--primary)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -683,7 +683,7 @@ function RisingStarCard({ star }: { star: RisingStar }) {
             style={{ width: '52px', height: '52px', borderRadius: '50%', objectFit: 'cover', border: `2px solid ${COLORS.border}` }}
           />
         ) : (
-          <div style={{ width: '52px', height: '52px', borderRadius: '50%', background: 'linear-gradient(135deg, #7C3AED, #4F46E5)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '18px', fontWeight: '700', color: '#FFFFFF', border: `2px solid ${COLORS.border}` }}>
+          <div style={{ width: '52px', height: '52px', borderRadius: '50%', background: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '18px', fontWeight: '700', color: '#FFFFFF', border: `2px solid ${COLORS.border}` }}>
             {initials}
           </div>
         )}
@@ -964,7 +964,7 @@ function CodeOfTheDay({ snippet, loading }: CodeOfTheDayProps) {
   return (
     <div
       style={{
-        background: `linear-gradient(135deg, ${COLORS.surface}, rgba(124,58,237,0.06))`,
+        background: COLORS.surface,
         border: `1px solid rgba(124,58,237,0.35)`,
         borderRadius: '16px',
         overflow: 'hidden',
@@ -972,7 +972,7 @@ function CodeOfTheDay({ snippet, loading }: CodeOfTheDayProps) {
       }}
     >
       {/* Glow accent */}
-      <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '3px', background: `linear-gradient(90deg, ${COLORS.primary}, #4F46E5, #06b6d4)` }} />
+      <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '3px', background: COLORS.primary }} />
 
       <div style={{ padding: '20px' }}>
         {/* Header */}
@@ -1028,7 +1028,7 @@ function CodeOfTheDay({ snippet, loading }: CodeOfTheDayProps) {
             {snippet.user.avatar ? (
               <img src={snippet.user.avatar} alt={snippet.user.username} style={{ width: '28px', height: '28px', borderRadius: '50%', objectFit: 'cover' }} />
             ) : (
-              <div style={{ width: '28px', height: '28px', borderRadius: '50%', background: 'linear-gradient(135deg, #7C3AED, #4F46E5)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '11px', fontWeight: '700', color: '#fff' }}>
+              <div style={{ width: '28px', height: '28px', borderRadius: '50%', background: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '11px', fontWeight: '700', color: '#fff' }}>
                 {snippet.user.username.charAt(0).toUpperCase()}
               </div>
             )}
@@ -1490,7 +1490,7 @@ export default function TrendingPage() {
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke={COLORS.primary} strokeWidth="2">
               <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
             </svg>
-            <h1 style={{ fontSize: '28px', fontWeight: '800', margin: 0, background: `linear-gradient(135deg, ${COLORS.text}, ${COLORS.primary})`, WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
+            <h1 style={{ fontSize: '28px', fontWeight: '800', margin: 0, color: COLORS.text }}>
               Trending on Ritgram
             </h1>
           </div>

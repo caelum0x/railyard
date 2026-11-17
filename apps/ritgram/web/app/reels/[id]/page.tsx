@@ -80,8 +80,8 @@ const LANG_COLOURS: Record<string, { bg: string; text: string }> = {
 }
 
 function getLangColour(lang?: string) {
-  if (!lang) return { bg: '#1a1a2e', text: '#8b949e' }
-  return LANG_COLOURS[lang.toLowerCase()] ?? { bg: '#1a1a2e', text: '#8b949e' }
+  if (!lang) return { bg: '#1a1a2e', text: '#98989d' }
+  return LANG_COLOURS[lang.toLowerCase()] ?? { bg: '#1a1a2e', text: '#98989d' }
 }
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -664,7 +664,7 @@ export default function ReelDetailPage() {
               height="22"
               viewBox="0 0 16 16"
               fill={isLiked ? '#f87171' : 'none'}
-              stroke={isLiked ? '#f87171' : '#8b949e'}
+              stroke={isLiked ? '#f87171' : '#98989d'}
               strokeWidth="1.25"
               className="transition-all"
             >

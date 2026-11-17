@@ -74,7 +74,7 @@ function Avatar({ user, size }: { user: EmbedSnippet['user']; size: Size }) {
   return (
     <div style={{
       width: dim, height: dim, borderRadius: '50%',
-      background: 'linear-gradient(135deg, #7C3AED 0%, #4F46E5 100%)',
+      background: 'var(--primary)',
       display: 'flex', alignItems: 'center', justifyContent: 'center',
       fontSize: fs, fontWeight: 700, color: '#fff', flexShrink: 0,
     }}>
@@ -116,10 +116,10 @@ function CopyButton({ code, theme }: { code: string; theme: Theme }) {
         fontSize: 11, fontWeight: 500, transition: 'all 0.15s',
         background: copied
           ? (isDark ? '#1a3a1a' : '#d1fae5')
-          : (isDark ? '#21262d' : '#e1e4e8'),
+          : (isDark ? '#2c2c2e' : '#e1e4e8'),
         color: copied
           ? (isDark ? '#4ade80' : '#15803d')
-          : (isDark ? '#8b949e' : '#57606a'),
+          : (isDark ? '#98989d' : '#6e6e73'),
       }}
     >
       {copied ? (
@@ -152,7 +152,7 @@ function BrandLogo() {
       style={{ display: 'flex', alignItems: 'center', gap: 5, textDecoration: 'none' }}
     >
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
-        <rect width="24" height="24" rx="6" fill="#7C3AED" />
+        <rect width="24" height="24" rx="6" fill="var(--primary)" />
         <path d="M7 17V9.5L12 7l5 2.5V17" stroke="#fff" strokeWidth="1.8" strokeLinejoin="round" />
         <path d="M9.5 17v-4.5h5V17" stroke="#fff" strokeWidth="1.8" strokeLinejoin="round" />
       </svg>
@@ -241,7 +241,7 @@ export default function EmbedSnippetPage() {
       {/* Header: title + language badge */}
       <div style={s.header}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
-          <svg width="14" height="14" fill="none" stroke={isDark ? '#7C3AED' : '#6D28D9'} strokeWidth={2} viewBox="0 0 24 24" style={{ flexShrink: 0 }}>
+          <svg width="14" height="14" fill="none" stroke={isDark ? 'var(--primary)' : '#6D28D9'} strokeWidth={2} viewBox="0 0 24 24" style={{ flexShrink: 0 }}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
           </svg>
           <span style={{
@@ -274,7 +274,7 @@ export default function EmbedSnippetPage() {
           )}
           <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
             <Avatar user={snippet.user} size={size} />
-            <span style={{ fontSize: 11, color: isDark ? '#8b949e' : '#57606a' }}>
+            <span style={{ fontSize: 11, color: isDark ? '#98989d' : '#6e6e73' }}>
               by <span style={{ color: isDark ? '#a78bfa' : '#6D28D9', fontWeight: 600 }}>@{snippet.user.username}</span>
             </span>
           </div>
@@ -283,7 +283,7 @@ export default function EmbedSnippetPage() {
           href={snippetUrl}
           target="_blank"
           rel="noopener noreferrer"
-          style={{ fontSize: 11, color: isDark ? '#7C3AED' : '#6D28D9', textDecoration: 'none', fontWeight: 500, whiteSpace: 'nowrap' }}
+          style={{ fontSize: 11, color: isDark ? 'var(--primary)' : '#6D28D9', textDecoration: 'none', fontWeight: 500, whiteSpace: 'nowrap' }}
         >
           View on Ritgram
         </Link>
@@ -295,10 +295,10 @@ export default function EmbedSnippetPage() {
 // ─── Styles factory ───────────────────────────────────────────────────────────
 
 function buildStyles(isDark: boolean, isCompact: boolean): Record<string, React.CSSProperties> {
-  const bg = isDark ? '#0d1117' : '#ffffff'
-  const surface = isDark ? '#161b22' : '#f6f8fa'
-  const border = isDark ? '#21262d' : '#d0d7de'
-  const codeText = isDark ? '#c9d1d9' : '#24292f'
+  const bg = isDark ? '#000000' : '#ffffff'
+  const surface = isDark ? '#1c1c1e' : '#f6f8fa'
+  const border = isDark ? '#2c2c2e' : '#d0d7de'
+  const codeText = isDark ? '#f5f5f7' : '#24292f'
   const headerPad = isCompact ? '8px 12px' : '10px 14px'
   const footerPad = isCompact ? '6px 12px' : '8px 14px'
 
@@ -343,7 +343,7 @@ function buildStyles(isDark: boolean, isCompact: boolean): Record<string, React.
     },
     skel: {
       height: 10, borderRadius: 4,
-      background: isDark ? '#21262d' : '#e1e4e8',
+      background: isDark ? '#2c2c2e' : '#e1e4e8',
       marginBottom: 6,
     },
   }

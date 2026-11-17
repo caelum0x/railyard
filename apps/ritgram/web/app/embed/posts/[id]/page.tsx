@@ -59,7 +59,7 @@ function Avatar({ user }: { user?: EmbedUser }) {
         width: 36,
         height: 36,
         borderRadius: '50%',
-        background: 'linear-gradient(135deg, #7C3AED 0%, #4F46E5 100%)',
+        background: 'var(--primary)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -186,7 +186,7 @@ export default function EmbedPostPage() {
           href={postUrl}
           target="_blank"
           rel="noopener noreferrer"
-          style={{ fontSize: 11, color: '#7C3AED', textDecoration: 'none', fontWeight: 500 }}
+          style={{ fontSize: 11, color: 'var(--primary)', textDecoration: 'none', fontWeight: 500 }}
         >
           View on Ritgram
         </Link>
@@ -206,7 +206,7 @@ function BrandLogo() {
       style={{ display: 'flex', alignItems: 'center', gap: 5, textDecoration: 'none' }}
     >
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-        <rect width="24" height="24" rx="6" fill="#7C3AED" />
+        <rect width="24" height="24" rx="6" fill="var(--primary)" />
         <path d="M7 17V9.5L12 7l5 2.5V17" stroke="#fff" strokeWidth="1.8" strokeLinejoin="round" />
         <path d="M9.5 17v-4.5h5V17" stroke="#fff" strokeWidth="1.8" strokeLinejoin="round" />
       </svg>

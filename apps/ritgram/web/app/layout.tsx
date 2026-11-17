@@ -19,7 +19,7 @@ import { RealtimeToast } from '@/components/RealtimeToast'
 // system font (-apple-system/Segoe UI/sans-serif) with no further change.
 
 export const viewport: Viewport = {
-  themeColor: '#7C3AED',
+  themeColor: '#0071E3',
 }
 
 export const metadata: Metadata = {

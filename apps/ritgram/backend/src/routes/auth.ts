@@ -447,4 +447,33 @@ router.post('/google',
   authController.googleAuth
 );
 
+/**
+ * @swagger
+ * /api/v1/auth/gitea:
+ *   post:
+ *     summary: Sign in with Rithub (our own Gitea instance) OAuth2
+ *     tags: [Authentication]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - code
+ *             properties:
+ *               code:
+ *                 type: string
+ *                 description: Rithub OAuth2 authorization code
+ *     responses:
+ *       200:
+ *         description: Authentication successful
+ *       401:
+ *         description: Invalid authorization code
+ */
+router.post('/gitea',
+  validate([body('code').notEmpty().withMessage('Authorization code is required')]),
+  authController.giteaAuth
+);
+
 export default router;

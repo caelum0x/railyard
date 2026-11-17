@@ -637,6 +637,40 @@ export const authController = {
     }
   }),
 
+  giteaAuth: asyncHandler(async (req: Request, res: Response) => {
+    const { code } = req.body;
+
+    if (!code) {
+      throw Errors.badRequest('Authorization code is required');
+    }
+
+    try {
+      const result = await oauthService.authenticateWithGitea(code);
+
+      logger.info(`Rithub auth successful for user ${result.user.id}`);
+
+      setAuthCookies(res, result.accessToken, result.refreshToken);
+      res.json({
+        message: result.isNewUser ? 'Account created successfully' : 'Login successful',
+        user: result.user,
+        account: result.account,
+        accessToken: result.accessToken,
+        refreshToken: result.refreshToken,
+        isNewUser: result.isNewUser,
+      });
+    } catch (error: any) {
+      if (error instanceof ApiError) throw error;
+
+      logger.error('Rithub auth error:', error);
+
+      if (error.message.includes('not configured')) {
+        throw new ApiError('server_error', 'service_unavailable', 'Rithub authentication is not configured', 503);
+      }
+
+      throw error;
+    }
+  }),
+
   // Delete account
   deleteAccount: asyncHandler(async (req: Request, res: Response) => {
     const authReq = req as AuthRequest;

@@ -40,18 +40,18 @@ interface DefaultLabel {
 // ─── Theme constants (CSS variable backed) ─────────────────────────────────────
 
 const cssVars: Record<string, string> = {
-  '--lbl-bg': '#0d1117',
-  '--lbl-surface': '#161b22',
-  '--lbl-surface-alt': '#0d1117',
-  '--lbl-border': '#30363d',
-  '--lbl-border-muted': '#21262d',
+  '--lbl-bg': '#000000',
+  '--lbl-surface': '#1c1c1e',
+  '--lbl-surface-alt': '#000000',
+  '--lbl-border': '#38383a',
+  '--lbl-border-muted': '#2c2c2e',
   '--lbl-text': '#e6edf3',
-  '--lbl-text-muted': '#8b949e',
-  '--lbl-text-soft': '#c9d1d9',
-  '--lbl-accent': '#238636',
-  '--lbl-accent-border': '#2ea043',
+  '--lbl-text-muted': '#98989d',
+  '--lbl-text-soft': '#f5f5f7',
+  '--lbl-accent': '#0071e3',
+  '--lbl-accent-border': '#0077ed',
   '--lbl-danger': '#f85149',
-  '--lbl-link': '#58a6ff',
+  '--lbl-link': '#0071e3',
 }
 
 // ─── Preset swatches & default labels ──────────────────────────────────────────

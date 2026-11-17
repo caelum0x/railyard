@@ -248,7 +248,7 @@ function heatLevel(count: number): 0 | 1 | 2 | 3 | 4 {
 }
 
 const HEAT_COLORS: Record<0 | 1 | 2 | 3 | 4, string> = {
-  0: '#161b22',
+  0: '#1c1c1e',
   1: '#0e4429',
   2: '#006d32',
   3: '#26a641',
@@ -350,14 +350,14 @@ function IconFork() {
 
 function activityIcon(type: ActivityType) {
   switch (type) {
-    case 'pushed_commit': return { icon: <IconCommit />, color: 'var(--primary)', bg: 'rgba(88,166,255,0.12)' }
+    case 'pushed_commit': return { icon: <IconCommit />, color: 'var(--primary)', bg: 'rgba(0, 113, 227,0.12)' }
     case 'opened_pr':     return { icon: <IconPR />, color: '#a371f7', bg: 'rgba(163,113,247,0.12)' }
-    case 'merged_pr':     return { icon: <IconPR merged />, color: 'var(--accent)', bg: 'rgba(35,134,54,0.12)' }
+    case 'merged_pr':     return { icon: <IconPR merged />, color: 'var(--accent)', bg: 'rgba(0, 113, 227,0.12)' }
     case 'opened_issue':  return { icon: <IconIssue />, color: '#f78166', bg: 'rgba(247,129,102,0.12)' }
     case 'closed_issue':  return { icon: <IconIssue closed />, color: '#a371f7', bg: 'rgba(163,113,247,0.12)' }
     case 'starred_repo':  return { icon: <IconStar />, color: '#e3b341', bg: 'rgba(227,179,65,0.12)' }
-    case 'followed_user': return { icon: <IconFollow />, color: 'var(--primary)', bg: 'rgba(88,166,255,0.12)' }
-    case 'created_post':  return { icon: <IconPost />, color: 'var(--accent)', bg: 'rgba(35,134,54,0.12)' }
+    case 'followed_user': return { icon: <IconFollow />, color: 'var(--primary)', bg: 'rgba(0, 113, 227,0.12)' }
+    case 'created_post':  return { icon: <IconPost />, color: 'var(--accent)', bg: 'rgba(0, 113, 227,0.12)' }
     case 'created_snippet': return { icon: <IconCode />, color: '#e3b341', bg: 'rgba(227,179,65,0.12)' }
     case 'forked_repo':   return { icon: <IconFork />, color: '#a371f7', bg: 'rgba(163,113,247,0.12)' }
   }

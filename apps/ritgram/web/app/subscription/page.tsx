@@ -272,7 +272,7 @@ function SubscriptionContent() {
                 <span className="text-sm font-medium text-muted">Current Plan:</span>
                 <span className={`px-3 py-1 rounded-full text-sm font-semibold ${
                   subscription.plan === 'creator'
-                    ? 'bg-gradient-to-r from-amber-500/20 to-orange-500/20 text-amber-500 border border-amber-500/30'
+                    ? 'bg-primary/10 text-amber-500 border border-amber-500/30'
                     : 'bg-primary/10 text-primary border border-primary/30'
                 }`}>
                   {subscription.plan.charAt(0).toUpperCase() + subscription.plan.slice(1)}
@@ -312,7 +312,7 @@ function SubscriptionContent() {
             key={plan.id}
             className={`relative p-6 bg-card border rounded-xl transition-all ${
               plan.highlighted
-                ? 'border-primary shadow-lg shadow-primary/10 scale-105'
+                ? 'border-primary scale-105'
                 : 'border-border hover:border-muted-foreground/30'
             } ${isCurrentPlan(plan.id) ? 'ring-2 ring-primary' : ''}`}
           >
@@ -491,7 +491,7 @@ function SubscriptionContent() {
 
       {/* CTA Section */}
       {!isAuthenticated && (
-        <div className="mt-16 text-center p-8 bg-gradient-to-r from-primary/10 to-accent/10 rounded-2xl border border-primary/20">
+        <div className="mt-16 text-center p-8 bg-primary/10 rounded-2xl border border-primary/20">
           <h2 className="text-2xl font-bold mb-4">Ready to Get Started?</h2>
           <p className="text-muted mb-6 max-w-xl mx-auto">
             Join thousands of developers who are already using Ritgram to showcase their work and connect with the community.

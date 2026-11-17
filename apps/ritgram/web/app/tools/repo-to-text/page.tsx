@@ -54,7 +54,7 @@ const FORMAT_OPTIONS: { value: OutputFormat; label: string }[] = [
 
 const BG_PAGE = '#0F0F1A'
 const BG_SURFACE = '#1A1A2E'
-const COLOR_PRIMARY = '#7C3AED'
+const COLOR_PRIMARY = 'var(--primary)'
 const COLOR_PRIMARY_HOVER = '#6D28D9'
 const COLOR_TEXT = '#E2E8F0'
 const COLOR_TEXT_MUTED = '#94A3B8'

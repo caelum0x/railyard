@@ -63,7 +63,7 @@ function Toggle({ checked, onChange, disabled = false }: ToggleProps) {
         border: 'none',
         cursor: disabled ? 'not-allowed' : 'pointer',
         transition: 'background-color 0.2s',
-        backgroundColor: disabled ? '#2d2d44' : checked ? '#7C3AED' : '#2d2d44',
+        backgroundColor: disabled ? '#2d2d44' : checked ? 'var(--primary)' : '#2d2d44',
         flexShrink: 0,
         opacity: disabled ? 0.5 : 1,
       }}
@@ -125,9 +125,9 @@ function SectionCard({ title, subtitle, children, danger = false }: SectionCardP
   return (
     <div
       style={{
-        backgroundColor: danger ? 'rgba(218,54,51,0.06)' : '#1A1A2E',
+        backgroundColor: danger ? 'rgba(255, 69, 58,0.06)' : '#1A1A2E',
         borderRadius: '12px',
-        border: danger ? '1px solid rgba(218,54,51,0.3)' : '1px solid rgba(255,255,255,0.08)',
+        border: danger ? '1px solid rgba(255, 69, 58,0.3)' : '1px solid rgba(255,255,255,0.08)',
         padding: '20px 24px',
       }}
     >
@@ -177,7 +177,7 @@ function DeleteAccountModal({ username, onConfirm, onCancel, deleting }: DeleteM
       <div
         style={{
           backgroundColor: '#1A1A2E',
-          border: '1px solid rgba(218,54,51,0.4)',
+          border: '1px solid rgba(255, 69, 58,0.4)',
           borderRadius: '16px',
           padding: '32px',
           maxWidth: '460px',
@@ -424,7 +424,7 @@ export default function PrivacySettingsPage() {
             onClick={() => window.location.reload()}
             style={{
               padding: '10px 24px',
-              backgroundColor: '#7C3AED',
+              backgroundColor: 'var(--primary)',
               color: '#fff',
               border: 'none',
               borderRadius: '8px',
@@ -535,7 +535,7 @@ export default function PrivacySettingsPage() {
                         gap: '8px',
                         padding: '10px 20px',
                         borderRadius: '8px',
-                        border: `1px solid ${(settings.isPrivate ? 'private' : 'public') === opt ? '#7C3AED' : 'rgba(255,255,255,0.12)'}`,
+                        border: `1px solid ${(settings.isPrivate ? 'private' : 'public') === opt ? 'var(--primary)' : 'rgba(255,255,255,0.12)'}`,
                         backgroundColor: (settings.isPrivate ? 'private' : 'public') === opt ? 'rgba(124,58,237,0.12)' : 'transparent',
                         cursor: 'pointer',
                         fontSize: '14px',
@@ -550,7 +550,7 @@ export default function PrivacySettingsPage() {
                         onChange={() =>
                           setSettings(prev => ({ ...prev, isPrivate: opt === 'private' }))
                         }
-                        style={{ accentColor: '#7C3AED' }}
+                        style={{ accentColor: 'var(--primary)' }}
                       />
                       {opt === 'public' ? 'Public' : 'Private'}
                     </label>
@@ -598,7 +598,7 @@ export default function PrivacySettingsPage() {
                       gap: '14px',
                       padding: '12px 16px',
                       borderRadius: '8px',
-                      border: `1px solid ${settings.dmPermission === opt.value ? '#7C3AED' : 'rgba(255,255,255,0.08)'}`,
+                      border: `1px solid ${settings.dmPermission === opt.value ? 'var(--primary)' : 'rgba(255,255,255,0.08)'}`,
                       backgroundColor: settings.dmPermission === opt.value ? 'rgba(124,58,237,0.1)' : 'transparent',
                       cursor: 'pointer',
                     }}
@@ -608,7 +608,7 @@ export default function PrivacySettingsPage() {
                       name="dmPermission"
                       checked={settings.dmPermission === opt.value}
                       onChange={() => setSettings(prev => ({ ...prev, dmPermission: opt.value }))}
-                      style={{ accentColor: '#7C3AED', flexShrink: 0 }}
+                      style={{ accentColor: 'var(--primary)', flexShrink: 0 }}
                     />
                     <div>
                       <p style={{ margin: 0, fontWeight: 500, fontSize: '14px', color: '#e2e8f0' }}>
@@ -690,7 +690,7 @@ export default function PrivacySettingsPage() {
               style={{
                 width: '100%',
                 padding: '14px',
-                backgroundColor: saving ? '#4a3a7d' : '#7C3AED',
+                backgroundColor: saving ? '#4a3a7d' : 'var(--primary)',
                 color: '#fff',
                 border: 'none',
                 borderRadius: '10px',
@@ -739,10 +739,10 @@ export default function PrivacySettingsPage() {
                   disabled={exportLoading}
                   style={{
                     padding: '10px 20px',
-                    backgroundColor: 'rgba(88,166,255,0.1)',
-                    border: '1px solid rgba(88,166,255,0.3)',
+                    backgroundColor: 'rgba(0, 113, 227,0.1)',
+                    border: '1px solid rgba(0, 113, 227,0.3)',
                     borderRadius: '8px',
-                    color: '#58a6ff',
+                    color: '#0071e3',
                     fontSize: '14px',
                     fontWeight: 600,
                     cursor: exportLoading ? 'not-allowed' : 'pointer',

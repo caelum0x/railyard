@@ -129,8 +129,8 @@ export default function CodeSnippetEmbed({
   const startLine = lineStart || 1
 
   const isDark = theme === 'dark'
-  const bgColor = isDark ? 'bg-[#0d1117]' : 'bg-[#f6f8fa]'
-  const headerBg = isDark ? 'bg-[#161b22]' : 'bg-[#e1e4e8]'
+  const bgColor = isDark ? 'bg-[#000000]' : 'bg-[#f6f8fa]'
+  const headerBg = isDark ? 'bg-[#1c1c1e]' : 'bg-[#e1e4e8]'
   const borderColor = isDark ? 'border-gray-700' : 'border-gray-300'
   const textColor = isDark ? 'text-gray-400' : 'text-gray-600'
   const lineNumColor = isDark ? 'text-gray-500' : 'text-gray-400'
@@ -368,7 +368,7 @@ export function CodeSnippetEditor({
           value={code}
           onChange={(e) => setCode(e.target.value)}
           placeholder="Paste your code here..."
-          className="w-full min-h-[150px] rounded-lg border border-border bg-[#0d1117] px-4 py-3 text-sm font-mono text-gray-300 focus:outline-none focus:ring-2 focus:ring-primary resize-y"
+          className="w-full min-h-[150px] rounded-lg border border-border bg-[#000000] px-4 py-3 text-sm font-mono text-gray-300 focus:outline-none focus:ring-2 focus:ring-primary resize-y"
           spellCheck={false}
         />
       </div>

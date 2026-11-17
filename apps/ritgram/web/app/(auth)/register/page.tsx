@@ -8,8 +8,8 @@ import { useAuthStore } from '@/store/authStore'
 import { authService } from '@/services/authService'
 import { PasswordStrength } from '@/components/ui/password-strength'
 import { useToast } from '@/components/ui/toast'
-import { Confetti } from '@/components/ui/confetti'
 import { getErrorMessage } from '@/utils/error'
+import { RithubMark } from '@/components/ui/rithub-mark'
 
 export default function RegisterPage() {
   const router = useRouter()
@@ -25,7 +25,6 @@ export default function RegisterPage() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [showPassword, setShowPassword] = useState(false)
-  const [showConfetti, setShowConfetti] = useState(false)
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -45,8 +44,7 @@ export default function RegisterPage() {
         email: formData.email,
         password: formData.password
       })
-      setShowConfetti(true)
-      showToast('Welcome to Ritgram! 🎉', 'success')
+      showToast('Welcome to Ritgram', 'success')
       // Pages like /import-from-github link here with ?next=/import-from-github
       // so a signed-out visitor who already chose an action returns straight to
       // it instead of being dropped into the generic onboarding flow. Only
@@ -64,20 +62,31 @@ export default function RegisterPage() {
     }
   }
 
+  const githubClientId = process.env.NEXT_PUBLIC_GITHUB_CLIENT_ID
+  const rithubClientId = process.env.NEXT_PUBLIC_GITEA_CLIENT_ID
+  const rithubBaseUrl = process.env.NEXT_PUBLIC_GITEA_BASE_URL || 'https://rithub.dev'
+
   const handleGitHubLogin = () => {
-    const clientId = process.env.NEXT_PUBLIC_GITHUB_CLIENT_ID
     const redirectUri = `${window.location.origin}/auth/github/callback`
-    if (clientId) {
-      window.location.href = `https://github.com/login/oauth/authorize?client_id=${clientId}&redirect_uri=${redirectUri}&scope=user:email,repo`
+    if (githubClientId) {
+      window.location.href = `https://github.com/login/oauth/authorize?client_id=${githubClientId}&redirect_uri=${redirectUri}&scope=user:email,repo`
     } else {
       showToast('GitHub OAuth not configured', 'error')
     }
   }
 
+  const handleRithubLogin = () => {
+    const redirectUri = `${window.location.origin}/auth/rithub/callback`
+    if (rithubClientId) {
+      window.location.href = `${rithubBaseUrl}/login/oauth/authorize?client_id=${rithubClientId}&redirect_uri=${redirectUri}&response_type=code`
+    } else {
+      showToast('Rithub sign-in not configured', 'error')
+    }
+  }
+
   return (
     <>
-      {showConfetti && <Confetti />}
-      
+
       <motion.div 
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
@@ -90,7 +99,7 @@ export default function RegisterPage() {
             initial={{ scale: 0 }}
             animate={{ scale: 1 }}
             transition={{ delay: 0.2, type: 'spring' }}
-            className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-gradient-to-br from-primary/20 to-accent/20 border border-primary/30 mb-4"
+            className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-primary/10 border border-primary/30 mb-4"
           >
             <svg className="w-7 h-7 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
@@ -101,20 +110,36 @@ export default function RegisterPage() {
         </div>
 
         {/* Form Card */}
-        <div className="bg-surface/50 backdrop-blur-xl border border-border/50 rounded-2xl p-8 shadow-2xl">
-          {/* GitHub OAuth */}
-          <motion.button
-            whileHover={{ scale: 1.02 }}
-            whileTap={{ scale: 0.98 }}
-            onClick={handleGitHubLogin}
-            type="button"
-            className="w-full flex items-center justify-center gap-3 h-12 rounded-xl bg-foreground text-background font-semibold hover:bg-foreground/90 transition-all shadow-lg"
-          >
-            <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
-              <path d="M12 0.5C5.37 0.5 0 5.87 0 12.5C0 17.93 3.59 22.53 8.53 24C9.13 24.1 9.32 23.73 9.32 23.41C9.32 23.12 9.31 22.13 9.31 21.08C5.97 21.84 5.23 19.58 5.23 19.58C4.69 18.23 3.86 17.85 3.86 17.85C2.79 17.11 3.94 17.13 3.94 17.13C5.12 17.21 5.79 18.28 5.79 18.28C6.84 20.08 8.57 19.58 9.21 19.29C9.31 18.53 9.61 18.02 9.93 17.73C7.23 17.43 4.42 16.36 4.42 11.63C4.42 10.27 4.93 9.17 5.73 8.35C5.61 8.05 5.23 6.95 5.85 5.23C5.85 5.23 6.84 4.91 9.27 6.55C10.22 6.29 11.23 6.16 12.24 6.15C13.25 6.16 14.26 6.29 15.21 6.55C17.64 4.91 18.63 5.23 18.63 5.23C19.27 6.95 18.89 8.05 18.76 8.35C19.57 9.17 20.08 10.27 20.08 11.63C20.08 16.37 17.26 17.43 14.56 17.73C14.96 18.09 15.31 18.81 15.31 19.95C15.31 21.57 15.29 22.87 15.29 23.23C15.29 23.55 15.48 23.93 16.09 23.82C21.01 22.33 24.48 17.73 24.48 12.5C24.48 5.87 19.11 0.5 12.5 0.5H12Z" />
-            </svg>
-            Continue with GitHub
-          </motion.button>
+        <div className="bg-surface/50 backdrop-blur-xl border border-border/50 rounded-2xl p-8">
+          {/* OAuth providers — icon-only, GitHub hidden when unconfigured */}
+          <div className="flex items-center justify-center gap-3">
+            {githubClientId && (
+              <motion.button
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
+                onClick={handleGitHubLogin}
+                type="button"
+                aria-label="Continue with GitHub"
+                title="Continue with GitHub"
+                className="flex items-center justify-center w-12 h-12 rounded-xl bg-foreground text-background hover:bg-foreground/90 transition-all"
+              >
+                <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M12 0.5C5.37 0.5 0 5.87 0 12.5C0 17.93 3.59 22.53 8.53 24C9.13 24.1 9.32 23.73 9.32 23.41C9.32 23.12 9.31 22.13 9.31 21.08C5.97 21.84 5.23 19.58 5.23 19.58C4.69 18.23 3.86 17.85 3.86 17.85C2.79 17.11 3.94 17.13 3.94 17.13C5.12 17.21 5.79 18.28 5.79 18.28C6.84 20.08 8.57 19.58 9.21 19.29C9.31 18.53 9.61 18.02 9.93 17.73C7.23 17.43 4.42 16.36 4.42 11.63C4.42 10.27 4.93 9.17 5.73 8.35C5.61 8.05 5.23 6.95 5.85 5.23C5.85 5.23 6.84 4.91 9.27 6.55C10.22 6.29 11.23 6.16 12.24 6.15C13.25 6.16 14.26 6.29 15.21 6.55C17.64 4.91 18.63 5.23 18.63 5.23C19.27 6.95 18.89 8.05 18.76 8.35C19.57 9.17 20.08 10.27 20.08 11.63C20.08 16.37 17.26 17.43 14.56 17.73C14.96 18.09 15.31 18.81 15.31 19.95C15.31 21.57 15.29 22.87 15.29 23.23C15.29 23.55 15.48 23.93 16.09 23.82C21.01 22.33 24.48 17.73 24.48 12.5C24.48 5.87 19.11 0.5 12.5 0.5H12Z" />
+                </svg>
+              </motion.button>
+            )}
+            <motion.button
+              whileHover={{ scale: 1.05 }}
+              whileTap={{ scale: 0.95 }}
+              onClick={handleRithubLogin}
+              type="button"
+              aria-label="Continue with Rithub"
+              title="Continue with Rithub"
+              className="flex items-center justify-center w-12 h-12 rounded-xl border border-border text-foreground hover:border-primary hover:text-primary transition-all"
+            >
+              <RithubMark className="w-5 h-5" />
+            </motion.button>
+          </div>
 
           {/* Divider */}
           <div className="relative my-6">
@@ -224,7 +249,7 @@ export default function RegisterPage() {
               whileTap={{ scale: loading ? 1 : 0.99 }}
               type="submit"
               disabled={loading}
-              className="w-full h-12 rounded-xl bg-gradient-to-r from-accent to-accent-hover text-white font-semibold hover:shadow-lg hover:shadow-accent/20 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+              className="w-full h-12 rounded-xl bg-primary text-white font-semibold hover:bg-primary-hover transition-all disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {loading ? (
                 <span className="flex items-center justify-center gap-2">

@@ -39,9 +39,9 @@ export default function FollowRepoButton({ owner, name }: FollowRepoButtonProps)
       onClick={handleFollow}
       disabled={loading}
       style={{
-        backgroundColor: following ? 'transparent' : '#7C3AED',
-        color: following ? '#7C3AED' : '#FFFFFF',
-        border: `1px solid #7C3AED`,
+        backgroundColor: following ? 'transparent' : 'var(--primary)',
+        color: following ? 'var(--primary)' : '#FFFFFF',
+        border: `1px solid var(--primary)`,
         cursor: loading ? 'not-allowed' : 'pointer',
         opacity: loading ? 0.7 : 1,
       }}

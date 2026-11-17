@@ -514,8 +514,8 @@ export default function CollectionDetailPage() {
                     className="text-xs font-medium px-2 py-0.5 rounded-full"
                     style={{
                       background: collection.isPrivate
-                        ? 'rgba(210,153,34,0.15)'
-                        : 'rgba(35,134,54,0.15)',
+                        ? 'rgba(255, 159, 10,0.15)'
+                        : 'rgba(0, 113, 227,0.15)',
                       color: collection.isPrivate ? 'var(--warning)' : 'var(--accent)',
                       border: `1px solid ${collection.isPrivate ? 'var(--warning)' : 'var(--accent)'}`,
                     }}
@@ -605,7 +605,7 @@ export default function CollectionDetailPage() {
                       onClick={() => setShowDeleteModal(true)}
                       className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg font-medium transition-colors"
                       style={{
-                        background: 'rgba(218,54,51,0.1)',
+                        background: 'rgba(255, 69, 58,0.1)',
                         color: 'var(--error)',
                         border: '1px solid var(--error)',
                       }}

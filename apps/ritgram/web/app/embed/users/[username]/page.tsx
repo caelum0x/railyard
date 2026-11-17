@@ -45,7 +45,7 @@ const LANG_COLORS: Record<string, string> = {
 }
 
 function langColor(lang: string): string {
-  return LANG_COLORS[lang.toLowerCase()] ?? '#7C3AED'
+  return LANG_COLORS[lang.toLowerCase()] ?? 'var(--primary)'
 }
 
 // ─── Avatar ───────────────────────────────────────────────────────────────────
@@ -61,7 +61,7 @@ function Avatar({ user, isDark }: { user: EmbedUserProfile; isDark: boolean }) {
         height={56}
         style={{
           width: 56, height: 56, borderRadius: '50%', objectFit: 'cover', flexShrink: 0,
-          border: `2px solid ${isDark ? '#7C3AED' : '#a78bfa'}`,
+          border: `2px solid ${isDark ? 'var(--primary)' : '#a78bfa'}`,
         }}
       />
     )
@@ -69,10 +69,10 @@ function Avatar({ user, isDark }: { user: EmbedUserProfile; isDark: boolean }) {
   return (
     <div style={{
       width: 56, height: 56, borderRadius: '50%', flexShrink: 0,
-      background: 'linear-gradient(135deg, #7C3AED 0%, #4F46E5 100%)',
+      background: 'var(--primary)',
       display: 'flex', alignItems: 'center', justifyContent: 'center',
       fontSize: 22, fontWeight: 700, color: '#fff',
-      border: `2px solid ${isDark ? '#7C3AED' : '#a78bfa'}`,
+      border: `2px solid ${isDark ? 'var(--primary)' : '#a78bfa'}`,
     }}>
       {initial}
     </div>
@@ -90,7 +90,7 @@ function BrandLogo() {
       style={{ display: 'flex', alignItems: 'center', gap: 5, textDecoration: 'none' }}
     >
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
-        <rect width="24" height="24" rx="6" fill="#7C3AED" />
+        <rect width="24" height="24" rx="6" fill="var(--primary)" />
         <path d="M7 17V9.5L12 7l5 2.5V17" stroke="#fff" strokeWidth="1.8" strokeLinejoin="round" />
         <path d="M9.5 17v-4.5h5V17" stroke="#fff" strokeWidth="1.8" strokeLinejoin="round" />
       </svg>
@@ -181,12 +181,12 @@ export default function EmbedUserPage() {
                 {user.displayName ?? user.username}
               </span>
               {user.isVerified && (
-                <svg width="14" height="14" fill={isDark ? '#58a6ff' : '#1d4ed8'} viewBox="0 0 24 24" style={{ flexShrink: 0 }}>
+                <svg width="14" height="14" fill={isDark ? '#0071e3' : '#1d4ed8'} viewBox="0 0 24 24" style={{ flexShrink: 0 }}>
                   <path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" stroke="currentColor" strokeWidth={2} fill="none" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
               )}
             </div>
-            <span style={{ fontSize: 12, color: isDark ? '#8b949e' : '#57606a' }}>@{user.username}</span>
+            <span style={{ fontSize: 12, color: isDark ? '#98989d' : '#6e6e73' }}>@{user.username}</span>
           </div>
         </div>
 
@@ -198,11 +198,11 @@ export default function EmbedUserPage() {
         )}
 
         {/* Stats row */}
-        <div style={{ display: 'flex', gap: 0, marginBottom: 12, borderTop: `1px solid ${isDark ? '#21262d' : '#e2e8f0'}`, borderBottom: `1px solid ${isDark ? '#21262d' : '#e2e8f0'}`, padding: '8px 0' }}>
+        <div style={{ display: 'flex', gap: 0, marginBottom: 12, borderTop: `1px solid ${isDark ? '#2c2c2e' : '#e2e8f0'}`, borderBottom: `1px solid ${isDark ? '#2c2c2e' : '#e2e8f0'}`, padding: '8px 0' }}>
           {stats.map(({ label, value }) => (
             <div key={label} style={{ flex: 1, textAlign: 'center' }}>
               <div style={{ fontSize: 14, fontWeight: 700, color: isDark ? '#e2e8f0' : '#1e293b' }}>{value}</div>
-              <div style={{ fontSize: 10, color: isDark ? '#8b949e' : '#57606a', marginTop: 1 }}>{label}</div>
+              <div style={{ fontSize: 10, color: isDark ? '#98989d' : '#6e6e73', marginTop: 1 }}>{label}</div>
             </div>
           ))}
         </div>
@@ -213,9 +213,9 @@ export default function EmbedUserPage() {
             {user.topLanguages.slice(0, 5).map((lang) => (
               <span key={lang} style={{
                 fontSize: 10, fontWeight: 600, padding: '2px 8px', borderRadius: 999,
-                background: isDark ? '#0d1117' : '#f1f5f9',
+                background: isDark ? '#000000' : '#f1f5f9',
                 color: langColor(lang),
-                border: `1px solid ${isDark ? '#30363d' : '#e2e8f0'}`,
+                border: `1px solid ${isDark ? '#38383a' : '#e2e8f0'}`,
                 display: 'flex', alignItems: 'center', gap: 4,
               }}>
                 <span style={{ width: 7, height: 7, borderRadius: '50%', background: langColor(lang), display: 'inline-block', flexShrink: 0 }} />
@@ -233,7 +233,7 @@ export default function EmbedUserPage() {
           style={{
             display: 'block', textAlign: 'center', padding: '7px 14px',
             borderRadius: 8, textDecoration: 'none', fontSize: 12, fontWeight: 600,
-            background: 'linear-gradient(135deg, #7C3AED 0%, #4F46E5 100%)',
+            background: 'var(--primary)',
             color: '#fff', transition: 'opacity 0.15s',
           }}
         >
@@ -256,8 +256,8 @@ export default function EmbedUserPage() {
 
 function buildStyles(isDark: boolean): Record<string, React.CSSProperties> {
   const bg = isDark ? '#0F0F1A' : '#ffffff'
-  const surface = isDark ? '#161b22' : '#f6f8fa'
-  const border = isDark ? '#21262d' : '#d0d7de'
+  const surface = isDark ? '#1c1c1e' : '#f6f8fa'
+  const border = isDark ? '#2c2c2e' : '#d0d7de'
 
   return {
     shell: {
@@ -275,7 +275,7 @@ function buildStyles(isDark: boolean): Record<string, React.CSSProperties> {
     },
     skel: {
       height: 10, borderRadius: 4,
-      background: isDark ? '#21262d' : '#e1e4e8',
+      background: isDark ? '#2c2c2e' : '#e1e4e8',
       marginBottom: 6,
     },
   }

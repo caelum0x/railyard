@@ -79,7 +79,7 @@ function Avatar({ user, size = 32 }: { user?: CommentUser; size?: number }) {
         width: size,
         height: size,
         borderRadius: '50%',
-        background: 'linear-gradient(135deg, #7C3AED, #4F46E5)',
+        background: 'var(--primary)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -284,7 +284,7 @@ function CommentRow({
                   background: 'none',
                   border: 'none',
                   cursor: 'pointer',
-                  color: '#7C3AED',
+                  color: 'var(--primary)',
                   fontSize: 13,
                   padding: 0,
                 }}
@@ -329,7 +329,7 @@ function CommentRow({
                 style={{
                   alignSelf: 'flex-end',
                   padding: '8px 14px',
-                  background: '#7C3AED',
+                  background: 'var(--primary)',
                   color: '#FFFFFF',
                   border: 'none',
                   borderRadius: 8,
@@ -652,7 +652,7 @@ export default function PostDetailPage() {
     submitBtn: {
       marginTop: 10,
       padding: '8px 20px',
-      background: '#7C3AED',
+      background: 'var(--primary)',
       color: '#FFFFFF',
       border: 'none',
       borderRadius: 8,
@@ -844,7 +844,7 @@ export default function PostDetailPage() {
                 onClick={handleBookmark}
                 style={{
                   ...S.actionBtn,
-                  color: isSaved ? '#7C3AED' : '#94A3B8',
+                  color: isSaved ? 'var(--primary)' : '#94A3B8',
                   borderColor: isSaved ? 'rgba(124,58,237,0.4)' : '#2D2D50',
                   background: isSaved ? 'rgba(124,58,237,0.1)' : '#1A1A2E',
                 }}
@@ -946,7 +946,7 @@ export default function PostDetailPage() {
               <div style={S.authNotice}>
                 <Link
                   href="/login"
-                  style={{ color: '#7C3AED', textDecoration: 'none', fontWeight: 600 }}
+                  style={{ color: 'var(--primary)', textDecoration: 'none', fontWeight: 600 }}
                 >
                   Sign in
                 </Link>{' '}
@@ -1030,7 +1030,7 @@ export default function PostDetailPage() {
                   showToast('Embed code copied')
                   setEmbedOpen(false)
                 }}
-                style={{ padding: '8px 18px', background: '#7C3AED', border: 'none', borderRadius: 8, color: '#fff', fontSize: 14, fontWeight: 600, cursor: 'pointer' }}
+                style={{ padding: '8px 18px', background: 'var(--primary)', border: 'none', borderRadius: 8, color: '#fff', fontSize: 14, fontWeight: 600, cursor: 'pointer' }}
                 type="button"
               >
                 Copy code

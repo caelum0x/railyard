@@ -121,7 +121,7 @@ function PostPreview({
   return (
     <div className="rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 p-4 space-y-3">
       <div className="flex items-center gap-2">
-        <div className="w-9 h-9 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 flex-shrink-0" />
+        <div className="w-9 h-9 rounded-full bg-primary/10 flex-shrink-0" />
         <div>
           <p className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">You</p>
           <p className="text-xs text-neutral-500 dark:text-neutral-400">

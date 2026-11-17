@@ -252,13 +252,13 @@ export default function StoryViewerPage() {
       <div
         className="absolute inset-x-0 top-0 h-32 z-20 pointer-events-none"
         style={{
-          background: 'linear-gradient(to bottom, rgba(0,0,0,0.6) 0%, transparent 100%)',
+          background: 'rgba(0,0,0,0.4)',
         }}
       />
       <div
         className="absolute inset-x-0 bottom-0 h-40 z-20 pointer-events-none"
         style={{
-          background: 'linear-gradient(to top, rgba(0,0,0,0.75) 0%, transparent 100%)',
+          background: 'rgba(0,0,0,0.5)',
         }}
       />
 

@@ -219,7 +219,7 @@ interface RepoCardProps {
 }
 
 function RepoCard({ repo, onFollow, followingSet, viewMode }: RepoCardProps) {
-  const langColor = repo.language ? (LANGUAGE_COLORS[repo.language] ?? '#8b949e') : null;
+  const langColor = repo.language ? (LANGUAGE_COLORS[repo.language] ?? '#98989d') : null;
   const claimHref = `/claim?repo=${encodeURIComponent(repo.fullName)}`;
   const viewHref = buildRepoPath(repo.owner, repo.name);
   const isFollowing = followingSet.has(repo.fullName);
@@ -243,7 +243,7 @@ function RepoCard({ repo, onFollow, followingSet, viewMode }: RepoCardProps) {
             unoptimized
           />
         ) : (
-          <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-blue-500 to-purple-600 text-xs font-bold text-white">
+          <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold text-white">
             {repo.owner.charAt(0).toUpperCase()}
           </div>
         )}
@@ -348,7 +348,7 @@ function RepoCard({ repo, onFollow, followingSet, viewMode }: RepoCardProps) {
             unoptimized
           />
         ) : (
-          <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-blue-500 to-purple-600 text-xs font-bold text-white">
+          <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold text-white">
             {repo.owner.charAt(0).toUpperCase()}
           </div>
         )}
@@ -448,11 +448,7 @@ function RepoCard({ repo, onFollow, followingSet, viewMode }: RepoCardProps) {
 // Featured repo carousel card
 // ---------------------------------------------------------------------------
 
-const FEATURED_GRADIENTS = [
-  'from-blue-600/30 via-purple-600/20 to-transparent',
-  'from-emerald-600/30 via-teal-600/20 to-transparent',
-  'from-orange-600/30 via-rose-600/20 to-transparent',
-];
+const FEATURED_CARD_BG = 'bg-surface';
 
 interface FeaturedCardProps {
   repo: TrendingRepo;
@@ -462,17 +458,16 @@ interface FeaturedCardProps {
 }
 
 function FeaturedCard({ repo, gradientIndex, onFollow, followingSet }: FeaturedCardProps) {
-  const gradient = FEATURED_GRADIENTS[gradientIndex % FEATURED_GRADIENTS.length];
-  const langColor = repo.language ? (LANGUAGE_COLORS[repo.language] ?? '#8b949e') : null;
+  const gradient = FEATURED_CARD_BG;
+  const langColor = repo.language ? (LANGUAGE_COLORS[repo.language] ?? '#98989d') : null;
   const viewHref = buildRepoPath(repo.owner, repo.name);
   const isFollowing = followingSet.has(repo.fullName);
 
   return (
     <div
-      className={`relative flex flex-col rounded-2xl border border-white/10 bg-gradient-to-br ${gradient} p-6 overflow-hidden`}
+      className={`relative flex flex-col rounded-2xl border border-white/10 ${gradient} p-6 overflow-hidden`}
     >
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(255,255,255,0.03),transparent_70%)]" />
-      <div className="relative">
+            <div className="relative">
         <div className="mb-4 flex items-center gap-3">
           {repo.ownerAvatarUrl ? (
             <Image
@@ -484,7 +479,7 @@ function FeaturedCard({ repo, gradientIndex, onFollow, followingSet }: FeaturedC
               unoptimized
             />
           ) : (
-            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-blue-500 to-purple-600 text-sm font-bold text-white ring-2 ring-white/10">
+            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary text-sm font-bold text-white ring-2 ring-white/10">
               {repo.owner.charAt(0).toUpperCase()}
             </div>
           )}
