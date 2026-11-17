@@ -80,9 +80,9 @@ export const getUser = asyncHandler(async (req: Request, res: Response) => {
   const isFollowing = currentUserId && currentUserId !== targetUserId
     ? !!(await prisma.follow.findUnique({
         where: {
-          followerId_followingId: {
-            followerId: currentUserId,
-            followingId: targetUserId,
+          followerUserId_followingUserId: {
+            followerUserId: currentUserId,
+            followingUserId: targetUserId,
           },
         },
       }))
@@ -279,31 +279,42 @@ export const followUser = asyncHandler(async (req: Request, res: Response) => {
 
   const existingFollow = await prisma.follow.findUnique({
     where: {
-      followerId_followingId: {
-        followerId: userId,
-        followingId: id,
+      followerUserId_followingUserId: {
+        followerUserId: userId,
+        followingUserId: id,
       },
     },
   });
 
   if (existingFollow) {
     // Unfollow
-    await prisma.follow.delete({
-      where: {
-        followerId_followingId: {
-          followerId: userId,
-          followingId: id,
-        },
-      },
-    });
+    await prisma.follow.delete({ where: { id: existingFollow.id } });
 
     res.json({ following: false });
   } else {
-    // Follow
+    // Follow. `followerId`/`followingId` are required FKs into Account
+    // (not User) — but every other reader of this table (feed ranking,
+    // recommendations, trending, activity feed, analytics, blocking,
+    // data export, muted words...) keys off followerUserId/followingUserId
+    // instead. This used to write only followerId/followingId set to raw
+    // User ids, which almost never matches an existing Account id, so
+    // every follow attempt 500'd on a FK violation (confirmed live,
+    // 2026-11-17). Resolve both sides' Accounts and write all four columns
+    // so the row satisfies the FK *and* is visible to the rest of the app.
+    const [followerAccount, followingAccount] = await Promise.all([
+      prisma.account.findFirst({ where: { userId } }),
+      prisma.account.findFirst({ where: { userId: id } }),
+    ]);
+    if (!followerAccount || !followingAccount) {
+      throw Errors.notFound('Account');
+    }
+
     await prisma.follow.create({
       data: {
-        followerId: userId,
-        followingId: id,
+        followerId: followerAccount.id,
+        followingId: followingAccount.id,
+        followerUserId: userId,
+        followingUserId: id,
       },
     });
 
@@ -321,6 +332,30 @@ export const followUser = asyncHandler(async (req: Request, res: Response) => {
   }
 });
 
+// Explicit unfollow for the frontend's `DELETE /:id/follow` call (separate
+// from the POST toggle above). Idempotent: unfollowing a user you don't
+// follow still returns `{ following: false }` rather than erroring.
+export const unfollowUser = asyncHandler(async (req: Request, res: Response) => {
+  const authReq = req as AuthRequest;
+  const { id } = req.params;
+  const userId = authReq.userId!;
+
+  const existingFollow = await prisma.follow.findUnique({
+    where: {
+      followerUserId_followingUserId: {
+        followerUserId: userId,
+        followingUserId: id,
+      },
+    },
+  });
+
+  if (existingFollow) {
+    await prisma.follow.delete({ where: { id: existingFollow.id } });
+  }
+
+  res.json({ following: false });
+});
+
 export const getFollowers = asyncHandler(async (req: Request, res: Response) => {
   const authReq = req as AuthRequest;
   const { id } = req.params;
@@ -330,11 +365,11 @@ export const getFollowers = asyncHandler(async (req: Request, res: Response) => 
 
   const [follows, total] = await Promise.all([
     prisma.follow.findMany({
-      where: { followingId: targetUserId },
+      where: { followingUserId: targetUserId },
       skip,
       take: Number(limit),
       include: {
-        follower: {
+        followerUser: {
           select: {
             id: true,
             username: true,
@@ -345,11 +380,11 @@ export const getFollowers = asyncHandler(async (req: Request, res: Response) => 
       },
       orderBy: { createdAt: 'desc' },
     }),
-    prisma.follow.count({ where: { followingId: targetUserId } }),
+    prisma.follow.count({ where: { followingUserId: targetUserId } }),
   ]);
 
   res.json({
-    followers: follows.map(f => f.follower),
+    followers: follows.map(f => f.followerUser),
     pagination: {
       page: Number(page),
       limit: Number(limit),
@@ -368,11 +403,11 @@ export const getFollowing = asyncHandler(async (req: Request, res: Response) => 
 
   const [follows, total] = await Promise.all([
     prisma.follow.findMany({
-      where: { followerId: targetUserId },
+      where: { followerUserId: targetUserId },
       skip,
       take: Number(limit),
       include: {
-        following: {
+        followingUser: {
           select: {
             id: true,
             username: true,
@@ -383,11 +418,11 @@ export const getFollowing = asyncHandler(async (req: Request, res: Response) => 
       },
       orderBy: { createdAt: 'desc' },
     }),
-    prisma.follow.count({ where: { followerId: targetUserId } }),
+    prisma.follow.count({ where: { followerUserId: targetUserId } }),
   ]);
 
   res.json({
-    following: follows.map(f => f.following),
+    following: follows.map(f => f.followingUser),
     pagination: {
       page: Number(page),
       limit: Number(limit),

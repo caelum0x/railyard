@@ -905,6 +905,9 @@ router.get('/:id/tagged-posts', optionalAuth, validate(userIdValidator), cacheMi
  *         description: User not found
  */
 router.post('/:id/follow', authenticate, interactionLimiter, userFollowLimit, spamCheckFollow, validate(userIdValidator), userController.followUser);
+// The web client's userService.unfollow() calls DELETE, not the POST
+// toggle above -- this route never existed, so every unfollow 404'd.
+router.delete('/:id/follow', authenticate, interactionLimiter, validate(userIdValidator), userController.unfollowUser);
 
 /**
  * @swagger
