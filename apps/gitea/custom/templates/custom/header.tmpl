@@ -4,3 +4,13 @@
   template is edited, only extended.
 */}}
 <link rel="stylesheet" href="/assets/css/railyard-brand.css">
+{{/*
+  Railyard Insights — same cookieless, first-party page-view beacon already
+  live on scribase.com, menivor.com, bidstage.app, caldeskai.com,
+  oxhanatelier.com, kamiko.fun. Site registered 2026-11-17 via the
+  self-serve API (apps/insights-edge/src/selfserve.mjs), domain
+  git.ereboslab.com; dashboard token in ~/products/.env
+  (RITHUB_INSIGHTS_DASHBOARD_TOKEN), read by
+  ~/products/scripts/daily-metrics.mjs via GET /api/d/<token>/stats.
+*/}}
+<script defer src="https://insights.ereboslab.com/s.js" data-site="s_FLXojc0pSLRIIJ6ndYp0p-li"></script>
