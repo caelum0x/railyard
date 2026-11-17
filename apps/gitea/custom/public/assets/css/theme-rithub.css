@@ -452,6 +452,34 @@ input:focus, textarea:focus, .ui.form input:focus, .ui.form textarea:focus, .ui.
   border: 0;
 }
 
+/* ---- 2026-11-18: visible "Sign up" / "Sign in" text, signed-out visitors
+   only (owner: icon-only Register/Sign In were invisible as an
+   account-creation CTA). Every other nav control above stays icon-only;
+   these two keep the icon but also show real text. ---- */
+#navbar .item.rithub-navbar-signup,
+#navbar .item.rithub-navbar-signin {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: auto;
+  padding: 0 14px !important;
+}
+#navbar .item.rithub-navbar-signup .rithub-navbar-cta-text,
+#navbar .item.rithub-navbar-signin .rithub-navbar-cta-text {
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+#navbar .item.rithub-navbar-signup {
+  background: var(--color-primary);
+  color: var(--color-primary-contrast) !important;
+  border-radius: 999px;
+  margin-left: 4px;
+}
+#navbar .item.rithub-navbar-signup svg { color: var(--color-primary-contrast) !important; }
+#navbar .item.rithub-navbar-signup:hover { background: var(--color-primary-hover); }
+#navbar .item.rithub-navbar-signin { color: var(--color-nav-text) !important; }
+
 /* rithub-no-emoji (2026-11-17, products-8c, box-only edit synced back into
    the repo 2026-11-17 by icon-mark-rev3): no emoji UI components --
    reaction pickers and reaction chips hidden */

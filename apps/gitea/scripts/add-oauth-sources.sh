@@ -2,6 +2,12 @@
 # Adds GitHub / Google / Apple sign-in to Rithub (rithub.dev).
 # Reads credentials from ~/products/.env. Run from the Mac:
 #   bash apps/gitea/scripts/add-oauth-sources.sh
+# 2026-11-18: a second copy of this, add-rithub-oauth-sources.sh, runs
+# ON railyard-box itself (no SSH hop) reading from the root-only
+# /etc/products/rithub-oauth.env instead -- that's the one the owner's
+# per-provider steps in plans/railyard.md actually point at now. Kept
+# this Mac-side version working too (never delete a working path) for
+# anyone who already has the creds in ~/products/.env.
 # Callback URLs to register in each provider console:
 #   GitHub: https://rithub.dev/user/oauth2/GitHub/callback
 #   Google: https://rithub.dev/user/oauth2/Google/callback

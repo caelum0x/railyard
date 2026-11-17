@@ -180,6 +180,17 @@ services:
       GITEA__service__REQUIRE_CAPTCHA_FOR_LOGIN: "false"
       GITEA__openid__ENABLE_OPENID_SIGNIN: "false"
       GITEA__mailer__ENABLED: "false"
+      # --- Sign in with GitHub/Google/Apple (2026-11-18) ------------------
+      # Sources themselves are added via `gitea admin auth add-oauth`, not
+      # app.ini (Gitea has no app.ini key to declare an OAuth2 source) --
+      # see apps/gitea/scripts/add-rithub-oauth-sources.sh, run on
+      # railyard-box reading /etc/products/rithub-oauth.env (owner-filled,
+      # root-only). These two keys are the app.ini side: a first OAuth
+      # login creates the Rithub account directly (no separate sign-up
+      # form), and auto-links to an existing native account on matching
+      # verified email instead of erroring with "email already used".
+      GITEA__oauth2_client__ENABLE_AUTO_REGISTRATION: "true"
+      GITEA__oauth2_client__ACCOUNT_LINKING: auto
     volumes:
       - gitea-data:/data
       # The official Docker image collapses Gitea's normal "custom/" override

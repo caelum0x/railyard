@@ -7,6 +7,13 @@
   ("components carry no text"). The signed-in avatar/"create new"
   dropdowns are untouched — Gitea's own stock CSS already renders those
   icon-only on desktop (their text spans carry `only-mobile`).
+
+  2026-11-18 exception (owner: "rithub still has no ... create account
+  options" — icon-only Register/Sign In were invisible as an account
+  CTA to a first-time visitor): the signed-out Register/Sign In links
+  below (`.rithub-navbar-signup`/`.rithub-navbar-signin`) keep a real
+  visible "Sign up"/"Sign in" text label, styled in theme-rithub.css.
+  Every other nav control stays icon-only.
 */}}
 {{$notificationUnreadCount := 0}}
 {{if and .IsSigned .NotificationUnreadCount}}
@@ -183,12 +190,12 @@
 			</div><!-- end dropdown avatar menu -->
 		{{else}}
 			{{if .ShowRegistrationButton}}
-				<a class="item{{if .PageIsSignUp}} active{{end}}" href="{{AppSubUrl}}/user/sign_up" aria-label="{{ctx.Locale.Tr "register"}}" title="{{ctx.Locale.Tr "register"}}">
-					{{svg "octicon-person"}}
+				<a class="item rithub-navbar-signup{{if .PageIsSignUp}} active{{end}}" href="{{AppSubUrl}}/user/sign_up" title="Sign up">
+					{{svg "octicon-person"}}<span class="rithub-navbar-cta-text">Sign up</span>
 				</a>
 			{{end}}
-			<a class="item{{if .PageIsSignIn}} active{{end}}" rel="nofollow" href="{{AppSubUrl}}/user/login{{if not .PageIsSignIn}}?redirect_to={{.CurrentURL}}{{end}}" aria-label="{{ctx.Locale.Tr "sign_in"}}" title="{{ctx.Locale.Tr "sign_in"}}">
-				{{svg "octicon-sign-in"}}
+			<a class="item rithub-navbar-signin{{if .PageIsSignIn}} active{{end}}" rel="nofollow" href="{{AppSubUrl}}/user/login{{if not .PageIsSignIn}}?redirect_to={{.CurrentURL}}{{end}}" title="Sign in">
+				{{svg "octicon-sign-in"}}<span class="rithub-navbar-cta-text">Sign in</span>
 			</a>
 		{{end}}
 	</div><!-- end full right menu -->
