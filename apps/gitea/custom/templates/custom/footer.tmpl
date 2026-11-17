@@ -26,6 +26,13 @@
   GitHub-down status page -- all real, all verified 200. The long list's
   pages stay reachable via sitemap-seo.xml, so nothing lost, just not
   dumped in the mobile footer.
+  2026-11-17 (wave5, 8c, legal pages): added real Terms/Privacy links to
+  both footers -- Rithub had real signups/logins and zero legal pages
+  (plans/legal/rithub/, served at /terms and /privacy via a Caddy static
+  handle added this same pass, ahead of Gitea's own catch-all). Swapped
+  "Is GitHub down?" out of the 390px short footer to make room and keep
+  it at 6 links; the status page stays reachable from the desktop list
+  and the sitemap.
 */}}
 <div class="rithub-footer-links rithub-footer-links-full">
   Rithub — code hosting ·
@@ -40,7 +47,9 @@
   <a href="/assets/seo/github-actions-alternative-self-hosted.html" rel="noopener">GitHub Actions alternative, self-hosted</a> ·
   <a href="/assets/seo/git-hosting-with-ci-runners.html" rel="noopener">git hosting with built-in CI runners</a> ·
   <a href="/assets/seo/rithub-vs-github.html" rel="noopener">Rithub vs GitHub</a> ·
-  <a href="/assets/seo/move-from-github-5-minutes.html" rel="noopener">move from GitHub in 5 minutes</a>
+  <a href="/assets/seo/move-from-github-5-minutes.html" rel="noopener">move from GitHub in 5 minutes</a> ·
+  <a href="/terms">Terms</a> ·
+  <a href="/privacy">Privacy</a>
 </div>
 <div class="rithub-footer-links rithub-footer-links-short">
   Rithub — code hosting ·
@@ -48,7 +57,8 @@
   <a href="{{AppSubUrl}}/user/sign_up">Sign up</a> ·
   <a href="/assets/seo/move-from-github-5-minutes.html" rel="noopener">Move from GitHub</a> ·
   <a href="/assets/seo/rithub-vs-github.html" rel="noopener">Rithub vs GitHub</a> ·
-  <a href="/assets/seo/is-github-down.html" rel="noopener">Is GitHub down?</a>
+  <a href="/terms">Terms</a> ·
+  <a href="/privacy">Privacy</a>
 </div>
 
 {{/*
