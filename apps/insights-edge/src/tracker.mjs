@@ -4,6 +4,17 @@
 // memory for the page only, so call it on each load). No cookies, no storage,
 // nothing sent when Do Not Track is on.
 //
+// QA-traffic opt-out (2026-11-17): nothing is sent, and window.railyard is
+// never defined, when `navigator.webdriver` is true (automated browsers —
+// Playwright/Selenium/CDP-driven Chrome used by our own QA/dogfooding tools —
+// set this even in headed mode with an otherwise ordinary UA string, so it
+// catches real-browser automation that the server-side bot UA filter
+// (apps/insights-edge/src/bots.mjs, which already matches a literal
+// "headless" substring) cannot see). A site can also opt a browser out by
+// hand: `localStorage.setItem("railyard_opt_out", "1")` before the tag loads
+// (e.g. in a QA harness's own setup) skips every send until that key is
+// cleared or storage is cleared.
+//
 // Page speed (QY1.2, P-Y12): each page view's LCP, INP and CLS (and FCP and
 // TTFB) are sent once, as one `performance` event, when the page is hidden or
 // left, or before a client-side route change. The numbers follow the metric
@@ -14,6 +25,8 @@
 // Budget: 3 KB gzip for the whole tag (test/vitals.test.mjs).
 export const TRACKER_JS = `(function(){var s=document.currentScript;if(!s)return;var site=s.getAttribute("data-site");if(!site)return;
 var endpoint=new URL("/api/send",s.src).href;if(navigator.doNotTrack==="1")return;
+try{if(navigator.webdriver)return;}catch(e){}
+try{if(typeof localStorage!=="undefined"&&localStorage.getItem("railyard_opt_out")==="1")return;}catch(e){}
 var user=null,last=null,E=[],done=0,P=typeof PerformanceObserver=="function"&&s.getAttribute("data-vitals")!=="off"?PerformanceObserver:null;
 function base(u){var p={website:site,url:u||location.pathname+location.search,hostname:location.hostname,referrer:document.referrer||null,title:document.title,language:navigator.language,screen:screen.width+"x"+screen.height};if(user)p.user=user;return p;}
 function post(type,p){var body=JSON.stringify({type:type,payload:p});

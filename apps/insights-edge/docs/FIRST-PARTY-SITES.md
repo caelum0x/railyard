@@ -44,6 +44,28 @@ keeps counting instead of the number going quietly to zero.
    deployed. Both are production writes — out of scope for a code-only session;
    see the product's deploy plan for the exact commands.
 
+## QA-traffic filter added, not yet deployed (2026-11-17)
+
+`src/tracker.mjs` (the `/s.js` tag every site above loads, over
+`insights.ereboslab.com`) now skips sending anything, and never defines
+`window.railyard`, when `navigator.webdriver` is true or
+`localStorage.getItem("railyard_opt_out") === "1"`. This closes a real gap
+the server-side bot filter (`src/bots.mjs`) can't see: a real, headed Chrome
+driven via CDP/Playwright (the `gstack`/`browse` QA-testing tooling this repo
+and others use to dogfood live sites) carries an ordinary Chrome user-agent
+with no "headless" substring, so it passed `bots.mjs`'s UA regex and was
+counted as a real visitor on every site this tag runs on. All 67 existing
+`insights-edge` tests still pass unmodified (verified 2026-11-17).
+
+**Not deployed**: `insights.ereboslab.com` is an `*.ereboslab.com` hostname,
+which is under the standing ereboslab deploy freeze — committed here,
+scoped to this repo, but the live `/s.js` served today still lacks the
+check until someone with authority to lift or route around that freeze
+redeploys `apps/insights-edge`. Until then, **any traffic number quoted for
+a site in the table above (menivor.com included) may include this
+session's own and other sessions' QA/dogfooding browser hits** — there is
+no way to retroactively separate them out of numbers already reported.
+
 ## Corrections to prior research (2026-10-14)
 
 The 2026-10-14 build plan for oxhanatelier.com described the fix as "add the
