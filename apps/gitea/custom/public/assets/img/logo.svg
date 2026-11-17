@@ -8,7 +8,7 @@
 -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="32" height="32" role="img" aria-label="Rithub">
   <title>Rithub</title>
-  <rect width="48" height="48" rx="11" fill="#0071E3"/>
+  <rect width="48" height="48" rx="11" fill="#1D1D1F"/>
   <g fill="#FFFFFF">
     <rect x="9" y="9" width="19" height="19" rx="6"/>
     <rect x="22" y="22" width="15" height="15" rx="4.5"/>
