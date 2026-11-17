@@ -19,5 +19,35 @@
   token in ~/products/.env
   (RITHUB_INSIGHTS_DASHBOARD_TOKEN), read by
   ~/products/scripts/daily-metrics.mjs via GET /api/d/<token>/stats.
+  2026-11-17 (traffic-7e-rithub): added a before-send filter so our own
+  QA/crawl passes stop inflating this site's numbers, via the tracker's
+  documented data-before-send hook (apps/insights/src/tracker/index.ts)
+  -- scoped to this template only, no change to the shared tracker/
+  insights packages used by the rest of the portfolio. Drops the beacon
+  call when navigator.webdriver is set (headless/automation-driven
+  browsers, incl. this harness's own gstack/Playwright sessions),
+  when the UA matches HeadlessChrome/Playwright/Puppeteer, or when
+  localStorage["rithub.qa.optout"] === "1" (manual opt-out for anyone
+  running a QA pass by hand). Numbers quoted before this date (rithub.dev
+  11 visitors / ritgram 7 visitors over the last 7 days, per the
+  traffic-7e-rithub brief) were NOT filtered and may include our own
+  QA/dogfooding traffic.
 */}}
-<script defer src="https://insights.ereboslab.com/s.js" data-site="s_FLXojc0pSLRIIJ6ndYp0p-li"></script>
+<script>
+(function () {
+  try {
+    var ua = navigator.userAgent || '';
+    var isAutomated =
+      navigator.webdriver === true ||
+      /HeadlessChrome|Headless Chrome|Playwright|Puppeteer/i.test(ua);
+    var optedOut = window.localStorage && window.localStorage.getItem('rithub.qa.optout') === '1';
+    window.__rithubInsightsSkip = isAutomated || optedOut;
+  } catch (e) {
+    window.__rithubInsightsSkip = false;
+  }
+  window.rithubInsightsFilter = function (type, payload) {
+    return window.__rithubInsightsSkip ? null : payload;
+  };
+})();
+</script>
+<script defer src="https://insights.ereboslab.com/s.js" data-site="s_FLXojc0pSLRIIJ6ndYp0p-li" data-before-send="rithubInsightsFilter"></script>

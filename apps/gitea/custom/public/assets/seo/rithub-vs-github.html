@@ -61,7 +61,24 @@
   ]
 }
 </script>
-<script defer src="https://insights.ereboslab.com/s.js" data-site="s_FLXojc0pSLRIIJ6ndYp0p-li"></script>
+<script>
+(function () {
+  try {
+    var ua = navigator.userAgent || '';
+    var isAutomated =
+      navigator.webdriver === true ||
+      /HeadlessChrome|Headless Chrome|Playwright|Puppeteer/i.test(ua);
+    var optedOut = window.localStorage && window.localStorage.getItem('rithub.qa.optout') === '1';
+    window.__rithubInsightsSkip = isAutomated || optedOut;
+  } catch (e) {
+    window.__rithubInsightsSkip = false;
+  }
+  window.rithubInsightsFilter = function (type, payload) {
+    return window.__rithubInsightsSkip ? null : payload;
+  };
+})();
+</script>
+<script defer src="https://insights.ereboslab.com/s.js" data-site="s_FLXojc0pSLRIIJ6ndYp0p-li" data-before-send="rithubInsightsFilter"></script>
 </head>
 <body>
 
@@ -105,7 +122,8 @@ git push --mirror https://rithub.dev/you/your-repo.git</pre>
 <a href="/assets/seo/github-to-rithub-migration-checklist.html">GitHub to Rithub migration checklist</a> ·
 <a href="/assets/seo/github-actions-alternative-self-hosted.html">GitHub Actions alternative, self-hosted</a> ·
 <a href="/assets/seo/git-hosting-with-ci-runners.html">git hosting with built-in CI runners</a> ·
-<a href="/assets/seo/move-from-github-5-minutes.html">move from GitHub in 5 minutes</a>.
+<a href="/assets/seo/move-from-github-5-minutes.html">move from GitHub in 5 minutes</a> ·
+<a href="/assets/seo/is-github-down.html">is GitHub down right now?</a>.
 </footer>
 </body>
 </html>

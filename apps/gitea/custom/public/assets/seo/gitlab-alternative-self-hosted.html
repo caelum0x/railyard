@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GitLab Alternative, Self-Hosted — Rithub</title>
 <meta name="description" content="Rithub is a lighter self-hosted GitLab alternative: one small Go binary instead of GitLab's multi-gigabyte Omnibus install, with repos, issues, pull requests, packages, and CI runners.">
-<link rel="canonical" href="https://git.ereboslab.com/assets/seo/gitlab-alternative-self-hosted.html">
+<link rel="canonical" href="https://rithub.dev/assets/seo/gitlab-alternative-self-hosted.html">
 <link rel="stylesheet" href="/assets/css/railyard-brand.css">
 <style>
   body{max-width:760px;margin:0 auto;padding:32px 20px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;line-height:1.6;color:#1a1a1a}
@@ -61,7 +61,24 @@
   ]
 }
 </script>
-<script defer src="https://insights.ereboslab.com/s.js" data-site="s_FLXojc0pSLRIIJ6ndYp0p-li"></script>
+<script>
+(function () {
+  try {
+    var ua = navigator.userAgent || '';
+    var isAutomated =
+      navigator.webdriver === true ||
+      /HeadlessChrome|Headless Chrome|Playwright|Puppeteer/i.test(ua);
+    var optedOut = window.localStorage && window.localStorage.getItem('rithub.qa.optout') === '1';
+    window.__rithubInsightsSkip = isAutomated || optedOut;
+  } catch (e) {
+    window.__rithubInsightsSkip = false;
+  }
+  window.rithubInsightsFilter = function (type, payload) {
+    return window.__rithubInsightsSkip ? null : payload;
+  };
+})();
+</script>
+<script defer src="https://insights.ereboslab.com/s.js" data-site="s_FLXojc0pSLRIIJ6ndYp0p-li" data-before-send="rithubInsightsFilter"></script>
 </head>
 <body>
 

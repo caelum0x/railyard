@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Is GitHub Down Right Now? Live Status — Rithub</title>
+<meta name="description" content="Live GitHub status, pulled straight from GitHub's own status API in your browser right now — plus what to do if it is down: keep working on a self-hosted mirror.">
+<link rel="canonical" href="https://rithub.dev/assets/seo/is-github-down.html">
+<link rel="stylesheet" href="/assets/css/railyard-brand.css">
+<style>
+  body{max-width:760px;margin:0 auto;padding:32px 20px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;line-height:1.6;color:#1a1a1a}
+  h1{font-size:28px;margin-bottom:8px}
+  h2{font-size:20px;margin-top:40px}
+  .answer{font-size:18px;padding:16px;border-left:3px solid #444;background:#f6f6f6}
+  .cta{display:inline-block;margin-top:16px;padding:12px 20px;background:#1a1a1a;color:#fff;text-decoration:none;border-radius:4px}
+  .status-box{display:flex;align-items:center;gap:12px;padding:20px;border-radius:6px;background:#f6f6f6;border-left:3px solid #999;margin-top:8px}
+  .dot{width:14px;height:14px;border-radius:50%;background:#999;flex-shrink:0}
+  .dot.ok{background:#1e9e5a}
+  .dot.warn{background:#c98a1f}
+  .dot.bad{background:#c0392b}
+  #status-text{font-size:17px;font-weight:600}
+  #status-sub{font-size:13px;color:#666;margin-top:2px}
+  table{width:100%;border-collapse:collapse;margin-top:16px}
+  th,td{text-align:left;padding:8px 10px;border-bottom:1px solid #ddd;vertical-align:top;font-size:14px}
+  th{font-size:13px;text-transform:uppercase;letter-spacing:.03em;color:#555}
+  code{background:#f0f0f0;padding:2px 5px;border-radius:3px;font-size:14px}
+  pre{background:#f0f0f0;padding:12px;border-radius:4px;overflow-x:auto}
+  footer{margin-top:60px;font-size:13px;opacity:.7}
+  .src-note{font-size:12px;color:#888;margin-top:6px}
+</style>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Is GitHub down right now?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "The box above reads GitHub's own status API (githubstatus.com) live in your browser, so it reflects what GitHub itself is reporting at the moment you load this page — not a cached or guessed number."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What can I do if GitHub is down?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "If you already keep a mirror on a self-hosted host like Rithub, push and pull there instead until GitHub recovers. If you do not have one yet, clone with --mirror and push to a new Rithub repo once GitHub is back, so next time you are not stuck waiting."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Where does this status data come from?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Directly from https://www.githubstatus.com/api/v2/summary.json, the same public API GitHub's own status page uses, fetched client-side each time this page loads. We do not run our own uptime monitor for GitHub and do not claim to."
+      }
+    }
+  ]
+}
+</script>
+<script>
+(function () {
+  try {
+    var ua = navigator.userAgent || '';
+    var isAutomated =
+      navigator.webdriver === true ||
+      /HeadlessChrome|Headless Chrome|Playwright|Puppeteer/i.test(ua);
+    var optedOut = window.localStorage && window.localStorage.getItem('rithub.qa.optout') === '1';
+    window.__rithubInsightsSkip = isAutomated || optedOut;
+  } catch (e) {
+    window.__rithubInsightsSkip = false;
+  }
+  window.rithubInsightsFilter = function (type, payload) {
+    return window.__rithubInsightsSkip ? null : payload;
+  };
+})();
+</script>
+<script defer src="https://insights.ereboslab.com/s.js" data-site="s_FLXojc0pSLRIIJ6ndYp0p-li" data-before-send="rithubInsightsFilter"></script>
+</head>
+<body>
+
+<h1>Is GitHub Down Right Now?</h1>
+<p class="answer">Live status below, pulled straight from <strong>GitHub's own status API</strong> in your browser the moment you load this page — not a cached claim.</p>
+
+<div class="status-box">
+  <div class="dot" id="status-dot"></div>
+  <div>
+    <div id="status-text">Checking githubstatus.com…</div>
+    <div id="status-sub">&nbsp;</div>
+  </div>
+</div>
+<p class="src-note">Source: <code>https://www.githubstatus.com/api/v2/summary.json</code>, fetched live, client-side, right now.</p>
+
+<table id="component-table" style="display:none">
+  <tr><th>Component</th><th>Status</th></tr>
+</table>
+
+<h2>If GitHub is down (or flaky) right now</h2>
+<p>You cannot push, pull, open a PR, or trigger Actions until GitHub recovers — and historically that has taken anywhere from minutes to several hours. Two real options:</p>
+<ul>
+  <li><strong>Already have a mirror on Rithub?</strong> Keep working against it: <code>git push rithub main</code>, <code>git pull rithub main</code>. Sync back to GitHub once it is back.</li>
+  <li><strong>No mirror yet?</strong> Set one up now, while GitHub is still up, so an outage is a non-event next time:
+    <pre>git clone --mirror https://github.com/you/your-repo.git
+cd your-repo.git
+git push --mirror https://rithub.dev/you/your-repo.git</pre>
+  </li>
+</ul>
+
+<h2>Why this happens on a third-party host</h2>
+<p>GitHub is a shared platform serving millions of repos from one set of data centers — an incident there affects everyone on it at once, and there is nothing an individual account can do but wait. A self-hosted git host like Rithub only goes down if our own server does, which we control directly.</p>
+
+<a class="cta" href="https://rithub.dev/explore/repos">See repositories already running on Rithub</a>
+
+<footer>Rithub — code hosting, built on open-source Gitea (MIT). More guides:
+<a href="/assets/seo/rithub-vs-github.html">Rithub vs GitHub</a> ·
+<a href="/assets/seo/move-from-github-5-minutes.html">move from GitHub in 5 minutes</a> ·
+<a href="/assets/seo/github-flagged-emergency-checklist.html">GitHub flagged: emergency checklist</a> ·
+<a href="/assets/seo/github-account-flagged-move-repos.html">GitHub account flagged? move your repos</a> ·
+<a href="/assets/seo/migrate-from-github-to-self-hosted-git.html">migrate from GitHub to self-hosted git</a> ·
+<a href="/assets/seo/github-to-rithub-migration-checklist.html">GitHub to Rithub migration checklist</a> ·
+<a href="/assets/seo/self-hosted-github-alternative.html">self-hosted GitHub alternative</a> ·
+<a href="/assets/seo/gitlab-alternative-self-hosted.html">GitLab alternative, self-hosted</a> ·
+<a href="/assets/seo/bitbucket-alternative.html">Bitbucket alternative</a> ·
+<a href="/assets/seo/private-git-hosting-free.html">private git hosting, free</a> ·
+<a href="/assets/seo/github-actions-alternative-self-hosted.html">GitHub Actions alternative, self-hosted</a> ·
+<a href="/assets/seo/git-hosting-with-ci-runners.html">git hosting with built-in CI runners</a>.
+</footer>
+
+<script>
+(function () {
+  var dot = document.getElementById('status-dot');
+  var text = document.getElementById('status-text');
+  var sub = document.getElementById('status-sub');
+  var table = document.getElementById('component-table');
+
+  var CLASS_BY_INDICATOR = { none: 'ok', minor: 'warn', major: 'bad', critical: 'bad' };
+
+  fetch('https://www.githubstatus.com/api/v2/summary.json', { cache: 'no-store' })
+    .then(function (res) {
+      if (!res.ok) throw new Error('status ' + res.status);
+      return res.json();
+    })
+    .then(function (data) {
+      var status = data.status || {};
+      var cls = CLASS_BY_INDICATOR[status.indicator] || 'warn';
+      dot.className = 'dot ' + cls;
+      text.textContent = status.description || 'Unknown';
+      var checkedAt = new Date();
+      sub.textContent = 'Checked ' + checkedAt.toLocaleTimeString() + ' · reported by GitHub at ' +
+        (data.page && data.page.updated_at ? new Date(data.page.updated_at).toLocaleString() : 'unknown time');
+
+      var components = (data.components || []).filter(function (c) { return c.showcase; });
+      if (components.length) {
+        table.style.display = '';
+        components.forEach(function (c) {
+          var row = document.createElement('tr');
+          var nameCell = document.createElement('td');
+          nameCell.textContent = c.name;
+          var statusCell = document.createElement('td');
+          statusCell.textContent = (c.status || 'unknown').replace(/_/g, ' ');
+          row.appendChild(nameCell);
+          row.appendChild(statusCell);
+          table.appendChild(row);
+        });
+      }
+    })
+    .catch(function () {
+      dot.className = 'dot warn';
+      text.textContent = 'Could not reach githubstatus.com from your browser';
+      sub.textContent = 'This can mean a network/ad-blocker issue on your side, not necessarily a GitHub outage — check githubstatus.com directly.';
+    });
+})();
+</script>
+</body>
+</html>
