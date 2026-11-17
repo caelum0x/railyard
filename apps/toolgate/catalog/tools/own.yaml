@@ -119,11 +119,22 @@
     input: { from: "hello@acme.com", to: "user@example.com", subject: "Welcome to Acme", text: "Thanks for signing up." }
     output: {}
 
+# menivor.video.render/status target Menivor's real production surface,
+# `POST /api/v1/jobs` + `GET /api/v1/jobs/{job_id}` (the legacy `/videos`,
+# `/audio`, `/tasks/{id}` routes this used to call are gone from the public
+# API under `MENIVOR_API_SURFACE=allowlist`, confirmed live 2026-11-18). The
+# render call fixes `layout: captions_only` so it never needs a paid HeyGen
+# avatar plan (every other layout is gated `402 sku_locked` on the shared
+# service account's free tier, confirmed live). There is no standalone
+# text-to-speech job on this API (every `/jobs` run renders a full video, and
+# the separate `/api/v1/media/audio` gateway's TTS model can never take a
+# `voice_id` from a caller, a real unconditional bug on Menivor's side) --
+# `menivor.tts.speak` was removed from the catalog for this reason, 2026-11-18.
 - id: menivor.video.render
   capability: video.render
   provider: menivor
   title: Menivor short-video render
-  description: Subject or script to a rendered short video. Async; returns a job id to poll with menivor.video.status (free). Priced per requested second.
+  description: Subject or script to a rendered short video (captions over a background, no avatar). Async; returns a job id to poll with menivor.video.status (free). Priced per requested second.
   side_effect: spend
   auth: own_product
   price: { basis: per_unit, micros: 20000, unit: second, units_from: /duration_s, default_units: 30, max_units: 180 }
@@ -137,7 +148,7 @@
   capability: video.status
   provider: menivor
   title: Menivor render status
-  description: Progress and final video URLs for a render job. Free.
+  description: Progress and final video URL for a render job. Free.
   side_effect: read
   auth: own_product
   price: { basis: per_call, micros: 0 }
@@ -146,19 +157,3 @@
   example:
     input: { job_id: "8f3c1a2e" }
     output: { job_id: "8f3c1a2e", state: 1, progress: 100, videos: ["https://menivor.com/videos/8f3c1a2e/final-1.mp4"] }
-
-- id: menivor.tts.speak
-  capability: speech.tts
-  provider: menivor
-  title: Menivor text to speech
-  description: Edge-tts class voices; returns an audio job/URL. Near-zero price per 1k characters.
-  side_effect: read
-  auth: own_product
-  price: { basis: per_unit, micros: 50, unit: 1k_chars, units_from: /text, unit_divisor: 1000, max_units: 20 }
-  cache_ttl_s: 86400
-  idempotent: true
-  timeout_s: 60
-  native: menivor.tts.speak
-  example:
-    input: { text: "Welcome to Acme.", voice: en-US-AriaNeural-Female }
-    output: { job_id: "5b7d9e10", audio_url: "https://menivor.com/audio/5b7d9e10.mp3" }

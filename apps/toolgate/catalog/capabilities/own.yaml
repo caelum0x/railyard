@@ -159,22 +159,3 @@
       state: { type: [string, integer, "null"] }
       progress: { type: [number, integer, "null"] }
       videos: { type: [array, "null"] }
-
-- id: speech.tts
-  title: Text to speech
-  description: Turn text into spoken audio (edge-tts class voices) and return an audio URL or job.
-  tags: [tts, voice, speech, audio, narration, speak, voiceover]
-  input_schema:
-    type: object
-    properties:
-      text: { type: string, minLength: 1, maxLength: 20000 }
-      voice: { type: string, maxLength: 120, default: en-US-AriaNeural-Female }
-      language: { type: string, maxLength: 10 }
-      rate: { type: number, minimum: 0.5, maximum: 2.0, default: 1.0 }
-    required: [text]
-    additionalProperties: false
-  output_schema:
-    type: object
-    properties:
-      job_id: { type: [string, "null"] }
-      audio_url: { type: [string, "null"] }

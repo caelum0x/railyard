@@ -101,12 +101,10 @@ pub fn all() -> Vec<Fixture> {
         Fixture { tool_id: "rally.email.verify", input: json!({"email": "founder@stripe.com"}), host: "cloudflare-dns.com", path: "/dns-query", reply: dns_mx, extra: vec![] },
         Fixture { tool_id: "rally.email.send", input: json!({"from": "Acme <hi@acme.com>", "to": ["a@x.io", "b@x.io"], "subject": "Hi", "text": "Hello"}), host: "rally.test", path: "/api/rally/v1/send",
             reply: j(200, json!({"success": true, "data": {"id": "msg_1", "status": "queued"}})), extra: vec![] },
-        Fixture { tool_id: "menivor.video.render", input: json!({"subject": "Acme onboarding", "duration_s": 15}), host: "menivor.test", path: "/api/v1/videos",
-            reply: j(200, json!({"status": 200, "message": "success", "data": {"task_id": "task_9"}})), extra: vec![] },
-        Fixture { tool_id: "menivor.video.status", input: json!({"job_id": "task_9"}), host: "menivor.test", path: "/api/v1/tasks/task_9",
-            reply: j(200, json!({"status": 200, "data": {"state": 1, "progress": 100, "videos": ["https://cdn.menivor.test/v.mp4"]}})), extra: vec![] },
-        Fixture { tool_id: "menivor.tts.speak", input: json!({"text": "Hello there"}), host: "menivor.test", path: "/api/v1/audio",
-            reply: j(200, json!({"status": 200, "data": {"task_id": "task_a"}})), extra: vec![] },
+        Fixture { tool_id: "menivor.video.render", input: json!({"subject": "Acme onboarding", "duration_s": 15}), host: "menivor.test", path: "/api/v1/jobs",
+            reply: j(200, json!({"status": 200, "message": "success", "data": {"job_id": "task_9", "state": 4, "progress": 0}})), extra: vec![] },
+        Fixture { tool_id: "menivor.video.status", input: json!({"job_id": "task_9"}), host: "menivor.test", path: "/api/v1/jobs/task_9",
+            reply: j(200, json!({"status": 200, "data": {"state": 1, "progress": 100, "result_url": "https://cdn.menivor.test/v.mp4"}})), extra: vec![] },
     ]
 }
 

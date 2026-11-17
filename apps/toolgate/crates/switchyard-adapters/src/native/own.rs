@@ -190,45 +190,75 @@ pub async fn email_verify(ctx: &CallCtx, input: &Value) -> Result<AdapterOutput,
 }
 
 // ---------------------------------------------------------------- Menivor
+//
+// Menivor's production API surface is `POST /api/v1/jobs` (create) + `GET
+// /api/v1/jobs/{job_id}` (status) -- the legacy `/videos` / `/audio` /
+// `/tasks/{id}` routes this adapter used to call are gone from the public
+// surface (`MENIVOR_API_SURFACE=allowlist` hides them, confirmed live:
+// `/api/v1/videos` -> 404, 2026-11-18). `/jobs` always renders a full video
+// (script -> tts -> {avatar|captions} -> compose -> upload); there is no
+// standalone audio-only job kind, so there is no `menivor.tts.speak` adapter
+// here any more (removed from the catalog alongside this, 2026-11-18) --
+// shipping it against `POST /api/v1/media/audio` was considered and rejected:
+// that gateway's `AudioBody` has no `voice_id` field at all, so its flagship
+// `elevenlabs/*` model is a guaranteed, unconditional `ElevenLabs requires a
+// voice_id` failure for every caller forever (verified by reading
+// `app/domains/routing/providers/voice_gen.py` directly), and the self-hosted
+// `tts/kokoro` / `tts/chatterbox` fallback's real availability (needs
+// `TTS_BASE_URL` configured on Menivor's side) cannot be verified from here --
+// shipping a tool this uncertain would be exactly the "broken tool left in
+// the catalog" outcome this fix is meant to avoid.
+//
+// `layout: "captions_only"` is a deliberate fixed default for the render
+// call: Toolgate callers never supply a screen recording, and every other
+// layout calls a HeyGen avatar provider, which Menivor gates behind a Pro/
+// Agency plan (`402 sku_locked`, verified live against the real service
+// account). `captions_only` renders script -> TTS narration -> captions over
+// a background with no avatar, needs no paid presenter plan, and is exactly
+// what an API caller without a screen recording can produce.
 
 fn menivor(ctx: &CallCtx, path: &str) -> Result<String, AdapterError> {
     Ok(format!("{}/api/v1{path}", config_url(ctx, "menivor_url")?))
 }
 
-fn task_id(v: &Value) -> Option<String> {
-    ["/data/task_id", "/task_id", "/data/id", "/id"].iter().find_map(|p| v.pointer(p).and_then(Value::as_str)).map(str::to_string)
+/// `"my-voice"` -> `"elevenlabs:my-voice"`; an already-prefixed id passes
+/// through unchanged (mirrors Menivor's own `_normalize_voice_id`).
+fn normalize_voice_id(v: &str) -> String {
+    if v.contains(':') { v.to_string() } else { format!("elevenlabs:{v}") }
 }
 
 pub async fn menivor_render(ctx: &CallCtx, input: &Value) -> Result<AdapterOutput, AdapterError> {
-    let mut body = pick(input, &[("subject", "video_subject"), ("script", "video_script"), ("aspect", "video_aspect"), ("voice", "voice_name"), ("language", "video_language")]);
-    let seconds = input.get("duration_s").and_then(Value::as_u64).unwrap_or(30);
-    body["video_clip_duration"] = json!(5);
-    let (status, v) = send_json(ctx, with_api_key(ctx, HttpRequest::post_json(menivor(ctx, "/videos")?, &body), "x-api-key")?, false).await?;
-    let id = task_id(&v).ok_or_else(|| AdapterError::retryable("Menivor did not return a task id"))?;
+    let subject = str_field(input, "subject")?;
+    let seconds = input.get("duration_s").and_then(Value::as_u64).unwrap_or(30).clamp(5, 180);
+    let mut params = json!({ "video_subject": subject, "layout": "captions_only", "target_duration_s": seconds });
+    if let Some(script) = input.get("script").and_then(Value::as_str) {
+        params["video_script"] = json!(script);
+    }
+    if let Some(aspect) = input.get("aspect").and_then(Value::as_str) {
+        params["aspect"] = json!(aspect);
+    }
+    if let Some(language) = input.get("language").and_then(Value::as_str) {
+        params["language"] = json!(language);
+    }
+    if let Some(voice) = input.get("voice").and_then(Value::as_str) {
+        params["voice_name"] = json!(normalize_voice_id(voice));
+    }
+    let body = json!({ "params": params });
+    let (status, v) = send_json(ctx, with_api_key(ctx, HttpRequest::post_json(menivor(ctx, "/jobs")?, &body), "x-api-key")?, false).await?;
+    let d = unwrap_envelope(v);
+    let id = d.get("job_id").and_then(Value::as_str).ok_or_else(|| AdapterError::retryable("Menivor did not return a job id"))?;
     Ok(AdapterOutput { data: json!({ "job_id": id, "status": "queued", "poll": "menivor.video.status" }), status, units: Some(seconds), reported_cost_micros: None })
 }
 
 pub async fn menivor_status(ctx: &CallCtx, input: &Value) -> Result<AdapterOutput, AdapterError> {
     let id = str_field(input, "job_id")?;
-    let (status, v) = send_json(ctx, with_api_key(ctx, HttpRequest::get(menivor(ctx, &format!("/tasks/{}", seg(id)))?), "x-api-key")?, false).await?;
+    let (status, v) = send_json(ctx, with_api_key(ctx, HttpRequest::get(menivor(ctx, &format!("/jobs/{}", seg(id)))?), "x-api-key")?, false).await?;
     let d = unwrap_envelope(v);
+    let videos = d.get("result_url").and_then(Value::as_str).map(|u| json!([u]));
     Ok(AdapterOutput {
-        data: json!({ "job_id": id, "state": d.get("state"), "progress": d.get("progress"), "videos": d.get("videos").or_else(|| d.get("combined_videos")) }),
+        data: json!({ "job_id": id, "state": d.get("state"), "progress": d.get("progress"), "videos": videos }),
         status,
         units: None,
-        reported_cost_micros: None,
-    })
-}
-
-pub async fn menivor_tts(ctx: &CallCtx, input: &Value) -> Result<AdapterOutput, AdapterError> {
-    let text = str_field(input, "text")?;
-    let body = pick(input, &[("text", "video_script"), ("voice", "voice_name"), ("rate", "voice_rate"), ("language", "video_language")]);
-    let (status, v) = send_json(ctx, with_api_key(ctx, HttpRequest::post_json(menivor(ctx, "/audio")?, &body), "x-api-key")?, false).await?;
-    let kchars = (text.chars().count() as u64).div_ceil(1000);
-    Ok(AdapterOutput {
-        data: json!({ "job_id": task_id(&v), "audio_url": v.pointer("/data/audio_url").or_else(|| v.pointer("/data/audio_file")) }),
-        status,
-        units: Some(kchars.max(1)),
         reported_cost_micros: None,
     })
 }
