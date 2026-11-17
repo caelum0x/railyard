@@ -84,7 +84,7 @@ function Avatar({ user, isDark }: { user: EmbedUserProfile; isDark: boolean }) {
 function BrandLogo() {
   return (
     <Link
-      href="https://ritgram.ereboslab.com"
+      href="https://ritgram.rithub.dev"
       target="_blank"
       rel="noopener noreferrer"
       style={{ display: 'flex', alignItems: 'center', gap: 5, textDecoration: 'none' }}
@@ -130,7 +130,7 @@ export default function EmbedUserPage() {
     return () => { cancelled = true }
   }, [username])
 
-  const profileUrl = `https://ritgram.ereboslab.com/${username}`
+  const profileUrl = `https://ritgram.rithub.dev/${username}`
   const s = buildStyles(isDark)
 
   if (loading) {
@@ -245,7 +245,7 @@ export default function EmbedUserPage() {
       <div style={s.footer}>
         <BrandLogo />
         <span style={{ fontSize: 10, color: isDark ? '#475569' : '#94a3b8' }}>
-          ritgram.ereboslab.com/{username}
+          ritgram.rithub.dev/{username}
         </span>
       </div>
     </div>

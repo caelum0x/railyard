@@ -102,7 +102,7 @@ export default function EmbedPostPage() {
     return () => { cancelled = true }
   }, [postId])
 
-  const postUrl = `https://ritgram.ereboslab.com/posts/${postId}`
+  const postUrl = `https://ritgram.rithub.dev/posts/${postId}`
 
   // ─── Loading state ─────────────────────────────────────────────────────────
   if (loading) {
@@ -200,7 +200,7 @@ export default function EmbedPostPage() {
 function BrandLogo() {
   return (
     <Link
-      href="https://ritgram.ereboslab.com"
+      href="https://ritgram.rithub.dev"
       target="_blank"
       rel="noopener noreferrer"
       style={{ display: 'flex', alignItems: 'center', gap: 5, textDecoration: 'none' }}

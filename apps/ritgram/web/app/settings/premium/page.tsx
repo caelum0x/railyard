@@ -74,7 +74,7 @@ export default function PremiumSettingsPage() {
         <section className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow">
           <h2 className="text-xl font-bold mb-4">Priority Support</h2>
           <p className="text-gray-600 mb-4">Get help faster with priority support</p>
-          <a href="mailto:premium@ritgram.ereboslab.com" className="text-blue-500 underline">
+          <a href="mailto:premium@ritgram.rithub.dev" className="text-blue-500 underline">
             Contact Support →
           </a>
         </section>

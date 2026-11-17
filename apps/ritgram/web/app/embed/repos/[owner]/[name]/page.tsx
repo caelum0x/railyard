@@ -64,7 +64,7 @@ function langColor(lang: string): string {
 function BrandLogo() {
   return (
     <Link
-      href="https://ritgram.ereboslab.com"
+      href="https://ritgram.rithub.dev"
       target="_blank"
       rel="noopener noreferrer"
       style={{ display: 'flex', alignItems: 'center', gap: 5, textDecoration: 'none' }}
@@ -111,7 +111,7 @@ export default function EmbedRepoPage() {
     return () => { cancelled = true }
   }, [owner, repoName])
 
-  const repoUrl = `https://ritgram.ereboslab.com/${owner}/${repoName}`
+  const repoUrl = `https://ritgram.rithub.dev/${owner}/${repoName}`
   const s = buildStyles(isDark)
 
   if (loading) {

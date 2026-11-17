@@ -550,7 +550,7 @@ export default function HelpCategoryPage() {
                 Contact our support team for personalized help.
               </p>
               <a
-                href="mailto:support@ritgram.ereboslab.com"
+                href="mailto:support@ritgram.rithub.dev"
                 className="flex items-center justify-center gap-2 w-full py-2 px-4 rounded-lg font-semibold text-sm transition-opacity"
                 style={{ backgroundColor: 'var(--primary)', color: '#ffffff' }}
                 onMouseEnter={(e) => {

@@ -23,12 +23,12 @@ export default function RithubVsGitLabPage() {
             A GitLab.com account can be suspended or a namespace reclaimed by GitLab, same as any
             hosted SaaS. Rithub runs on our own server at{' '}
             <a
-              href="https://git.ereboslab.com"
+              href="https://rithub.dev"
               className="text-primary underline"
               target="_blank"
               rel="noreferrer"
             >
-              git.ereboslab.com
+              rithub.dev
             </a>
             . We run the box, so nobody else decides who stays and who goes.
           </p>
@@ -60,7 +60,7 @@ export default function RithubVsGitLabPage() {
           <pre className="bg-[var(--background-secondary)] border border-[var(--border)] rounded-lg p-4 text-sm overflow-x-auto">
 {`git clone --mirror https://gitlab.com/you/your-repo.git
 cd your-repo.git
-git push --mirror https://git.ereboslab.com/you/your-repo.git`}
+git push --mirror https://rithub.dev/you/your-repo.git`}
           </pre>
         </section>
 
@@ -98,7 +98,7 @@ git push --mirror https://git.ereboslab.com/you/your-repo.git`}
           <p className="text-sm text-muted mt-4">
             Full import walkthrough:{' '}
             <Link href="/docs/import-from-github" className="text-primary underline">
-              ritgram.ereboslab.com/docs/import-from-github
+              ritgram.rithub.dev/docs/import-from-github
             </Link>{' '}
             (same tool, same steps, GitLab tab instead of GitHub).
           </p>

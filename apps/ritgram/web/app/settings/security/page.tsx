@@ -902,7 +902,7 @@ export default function SecuritySettingsPage() {
 
         <div className="pt-3 border-t border-[var(--border)]">
           <a
-            href="mailto:security@ritgram.ereboslab.com?subject=Suspicious%20Activity%20Report"
+            href="mailto:security@ritgram.rithub.dev?subject=Suspicious%20Activity%20Report"
             className="text-sm text-[var(--error)] hover:underline"
           >
             Suspicious activity? Report it

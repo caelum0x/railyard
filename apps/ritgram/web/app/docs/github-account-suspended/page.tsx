@@ -42,12 +42,12 @@ export default function GitHubAccountSuspendedPage() {
           <p className="text-muted mb-3">
             Rithub is a git host we run ourselves at{' '}
             <a
-              href="https://git.ereboslab.com"
+              href="https://rithub.dev"
               className="text-primary underline"
               target="_blank"
               rel="noreferrer"
             >
-              git.ereboslab.com
+              rithub.dev
             </a>
             . Nobody can flag or suspend your account there but us, and we have no reason to.
             Create an account (one image captcha, no waiting on email approval, no appeal
@@ -56,7 +56,7 @@ export default function GitHubAccountSuspendedPage() {
           <pre className="bg-[var(--background-secondary)] border border-[var(--border)] rounded-lg p-4 text-sm overflow-x-auto">
 {`# from a local clone you still have:
 cd your-repo
-git remote add rithub https://git.ereboslab.com/you/your-repo.git
+git remote add rithub https://rithub.dev/you/your-repo.git
 git push rithub --all
 git push rithub --tags`}
           </pre>
@@ -106,8 +106,8 @@ git push rithub --tags`}
           <h2 className="text-2xl font-bold mb-3">Questions</h2>
           <p className="text-muted">
             Email{' '}
-            <a href="mailto:hello@ritgram.ereboslab.com" className="text-primary underline">
-              hello@ritgram.ereboslab.com
+            <a href="mailto:hello@ritgram.rithub.dev" className="text-primary underline">
+              hello@ritgram.rithub.dev
             </a>{' '}
             — we moved our own repos out of a suspended account this same week and will help
             you move yours.

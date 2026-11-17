@@ -23,7 +23,7 @@ export const viewport: Viewport = {
 }
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://ritgram.ereboslab.com'),
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://ritgram.rithub.dev'),
   title: {
     default: 'Ritgram - Where Code Becomes Community',
     template: '%s | Ritgram',
@@ -40,7 +40,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: 'website',
     locale: 'en_US',
-    url: 'https://ritgram.ereboslab.com',
+    url: 'https://ritgram.rithub.dev',
     siteName: 'Ritgram',
     title: 'Ritgram - Where Code Becomes Community',
     description: 'The social platform for developers. Share GitHub projects, discover trending repositories, and connect with developers worldwide.',

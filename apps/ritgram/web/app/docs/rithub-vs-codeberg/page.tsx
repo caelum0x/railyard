@@ -37,12 +37,12 @@ export default function RithubVsCodebergPage() {
             but you share its storage limits, its moderation queue, and its capacity with every
             other project on it. Rithub at{' '}
             <a
-              href="https://git.ereboslab.com"
+              href="https://rithub.dev"
               className="text-primary underline"
               target="_blank"
               rel="noreferrer"
             >
-              git.ereboslab.com
+              rithub.dev
             </a>{' '}
             is our own server. No other project&apos;s load, no other project&apos;s abuse
             reports, affect it.
@@ -63,7 +63,7 @@ export default function RithubVsCodebergPage() {
           <pre className="bg-[var(--background-secondary)] border border-[var(--border)] rounded-lg p-4 text-sm overflow-x-auto">
 {`git clone --mirror https://codeberg.org/you/your-repo.git
 cd your-repo.git
-git push --mirror https://git.ereboslab.com/you/your-repo.git`}
+git push --mirror https://rithub.dev/you/your-repo.git`}
           </pre>
         </section>
 
@@ -102,7 +102,7 @@ git push --mirror https://git.ereboslab.com/you/your-repo.git`}
           <p className="text-sm text-muted mt-4">
             Full import walkthrough:{' '}
             <Link href="/docs/import-from-github" className="text-primary underline">
-              ritgram.ereboslab.com/docs/import-from-github
+              ritgram.rithub.dev/docs/import-from-github
             </Link>{' '}
             (same tool, same steps — pick &quot;Git&quot; as the source for any non-GitHub host).
           </p>

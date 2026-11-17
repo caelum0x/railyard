@@ -14,7 +14,7 @@ export async function generateMetadata({ params }: { params: Promise<{ owner: st
     openGraph: {
       title: `@${username} on Ritgram`,
       description: `View @${username}'s posts, projects, and GitHub profile on Ritgram.`,
-      url: `https://ritgram.ereboslab.com/${username}`,
+      url: `https://ritgram.rithub.dev/${username}`,
       type: 'profile',
     },
     twitter: {

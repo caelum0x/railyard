@@ -146,7 +146,7 @@ function CopyButton({ code, theme }: { code: string; theme: Theme }) {
 function BrandLogo() {
   return (
     <Link
-      href="https://ritgram.ereboslab.com"
+      href="https://ritgram.rithub.dev"
       target="_blank"
       rel="noopener noreferrer"
       style={{ display: 'flex', alignItems: 'center', gap: 5, textDecoration: 'none' }}
@@ -206,7 +206,7 @@ export default function EmbedSnippetPage() {
 
   const s = buildStyles(isDark, isCompact)
 
-  const snippetUrl = `https://ritgram.ereboslab.com/snippets/${snippetId}`
+  const snippetUrl = `https://ritgram.rithub.dev/snippets/${snippetId}`
 
   if (loading) {
     return (

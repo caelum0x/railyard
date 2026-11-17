@@ -363,7 +363,7 @@ function ArticleNotFound({ slug }: { slug: string }) {
               Back to Help Center
             </Link>
             <a
-              href="mailto:support@ritgram.ereboslab.com"
+              href="mailto:support@ritgram.rithub.dev"
               className="py-2 px-4 rounded-lg text-sm font-semibold transition-opacity"
               style={{ backgroundColor: 'var(--primary)', color: '#ffffff' }}
             >
@@ -655,7 +655,7 @@ export default function HelpArticlePage() {
                     Our team will review this article. You can also contact support for personalized help.
                   </p>
                   <a
-                    href="mailto:support@ritgram.ereboslab.com"
+                    href="mailto:support@ritgram.rithub.dev"
                     className="text-sm font-medium hover:underline transition-colors"
                     style={{ color: 'var(--primary)' }}
                   >
@@ -765,7 +765,7 @@ export default function HelpArticlePage() {
                 Our support team is here to help you.
               </p>
               <a
-                href="mailto:support@ritgram.ereboslab.com"
+                href="mailto:support@ritgram.rithub.dev"
                 className="flex items-center justify-center gap-2 w-full py-2 px-4 rounded-lg text-sm font-semibold transition-opacity"
                 style={{ backgroundColor: 'var(--primary)', color: '#ffffff' }}
                 onMouseEnter={(e) => {

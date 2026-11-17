@@ -331,7 +331,7 @@ export default function HelpPage() {
             <p style={{ color: 'var(--foreground-secondary)' }}>
               No topics matched your search. Try a different term or{' '}
               <a
-                href="mailto:support@ritgram.ereboslab.com"
+                href="mailto:support@ritgram.rithub.dev"
                 style={{ color: 'var(--primary)' }}
                 className="hover:underline"
               >
@@ -466,7 +466,7 @@ export default function HelpPage() {
                 Our support team typically responds within 24 hours on business days.
               </p>
               <a
-                href="mailto:support@ritgram.ereboslab.com"
+                href="mailto:support@ritgram.rithub.dev"
                 className="flex items-center justify-center gap-2 w-full py-2.5 px-4 rounded-lg font-semibold text-sm transition-colors"
                 style={{
                   backgroundColor: 'var(--primary)',
@@ -543,7 +543,7 @@ export default function HelpPage() {
                 </a>
 
                 <a
-                  href="https://status.ritgram.ereboslab.com"
+                  href="https://status.ritgram.rithub.dev"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="flex items-center gap-3 p-3 rounded-lg text-sm transition-colors"

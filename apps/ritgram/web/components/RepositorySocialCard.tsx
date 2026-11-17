@@ -116,7 +116,7 @@ export default function RepositorySocialCard({
             {badgeText && (
               <span
                 className="shrink-0 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800"
-                title="Hosted on Rithub (git.ereboslab.com)"
+                title="Hosted on Rithub (rithub.dev)"
               >
                 {badgeText}
               </span>

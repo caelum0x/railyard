@@ -125,7 +125,7 @@ export default function TermsPage() {
         <section>
           <h2 className="text-2xl font-bold text-foreground mb-3">16. Contact Information</h2>
           <p>If you have any questions about these Terms of Service, please contact us at:</p>
-          <p className="mt-2">Email: <a href="mailto:legal@ritgram.ereboslab.com" className="text-primary hover:underline">legal@ritgram.ereboslab.com</a></p>
+          <p className="mt-2">Email: <a href="mailto:legal@ritgram.rithub.dev" className="text-primary hover:underline">legal@ritgram.rithub.dev</a></p>
         </section>
       </div>
     </div>

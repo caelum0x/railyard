@@ -23,12 +23,12 @@ export default function RithubVsGitHubPage() {
             GitHub can suspend or hide any account at any time, with no appeal that resolves fast
             enough to matter. It happened to ours. Rithub runs on our own server at{' '}
             <a
-              href="https://git.ereboslab.com"
+              href="https://rithub.dev"
               className="text-primary underline"
               target="_blank"
               rel="noreferrer"
             >
-              git.ereboslab.com
+              rithub.dev
             </a>
             . Nobody but us decides who stays and who goes. If this already happened to you,
             see{' '}
@@ -58,7 +58,7 @@ export default function RithubVsGitHubPage() {
           <pre className="bg-[var(--background-secondary)] border border-[var(--border)] rounded-lg p-4 text-sm overflow-x-auto">
 {`git clone --mirror https://github.com/you/your-repo.git
 cd your-repo.git
-git push --mirror https://git.ereboslab.com/you/your-repo.git`}
+git push --mirror https://rithub.dev/you/your-repo.git`}
           </pre>
           <p className="text-muted mt-3">
             We moved 14 of our own repos this way. Same commit SHA on both sides, verified while
@@ -102,7 +102,7 @@ git push --mirror https://git.ereboslab.com/you/your-repo.git`}
           <p className="text-sm text-muted mt-4">
             Full import walkthrough:{' '}
             <Link href="/docs/import-from-github" className="text-primary underline">
-              ritgram.ereboslab.com/docs/import-from-github
+              ritgram.rithub.dev/docs/import-from-github
             </Link>
           </p>
         </section>

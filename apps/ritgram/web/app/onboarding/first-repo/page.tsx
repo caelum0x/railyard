@@ -93,7 +93,7 @@ export default function FirstRepoPage() {
 
         {/* Secondary: start fresh on Rithub */}
         <a
-          href="https://git.ereboslab.com/repo/create"
+          href="https://rithub.dev/repo/create"
           target="_blank"
           rel="noreferrer"
           className="flex items-center justify-center w-full py-3.5 rounded-xl font-semibold text-base mb-6 focus:outline-none focus-visible:ring-2"

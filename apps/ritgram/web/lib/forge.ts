@@ -1,6 +1,6 @@
 /**
  * Shared forge helpers — small utilities so every repo card/link/badge in
- * the UI treats Gitea (Rithub, our own code host at git.ereboslab.com) as a
+ * the UI treats Gitea (Rithub, our own code host at rithub.dev) as a
  * first-class forge alongside GitHub, instead of assuming GitHub everywhere
  * (plan §5.4).
  */

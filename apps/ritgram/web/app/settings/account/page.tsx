@@ -30,7 +30,7 @@ import { forgeService, ForgeConnection } from '@/services/forgeService'
 import { useToast } from '@/components/ui/toast'
 import { getErrorMessage } from '@/utils/error'
 
-const RITHUB_DEFAULT_BASE_URL = 'https://git.ereboslab.com'
+const RITHUB_DEFAULT_BASE_URL = 'https://rithub.dev'
 
 // ---------------------------------------------------------------------------
 // Constants

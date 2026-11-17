@@ -1,6 +1,6 @@
 import type { MetadataRoute } from 'next'
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://ritgram.ereboslab.com'
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://ritgram.rithub.dev'
 
 // Static, always-public marketing/discovery routes. User/repo profile pages
 // are dynamic ([username], [owner]/[repo]) and intentionally left out here
@@ -22,6 +22,7 @@ const STATIC_ROUTES = [
   '/docs/rithub-vs-gitlab',
   '/docs/rithub-vs-codeberg',
   '/docs/github-account-suspended',
+  '/docs/rit',
 ]
 
 export default function sitemap(): MetadataRoute.Sitemap {

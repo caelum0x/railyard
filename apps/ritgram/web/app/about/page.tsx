@@ -23,7 +23,7 @@ export default function AboutPage() {
 
         <section>
           <h2 className="text-2xl font-bold mb-4">Contact</h2>
-          <p className="text-muted">Email: hello@ritgram.ereboslab.com</p>
+          <p className="text-muted">Email: hello@ritgram.rithub.dev</p>
         </section>
       </div>
     </div>

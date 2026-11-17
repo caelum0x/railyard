@@ -110,7 +110,7 @@ function RepoCard({ repo, claimed, claiming, onClaim }: RepoCardProps) {
           <button
             onClick={() => onClaim(repo)}
             disabled={claiming}
-            className="flex-shrink-0 px-4 py-1.5 rounded-lg bg-gradient-to-r from-purple-600 to-violet-600 hover:from-purple-500 hover:to-violet-500 disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-semibold transition-all"
+            className="flex-shrink-0 px-4 py-1.5 rounded-lg bg-primary/10 hover:from-purple-500 hover:to-violet-500 disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-semibold transition-all"
           >
             {claiming ? (
               <span className="flex items-center gap-1.5">
@@ -203,7 +203,7 @@ function FaqSection() {
     },
     {
       q: 'What does claiming actually do?',
-      a: 'It creates a dedicated account page for your repository (e.g. ritgram.ereboslab.com/owner/repo), lets you publish posts and change stories, and links the repo to your Ritgram profile. You become its verified manager.',
+      a: 'It creates a dedicated account page for your repository (e.g. ritgram.rithub.dev/owner/repo), lets you publish posts and change stories, and links the repo to your Ritgram profile. You become its verified manager.',
     },
     {
       q: 'Is it free?',
@@ -418,7 +418,7 @@ export default function ClaimPage() {
         {/* ------------------------------------------------------------------ */}
         <header className="mb-10">
           <div className="flex items-center gap-3 mb-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-purple-600 to-violet-600 flex items-center justify-center flex-shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center flex-shrink-0">
               <svg className="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 20 20">
                 <path
                   fillRule="evenodd"

@@ -21,7 +21,7 @@ export default function ImportFromGitHubPage() {
             <li>
               Create a free account at{' '}
               <Link href="/register" className="text-primary underline">
-                ritgram.ereboslab.com/register
+                ritgram.rithub.dev/register
               </Link>
               .
             </li>
@@ -44,12 +44,12 @@ export default function ImportFromGitHubPage() {
           <p className="text-muted mb-3">
             Rithub is our own code host (think self-hosted GitHub, at{' '}
             <a
-              href="https://git.ereboslab.com"
+              href="https://rithub.dev"
               className="text-primary underline"
               target="_blank"
               rel="noreferrer"
             >
-              git.ereboslab.com
+              rithub.dev
             </a>
             ). The fastest way, no terminal needed:
           </p>
@@ -57,12 +57,12 @@ export default function ImportFromGitHubPage() {
             <li>
               Create a free account at{' '}
               <a
-                href="https://git.ereboslab.com/user/sign_up"
+                href="https://rithub.dev/user/sign_up"
                 className="text-primary underline"
                 target="_blank"
                 rel="noreferrer"
               >
-                git.ereboslab.com/user/sign_up
+                rithub.dev/user/sign_up
               </a>{' '}
               (one captcha, no waiting on approval).
             </li>
@@ -87,7 +87,7 @@ export default function ImportFromGitHubPage() {
           <pre className="bg-[var(--background-secondary)] border border-[var(--border)] rounded-lg p-4 text-sm overflow-x-auto">
 {`git clone --mirror https://github.com/you/your-repo.git
 cd your-repo.git
-git push --mirror https://git.ereboslab.com/you/your-repo.git`}
+git push --mirror https://rithub.dev/you/your-repo.git`}
           </pre>
           <p className="text-muted mt-3">
             Either way, once it's on Rithub, connect it in Ritgram Settings → Account →
@@ -101,8 +101,8 @@ git push --mirror https://git.ereboslab.com/you/your-repo.git`}
           <h2 className="text-2xl font-bold mb-3">Questions</h2>
           <p className="text-muted">
             Email{' '}
-            <a href="mailto:hello@ritgram.ereboslab.com" className="text-primary underline">
-              hello@ritgram.ereboslab.com
+            <a href="mailto:hello@ritgram.rithub.dev" className="text-primary underline">
+              hello@ritgram.rithub.dev
             </a>{' '}
             and we&apos;ll help you move everything over.
           </p>
