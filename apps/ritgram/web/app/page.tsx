@@ -151,7 +151,19 @@ function LandingPage() {
           >
             Leaving GitHub?{' '}
             <Link href="/docs/import-from-github" className="text-primary underline">
-              Import your repos in one click
+              Import your repos in one form
+            </Link>
+            . See how Rithub compares to{' '}
+            <Link href="/docs/rithub-vs-github" className="text-primary underline">
+              GitHub
+            </Link>
+            ,{' '}
+            <Link href="/docs/rithub-vs-gitlab" className="text-primary underline">
+              GitLab
+            </Link>
+            , and{' '}
+            <Link href="/docs/rithub-vs-codeberg" className="text-primary underline">
+              Codeberg
             </Link>
             .
           </motion.p>

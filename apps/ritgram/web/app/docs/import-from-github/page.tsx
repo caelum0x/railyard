@@ -51,7 +51,38 @@ export default function ImportFromGitHubPage() {
             >
               git.ereboslab.com
             </a>
-            ). To move a repo over without losing history:
+            ). The fastest way, no terminal needed:
+          </p>
+          <ol className="space-y-2 text-muted list-decimal list-inside mb-4">
+            <li>
+              Create a free account at{' '}
+              <a
+                href="https://git.ereboslab.com/user/sign_up"
+                className="text-primary underline"
+                target="_blank"
+                rel="noreferrer"
+              >
+                git.ereboslab.com/user/sign_up
+              </a>{' '}
+              (one captcha, no waiting on approval).
+            </li>
+            <li>
+              Click <strong>+ → New Migration</strong>, then pick <strong>GitHub</strong> (or{' '}
+              <strong>Git</strong> for any other host, including GitLab and Codeberg).
+            </li>
+            <li>
+              Paste the repo&apos;s clone URL, give it a name, click{' '}
+              <strong>Migrate Repository</strong>.
+            </li>
+          </ol>
+          <p className="text-muted mb-3">
+            We tested this end to end against a real public repo: account creation, picking
+            GitHub as the source, pasting a URL, one click to migrate — real commit history came
+            over intact, well under a minute for a small repo. It replaces what used to be a
+            terminal round trip plus a separate personal-access-token setup with one form.
+          </p>
+          <p className="text-sm text-muted mb-3">
+            Prefer the command line, or need a repeatable mirror you can re-sync later?
           </p>
           <pre className="bg-[var(--background-secondary)] border border-[var(--border)] rounded-lg p-4 text-sm overflow-x-auto">
 {`git clone --mirror https://github.com/you/your-repo.git
@@ -59,9 +90,10 @@ cd your-repo.git
 git push --mirror https://git.ereboslab.com/you/your-repo.git`}
           </pre>
           <p className="text-muted mt-3">
-            Once it's on Rithub, connect it in Settings → Account → &quot;Rithub&quot;
-            with a personal access token from your Rithub account (Settings → Applications
-            there), and it syncs into your Ritgram profile the same way a GitHub repo does.
+            Either way, once it's on Rithub, connect it in Ritgram Settings → Account →
+            &quot;Rithub&quot; with a personal access token from your Rithub account (Settings
+            → Applications there), and it syncs into your Ritgram profile the same way a GitHub
+            repo does.
           </p>
         </section>
 

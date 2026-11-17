@@ -17,6 +17,10 @@ const STATIC_ROUTES = [
   '/about',
   '/terms',
   '/privacy-policy',
+  '/docs/import-from-github',
+  '/docs/rithub-vs-github',
+  '/docs/rithub-vs-gitlab',
+  '/docs/rithub-vs-codeberg',
 ]
 
 export default function sitemap(): MetadataRoute.Sitemap {

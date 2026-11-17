@@ -113,8 +113,18 @@ services:
       # RAILYARD_OIDC_CLIENTS. Native accounts stay available alongside this;
       # the webhook-bridge billing hook (integrations/railyard/) is unaffected
       # either way.
+      # 2026-11-17: default flipped to open (was accidentally left "true" in
+      # the box's .env, silently blocking every "Move from GitHub" signup —
+      # nobody but the admin could ever get a Rithub account). No mailer is
+      # configured (ENABLED false below), so REGISTER_EMAIL_CONFIRM must stay
+      # false too (turning it on with no mailer would just brick signup the
+      # same way). Built-in image captcha substitutes for email verification
+      # as the anti-spam gate -- no external API key, no SMTP needed.
       GITEA__service__DISABLE_REGISTRATION: ${GITEA_DISABLE_REGISTRATION:-false}
       GITEA__service__REGISTER_EMAIL_CONFIRM: "false"
+      GITEA__service__ENABLE_CAPTCHA: "true"
+      GITEA__service__CAPTCHA_TYPE: image
+      GITEA__service__REQUIRE_CAPTCHA_FOR_LOGIN: "false"
       GITEA__openid__ENABLE_OPENID_SIGNIN: "false"
       GITEA__mailer__ENABLED: "false"
     volumes:
