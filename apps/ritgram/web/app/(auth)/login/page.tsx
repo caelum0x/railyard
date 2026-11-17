@@ -81,7 +81,7 @@ export default function LoginPage() {
   const handleRithubLogin = () => {
     const redirectUri = `${window.location.origin}/auth/rithub/callback`
     if (rithubClientId) {
-      window.location.href = `${rithubBaseUrl}/login/oauth/authorize?client_id=${rithubClientId}&redirect_uri=${redirectUri}&response_type=code`
+      window.location.href = `${rithubBaseUrl}/login/oauth/authorize?client_id=${rithubClientId}&redirect_uri=${redirectUri}&response_type=code&scope=read:user`
     } else {
       showToast('Rithub sign-in not configured', 'error')
     }
