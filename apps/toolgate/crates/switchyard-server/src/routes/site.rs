@@ -226,7 +226,7 @@ pub async fn landing_html(State(st): State<AppState>) -> Response {
 <div class=\"card\"><h3>Success-only billing</h3><p>A Mint hold is placed at quote time; only the exact price is captured on success. A failed call releases the hold and bills nothing.</p></div>
 <div class=\"card\"><h3>Synchronous spend caps</h3><p>Monthly, daily, per-key and per-tool limits are checked and reserved in the request path itself, before any provider is ever called.</p></div>
 <div class=\"card\"><h3>MCP, OAuth 2.1 and a CLI</h3><p>The same key reaches tools over plain HTTP, MCP's streamable <code>tools/call</code>, or the <code>sy</code> command line.</p></div>
-<div class=\"card\"><h3>Own products first</h3><p>Scribase, Rally and Menivor are tried before any third-party fallback; free public APIs (Wikipedia, arXiv, SEC, registries) come next.</p></div>
+<div class=\"card\"><h3>Own products first</h3><p>Scribase and Menivor are tried before any third-party fallback; free public APIs (Wikipedia, arXiv, SEC, registries) come next.</p></div>
 <div class=\"card\"><h3>Nothing hidden</h3><p>Every price is published in the catalog before you call it. What you see in <a href=\"{base}/catalog\">/catalog</a> is what gets captured &mdash; no markup layered on after.</p></div>
 </div>
 </section>
@@ -236,7 +236,7 @@ pub async fn landing_html(State(st): State<AppState>) -> Response {
 <table>
 <tr><th>What it costs</th><th></th></tr>
 <tr><td>Free &amp; public tools</td><td>$0 &mdash; {free} of {tools} tools in the catalog today</td></tr>
-<tr><td>Our own products</td><td>per call, {min} to {max} ({own_paid} priced tools: Scribase, Rally, Menivor)</td></tr>
+<tr><td>Our own products</td><td>per call, {min} to {max} ({own_paid} priced tools: Scribase, Menivor)</td></tr>
 <tr><td>Bring-your-own-key tools</td><td>you supply the credential; Toolgate adds no markup on top</td></tr>
 </table>
 <p class=\"muted\">Full model and the exact live numbers: <a href=\"{base}/pricing\">/pricing</a>.</p>
@@ -274,7 +274,7 @@ pub async fn landing_markdown(State(st): State<AppState>) -> Response {
 - Billing is success-only: a hold at quote time, an exact capture on success, a free release on failure.
 - Spend caps (monthly, daily, per-key, per-tool) are checked and reserved synchronously in the request path, before any provider call.
 - One key reaches tools over HTTP, MCP (`tools/call`), or the `sy` CLI.
-- Own products (Scribase, Rally, Menivor) are tried before any third-party fallback.
+- Own products (Scribase, Menivor) are tried before any third-party fallback.
 
 ## Pricing
 
@@ -308,7 +308,7 @@ pub async fn landing_markdown(State(st): State<AppState>) -> Response {
 fn pricing_table_rows(s: &CatalogStats) -> String {
     format!(
         "| Free and public tools | $0 | {free} of {tools} tools in the catalog today (Wikipedia, arXiv, RDAP, SEC, Nominatim, SearXNG and more) |
-| Our own products | per call | {min} to {max} across {own_paid} priced tools (Scribase, Rally, Menivor) |
+| Our own products | per call | {min} to {max} across {own_paid} priced tools (Scribase, Menivor) |
 | Bring-your-own-key tools | pass-through | {byo} tool(s) where you supply the credential; no markup added |
 | Spend caps | - | monthly/daily project caps, per-key daily caps and per-tool daily caps, checked before the call runs |
 | Hosting | - | run it yourself (Apache-2.0) or use the operator's deployment |",
