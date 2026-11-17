@@ -1,0 +1,29 @@
+{{/*
+  Rithub (Railyard) homepage — full replacement of upstream
+  templates/home.tmpl (go-gitea/gitea v1.23.8), which shipped the stock
+  "{{AppName}}" / "startpage.install_desc" (Go/Docker/Raspberry Pi) marketing
+  copy. Rewritten 2026-11-17 per the owner's Apple-design pass
+  (plans/gtm/APPLE-DESIGN-RULES-2026-11-17.md): one headline, one subline,
+  two icon-only buttons, a real product screenshot, no self-host claims,
+  no invented numbers. base/head and base/footer hooks are unchanged so the
+  page keeps the normal <head>/nav/footer chrome.
+*/}}
+{{template "base/head" .}}
+<div role="main" aria-label="{{ctx.Locale.Tr "home"}}" class="page-content rithub-home">
+	<section class="rithub-hero">
+		<h1 class="rithub-hero-title">Host your code. Leave GitHub whenever you want.</h1>
+		<p class="rithub-hero-sub">Private repos, packages and CI — under one account you control.</p>
+		<div class="rithub-hero-actions">
+			<a class="rithub-icon-btn rithub-icon-btn-primary" href="{{AppSubUrl}}/user/sign_up" aria-label="{{ctx.Locale.Tr "sign_up"}}" title="{{ctx.Locale.Tr "sign_up"}}">
+				{{svg "octicon-person-add" 20}}
+			</a>
+			<a class="rithub-icon-btn" href="{{AppSubUrl}}/repo/migrate?service_type=2" aria-label="Import from GitHub" title="Import from GitHub">
+				{{svg "octicon-mark-github" 20}}
+			</a>
+		</div>
+	</section>
+	<section class="rithub-shot-frame">
+		<img class="rithub-shot" src="{{AssetUrlPrefix}}/img/rithub-product-screenshot.png" alt="A Rithub repository page" width="1200" height="750" loading="lazy">
+	</section>
+</div>
+{{template "base/footer" .}}

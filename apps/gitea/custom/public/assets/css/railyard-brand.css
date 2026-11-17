@@ -1,13 +1,5 @@
-/* Rithub (Railyard) brand overrides — loaded via templates/custom/header.tmpl.
-   Only overrides CSS custom properties Gitea's built-in theme already
-   exposes; no upstream stylesheet is edited or replaced. */
-:root {
-  --color-primary: #1f6feb;
-  --color-primary-dark-1: #1a5fc9;
-  --color-primary-dark-2: #154ea3;
-  --color-primary-light-1: #4b8bef;
-}
-.ui.top.secondary.menu .brand img.logo,
-.full.height > .navbar .brand img.logo {
-  border-radius: 6px;
-}
+/* Deprecated 2026-11-17: superseded by theme-rithub.css (Apple design
+   rules — single #0071E3 accent, neutral surfaces, no gradients). No
+   longer linked from templates/custom/header.tmpl. Left in place
+   (not deleted) in case anything external still references this path
+   directly; it is inert otherwise. */

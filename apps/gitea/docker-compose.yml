@@ -53,7 +53,19 @@ services:
       # APP_NAME has no [section] in app.ini (it's a top-of-file root key), so
       # the environment-to-ini mapping uses an empty section segment:
       # GITEA + "__" + "" + "__" + APP_NAME.
-      GITEA____APP_NAME: "Rithub (by Railyard)"
+      # 2026-11-17: dropped "(by Railyard)" per owner's Apple-design pass —
+      # one short product name only, no parenthetical attribution in the
+      # UI itself (it's still visible everywhere it belongs: OG tags,
+      # footer, SEO pages).
+      GITEA____APP_NAME: "Rithub"
+      # Drop the stock "Powered by Gitea" / "Page: Xms Template: Xms"
+      # footer line (noisy, unbranded, not part of the Apple design pass) —
+      # our own custom/templates/custom/footer.tmpl already credits Gitea
+      # by name with a real MIT link, so this isn't losing the license
+      # credit, just the debug-grade timing line and the duplicate credit.
+      GITEA__other__SHOW_FOOTER_TEMPLATE_LOAD_TIME: "false"
+      GITEA__other__SHOW_FOOTER_POWERED_BY: "false"
+      GITEA__other__SHOW_FOOTER_VERSION: "false"
       GITEA__server__DOMAIN: ${GITEA_DOMAIN:-git.ereboslab.com}
       GITEA__server__ROOT_URL: ${GITEA_ROOT_URL:-https://git.ereboslab.com/}
       # SSH_DOMAIN is deliberately a SEPARATE var from DOMAIN/ROOT_URL above:

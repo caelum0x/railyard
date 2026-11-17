@@ -1,9 +1,12 @@
 {{/*
   Rithub (Railyard) brand overlay — injected at the end of <body> via
   Gitea's documented templates/custom/footer.tmpl hook.
+  2026-11-17: dropped the redundant "Powered by Rithub · Railyard code
+  hosting" prefix (the name is already on every page's nav/title) and the
+  inline style block, per the Apple design pass — kept the MIT license
+  credit link and the SEO/migration links as plain neutral text.
 */}}
-<div class="rithub-footer" style="text-align:center;padding:8px;font-size:12px;opacity:.8;">
-  Powered by <a href="{{AppUrl}}" rel="noopener">Rithub</a> · Railyard code hosting ·
+<div class="rithub-footer-links">
   built on <a href="https://about.gitea.com" rel="noopener">Gitea</a> (MIT) ·
   <a href="/assets/seo/self-hosted-github-alternative.html" rel="noopener">self-hosted GitHub alternative</a> ·
   <a href="/assets/seo/gitlab-alternative-self-hosted.html" rel="noopener">GitLab alternative, self-hosted</a> ·

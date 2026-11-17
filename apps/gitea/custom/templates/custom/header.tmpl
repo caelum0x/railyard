@@ -2,14 +2,21 @@
   Rithub (Railyard) brand overlay — injected into <head> via Gitea's
   documented templates/custom/header.tmpl hook. Pure overlay: no upstream
   template is edited, only extended.
+  2026-11-17: swapped the old railyard-brand.css (Gitea-blue accent) for
+  theme-rithub.css (Apple design rules: neutral + single #0071E3 accent,
+  system font, icon-only chrome) per
+  plans/gtm/APPLE-DESIGN-RULES-2026-11-17.md.
 */}}
-<link rel="stylesheet" href="/assets/css/railyard-brand.css">
+<link rel="stylesheet" href="/assets/css/theme-rithub.css">
 {{/*
   Railyard Insights — same cookieless, first-party page-view beacon already
   live on scribase.com, menivor.com, bidstage.app, caldeskai.com,
   oxhanatelier.com, kamiko.fun. Site registered 2026-11-17 via the
   self-serve API (apps/insights-edge/src/selfserve.mjs), domain
-  git.ereboslab.com; dashboard token in ~/products/.env
+  registered as git.ereboslab.com (2026-11-17: primary host moved to
+  rithub.dev, see plans/railyard.md -- re-register this site under the
+  new domain if the Insights dashboard starts under-counting); dashboard
+  token in ~/products/.env
   (RITHUB_INSIGHTS_DASHBOARD_TOKEN), read by
   ~/products/scripts/daily-metrics.mjs via GET /api/d/<token>/stats.
 */}}
