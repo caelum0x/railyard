@@ -169,3 +169,65 @@ body, button, input, select, textarea, .ui.button, .markup {
   white-space: nowrap;
   border: 0;
 }
+
+/* ---- repo tabs: Material Symbols Rounded, outline (inactive) + filled
+   (active), 2026-11-17. Both SVGs render in markup; this toggles which
+   one shows so the template doesn't need to branch on the active class
+   twice. Google-search-tab-bar pattern: outline inactive, filled +
+   accent active. Issues uses "error" (circle-exclamation), not
+   "bug_report" -- see icons/ATTRIBUTION.md, it used to read identically
+   to the Settings gear at 18-24px. ---- */
+.secondary-nav .msym {
+  display: inline-block;
+  vertical-align: text-bottom;
+  width: 16px;
+  height: 16px;
+  margin-right: 4px;
+}
+.secondary-nav .item .msym-filled { display: none; }
+.secondary-nav .item .msym-outline { display: inline-block; }
+.secondary-nav .item.active .msym-filled { display: inline-block; }
+.secondary-nav .item.active .msym-outline { display: none; }
+
+/* ---- new mobile bottom tab bar (<=640px): Home / Explore /
+   Notifications / Profile, icon-only, Google-app/Google-search tab-bar
+   style -- outline inactive, filled + accent active, 24px, no labels
+   (Apple design rules: icon-only controls on mobile). Hidden on
+   desktop; repo tabs above keep their text labels per spec. ---- */
+.rithub-tabbar {
+  display: none;
+}
+@media (max-width: 640px) {
+  .rithub-tabbar {
+    display: flex;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 900;
+    justify-content: space-around;
+    align-items: center;
+    height: 56px;
+    padding-bottom: env(safe-area-inset-bottom, 0);
+    background: var(--color-nav-bg, #fff);
+    border-top: 1px solid var(--color-secondary);
+  }
+  /* keep the bottom bar from hiding page content underneath it */
+  body { padding-bottom: calc(56px + env(safe-area-inset-bottom, 0)); }
+}
+.rithub-tabbar a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+}
+.rithub-tabbar .msym {
+  width: 24px;
+  height: 24px;
+}
+.rithub-tabbar a .msym-filled { display: none; }
+.rithub-tabbar a .msym-outline { display: inline-block; }
+.rithub-tabbar a.active .msym-filled { display: inline-block; }
+.rithub-tabbar a.active .msym-outline { display: none; }

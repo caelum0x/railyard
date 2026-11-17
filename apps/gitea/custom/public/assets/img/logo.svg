@@ -1,5 +1,16 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" role="img" aria-label="Rithub">
+<!--
+  Rithub mark, revision 3 (2026-11-17): two offset filled rounded blocks,
+  one large one smaller, fused into a single silhouette ("a repo handing
+  off into Rithub"). Replaces the revision-2 three-node branch/fork graph,
+  which fused into a formless blob at true 16px, still read as a blocky
+  letter "Y", and echoed Yammer's blue-square + white-letter formula.
+  Source: ~/products/gtm/brand-icons-2026-11-17/rithub/favicon.svg.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="32" height="32" role="img" aria-label="Rithub">
   <title>Rithub</title>
-  <rect width="32" height="32" rx="7" fill="#1f6feb"/>
-  <path d="M9.5 24V8h7.1c3.3 0 5.4 1.9 5.4 4.9 0 2.1-1.1 3.7-3 4.4l3.6 6.7h-3.6l-3.2-6.1h-2.9V24H9.5zm2.8-8.5h3.9c1.7 0 2.7-.9 2.7-2.4s-1-2.4-2.7-2.4h-3.9v4.8z" fill="#ffffff"/>
+  <rect width="48" height="48" rx="11" fill="#0071E3"/>
+  <g fill="#FFFFFF">
+    <rect x="9" y="9" width="19" height="19" rx="6"/>
+    <rect x="22" y="22" width="15" height="15" rx="4.5"/>
+  </g>
 </svg>
