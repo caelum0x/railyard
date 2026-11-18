@@ -382,6 +382,39 @@ input:focus, textarea:focus, .ui.form input:focus, .ui.form textarea:focus, .ui.
 .ui.search.action.input > input, .explore .ui.input > input { height: 40px; }
 .explore .ui.secondary.menu .item { border-radius: 8px; }
 
+/* ---- 2026-11-19: Explore "Featured" section (UI round 2) ----
+   rithub-beat-github-2026-11-18.md finding #3: lead Explore with real
+   curated repos instead of the raw bulk-imported list. Cards generated
+   by apps/gitea/scripts/explore-featured-refresh.sh into
+   templates/explore/featured.tmpl -- icon-only, neutral + one accent,
+   no emoji/gradients, per plans/gtm/APPLE-DESIGN-RULES-2026-11-17.md. */
+.rithub-explore-featured { padding: 20px 4px 4px; }
+.rithub-explore-featured-label {
+  font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase;
+  color: var(--color-text-light-3); margin-bottom: 12px;
+}
+.rithub-explore-featured-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px;
+}
+.rithub-featured-card {
+  display: block; padding: 14px 16px; border: 1px solid var(--color-light-border);
+  border-radius: 12px; background: var(--color-box-body); min-width: 0;
+}
+.rithub-featured-card:hover { border-color: var(--color-primary); text-decoration: none; }
+.rithub-featured-card-head { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.rithub-featured-card-head svg { flex-shrink: 0; color: var(--color-text-light-2); }
+.rithub-featured-card-name {
+  font-size: 14px; font-weight: 600; color: var(--color-text);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0;
+}
+.rithub-featured-card-desc {
+  margin-top: 6px; font-size: 13px; line-height: 1.4; color: var(--color-text-light-2);
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+@media (max-width: 600px) {
+  .rithub-explore-featured-grid { grid-template-columns: 1fr; }
+}
+
 /* ---- homepage hero ---- */
 .rithub-home { max-width: 1080px; margin: 0 auto; padding: 96px 24px 64px; text-align: center; }
 .rithub-hero-title {
@@ -389,7 +422,7 @@ input:focus, textarea:focus, .ui.form input:focus, .ui.form textarea:focus, .ui.
   color: var(--color-text-dark) !important; margin: 0 0 16px;
 }
 .rithub-hero-sub { font-size: 21px; line-height: 1.38; color: var(--color-text-light-2); margin: 0 0 40px; }
-.rithub-hero-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; margin-bottom: 64px; }
+.rithub-hero-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; margin-bottom: 24px; }
 /* ---- 2026-11-18: visible-text hero CTAs (PH-launch funnel fix) ----
    Same "explicit exception to icon-only" pattern already shipped for the
    nav Sign up/Sign in controls in 765a46c6 — see home.tmpl's comment for
@@ -405,6 +438,20 @@ input:focus, textarea:focus, .ui.form input:focus, .ui.form textarea:focus, .ui.
 .rithub-cta-btn:hover { background: var(--color-hover); transform: translateY(-1px); text-decoration: none; }
 .rithub-cta-btn-primary { background: var(--color-primary); color: var(--color-primary-contrast); border-color: var(--color-primary); }
 .rithub-cta-btn-primary:hover { background: var(--color-primary-hover); }
+/* ---- 2026-11-19: tertiary "works with agents" link (UI round 2) ----
+   One small text link under the two primary CTAs, pointing at
+   /mcp-docs. Deliberately not a third pill button -- the two-CTA hero
+   stays the primary conversion surface; this is a lower-weight line for
+   the agent/dev audience, same hierarchy pattern as a footer link. */
+.rithub-hero-agent-link {
+  display: inline-flex; align-items: center; gap: 6px;
+  margin-bottom: 56px;
+  font-size: 14px; color: var(--color-text-light-2);
+}
+.rithub-hero-agent-link:hover { color: var(--color-text); text-decoration: underline; }
+@media (max-width: 600px) {
+  .rithub-hero-agent-link { margin-bottom: 28px; }
+}
 .rithub-shot-frame {
   border-radius: 20px; overflow: hidden; border: 1px solid var(--color-light-border);
   box-shadow: 0 24px 64px var(--color-shadow);
@@ -419,7 +466,7 @@ input:focus, textarea:focus, .ui.form input:focus, .ui.form textarea:focus, .ui.
   .rithub-home { padding: 40px 16px 32px; }
   .rithub-hero-title { font-size: 30px; }
   .rithub-hero-sub { font-size: 16px; margin-bottom: 28px; }
-  .rithub-hero-actions { flex-direction: column; gap: 10px; margin-bottom: 36px; }
+  .rithub-hero-actions { flex-direction: column; gap: 10px; margin-bottom: 14px; }
   .rithub-cta-btn { width: 100%; max-width: 320px; }
 }
 
@@ -608,8 +655,43 @@ input:focus, textarea:focus, .ui.form input:focus, .ui.form textarea:focus, .ui.
    message + age below in small grey text), GitHub-mobile style. Issue/PR
    list pages were already reasonably responsive (Gitea's own .flex-item
    layout, confirmed via screenshot) -- only the file browser and the
-   branch/clone button row needed this. */
+   branch/clone button row needed this.
+
+   ROUND-2 FIX (2026-11-19, UI round 2): the block above forced
+   `.repo-file-item` from stock Gitea's `display: contents` to
+   `display: flex`, which pulled it OUT of `#repo-files-table`'s own
+   3-column CSS grid (`grid-template-columns: auto 1fr auto` at this
+   breakpoint -- `.repo-file-item{display:contents}` is exactly what lets
+   each row's 3 cells line up as real columns across the table; the
+   stock layout isn't actually broken). Once `.repo-file-item` stopped
+   being `contents`, Chrome placed each *item* itself into column 1 of
+   that 3-col grid at its own intrinsic content width (measured live:
+   669.5px, i.e. desktop-sized), which is what spilled every row's
+   commit-message text off the right edge of a 390px viewport with no
+   ellipsis (confirmed live: `.repo-file-cell.message`'s own box was
+   645.5px wide while `window.innerWidth` was 390 -- the ellipsis CSS on
+   that cell was correct all along, the cell's *box* was just never
+   constrained to the screen). Fix, part 1: also collapse
+   `#repo-files-table` itself to a single grid column at this breakpoint,
+   so each (now-flex) `.repo-file-item` fills the full row width instead
+   of being auto-placed into a desktop-width column track. Fix, part 2
+   (the part that actually closes the gap): a `1fr` grid track still
+   won't shrink below its item's *min-content* size by default
+   (`minmax(auto, 1fr)` is the implicit sizing CSS Grid uses), and a
+   `white-space: nowrap` text node's min-content width is its full
+   unwrapped length -- so the single `1fr` column was still blowing out
+   to fit the longest commit message verbatim (confirmed live via
+   `inspect`: computed `grid-template-columns` was a single value,
+   911.625px, matching one specific row's un-wrapped commit-message
+   length, not `374px`/the real container width). `min-width: 0` on both
+   the grid item and the flex cells inside it is the standard fix -- lets
+   the box actually shrink to the column/flex-container's real width so
+   the existing `overflow:hidden;text-overflow:ellipsis` on `.message`
+   can finally do its job. */
 @media (max-width: 768px) {
+  #repo-files-table {
+    grid-template-columns: 1fr !important;
+  }
   #repo-files-table .repo-file-item {
     display: flex !important;
     flex-direction: column;
@@ -617,12 +699,15 @@ input:focus, textarea:focus, .ui.form input:focus, .ui.form textarea:focus, .ui.
     gap: 2px;
     padding: 10px 12px !important;
     border-top: 1px solid var(--color-secondary);
+    min-width: 0;
+    max-width: 100%;
   }
   #repo-files-table .repo-file-item:first-child { border-top: none; }
   #repo-files-table .repo-file-cell {
     border-top: none !important;
     padding: 0 !important;
     width: 100%;
+    min-width: 0;
   }
   #repo-files-table .repo-file-cell.name {
     max-width: 100% !important;
@@ -632,7 +717,11 @@ input:focus, textarea:focus, .ui.form input:focus, .ui.form textarea:focus, .ui.
     font-weight: 600;
   }
   #repo-files-table .repo-file-cell.message {
+    display: block !important;
     max-width: 100% !important;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     font-size: 13px;
     color: var(--color-text-light-2);
   }
@@ -641,6 +730,8 @@ input:focus, textarea:focus, .ui.form input:focus, .ui.form textarea:focus, .ui.
     color: var(--color-text-light-3);
   }
   #repo-files-table .repo-file-line {
+    grid-column: 1 / -1;
+    min-width: 0;
     padding: 10px 12px;
     flex-wrap: wrap;
     row-gap: 4px;

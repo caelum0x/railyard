@@ -20,6 +20,13 @@
   here, since the hero buttons are the actual primary conversion surface,
   not just the nav. Subline now also states in one line what Rithub is
   (a git host), not just the value prop.
+
+  2026-11-19 (UI round 2): added a single tertiary text link under the
+  two hero CTAs to /mcp-docs ("Works with your coding agent") — not a
+  third pill button, see the .rithub-hero-agent-link comment in
+  theme-rithub.css for why. Points at the same live /mcp-docs page the
+  rank-1 wedge (Rithub MCP endpoint, plans/railyard.md 2026-11-18) already
+  shipped and the footer already links to.
 */}}
 {{template "base/head" .}}
 <div role="main" aria-label="{{ctx.Locale.Tr "home"}}" class="page-content rithub-home">
@@ -34,6 +41,9 @@
 				{{svg "octicon-mark-github" 18}}<span>Import from GitHub</span>
 			</a>
 		</div>
+		<a class="rithub-hero-agent-link" href="/mcp-docs">
+			{{svg "octicon-rocket" 14}}<span>Works with your coding agent</span>
+		</a>
 	</section>
 	<section class="rithub-shot-frame">
 		<img class="rithub-shot rithub-shot-light" src="{{AssetUrlPrefix}}/img/rithub-shot-light.jpg?v=3" alt="A Rithub repository page" width="1280" height="800">
