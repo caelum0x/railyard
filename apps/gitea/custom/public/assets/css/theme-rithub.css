@@ -340,6 +340,12 @@ input:focus, textarea:focus, .ui.form input:focus, .ui.form textarea:focus, .ui.
   padding-top: 48px;
 }
 .user.signin .ui.container, .user.signup .ui.container { max-width: 440px !important; }
+/* 2026-11-18 (rithub-signup-page-friction fix): one-line value prop
+   directly under the Register header -- see signup_inner.tmpl comment. */
+.rithub-signup-note {
+  text-align: center; font-size: 14px; line-height: 1.4;
+  color: var(--color-text-light-2); margin: 0 0 16px; padding: 0 8px;
+}
 .user.signin .ui.attached.header, .user.signup .ui.attached.header {
   background: transparent !important; border: 0 !important; font-size: 28px; font-weight: 600;
   letter-spacing: -0.01em; text-align: center; padding-bottom: 8px;

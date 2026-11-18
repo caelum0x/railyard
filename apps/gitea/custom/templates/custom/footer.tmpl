@@ -113,6 +113,37 @@
       });
     }
   } catch (e) {}
+  // 2026-11-18 (rithub-signup-page-friction fix): render the real
+  // Cloudflare Turnstile widget ourselves with appearance:
+  // 'interaction-only' -- see user/auth/captcha.tmpl's comment for why
+  // this can't be done via Gitea's own bundled initCaptcha(). This
+  // script runs after the Cloudflare api.js <script> tag earlier in the
+  // document (that tag has no async/defer, so it has already loaded and
+  // defined window.turnstile by the time this later inline script runs)
+  // but before Gitea's own DOMContentLoaded-triggered initCaptcha() (that
+  // fires only once the whole document, including this script, has
+  // parsed) -- so there's no race and no double-render. #rithub-captcha
+  // only exists on pages that actually enabled the cfturnstile captcha
+  // (signup, and login/forgot-password if ever enabled there); a short
+  // poll covers the unlikely case the Cloudflare script is still mid-load.
+  try {
+    var rithubCaptchaEl = document.querySelector('#rithub-captcha');
+    if (rithubCaptchaEl) {
+      var rithubRenderTurnstile = function (attemptsLeft) {
+        if (window.turnstile && typeof window.turnstile.render === 'function') {
+          var isDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+          window.turnstile.render(rithubCaptchaEl, {
+            sitekey: rithubCaptchaEl.getAttribute('data-sitekey'),
+            theme: isDark ? 'dark' : 'light',
+            appearance: 'interaction-only'
+          });
+        } else if (attemptsLeft > 0) {
+          setTimeout(function () { rithubRenderTurnstile(attemptsLeft - 1); }, 100);
+        }
+      };
+      rithubRenderTurnstile(20);
+    }
+  } catch (e) {}
   try {
     var path = window.location.pathname;
     var tabs = {

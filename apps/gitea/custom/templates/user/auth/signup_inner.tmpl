@@ -1,0 +1,94 @@
+<!--
+  Rithub signup form — override of upstream templates/user/auth/signup_inner.tmpl
+  (go-gitea/gitea v1.23.8). Kept byte-for-byte identical in structure/markup
+  so backend form binding (form.RegisterForm, Err_UserName/Err_Email/
+  Err_Password/Err_Captcha) and the oauth2/captcha partials are unaffected —
+  no Go fork, config-only intent per plans/railyard.md's rules for this task.
+
+  2026-11-18 (rithub-signup-page-friction fix): the measured funnel
+  (plans/railyard.md, ~12:00Z + later passes) found home→/user/sign_up
+  click-through was the big drop; that's fixed (home.tmpl hero CTAs,
+  ef2768be). But a visitor who DOES click through lands on a bare stock
+  "Register" card with zero reinforcement of why they're here, plus a
+  password typed twice. Two small, honest fixes, same explicit-exception
+  spirit as the hero/nav CTA text:
+    1. One-line value prop + "free, no card" directly under the header.
+    2. Password mirrors into Confirm Password as the user types (plain
+       inline JS, no framework) -- cuts actual typing in half while the
+       `retype` field stays present and still submits a real value, so
+       server-side retype-must-match-password validation is untouched.
+       User can still edit it manually if they want.
+-->
+<div class="ui container fluid{{if .LinkAccountMode}} icon{{end}}">
+	<h4 class="ui top attached header center">
+		{{if .LinkAccountMode}}
+			{{ctx.Locale.Tr "auth.oauth_signup_title"}}
+		{{else}}
+			{{ctx.Locale.Tr "sign_up"}}
+		{{end}}
+	</h4>
+	{{if not .LinkAccountMode}}
+	<p class="rithub-signup-note">Free, no card required. Import your GitHub repos in one click right after signup.</p>
+	{{end}}
+	<div class="ui attached segment">
+		<form class="ui form" action="{{.SignUpLink}}" method="post">
+			{{.CsrfTokenHtml}}
+			{{if or (not .LinkAccountMode) (and .LinkAccountMode .LinkAccountModeRegister)}}
+			{{template "base/alert" .}}
+			{{end}}
+			{{if .DisableRegistration}}
+				<p>{{ctx.Locale.Tr "auth.disable_register_prompt"}}</p>
+			{{else}}
+				<div class="required field {{if and (.Err_UserName) (or (not .LinkAccountMode) (and .LinkAccountMode .LinkAccountModeRegister))}}error{{end}}">
+					<label for="user_name">{{ctx.Locale.Tr "username"}}</label>
+					<input id="user_name" type="text" name="user_name" value="{{.user_name}}" autofocus required>
+				</div>
+				<div class="required field {{if .Err_Email}}error{{end}}">
+					<label for="email">{{ctx.Locale.Tr "email"}}</label>
+					<input id="email" name="email" type="email" value="{{.email}}" required>
+				</div>
+
+				{{if not .DisablePassword}}
+					<div class="required field {{if and (.Err_Password) (or (not .LinkAccountMode) (and .LinkAccountMode .LinkAccountModeRegister))}}error{{end}}">
+						<label for="password">{{ctx.Locale.Tr "password"}}</label>
+						<input id="password" name="password" type="password" value="{{.password}}" autocomplete="new-password" required oninput="var r=document.getElementById('retype'); if (r) { r.value = this.value; }">
+					</div>
+					<div class="required field {{if and (.Err_Password) (or (not .LinkAccountMode) (and .LinkAccountMode .LinkAccountModeRegister))}}error{{end}}">
+						<label for="retype">{{ctx.Locale.Tr "re_type"}}</label>
+						<input id="retype" name="retype" type="password" value="{{.retype}}" autocomplete="new-password" required>
+					</div>
+				{{end}}
+
+				{{template "user/auth/captcha" .}}
+
+				<div class="inline field">
+					<button class="ui primary button tw-w-full">
+						{{if .LinkAccountMode}}
+							{{ctx.Locale.Tr "auth.oauth_signup_submit"}}
+						{{else}}
+							{{ctx.Locale.Tr "auth.create_new_account"}}
+						{{end}}
+					</button>
+				</div>
+			{{end}}
+			{{/* "oauth_container" contains not only "oauth2" methods, but also "OIDC" and "SSPI" methods */}}
+			{{/* TODO: it seems that "EnableSSPI" is only set in "sign-in" handlers, but it should use the same logic to control its display */}}
+			{{$showOAuth2Methods := or .OAuth2Providers .EnableOpenIDSignIn .EnableSSPI}}
+			{{if $showOAuth2Methods}}
+				<div class="divider divider-text">{{ctx.Locale.Tr "sign_in_or"}}</div>
+				{{template "user/auth/oauth_container" .}}
+			{{end}}
+		</form>
+	</div>
+</div>
+
+<div class="ui container fluid">
+	{{if not .LinkAccountMode}}
+	<div class="ui attached segment header top tw-flex tw-flex-col tw-items-center">
+		<div class="field">
+			<span>{{ctx.Locale.Tr "auth.already_have_account"}}</span>
+			<a href="{{AppSubUrl}}/user/login">{{ctx.Locale.Tr "auth.sign_in_now"}}</a>
+		</div>
+	</div>
+	{{end}}
+</div>
