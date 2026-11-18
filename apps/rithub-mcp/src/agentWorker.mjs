@@ -23,6 +23,48 @@ const AGENT_LABEL = "agent";
 const AGENT_LABEL_COLOR = "8957e5";
 const AGENT_LABEL_DESCRIPTION = "A server-side agent will attempt to fix this issue and open a pull request.";
 
+// Spend caps: every run is a paid model call. Issues over the cap are left
+// unprocessed (not marked done), so they are picked up again the next UTC day.
+const USAGE_PATH = join(DATA_DIR, "agent-usage.json");
+const DAILY_MAX_TOTAL = Number(process.env.AGENT_DAILY_MAX_TOTAL) || 15;
+const DAILY_MAX_PER_OWNER = Number(process.env.AGENT_DAILY_MAX_PER_OWNER) || 3;
+
+function todayUtc() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function readUsage() {
+  const empty = { date: todayUtc(), total: 0, perOwner: {} };
+  if (!existsSync(USAGE_PATH)) return empty;
+  try {
+    const u = JSON.parse(readFileSync(USAGE_PATH, "utf8"));
+    return u.date === empty.date ? { ...empty, ...u, perOwner: { ...(u.perOwner || {}) } } : empty;
+  } catch {
+    return empty;
+  }
+}
+
+function writeUsage(usage) {
+  mkdirSync(DATA_DIR, { recursive: true });
+  const tmp = `${USAGE_PATH}.tmp.${process.pid}.${Date.now()}`;
+  writeFileSync(tmp, JSON.stringify(usage, null, 2) + "\n");
+  renameSync(tmp, USAGE_PATH);
+}
+
+export function capReason(usage, owner) {
+  if (usage.total >= DAILY_MAX_TOTAL) return `global daily cap ${DAILY_MAX_TOTAL} reached`;
+  if ((usage.perOwner[owner] || 0) >= DAILY_MAX_PER_OWNER) return `daily cap ${DAILY_MAX_PER_OWNER} for ${owner} reached`;
+  return null;
+}
+
+function recordRun(usage, owner) {
+  return {
+    ...usage,
+    total: usage.total + 1,
+    perOwner: { ...usage.perOwner, [owner]: (usage.perOwner[owner] || 0) + 1 },
+  };
+}
+
 function readProcessed() {
   if (!existsSync(PROCESSED_PATH)) return {};
   try {
@@ -197,6 +239,7 @@ export async function pollOnce({ baseUrl, log = () => {} } = {}) {
   }
 
   const processed = readProcessed();
+  let usage = readUsage();
   let changed = false;
   const results = [];
 
@@ -230,6 +273,13 @@ export async function pollOnce({ baseUrl, log = () => {} } = {}) {
       if (!labels.includes(AGENT_LABEL)) continue;
       const key = `${repoFullName}#${issue.number}`;
       if (processed[key]) continue;
+      const blocked = capReason(usage, record.repoOwner);
+      if (blocked) {
+        log(`${key}: skipped, ${blocked}`);
+        continue;
+      }
+      usage = recordRun(usage, record.repoOwner);
+      writeUsage(usage);
       const result = await processIssue(api, binding, issue, log);
       processed[key] = { ...result, at: new Date().toISOString() };
       results.push({ key, ...result });
