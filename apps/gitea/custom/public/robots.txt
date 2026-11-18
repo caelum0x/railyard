@@ -5,6 +5,7 @@
 # 2026-11-17) while keeping that same content-signal policy text below.
 User-agent: *
 Allow: /
+Content-Signal: search=yes, ai-input=yes, ai-train=no
 
 Sitemap: https://rithub.dev/sitemap.xml
 Sitemap: https://rithub.dev/assets/seo/sitemap-seo.xml
