@@ -3,8 +3,23 @@
 // token -- no credential lives in this service. Shapes follow the
 // pattern already proven in packages/mcp/src/tools.mjs (readOnlyHint /
 // destructiveHint annotations, a ToolError class, JSON schema input).
+//
+// The five token-management tools at the bottom (mint/list/revoke an
+// agent-scoped token, enable/disable the agent PR loop) are marked
+// `ownerOnly: true` and are refused by server.mjs whenever the caller
+// authenticated with an agent-scoped token itself (ctx.agentToken) --
+// otherwise a "pr"-scope agent token could mint itself a "full"-scope
+// token for the same repo and escalate past the fence it was handed in.
+
+import { mintAgentToken, listAgentTokens, revokeAgentToken, enableAgentOnRepo, disableAgentOnRepo, ActionError } from "./agentTokenActions.mjs";
+import { SCOPES } from "./agentTokens.mjs";
 
 export class ToolError extends Error {}
+
+function unwrapActionError(err) {
+  if (err instanceof ActionError) throw new ToolError(err.message);
+  throw err;
+}
 
 const OWNER = { type: "string", description: "Repo owner (user or org login)" };
 const REPO = { type: "string", description: "Repo name" };
@@ -331,6 +346,98 @@ export const TOOLS = [
           }
         }
         throw new ToolError(`Import failed: ${message}`);
+      }
+    },
+  },
+  {
+    name: "mint_agent_token",
+    title: "Mint agent-scoped token",
+    description: "Mints a new access token limited to ONE repo and a chosen scope, for handing to an agent instead of your full account token. `read` = view only. `pr` = view + open branches/commits/pull requests/issues/comments, never merge or change settings. `full` = everything in that one repo except deleting/transferring it or changing its settings. Requires push access to the repo. The token is returned once in this response -- store it then, it cannot be shown again.",
+    inputSchema: {
+      type: "object",
+      additionalProperties: false,
+      required: ["owner", "repo", "scope"],
+      properties: {
+        owner: OWNER,
+        repo: REPO,
+        scope: { type: "string", enum: SCOPES, description: "read | pr | full -- see tool description." },
+        ttl_hours: { type: "integer", minimum: 1, maximum: 24 * 90, default: 24 * 7 },
+        label: { type: "string", description: "A note to remember what this token is for" },
+      },
+    },
+    annotations: writes,
+    ownerOnly: true,
+    async handler(api, args, ctx) {
+      try {
+        const result = await mintAgentToken(api, ctx.token, { owner: args.owner, repo: args.repo, scope: args.scope, ttlHours: args.ttl_hours, label: args.label });
+        return { ...result, note: "Store this token now -- it will not be shown again." };
+      } catch (err) {
+        return unwrapActionError(err);
+      }
+    },
+  },
+  {
+    name: "list_agent_tokens",
+    title: "List agent-scoped tokens",
+    description: "Lists active (non-revoked, non-expired) agent-scoped tokens minted for one repo. Never returns a raw token value, only metadata. Requires push access to the repo.",
+    inputSchema: { type: "object", additionalProperties: false, required: ["owner", "repo"], properties: { owner: OWNER, repo: REPO } },
+    annotations: readOnly,
+    ownerOnly: true,
+    async handler(api, args) {
+      try {
+        return { tokens: await listAgentTokens(api, { owner: args.owner, repo: args.repo }) };
+      } catch (err) {
+        return unwrapActionError(err);
+      }
+    },
+  },
+  {
+    name: "revoke_agent_token",
+    title: "Revoke agent-scoped token",
+    description: "Revokes one agent-scoped token by its id (from mint_agent_token or list_agent_tokens). Takes effect immediately -- the next request using it is rejected. Only the login that minted a token may revoke it.",
+    inputSchema: { type: "object", additionalProperties: false, required: ["id"], properties: { id: { type: "string", minLength: 1 } } },
+    annotations: destructive,
+    ownerOnly: true,
+    async handler(api, args) {
+      try {
+        return await revokeAgentToken(api, { id: args.id });
+      } catch (err) {
+        return unwrapActionError(err);
+      }
+    },
+  },
+  {
+    name: "enable_agent_on_repo",
+    title: "Enable the agent PR loop on a repo",
+    description: "Turns on the agent PR loop for one repo: labelling any open issue \"agent\" (the label is created automatically if it doesn't exist yet) makes a server-side agent read the issue, propose a real fix, commit it on a new branch, and open a pull request that links the issue -- commenting on the issue when it starts and when it finishes. Internally mints a pr-scope (or full-scope) agent token bound to this repo, so the agent can never touch any other repo and, at pr scope, can never merge or change settings itself. Requires push access to the repo.",
+    inputSchema: {
+      type: "object",
+      additionalProperties: false,
+      required: ["owner", "repo"],
+      properties: { owner: OWNER, repo: REPO, scope: { type: "string", enum: ["pr", "full"], default: "pr" } },
+    },
+    annotations: writes,
+    ownerOnly: true,
+    async handler(api, args, ctx) {
+      try {
+        return await enableAgentOnRepo(api, ctx.token, { owner: args.owner, repo: args.repo, scope: args.scope });
+      } catch (err) {
+        return unwrapActionError(err);
+      }
+    },
+  },
+  {
+    name: "disable_agent_on_repo",
+    title: "Disable the agent PR loop on a repo",
+    description: "Turns off the agent PR loop for one repo by revoking its internal agent token; new \"agent\" labels stop triggering anything. Requires push access to the repo.",
+    inputSchema: { type: "object", additionalProperties: false, required: ["owner", "repo"], properties: { owner: OWNER, repo: REPO } },
+    annotations: destructive,
+    ownerOnly: true,
+    async handler(api, args) {
+      try {
+        return await disableAgentOnRepo(api, { owner: args.owner, repo: args.repo });
+      } catch (err) {
+        return unwrapActionError(err);
       }
     },
   },

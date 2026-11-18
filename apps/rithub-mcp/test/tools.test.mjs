@@ -26,3 +26,17 @@ test("merge_pull_request is marked destructive, list_repos is read-only", () => 
   assert.equal(merge.annotations.destructiveHint, true);
   assert.equal(list.annotations.readOnlyHint, true);
 });
+
+test("the 5 agent-token-management tools exist and are all marked ownerOnly", () => {
+  const names = ["mint_agent_token", "list_agent_tokens", "revoke_agent_token", "enable_agent_on_repo", "disable_agent_on_repo"];
+  for (const name of names) {
+    const tool = TOOLS.find((t) => t.name === name);
+    assert.ok(tool, `missing tool ${name}`);
+    assert.equal(tool.ownerOnly, true, `${name} should be ownerOnly`);
+  }
+});
+
+test("mint_agent_token's scope enum matches the 3 real scopes", () => {
+  const tool = TOOLS.find((t) => t.name === "mint_agent_token");
+  assert.deepEqual(tool.inputSchema.properties.scope.enum, ["read", "pr", "full"]);
+});
