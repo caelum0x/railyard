@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GitHub Actions Minutes Ran Out — What To Do Next — Rithub</title>
+<meta name="description" content="GitHub Free gives 2,000 Actions minutes/month on private repos, Team 3,000, Enterprise Cloud 50,000 — then it&#x27;s billed per minute (2x for Windows, 10x for macOS) or workflows stop. Steps to fix it now, plus the self-hosted runner with no minutes meter.">
+<link rel="canonical" href="https://rithub.dev/assets/seo/github-actions-minutes-ran-out.html">
+<link rel="stylesheet" href="/assets/css/railyard-brand.css">
+<style>
+  body{max-width:760px;margin:0 auto;padding:32px 20px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;line-height:1.6;color:#1a1a1a}
+  h1{font-size:28px;margin-bottom:8px}
+  h2{font-size:20px;margin-top:40px}
+  .answer{font-size:18px;padding:16px;border-left:3px solid #444;background:#f6f6f6}
+  .cta{display:inline-block;margin-top:16px;margin-right:12px;padding:12px 20px;background:#1a1a1a;color:#fff;text-decoration:none;border-radius:4px}
+  .cta.secondary{background:#fff;color:#1a1a1a;border:1px solid #1a1a1a}
+  table{width:100%;border-collapse:collapse;margin-top:16px}
+  th,td{text-align:left;padding:8px 10px;border-bottom:1px solid #ddd;vertical-align:top;font-size:14px}
+  th{font-size:13px;text-transform:uppercase;letter-spacing:.03em;color:#555}
+  code{background:#f0f0f0;padding:2px 5px;border-radius:3px;font-size:14px}
+  pre{background:#f0f0f0;padding:12px;border-radius:4px;overflow-x:auto}
+  ol li, ul li{margin-bottom:8px}
+  footer{margin-top:60px;font-size:13px;opacity:.7}
+  footer a{margin-right:4px}
+</style>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "How many free GitHub Actions minutes do I get per month?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "2,000 minutes/month on GitHub Free for private repositories, 3,000/month on Team, and 50,000/month on Enterprise Cloud. Public repositories don't draw from this quota at all."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What happens when the minutes run out?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "If no spending limit is set, GitHub Actions keeps running workflows and bills per minute past the included quota, with Windows runners costing 2x the Linux rate and macOS runners 10x. If a $0 spending limit is set instead, workflows simply stop running until the next billing cycle."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does a self-hosted runner avoid the minutes limit?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes. A self-hosted runner — registered on GitHub itself, or on a self-hosted git host like Rithub — executes jobs on infrastructure you control, so there is no shared-minutes quota to run out of in the first place."
+      }
+    }
+  ]
+}
+</script>
+<script>
+(function () {
+  try {
+    var ua = navigator.userAgent || '';
+    var isAutomated =
+      navigator.webdriver === true ||
+      /HeadlessChrome|Headless Chrome|Playwright|Puppeteer/i.test(ua);
+    var optedOut = window.localStorage && window.localStorage.getItem('rithub.qa.optout') === '1';
+    window.__rithubInsightsSkip = isAutomated || optedOut;
+  } catch (e) {
+    window.__rithubInsightsSkip = false;
+  }
+  window.rithubInsightsFilter = function (type, payload) {
+    return window.__rithubInsightsSkip ? null : payload;
+  };
+})();
+</script>
+<script defer src="https://insights.ereboslab.com/s.js" data-site="s_FLXojc0pSLRIIJ6ndYp0p-li" data-before-send="rithubInsightsFilter"></script>
+</head>
+<body>
+
+<h1>GitHub Actions Minutes Ran Out</h1>
+<p class="answer">GitHub Actions on a private repo ran out of its included monthly minutes — <strong>2,000/month on Free, 3,000/month on Team, 50,000/month on Enterprise Cloud</strong>. Past that, workflows either bill per minute (2x for Windows runners, 10x for macOS) or stop running entirely if a spending limit is set. A self-hosted runner has no minutes meter at all.</p>
+
+<h2>What GitHub actually gives you, and what overage costs</h2>
+<table>
+  <tr><th>Plan</th><th>Included minutes/month</th><th>Overage (Linux base rate)</th></tr>
+  <tr><td>Free</td><td>2,000</td><td>$0.008/minute</td></tr>
+  <tr><td>Team</td><td>3,000</td><td>$0.008/minute</td></tr>
+  <tr><td>Enterprise Cloud</td><td>50,000</td><td>$0.008/minute</td></tr>
+</table>
+<p>Runner OS multiplies that base rate: Linux is 1x, Windows is 2x, macOS is 10x — a macOS job eats minutes ten times faster than the same job on Linux.</p>
+
+<h2>Right now: stop the bleeding</h2>
+<ol>
+  <li>Open <code>Settings &gt; Billing &gt; Actions usage</code> to see exactly which workflow burned the minutes.</li>
+  <li>Cancel any stuck or looping runs — a workflow retriggering on every push without <code>concurrency: cancel-in-progress</code> is a common silent cause.</li>
+  <li>Move macOS/Windows-only jobs to Linux where the toolchain allows it — an instant 2x–10x cut in minutes consumed per run.</li>
+  <li>Set a spending limit in billing settings so a future overrun hard-stops instead of surprise-billing.</li>
+</ol>
+
+<h2>The actual fix: a runner with no meter</h2>
+<p>Registering a self-hosted runner — even on GitHub itself, with <code>runs-on: self-hosted</code> — removes those jobs from the minutes quota entirely, since the work runs on hardware you control instead of GitHub's shared pool. Rithub runs the identical <code>.github/workflows/*.yml</code> format on a self-hosted runner from day one — see <a href="/assets/seo/github-actions-alternative-self-hosted.html">GitHub Actions alternative, self-hosted</a> and <a href="/assets/seo/secure-self-hosted-github-actions-runners.html">securing a self-hosted runner</a> — so there's no quota to hit in the first place. The full migration path, not just CI, is in the <a href="/assets/seo/migrate-from-github-to-self-hosted-git.html">migrate from GitHub to self-hosted git</a> walkthrough.</p>
+
+<a class="cta" href="https://rithub.dev/user/sign_up">Sign up free</a><a class="cta secondary" href="https://rithub.dev/repo/migrate?service_type=2">Import from GitHub</a>
+
+
+<footer>Rithub — code hosting. More guides:
+<a href="/assets/seo/self-hosted-github-alternative.html">self-hosted GitHub alternative</a> ·
+<a href="/assets/seo/github-account-flagged-move-repos.html">GitHub account flagged? move your repos</a> ·
+<a href="/assets/seo/migrate-from-github-to-self-hosted-git.html">migrate from GitHub to self-hosted git</a> ·
+<a href="/assets/seo/github-actions-alternative-self-hosted.html">GitHub Actions alternative, self-hosted</a> ·
+<a href="/assets/seo/gitlab-alternative-self-hosted.html">GitLab alternative, self-hosted</a> ·
+<a href="/assets/seo/bitbucket-alternative.html">Bitbucket alternative</a> ·
+<a href="/assets/seo/private-git-hosting-free.html">private git hosting, free</a> ·
+<a href="/assets/seo/github-flagged-emergency-checklist.html">GitHub flagged: emergency checklist</a> ·
+<a href="/assets/seo/git-hosting-with-ci-runners.html">git hosting with built-in CI runners</a> ·
+<a href="/assets/seo/github-to-rithub-migration-checklist.html">GitHub to Rithub migration checklist</a> ·
+<a href="/assets/seo/rithub-vs-github.html">Rithub vs GitHub</a> ·
+<a href="/assets/seo/move-from-github-5-minutes.html">move from GitHub in 5 minutes</a> ·
+<a href="/assets/seo/is-github-down.html">is GitHub down right now?</a> ·
+<a href="/assets/seo/code-not-used-for-ai-training.html">git hosting that doesn't train AI on your code</a> ·
+<a href="/assets/seo/github-copilot-training-opt-out.html">opt out of GitHub Copilot training</a> ·
+<a href="/assets/seo/github-down-alternative.html">alternative to use when GitHub is down</a> ·
+<a href="/assets/seo/github-per-seat-pricing-alternative.html">alternative to GitHub's per-seat pricing</a> ·
+<a href="/assets/seo/gitlab-alternative-free-private-repos.html">GitLab alternative with free private repos</a> ·
+<a href="/assets/seo/codeberg-alternative.html">Codeberg alternative</a> ·
+<a href="/assets/seo/migrate-github-issues-and-pull-requests.html">migrate GitHub issues and pull requests</a> ·
+<a href="/assets/seo/github-api-rate-limit-exceeded.html">GitHub API rate limit exceeded</a> ·
+<a href="/assets/seo/secure-self-hosted-github-actions-runners.html">securing self-hosted Actions runners</a> ·
+<a href="/assets/seo/gitlab-vs-github-vs-self-hosted.html">GitLab vs GitHub vs self-hosted</a> ·
+<a href="/assets/seo/github-account-locked-out-2fa-recovery.html">locked out of GitHub by 2FA</a> ·
+<a href="/assets/seo/github-lfs-storage-quota-exceeded.html">GitHub LFS storage quota exceeded</a> ·
+<a href="/assets/seo/self-hosted-git-with-pull-requests.html">self-hosted git with pull requests</a> ·
+<a href="/assets/seo/github-packages-container-registry-storage-cost.html">GitHub Packages storage cost</a>.
+</footer>
+</body>
+</html>

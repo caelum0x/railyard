@@ -60,4 +60,28 @@
   <url>
     <loc>https://rithub.dev/assets/seo/migrate-github-issues-and-pull-requests.html</loc>
   </url>
+  <url>
+    <loc>https://rithub.dev/assets/seo/github-actions-minutes-ran-out.html</loc>
+  </url>
+  <url>
+    <loc>https://rithub.dev/assets/seo/github-api-rate-limit-exceeded.html</loc>
+  </url>
+  <url>
+    <loc>https://rithub.dev/assets/seo/secure-self-hosted-github-actions-runners.html</loc>
+  </url>
+  <url>
+    <loc>https://rithub.dev/assets/seo/gitlab-vs-github-vs-self-hosted.html</loc>
+  </url>
+  <url>
+    <loc>https://rithub.dev/assets/seo/github-account-locked-out-2fa-recovery.html</loc>
+  </url>
+  <url>
+    <loc>https://rithub.dev/assets/seo/github-lfs-storage-quota-exceeded.html</loc>
+  </url>
+  <url>
+    <loc>https://rithub.dev/assets/seo/self-hosted-git-with-pull-requests.html</loc>
+  </url>
+  <url>
+    <loc>https://rithub.dev/assets/seo/github-packages-container-registry-storage-cost.html</loc>
+  </url>
 </urlset>

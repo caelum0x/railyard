@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GitHub LFS Storage Quota Exceeded — Rithub</title>
+<meta name="description" content="GitHub Git LFS gives 1 GB of free storage and a 1 GB/month bandwidth quota before you need a $5/month 50 GB data pack. What hits the quota fast, how to fix it today, and the self-hosted alternative with no per-GB bill.">
+<link rel="canonical" href="https://rithub.dev/assets/seo/github-lfs-storage-quota-exceeded.html">
+<link rel="stylesheet" href="/assets/css/railyard-brand.css">
+<style>
+  body{max-width:760px;margin:0 auto;padding:32px 20px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;line-height:1.6;color:#1a1a1a}
+  h1{font-size:28px;margin-bottom:8px}
+  h2{font-size:20px;margin-top:40px}
+  .answer{font-size:18px;padding:16px;border-left:3px solid #444;background:#f6f6f6}
+  .cta{display:inline-block;margin-top:16px;margin-right:12px;padding:12px 20px;background:#1a1a1a;color:#fff;text-decoration:none;border-radius:4px}
+  .cta.secondary{background:#fff;color:#1a1a1a;border:1px solid #1a1a1a}
+  table{width:100%;border-collapse:collapse;margin-top:16px}
+  th,td{text-align:left;padding:8px 10px;border-bottom:1px solid #ddd;vertical-align:top;font-size:14px}
+  th{font-size:13px;text-transform:uppercase;letter-spacing:.03em;color:#555}
+  code{background:#f0f0f0;padding:2px 5px;border-radius:3px;font-size:14px}
+  pre{background:#f0f0f0;padding:12px;border-radius:4px;overflow-x:auto}
+  ol li, ul li{margin-bottom:8px}
+  footer{margin-top:60px;font-size:13px;opacity:.7}
+  footer a{margin-right:4px}
+</style>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "How much free Git LFS storage does GitHub give?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "1 GB of file storage and a 1 GB/month bandwidth quota per user or organization with LFS enabled, before a data pack is needed."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What does going over the quota cost?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "GitHub sells data packs at $5/month for an additional 50 GB of storage and 50 GB of bandwidth each, stacking as needed."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Is there a way to avoid the quota entirely?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Self-hosting git with LFS support, as Rithub does on top of Gitea's built-in LFS server, stores large files on your own storage with no separate quota or per-GB bill."
+      }
+    }
+  ]
+}
+</script>
+<script>
+(function () {
+  try {
+    var ua = navigator.userAgent || '';
+    var isAutomated =
+      navigator.webdriver === true ||
+      /HeadlessChrome|Headless Chrome|Playwright|Puppeteer/i.test(ua);
+    var optedOut = window.localStorage && window.localStorage.getItem('rithub.qa.optout') === '1';
+    window.__rithubInsightsSkip = isAutomated || optedOut;
+  } catch (e) {
+    window.__rithubInsightsSkip = false;
+  }
+  window.rithubInsightsFilter = function (type, payload) {
+    return window.__rithubInsightsSkip ? null : payload;
+  };
+})();
+</script>
+<script defer src="https://insights.ereboslab.com/s.js" data-site="s_FLXojc0pSLRIIJ6ndYp0p-li" data-before-send="rithubInsightsFilter"></script>
+</head>
+<body>
+
+<h1>GitHub LFS Storage Quota Exceeded</h1>
+<p class="answer">GitHub's Git LFS gives <strong>1 GB of free storage and a 1 GB/month bandwidth quota</strong> per user or organization — past that, it's a <strong>$5/month 50 GB data pack</strong>, stacked as many times as needed. A self-hosted LFS server has no separate quota at all.</p>
+
+<h2>What the free tier actually includes</h2>
+<table>
+  <tr><th>Tier</th><th>Storage</th><th>Bandwidth/month</th></tr>
+  <tr><td>Free (included)</td><td>1 GB</td><td>1 GB</td></tr>
+  <tr><td>Each data pack</td><td>+50 GB</td><td>+50 GB — $5/month</td></tr>
+</table>
+
+<h2>What hits the quota fast</h2>
+<p>Binary assets checked into LFS — design files, trained model weights, datasets, game assets — burn through 1 GB of storage or bandwidth quickly. A single team clone cycle can exhaust the monthly bandwidth quota on its own if the repo has any sizeable LFS objects.</p>
+
+<h2>Fix it now</h2>
+<ol>
+  <li>Check current usage: <code>Settings &gt; Billing &gt; Git LFS data</code>.</li>
+  <li>Buy or adjust data packs if staying on GitHub.</li>
+  <li>Prune LFS objects no longer referenced by any branch: <code>git lfs prune</code>.</li>
+</ol>
+
+<h2>Self-hosted: no quota, no per-GB billing</h2>
+<p>Gitea's built-in LFS support — the engine Rithub runs on — stores LFS objects on your own server's disk. Storage is whatever the server has, not a billed quota, and there's no separate bandwidth meter for pulls. See <a href="/assets/seo/private-git-hosting-free.html">private git hosting, free</a> for the rest of what that includes.</p>
+
+<a class="cta" href="https://rithub.dev/user/sign_up">Sign up free</a><a class="cta secondary" href="https://rithub.dev/repo/migrate?service_type=2">Import from GitHub</a>
+
+
+<footer>Rithub — code hosting. More guides:
+<a href="/assets/seo/self-hosted-github-alternative.html">self-hosted GitHub alternative</a> ·
+<a href="/assets/seo/github-account-flagged-move-repos.html">GitHub account flagged? move your repos</a> ·
+<a href="/assets/seo/migrate-from-github-to-self-hosted-git.html">migrate from GitHub to self-hosted git</a> ·
+<a href="/assets/seo/github-actions-alternative-self-hosted.html">GitHub Actions alternative, self-hosted</a> ·
+<a href="/assets/seo/gitlab-alternative-self-hosted.html">GitLab alternative, self-hosted</a> ·
+<a href="/assets/seo/bitbucket-alternative.html">Bitbucket alternative</a> ·
+<a href="/assets/seo/private-git-hosting-free.html">private git hosting, free</a> ·
+<a href="/assets/seo/github-flagged-emergency-checklist.html">GitHub flagged: emergency checklist</a> ·
+<a href="/assets/seo/git-hosting-with-ci-runners.html">git hosting with built-in CI runners</a> ·
+<a href="/assets/seo/github-to-rithub-migration-checklist.html">GitHub to Rithub migration checklist</a> ·
+<a href="/assets/seo/rithub-vs-github.html">Rithub vs GitHub</a> ·
+<a href="/assets/seo/move-from-github-5-minutes.html">move from GitHub in 5 minutes</a> ·
+<a href="/assets/seo/is-github-down.html">is GitHub down right now?</a> ·
+<a href="/assets/seo/code-not-used-for-ai-training.html">git hosting that doesn't train AI on your code</a> ·
+<a href="/assets/seo/github-copilot-training-opt-out.html">opt out of GitHub Copilot training</a> ·
+<a href="/assets/seo/github-down-alternative.html">alternative to use when GitHub is down</a> ·
+<a href="/assets/seo/github-per-seat-pricing-alternative.html">alternative to GitHub's per-seat pricing</a> ·
+<a href="/assets/seo/gitlab-alternative-free-private-repos.html">GitLab alternative with free private repos</a> ·
+<a href="/assets/seo/codeberg-alternative.html">Codeberg alternative</a> ·
+<a href="/assets/seo/migrate-github-issues-and-pull-requests.html">migrate GitHub issues and pull requests</a> ·
+<a href="/assets/seo/github-actions-minutes-ran-out.html">GitHub Actions minutes ran out</a> ·
+<a href="/assets/seo/github-api-rate-limit-exceeded.html">GitHub API rate limit exceeded</a> ·
+<a href="/assets/seo/secure-self-hosted-github-actions-runners.html">securing self-hosted Actions runners</a> ·
+<a href="/assets/seo/gitlab-vs-github-vs-self-hosted.html">GitLab vs GitHub vs self-hosted</a> ·
+<a href="/assets/seo/github-account-locked-out-2fa-recovery.html">locked out of GitHub by 2FA</a> ·
+<a href="/assets/seo/self-hosted-git-with-pull-requests.html">self-hosted git with pull requests</a> ·
+<a href="/assets/seo/github-packages-container-registry-storage-cost.html">GitHub Packages storage cost</a>.
+</footer>
+</body>
+</html>
