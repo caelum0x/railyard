@@ -102,7 +102,7 @@
 <h2>Migrating from Bitbucket</h2>
 <pre>git clone https://bitbucket.org/&lt;you&gt;/&lt;repo&gt;.git
 cd &lt;repo&gt;
-git remote add rithub https://git.ereboslab.com/&lt;you&gt;/&lt;repo&gt;.git
+git remote add rithub https://rithub.dev/&lt;you&gt;/&lt;repo&gt;.git
 git push rithub --mirror
 git log --oneline -5   # confirm history matches on both remotes</pre>
 <p>Pull request discussion threads and Jira issue links are Bitbucket/Atlassian metadata, not part of git itself, and need a separate export if you want them carried over — the code and commit history migrate with zero loss regardless.</p>
@@ -117,7 +117,7 @@ Yes — a mirror push carries every branch, tag, and commit; Bitbucket/Jira meta
 <p><strong>What doesn't it match?</strong><br>
 Native Jira/Trello integration and Bitbucket Pipelines' managed cloud minutes — Rithub's CI is a runner you register yourself, not a managed service.</p>
 
-<a class="cta" href="https://git.ereboslab.com/explore/repos">See repositories already running on Rithub</a>
+<a class="cta" href="https://rithub.dev/explore/repos">See repositories already running on Rithub</a>
 <p style="margin-top:12px">Want an account? Email <a href="mailto:arhan@scribase.com">arhan@scribase.com</a> to request access.</p>
 
 <footer>Rithub — code hosting. More guides:

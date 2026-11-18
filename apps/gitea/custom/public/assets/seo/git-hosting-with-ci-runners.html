@@ -94,7 +94,7 @@
 <ol>
   <li><strong>Generate a registration token</strong> from the instance's Actions admin settings (instance-wide or per-repository).</li>
   <li><strong>Run the <code>act_runner</code> binary</strong> on any machine, pointed at the Rithub instance URL with that token:
-    <pre>act_runner register --instance https://git.ereboslab.com --token &lt;token&gt;
+    <pre>act_runner register --instance https://rithub.dev --token &lt;token&gt;
 act_runner daemon</pre>
   </li>
   <li><strong>The runner reports online</strong> with its labels — on the live Rithub instance this was confirmed as <code>[ubuntu-latest ubuntu-22.04 ubuntu-24.04]</code>.</li>
@@ -114,7 +114,7 @@ Yes, in most cases — rename <code>.github/workflows</code> to <code>.github/wo
 <p><strong>Has this actually been run, not just configured?</strong><br>
 Yes — a real workflow went queued → running → success on a registered runner, confirmed via the API.</p>
 
-<a class="cta" href="https://git.ereboslab.com/explore/repos">See repositories already running on Rithub</a>
+<a class="cta" href="https://rithub.dev/explore/repos">See repositories already running on Rithub</a>
 <p style="margin-top:12px">Want an account? Email <a href="mailto:arhan@scribase.com">arhan@scribase.com</a> to request access.</p>
 
 <footer>Rithub — code hosting. More detail: <a href="/assets/seo/github-actions-alternative-self-hosted.html">GitHub Actions alternative, self-hosted</a>. More guides:

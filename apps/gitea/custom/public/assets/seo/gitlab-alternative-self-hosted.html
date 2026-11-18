@@ -106,7 +106,7 @@
 </table>
 
 <h2>Migrating from GitLab</h2>
-<pre>git remote add rithub https://git.ereboslab.com/&lt;you&gt;/&lt;repo&gt;.git
+<pre>git remote add rithub https://rithub.dev/&lt;you&gt;/&lt;repo&gt;.git
 git push rithub --mirror
 git log --oneline -5   # confirm history matches on both remotes</pre>
 <p>Merge request discussions and GitLab CI/CD pipeline config are GitLab-side metadata, not part of git itself, so they need a separate export if you want them carried over — the code and full history migrate with zero loss regardless.</p>
@@ -121,7 +121,7 @@ GitLab's enterprise security/compliance scanning and larger integration ecosyste
 <p><strong>Can I migrate from GitLab?</strong><br>
 Yes — a mirror push carries the full git history; GitLab-specific metadata needs separate export.</p>
 
-<a class="cta" href="https://git.ereboslab.com/explore/repos">See repositories already running on Rithub</a>
+<a class="cta" href="https://rithub.dev/explore/repos">See repositories already running on Rithub</a>
 <p style="margin-top:12px">Want an account? Email <a href="mailto:arhan@scribase.com">arhan@scribase.com</a> to request access.</p>
 
 <footer>Rithub — code hosting. More guides:

@@ -65,7 +65,7 @@
   <li><strong>Find a working local clone.</strong> Check your own laptop, every CI/CD runner that ever checked out the repo, and every teammate's machine. One working <code>.git</code> folder is enough.</li>
   <li><strong>Confirm the clone is current.</strong> <code>git log --oneline -5</code> and compare the top commit against the last thing you remember pushing.</li>
   <li><strong>Create the destination repo first.</strong> Make the empty repository on the new host (for example Rithub) before pushing, so the mirror push has somewhere to land.</li>
-  <li><strong>Add the new remote.</strong> <code>git remote add rithub https://git.ereboslab.com/&lt;you&gt;/&lt;repo&gt;.git</code></li>
+  <li><strong>Add the new remote.</strong> <code>git remote add rithub https://rithub.dev/&lt;you&gt;/&lt;repo&gt;.git</code></li>
   <li><strong>Mirror-push everything in one command.</strong> <code>git push rithub --mirror</code> — this pushes every branch and tag, not just the one you have checked out.</li>
   <li><strong>Verify branches and tags both arrived.</strong> <code>git branch -a</code> and <code>git tag</code> on the new remote, compared against the old remote's list.</li>
   <li><strong>Repoint CI configuration.</strong> Any pipeline file that clones from the old GitHub URL needs the URL updated before it will run again.</li>
@@ -86,7 +86,7 @@ No — a local clone contains your full history independent of whether GitHub's 
 <p><strong>Should I close the appeal once I've moved?</strong><br>
 No — keep it open. Moving repos and appealing the suspension are independent and both worth doing.</p>
 
-<a class="cta" href="https://git.ereboslab.com/explore/repos">See repositories already running on Rithub</a>
+<a class="cta" href="https://rithub.dev/explore/repos">See repositories already running on Rithub</a>
 <p style="margin-top:12px">Need an account fast? Email <a href="mailto:arhan@scribase.com">arhan@scribase.com</a>.</p>
 
 <footer>Rithub — code hosting. The full walkthrough: <a href="/assets/seo/github-account-flagged-move-repos.html">GitHub account flagged or suspended? How to move your repos</a>. More guides:
