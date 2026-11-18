@@ -195,11 +195,21 @@ services:
       - gitea-data:/data
       # The official Docker image collapses Gitea's normal "custom/" override
       # dir straight into /data/gitea (CustomPath == WorkPath in this image,
-      # NOT /data/gitea/custom) — bind-mount only the public/templates
+      # NOT /data/gitea/custom) — bind-mount only the public/templates/options
       # subpaths, never the whole /data/gitea, or this would shadow conf/,
       # the sqlite/log dirs and ssh host keys that live there too.
       - ./custom/public:/data/gitea/public:ro
       - ./custom/templates:/data/gitea/templates:ro
+      # 2026-11-18: locale override (custom/options/locale/locale_en-US.ini)
+      # to kill visible "Gitea" text on /repo/migrate and the repo Signing
+      # Verification Settings page — see plans/railyard.md PH-visitor QA
+      # finding #1 (HIGH). Gitea's locale loader does a full-file swap, not
+      # a per-key merge, when a custom locale file exists for a language
+      # (confirmed in modules/translation/translation.go + options/base.go
+      # for 1.23.8) — this file is a full copy of the stock en-US locale
+      # with only the "Gitea"-literal strings edited, not a short snippet,
+      # or every other English string on the site would go blank.
+      - ./custom/options:/data/gitea/options:ro
       - /etc/timezone:/etc/timezone:ro
       - /etc/localtime:/etc/localtime:ro
     ports:

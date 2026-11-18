@@ -90,6 +90,29 @@
 </nav>
 <script>
 (function () {
+  // 2026-11-18: fix for plans/railyard.md PH-visitor QA finding #4 (MEDIUM)
+  // -- /repo/migrate's own auto-fill script (web_src/js/features/
+  // repo-migration.ts, upstream, unchanged) sets #repo_name from the
+  // pasted clone URL only when #repo_name was blank, but leaves the
+  // caret wherever the browser puts it. If the user then clicks/tabs
+  // into the now-filled field and starts typing a custom name without
+  // selecting-all first, the new text gets inserted next to the
+  // auto-filled text instead of replacing it (repro:
+  // "Hello-World" + "qa-hello-world-import" ->
+  // "Hello-Worldqa-hello-world-import"). No safe way to patch the
+  // bundled upstream JS itself from custom/ (it ships compiled, not as
+  // loose files) -- this adds an independent, order-agnostic fix: select
+  // the full existing value whenever #repo_name receives focus on this
+  // one page, so the very next keystroke replaces rather than appends.
+  // No-op on every other page (element doesn't exist there).
+  try {
+    var repoNameInput = document.querySelector('#repo_name');
+    if (repoNameInput) {
+      repoNameInput.addEventListener('focus', function () {
+        if (repoNameInput.value) repoNameInput.select();
+      });
+    }
+  } catch (e) {}
   try {
     var path = window.location.pathname;
     var tabs = {

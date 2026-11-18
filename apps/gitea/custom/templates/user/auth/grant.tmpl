@@ -1,0 +1,49 @@
+{{/*
+  Rithub override of Gitea's templates/user/auth/grant.tmpl (upstream
+  v1.23.8, verified byte-identical to the pinned image before this edit).
+  Only change: dropped the
+  `{{ctx.Locale.Tr "auth.authorize_application_created_by" .ApplicationCreatorLinkHTML}}`
+  line. Upstream renders it as "This application was created by @<owner>",
+  where <owner> is whichever Rithub account owns the OAuth2 app (e.g. the
+  founder's personal account for Ritgram's "Continue with Rithub" button) —
+  a real product-vs-founder brand leak on a third-party-facing consent
+  screen (plans/railyard.md, 2026-11-18 PH-visitor QA finding #3, MEDIUM).
+  `.ApplicationCreatorLinkHTML` is computed server-side from the real owner
+  account, so this can't be relabeled via a locale string; removing the
+  line is the safe fix without renaming/transferring any real account.
+*/}}
+{{template "base/head" .}}
+<div role="main" aria-label="{{.Title}}" class="page-content ui one column stackable center aligned page grid oauth2-authorize-application-box">
+	<div class="column seven wide">
+		<div class="ui middle centered raised segments">
+			<h3 class="ui top attached header">
+				{{ctx.Locale.Tr "auth.authorize_title" .Application.Name}}
+			</h3>
+			<div class="ui attached segment">
+				{{template "base/alert" .}}
+				<p>
+					{{if not .AdditionalScopes}}
+					<b>{{ctx.Locale.Tr "auth.authorize_application_description"}}</b><br>
+					{{end}}
+					{{ctx.Locale.Tr "auth.authorize_application_with_scopes" (HTMLFormat "<b>%s</b>" .Scope)}}
+				</p>
+			</div>
+			<div class="ui attached segment">
+				<p>{{ctx.Locale.Tr "auth.authorize_redirect_notice" .ApplicationRedirectDomainHTML}}</p>
+			</div>
+			<div class="ui attached segment">
+				<form method="post" action="{{AppSubUrl}}/login/oauth/grant">
+					{{.CsrfTokenHtml}}
+					<input type="hidden" name="client_id" value="{{.Application.ClientID}}">
+					<input type="hidden" name="state" value="{{.State}}">
+					<input type="hidden" name="scope" value="{{.Scope}}">
+					<input type="hidden" name="nonce" value="{{.Nonce}}">
+					<input type="hidden" name="redirect_uri" value="{{.RedirectURI}}">
+					<button type="submit" id="authorize-app" name="granted" value="true" class="ui red inline button">{{ctx.Locale.Tr "auth.authorize_application"}}</button>
+					<button type="submit" name="granted" value="false" class="ui basic primary inline button">{{ctx.Locale.Tr "cancel"}}</button>
+				</form>
+			</div>
+		</div>
+	</div>
+</div>
+{{template "base/footer" .}}
