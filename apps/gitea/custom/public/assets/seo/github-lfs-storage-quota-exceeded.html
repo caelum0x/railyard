@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GitHub LFS Storage Quota Exceeded — Rithub</title>
-<meta name="description" content="GitHub Git LFS gives 1 GB of free storage and a 1 GB/month bandwidth quota before you need a $5/month 50 GB data pack. What hits the quota fast, how to fix it today, and the self-hosted alternative with no per-GB bill.">
+<meta name="description" content="GitHub Git LFS gives 10 GiB of free storage and 10 GiB/month bandwidth on Free/Pro (250 GiB on Team/Enterprise Cloud), then meters usage per GB past that — the old $5 data packs are gone. What hits the quota fast, how to fix it today, and the self-hosted alternative with no per-GB bill.">
 <link rel="canonical" href="https://rithub.dev/assets/seo/github-lfs-storage-quota-exceeded.html">
 <link rel="stylesheet" href="/assets/css/railyard-brand.css">
 <style>
@@ -33,7 +33,7 @@
       "name": "How much free Git LFS storage does GitHub give?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "1 GB of file storage and a 1 GB/month bandwidth quota per user or organization with LFS enabled, before a data pack is needed."
+        "text": "10 GiB of file storage and 10 GiB/month bandwidth on GitHub Free and Pro, rising to 250 GiB storage and 250 GiB/month bandwidth on GitHub Team and Enterprise Cloud."
       }
     },
     {
@@ -41,7 +41,7 @@
       "name": "What does going over the quota cost?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "GitHub sells data packs at $5/month for an additional 50 GB of storage and 50 GB of bandwidth each, stacking as needed."
+        "text": "GitHub removed the old prepaid data packs and switched to metered billing: usage beyond the included quota is billed per GB for storage and bandwidth, unless a $0 budget is set, in which case LFS is simply blocked for the rest of the month."
       }
     },
     {
@@ -77,22 +77,23 @@
 <body>
 
 <h1>GitHub LFS Storage Quota Exceeded</h1>
-<p class="answer">GitHub's Git LFS gives <strong>1 GB of free storage and a 1 GB/month bandwidth quota</strong> per user or organization — past that, it's a <strong>$5/month 50 GB data pack</strong>, stacked as many times as needed. A self-hosted LFS server has no separate quota at all.</p>
+<p class="answer">GitHub's Git LFS gives <strong>10 GiB of free storage and 10 GiB/month bandwidth</strong> on Free and Pro (<strong>250 GiB</strong> each on Team and Enterprise Cloud) — past that, usage is metered per GB rather than sold in the old $5 data packs, which GitHub retired. A self-hosted LFS server has no separate quota at all.</p>
 
 <h2>What the free tier actually includes</h2>
 <table>
-  <tr><th>Tier</th><th>Storage</th><th>Bandwidth/month</th></tr>
-  <tr><td>Free (included)</td><td>1 GB</td><td>1 GB</td></tr>
-  <tr><td>Each data pack</td><td>+50 GB</td><td>+50 GB — $5/month</td></tr>
+  <tr><th>Plan</th><th>Storage</th><th>Bandwidth/month</th></tr>
+  <tr><td>Free / Pro</td><td>10 GiB</td><td>10 GiB</td></tr>
+  <tr><td>Team / Enterprise Cloud</td><td>250 GiB</td><td>250 GiB</td></tr>
 </table>
+<p>Past the included quota, GitHub bills metered usage per GB for storage and bandwidth — unless the account's LFS budget is set to $0, in which case LFS access is blocked for the rest of the billing cycle instead of generating a bill.</p>
 
 <h2>What hits the quota fast</h2>
-<p>Binary assets checked into LFS — design files, trained model weights, datasets, game assets — burn through 1 GB of storage or bandwidth quickly. A single team clone cycle can exhaust the monthly bandwidth quota on its own if the repo has any sizeable LFS objects.</p>
+<p>Binary assets checked into LFS — design files, trained model weights, datasets, game assets — can still burn through even a 10-250 GiB quota quickly at scale. A team repeatedly cloning or CI repeatedly checking out a repo with large LFS objects is the most common way bandwidth gets exhausted mid-cycle.</p>
 
 <h2>Fix it now</h2>
 <ol>
   <li>Check current usage: <code>Settings &gt; Billing &gt; Git LFS data</code>.</li>
-  <li>Buy or adjust data packs if staying on GitHub.</li>
+  <li>Set or raise the account's LFS budget if staying on GitHub and metered billing is acceptable.</li>
   <li>Prune LFS objects no longer referenced by any branch: <code>git lfs prune</code>.</li>
 </ol>
 

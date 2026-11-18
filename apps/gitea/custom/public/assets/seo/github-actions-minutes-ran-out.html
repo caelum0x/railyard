@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GitHub Actions Minutes Ran Out — What To Do Next — Rithub</title>
-<meta name="description" content="GitHub Free gives 2,000 Actions minutes/month on private repos, Team 3,000, Enterprise Cloud 50,000 — then it&#x27;s billed per minute (2x for Windows, 10x for macOS) or workflows stop. Steps to fix it now, plus the self-hosted runner with no minutes meter.">
+<meta name="description" content="GitHub Actions compute is billed as a monthly dollar amount, not raw minutes — $12 included on Free, $18 on Team, $300 on Enterprise Cloud, at $0.006/minute on a standard Linux runner (more for Windows/macOS) — then it&#x27;s billed past that or workflows stop. Steps to fix it now, plus the self-hosted runner with no meter at all.">
 <link rel="canonical" href="https://rithub.dev/assets/seo/github-actions-minutes-ran-out.html">
 <link rel="stylesheet" href="/assets/css/railyard-brand.css">
 <style>
@@ -33,15 +33,15 @@
       "name": "How many free GitHub Actions minutes do I get per month?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "2,000 minutes/month on GitHub Free for private repositories, 3,000/month on Team, and 50,000/month on Enterprise Cloud. Public repositories don't draw from this quota at all."
+        "text": "GitHub Actions no longer bills in raw minutes — it gives an included-compute dollar amount per month: $12 on GitHub Free, $18 on Team, $300 on Enterprise Cloud. On a standard 2-core Linux runner at $0.006/minute, that's roughly 2,000 / 3,000 / 50,000 minutes, but Windows and macOS runners burn through the same dollar amount faster. Public repositories don't draw from this budget at all."
       }
     },
     {
       "@type": "Question",
-      "name": "What happens when the minutes run out?",
+      "name": "What happens when the included compute runs out?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "If no spending limit is set, GitHub Actions keeps running workflows and bills per minute past the included quota, with Windows runners costing 2x the Linux rate and macOS runners 10x. If a $0 spending limit is set instead, workflows simply stop running until the next billing cycle."
+        "text": "If no spending limit is set, GitHub Actions keeps running workflows and bills per minute past the included budget, with Windows runners at $0.010/minute and macOS runners at $0.062/minute versus $0.006/minute on standard Linux. If a $0 spending limit is set instead, workflows simply stop running until the next billing cycle."
       }
     },
     {
@@ -77,16 +77,16 @@
 <body>
 
 <h1>GitHub Actions Minutes Ran Out</h1>
-<p class="answer">GitHub Actions on a private repo ran out of its included monthly minutes — <strong>2,000/month on Free, 3,000/month on Team, 50,000/month on Enterprise Cloud</strong>. Past that, workflows either bill per minute (2x for Windows runners, 10x for macOS) or stop running entirely if a spending limit is set. A self-hosted runner has no minutes meter at all.</p>
+<p class="answer">GitHub Actions on a private repo ran out of its included monthly compute — billed as a <strong>dollar amount, not raw minutes: $12/month on Free, $18/month on Team, $300/month on Enterprise Cloud</strong>. On a standard Linux runner at $0.006/minute that's roughly 2,000 / 3,000 / 50,000 minutes, but Windows ($0.010/minute) and macOS ($0.062/minute) runners burn through the same budget faster. Past that, workflows either bill per minute or stop running entirely if a spending limit is set. A self-hosted runner has no meter at all.</p>
 
 <h2>What GitHub actually gives you, and what overage costs</h2>
 <table>
-  <tr><th>Plan</th><th>Included minutes/month</th><th>Overage (Linux base rate)</th></tr>
-  <tr><td>Free</td><td>2,000</td><td>$0.008/minute</td></tr>
-  <tr><td>Team</td><td>3,000</td><td>$0.008/minute</td></tr>
-  <tr><td>Enterprise Cloud</td><td>50,000</td><td>$0.008/minute</td></tr>
+  <tr><th>Plan</th><th>Included compute/month</th><th>≈ Minutes on standard Linux</th></tr>
+  <tr><td>Free</td><td>$12 USD</td><td>~2,000</td></tr>
+  <tr><td>Team</td><td>$18 USD</td><td>~3,000</td></tr>
+  <tr><td>Enterprise Cloud</td><td>$300 USD</td><td>~50,000</td></tr>
 </table>
-<p>Runner OS multiplies that base rate: Linux is 1x, Windows is 2x, macOS is 10x — a macOS job eats minutes ten times faster than the same job on Linux.</p>
+<p>Per-minute rate depends on runner OS and size: Linux 2-core is $0.006/minute (1-core slim is $0.002), Windows 2-core is $0.010/minute, and macOS is $0.062/minute — a macOS job burns through the included budget roughly ten times faster than the same job on Linux.</p>
 
 <h2>Right now: stop the bleeding</h2>
 <ol>
