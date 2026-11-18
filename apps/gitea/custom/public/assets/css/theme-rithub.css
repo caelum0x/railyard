@@ -596,3 +596,100 @@ input:focus, textarea:focus, .ui.form input:focus, .ui.form textarea:focus, .ui.
 }
 .user.signin .ui.attached.segment.header .field { margin: 0; }
 .user.signin .ui.attached.segment.header a, .user.signup .ui.attached.segment.header a { font-weight: 600; color: var(--color-text) !important; cursor: pointer; }
+
+/* ===== Mobile app-page fix (repo file browser), 2026-11-19 =====
+   rithub-beat-github-2026-11-18.md finding #1: stock Gitea already
+   collapses #repo-files-table to a 3-col grid under 767.98px, but at a
+   real 390px phone width each row is still icon+name+message+age crammed
+   onto one line -- cramped, not a GitHub-style collapsing card layout.
+   Live-verified before this change (gstack screenshot, 390x844 viewport):
+   no horizontal overflow, but unreadably dense rows.
+   Fix: stack each row into a 2-line card (name full-width on top, commit
+   message + age below in small grey text), GitHub-mobile style. Issue/PR
+   list pages were already reasonably responsive (Gitea's own .flex-item
+   layout, confirmed via screenshot) -- only the file browser and the
+   branch/clone button row needed this. */
+@media (max-width: 768px) {
+  #repo-files-table .repo-file-item {
+    display: flex !important;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    padding: 10px 12px !important;
+    border-top: 1px solid var(--color-secondary);
+  }
+  #repo-files-table .repo-file-item:first-child { border-top: none; }
+  #repo-files-table .repo-file-cell {
+    border-top: none !important;
+    padding: 0 !important;
+    width: 100%;
+  }
+  #repo-files-table .repo-file-cell.name {
+    max-width: 100% !important;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    font-size: 15px;
+    font-weight: 600;
+  }
+  #repo-files-table .repo-file-cell.message {
+    max-width: 100% !important;
+    font-size: 13px;
+    color: var(--color-text-light-2);
+  }
+  #repo-files-table .repo-file-cell.age {
+    font-size: 12px;
+    color: var(--color-text-light-3);
+  }
+  #repo-files-table .repo-file-line {
+    padding: 10px 12px;
+    flex-wrap: wrap;
+    row-gap: 4px;
+  }
+  #repo-files-table .repo-file-line .latest-commit {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Branch dropdown / find-file / clone-panel row: let children wrap
+     instead of overflowing past the 390px edge. */
+  .repo-button-row-left, .repo-button-row-right {
+    flex-wrap: wrap;
+  }
+}
+
+/* ===== Issues/PR empty state, 2026-11-19 =====
+   rithub-beat-github-2026-11-18.md finding #2: an empty issue/PR list
+   rendered as a blank white area under the filter bar -- no icon, no
+   copy, no CTA -- inconsistent with Actions' own "no runs yet" empty
+   state. Markup added in custom/templates/shared/issuelist.tmpl
+   (override of the upstream shared partial); styled here. Icon-only,
+   neutral + one accent (ink), no emoji, no gradients, per
+   plans/gtm/APPLE-DESIGN-RULES-2026-11-17.md. */
+.rithub-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 12px;
+  padding: 56px 16px;
+  color: var(--color-text-light-2);
+}
+.rithub-empty-state .rithub-empty-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 999px;
+  background: var(--color-secondary-alpha-20, var(--color-secondary));
+  color: var(--color-text-light-2);
+}
+.rithub-empty-state .rithub-empty-icon svg { width: 22px; height: 22px; }
+.rithub-empty-state .rithub-empty-text {
+  margin: 0;
+  font-size: 15px;
+  color: var(--color-text-light-1);
+}
+.rithub-empty-state .rithub-empty-cta { margin-top: 4px; }
