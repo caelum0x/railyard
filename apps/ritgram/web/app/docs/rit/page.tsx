@@ -28,10 +28,10 @@ export default function RitDocsPage() {
             <a href="https://rithub.dev" className="text-primary underline" target="_blank" rel="noreferrer">
               rithub.dev
             </a>
-            ) runs on <strong>go-gitea/gitea</strong> (MIT-licensed, battle-tested, the same
+            ) runs on the open-source Gitea engine (MIT-licensed, battle-tested, the same
             engine millions of self-hosted git servers run). Rit is kept in this repository and
             under active development, but it is not currently the dependency of the deployed
-            forge — see <code>apps/gitea/README.md</code> for the full reasoning behind that
+            forge — see the backend README for the full reasoning behind that
             decision.
           </p>
         </section>

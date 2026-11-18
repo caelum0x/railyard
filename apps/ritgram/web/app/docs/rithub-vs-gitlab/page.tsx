@@ -40,7 +40,7 @@ export default function RithubVsGitLabPage() {
             GitLab also ships a self-managed edition, but it is a much heavier install — the
             GitLab Omnibus package bundles its own Postgres, Redis, Sidekiq workers, and multiple
             services, and GitLab&apos;s own reference architectures start sizing at several GB of
-            RAM even for a handful of users. Rithub is a single Gitea binary plus Postgres — the
+            RAM even for a handful of users. Rithub is a single binary plus Postgres — the
             same stack serving every repo on Rithub today runs on one small Oracle Cloud box
             alongside several other apps.
           </p>
@@ -78,7 +78,7 @@ git push --mirror https://rithub.dev/you/your-repo.git`}
           <p className="text-muted">
             Rithub does not have GitLab&apos;s built-in CI/CD pipeline editor, its security
             scanning suite, or its enterprise compliance tooling. Rithub today: real git repos,
-            issues, pull requests, Gitea Actions (GitHub-Actions-compatible CI), and a working API,
+            issues, pull requests, Rithub Actions (GitHub-Actions-compatible CI), and a working API,
             under a server we control. We would rather undersell this than oversell it.
           </p>
         </section>

@@ -12,7 +12,7 @@ export default function RithubVsCodebergPage() {
       <h1 className="text-4xl font-bold mb-4">Rithub + Ritgram vs Codeberg</h1>
       <p className="text-lg text-muted mb-10">
         Codeberg is a real, good-faith non-profit alternative to GitHub, run by volunteers on
-        donations, on Forgejo (a fork of the same Gitea codebase Rithub runs on). It is not a
+        donations, on Forgejo (a sibling project to the engine Rithub runs on). It is not a
         single company that can hide your account on a whim. The honest difference is what it
         takes to use it today, and what you get when you run your own instead.
       </p>
@@ -52,7 +52,7 @@ export default function RithubVsCodebergPage() {
         <section>
           <h2 className="text-2xl font-bold mb-3">3. Moving your code over</h2>
           <p className="text-muted mb-3">
-            Since Codeberg (Forgejo) and Rithub (Gitea) both speak plain git over HTTPS, the same
+            Since Codeberg (Forgejo) and Rithub both speak plain git over HTTPS, the same
             built-in migration tool works: log in to Rithub, click{' '}
             <strong>+ → New Migration → Git</strong>, paste your Codeberg repo&apos;s clone URL,
             click <strong>Migrate Repository</strong>. We tested this exact tool end to end
