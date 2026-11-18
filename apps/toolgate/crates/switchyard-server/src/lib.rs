@@ -138,6 +138,8 @@ pub fn router(st: AppState) -> Router {
         .route("/oauth/token", post(oauth::token))
         .route("/oauth/device/code", post(oauth::device_code))
         .route("/oauth/session", post(oauth::set_session))
+        .route("/oauth/signin/email", post(oauth::signin_email))
+        .route("/oauth/signin/code", post(oauth::signin_code_submit))
         .route(
             "/oauth/consent",
             get(oauth::tool_consent_page).post(oauth::tool_consent_submit),

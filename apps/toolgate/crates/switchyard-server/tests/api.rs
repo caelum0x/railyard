@@ -776,6 +776,67 @@ async fn oauth_send_tools_need_one_time_consent_per_tool() {
     assert_eq!(second.body["result"]["isError"], false, "{}", second.text);
 }
 
+/// The real fix for the "paste your Scribase session" dead end: a brand new
+/// browser with no cookie reaches `/oauth/authorize`, signs in with an
+/// email + one-time code (no console.scribase.com redirect, no cross-domain
+/// cookie), and lands on the same consent screen `oauth_login`'s
+/// `StaticIdentity` cookie shortcut does.
+#[tokio::test]
+async fn oauth_authorize_signs_in_with_a_real_email_code() {
+    let h = harness_email_identity().await;
+    let reg = send(&h.app, "POST", "/oauth/register", None, Some(json!({"client_name": "Email Signin Test", "redirect_uris": ["http://127.0.0.1:43110/callback"]})), &[]).await;
+    assert_eq!(reg.status, 201);
+    let client_id = reg.body["client_id"].as_str().unwrap().to_string();
+    let verifier = "v".repeat(20) + &switchyard_auth::random_token();
+    let challenge = base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(<sha2::Sha256 as sha2::Digest>::digest(verifier.as_bytes()));
+    let q = form(&[
+        ("response_type", "code"),
+        ("client_id", &client_id),
+        ("redirect_uri", "http://127.0.0.1:43110/callback"),
+        ("scope", "tools:read tools:call"),
+        ("state", "st4te"),
+        ("code_challenge", &challenge),
+        ("code_challenge_method", "S256"),
+    ]);
+    // No session: the real email-code form, not a login_url redirect and not
+    // the old "paste your session" dead end.
+    let authorize_url = format!("/oauth/authorize?{q}");
+    let no_session = raw(&h.app, Request::builder().uri(&authorize_url).body(Body::empty()).unwrap()).await;
+    assert_eq!(no_session.status, 200);
+    assert!(no_session.text.contains("Send code"), "{}", no_session.text);
+    assert!(!no_session.text.contains("Paste your Scribase session"));
+
+    // Step 1: send the code. An unknown-looking address is rejected before
+    // ever reaching the identity provider.
+    let junk = post_form(&h, "/oauth/signin/email", form(&[("return_to", &authorize_url), ("email", "not-an-email")]), None).await;
+    assert!(junk.text.contains("doesn&#39;t look like an email") || junk.text.to_lowercase().contains("doesn't look like an email"), "{}", junk.text);
+
+    let sent = post_form(&h, "/oauth/signin/email", form(&[("return_to", &authorize_url), ("email", FakeEmailIdentity::EMAIL)]), None).await;
+    assert_eq!(sent.status, 200);
+    assert!(sent.text.contains("Check your email"));
+    let email_cookie = sent.headers.get_all("set-cookie").iter().find_map(|v| v.to_str().ok()).and_then(|v| v.split(';').next()).unwrap().to_string();
+    assert!(email_cookie.starts_with("oauth_signin_email="));
+
+    // Step 2, wrong code: rejected, no session issued.
+    let wrong = post_form(&h, "/oauth/signin/code", form(&[("return_to", &authorize_url), ("code", "000000")]), Some(&email_cookie)).await;
+    assert_eq!(wrong.status, 200);
+    assert!(wrong.text.contains("not accepted"));
+    assert!(!wrong.headers.contains_key("set-cookie") || !wrong.headers.get_all("set-cookie").iter().any(|v| v.to_str().unwrap_or("").starts_with("scribase_session=")));
+
+    // Step 2, right code: opens the real `scribase_session` cookie and lands
+    // back on the original /oauth/authorize request.
+    let right = post_form(&h, "/oauth/signin/code", form(&[("return_to", &authorize_url), ("code", FakeEmailIdentity::CODE)]), Some(&email_cookie)).await;
+    assert_eq!(right.status, 303);
+    assert_eq!(right.headers["location"], authorize_url.as_str());
+    let session_cookie = right.headers.get_all("set-cookie").iter().filter_map(|v| v.to_str().ok()).find(|v| v.starts_with("scribase_session=")).and_then(|v| v.split(';').next()).unwrap().to_string();
+
+    // The session now works exactly like the StaticIdentity cookie shortcut:
+    // reaches the real consent screen for this client/project.
+    let consent = get_page(&h, &authorize_url, &session_cookie).await;
+    assert_eq!(consent.status, 200);
+    assert!(consent.text.contains("Email Signin Test") && consent.text.contains(&h.project.id), "{}", consent.text);
+}
+
 #[tokio::test]
 async fn device_flow_for_the_cli() {
     let h = harness().await;

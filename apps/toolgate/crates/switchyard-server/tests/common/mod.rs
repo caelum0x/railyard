@@ -11,7 +11,7 @@ use axum::Router;
 use chrono::Utc;
 use secrecy::ExposeSecret;
 use serde_json::{json, Value};
-use switchyard_auth::{KeyVerifier, MemRelayKeys, StaticIdentity, TokenSigner};
+use switchyard_auth::{IdentityProvider, KeyVerifier, MemRelayKeys, StaticIdentity, TokenSigner};
 use switchyard_meter::OutboxWorker;
 use switchyard_server::{router, AppState, Deps, Settings};
 use switchyard_store::{ApiKey, MemStore, Member, Org, Project, Store};
@@ -56,6 +56,13 @@ pub fn project(org_id: &str) -> Project {
 pub async fn harness() -> H {
     let mem = Arc::new(MemStore::new());
     harness_with(mem.clone(), Some(mem)).await
+}
+
+/// Like [`harness`], but the identity provider is a [`FakeEmailIdentity`]
+/// (real inline email-code sign-in) instead of the dev-only `StaticIdentity`.
+pub async fn harness_email_identity() -> H {
+    let mem = Arc::new(MemStore::new());
+    harness_configured_with_identity(mem.clone(), Some(mem), fixtures::catalog(), |_| {}, Arc::new(FakeEmailIdentity)).await
 }
 
 pub async fn harness_with(store: Arc<dyn Store>, mem: Option<Arc<MemStore>>) -> H {
@@ -107,6 +114,20 @@ pub fn catalog_with_providers(edit: impl Fn(&mut switchyard_core::ProviderManife
 }
 
 pub async fn harness_configured(store: Arc<dyn Store>, mem: Option<Arc<MemStore>>, catalog: switchyard_catalog::Catalog, configure: impl FnOnce(&mut Settings)) -> H {
+    let identity: Arc<dyn IdentityProvider> = Arc::new(StaticIdentity::new(&[("sess-alice", "u_alice", "alice@acme.test"), ("sess-mallory", "u_mallory", "m@evil.test")]));
+    harness_configured_with_identity(store, mem, catalog, configure, identity).await
+}
+
+/// Same as [`harness_configured`], but with the identity provider overridable
+/// (the OAuth email-sign-in tests need one that actually supports it,
+/// unlike the default `StaticIdentity`).
+pub async fn harness_configured_with_identity(
+    store: Arc<dyn Store>,
+    mem: Option<Arc<MemStore>>,
+    catalog: switchyard_catalog::Catalog,
+    configure: impl FnOnce(&mut Settings),
+    identity: Arc<dyn IdentityProvider>,
+) -> H {
     let mut settings = Settings::for_tests(BASE);
     settings.adapter_config = fixtures::test_config();
     settings.platform_credentials.insert("rally".into(), "platform-rally-token".into());
@@ -123,7 +144,7 @@ pub async fn harness_configured(store: Arc<dyn Store>, mem: Option<Arc<MemStore>
         catalog,
         store: store.clone(),
         keys: keys.clone(),
-        identity: Arc::new(StaticIdentity::new(&[("sess-alice", "u_alice", "alice@acme.test"), ("sess-mallory", "u_mallory", "m@evil.test")])),
+        identity,
         vault: Vault::new(1, &Vault::generate_kek_b64()).unwrap(),
         http: http.clone(),
         mint: Some(mint.clone()),
@@ -207,4 +228,52 @@ pub async fn call(h: &H, tool: &str, input: Value) -> Resp {
 
 pub async fn drain(h: &H) -> switchyard_meter::outbox::DrainReport {
     OutboxWorker { store: h.store.clone(), rago: Some(h.rago.clone()), mint: Some(h.mint.clone()) }.drain_once().await
+}
+
+/// An [`IdentityProvider`] that exercises the real inline email-code sign-in
+/// path (`StaticIdentity` deliberately does not, since real deployments
+/// without `SWITCHYARD_SCRIBASE_LOGIN_URL`/`_API_URL` get `StaticIdentity`
+/// only in dev, never in prod). One fixed address/code pair, resolving to the
+/// same `u_alice` user the rest of this harness already wires up as an org
+/// member -- so a real sign-in here reaches the same consent screen the
+/// `StaticIdentity`-cookie tests do.
+pub struct FakeEmailIdentity;
+
+impl FakeEmailIdentity {
+    pub const EMAIL: &'static str = "alice@acme.test";
+    pub const CODE: &'static str = "424242";
+    const SESSION_TOKEN: &'static str = "fake-email-session-u_alice";
+}
+
+#[async_trait::async_trait]
+impl IdentityProvider for FakeEmailIdentity {
+    async fn user_from_session(&self, session_token: &str) -> Result<switchyard_auth::User, switchyard_core::ApiError> {
+        if session_token == Self::SESSION_TOKEN {
+            Ok(switchyard_auth::User { id: "u_alice".into(), email: Self::EMAIL.into() })
+        } else {
+            Err(switchyard_core::ApiError::unauthorized("unknown session"))
+        }
+    }
+
+    fn login_url(&self, _return_to: &str) -> Option<String> {
+        None
+    }
+
+    fn supports_email_signin(&self) -> bool {
+        true
+    }
+
+    async fn request_email_code(&self, email: &str) -> Result<(), switchyard_core::ApiError> {
+        // Enumeration-safe like the real endpoint: never errors on an unknown address.
+        let _ = email;
+        Ok(())
+    }
+
+    async fn verify_email_code(&self, email: &str, code: &str) -> Result<String, switchyard_core::ApiError> {
+        if email == Self::EMAIL && code == Self::CODE {
+            Ok(Self::SESSION_TOKEN.to_string())
+        } else {
+            Err(switchyard_core::ApiError::unauthorized("that code was not accepted; request a new one"))
+        }
+    }
 }

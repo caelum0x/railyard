@@ -19,8 +19,42 @@ use crate::http_util::html_escape as esc;
 use crate::state::AppState;
 
 pub const SESSION_COOKIE: &str = "scribase_session";
+/// Holds the address a one-time sign-in code was sent to, between the email
+/// and code steps of [`signin_email`] / [`signin_code_submit`] -- the same
+/// short-lived-cookie pattern `apps/console/lib/email-signin.ts` uses for its
+/// own email sign-in.
+pub const EMAIL_SIGNIN_COOKIE: &str = "oauth_signin_email";
+const EMAIL_SIGNIN_COOKIE_TTL_S: u32 = 600;
 /// A registration document is a name and a handful of URLs.
 pub const REGISTER_BODY_LIMIT: usize = 16 * 1024;
+
+/// `return_to` must be a same-origin relative path (never `//host/...`, which
+/// browsers resolve as a protocol-relative absolute URL) -- the one check
+/// every redirect-back in this module shares.
+fn safe_return_to(return_to: &str) -> bool {
+    return_to.starts_with('/') && !return_to.starts_with("//")
+}
+
+/// A plain, bounded email address, or `None`. Deliberately permissive (the
+/// platform's own magic-link endpoint is the real validator); this just keeps
+/// an obviously-malformed value from being relayed upstream or reflected back
+/// unescaped.
+fn normalize_email(raw: &str) -> Option<String> {
+    let e = raw.trim().to_ascii_lowercase();
+    let at = e.find('@')?;
+    if e.len() < 3 || e.len() > 254 || at == 0 || at == e.len() - 1 || !e[at + 1..].contains('.') {
+        return None;
+    }
+    Some(e)
+}
+
+/// A one-time code as typed: letters/digits only, 4 to 12 of them (mirrors
+/// `apps/console/lib/scribase-auth.ts`'s `normalizeCode`).
+fn normalize_code(raw: &str) -> Option<String> {
+    let c: String = raw.chars().filter(|ch| !ch.is_whitespace()).collect();
+    let ok = (4..=12).contains(&c.len()) && c.chars().all(|ch| ch.is_ascii_alphanumeric());
+    ok.then_some(c)
+}
 
 /// The caller's address as Caddy reports it (`X-Forwarded-For` is rewritten
 /// to the real client IP there; Cloudflare's header is the fallback).
@@ -254,6 +288,9 @@ fn sign_in_page(st: &AppState, return_to: &str) -> Response {
     if let Some(url) = st.identity.login_url(return_to) {
         return Redirect::to(&url).into_response();
     }
+    if st.identity.supports_email_signin() {
+        return email_form(return_to, None).into_response();
+    }
     page(
         "Sign in",
         &format!(
@@ -264,6 +301,109 @@ fn sign_in_page(st: &AppState, return_to: &str) -> Response {
         ),
     )
     .into_response()
+}
+
+/// Step 1 page: ask for the Scribase account email. `error`, when present, is
+/// shown above the form (always a fixed, non-reflective string -- never the
+/// raw upstream error).
+fn email_form(return_to: &str, error: Option<&str>) -> Html<String> {
+    let err_html = error.map(|e| format!("<p class=\"warn\">{}</p>", esc(e))).unwrap_or_default();
+    page(
+        "Sign in",
+        &format!(
+            "<h1>Sign in to continue</h1><p>Enter your Scribase account email -- we'll send a one-time code.</p>{err_html}
+<form method=\"post\" action=\"/oauth/signin/email\"><input type=\"hidden\" name=\"return_to\" value=\"{}\"><label>Email<input type=\"email\" name=\"email\" autocomplete=\"email\" required></label>
+<div class=\"row\"><button class=\"primary\" type=\"submit\">Send code</button></div></form>",
+            esc(return_to)
+        ),
+    )
+}
+
+/// Step 2 page: enter the 6-digit code just emailed to `email`.
+fn code_form(return_to: &str, email: &str, error: Option<&str>) -> Html<String> {
+    let err_html = error.map(|e| format!("<p class=\"warn\">{}</p>", esc(e))).unwrap_or_default();
+    page(
+        "Enter your code",
+        &format!(
+            "<h1>Check your email</h1><p>We sent a one-time code to {}.</p>{err_html}
+<form method=\"post\" action=\"/oauth/signin/code\"><input type=\"hidden\" name=\"return_to\" value=\"{}\"><label>Code<input type=\"text\" name=\"code\" autocomplete=\"one-time-code\" inputmode=\"numeric\" required></label>
+<div class=\"row\"><button class=\"primary\" type=\"submit\">Continue</button></div></form>
+<p class=\"muted\">Wrong address? <a href=\"{}\">Start over</a>.</p>",
+            esc(email),
+            esc(return_to),
+            esc(return_to),
+        ),
+    )
+}
+
+/// `{SESSION_COOKIE}={value}; ...` -- shared by the paste-session form and
+/// the real email-code sign-in so both end a sign-in the same way.
+fn session_cookie(st: &AppState, value: &str, max_age_s: u32) -> String {
+    let secure = if st.settings.public_url.starts_with("https://") { "; Secure" } else { "" };
+    format!("{SESSION_COOKIE}={value}; Path=/; HttpOnly; SameSite=Lax; Max-Age={max_age_s}{secure}")
+}
+
+/// `POST /oauth/signin/email`: send a one-time code to the typed address,
+/// then show the code-entry step. Enumeration-safe by construction -- the
+/// identity provider's own endpoint answers the same way for an unknown
+/// address, and a delivery failure shows the same generic retry message a
+/// client could otherwise use to probe which addresses exist.
+pub async fn signin_email(State(st): State<AppState>, Form(f): Form<HashMap<String, String>>) -> Response {
+    let return_to = f.get("return_to").cloned().unwrap_or_else(|| "/".into());
+    if !safe_return_to(&return_to) {
+        return (StatusCode::BAD_REQUEST, "bad return_to").into_response();
+    }
+    let Some(email) = f.get("email").and_then(|e| normalize_email(e)) else {
+        return email_form(&return_to, Some("That doesn't look like an email address.")).into_response();
+    };
+    if let Err(e) = st.identity.request_email_code(&email).await {
+        tracing::warn!(error = %e.message, "email sign-in: could not request a code");
+        return email_form(&return_to, Some("Could not send a code right now. Try again shortly.")).into_response();
+    }
+    let secure = if st.settings.public_url.starts_with("https://") { "; Secure" } else { "" };
+    (
+        [(
+            "set-cookie",
+            format!("{EMAIL_SIGNIN_COOKIE}={email}; Path=/; HttpOnly; SameSite=Lax; Max-Age={EMAIL_SIGNIN_COOKIE_TTL_S}{secure}"),
+        )],
+        code_form(&return_to, &email, None),
+    )
+        .into_response()
+}
+
+/// `POST /oauth/signin/code`: redeem the code, open the real `scribase_session`
+/// (so `current_user` resolves exactly as it would for any other session),
+/// and land back on the original `/oauth/authorize?...` request.
+pub async fn signin_code_submit(State(st): State<AppState>, headers: HeaderMap, Form(f): Form<HashMap<String, String>>) -> Response {
+    let return_to = f.get("return_to").cloned().unwrap_or_else(|| "/".into());
+    if !safe_return_to(&return_to) {
+        return (StatusCode::BAD_REQUEST, "bad return_to").into_response();
+    }
+    let Some(email) = cookie(&headers, EMAIL_SIGNIN_COOKIE) else {
+        return email_form(&return_to, Some("That sign-in attempt expired. Enter your email again.")).into_response();
+    };
+    let Some(code) = f.get("code").and_then(|c| normalize_code(c)) else {
+        return code_form(&return_to, &email, Some("Enter the code exactly as emailed.")).into_response();
+    };
+    match st.identity.verify_email_code(&email, &code).await {
+        Ok(session_token) => {
+            // Two distinct Set-Cookie headers: an array/tuple IntoResponse
+            // impl would `insert` (last one wins), silently dropping the
+            // session cookie, so this appends both explicitly.
+            let clear_email = format!("{EMAIL_SIGNIN_COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0");
+            let mut resp = Redirect::to(&return_to).into_response();
+            for v in [session_cookie(&st, &session_token, 3600), clear_email] {
+                if let Ok(hv) = axum::http::HeaderValue::from_str(&v) {
+                    resp.headers_mut().append(axum::http::header::SET_COOKIE, hv);
+                }
+            }
+            resp
+        }
+        Err(e) => {
+            tracing::warn!(error = %e.message, "email sign-in: code not accepted");
+            code_form(&return_to, &email, Some("That code was not accepted. Check it and try again.")).into_response()
+        }
+    }
 }
 
 pub async fn set_session(
@@ -738,5 +878,36 @@ pub async fn tool_consent_submit(
         )
         .into_response(),
         Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()).into_response(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn safe_return_to_rejects_protocol_relative_and_external() {
+        assert!(safe_return_to("/oauth/authorize?client_id=x"));
+        assert!(!safe_return_to("//evil.example.com/steal"));
+        assert!(!safe_return_to("https://evil.example.com"));
+        assert!(!safe_return_to("evil.example.com"));
+    }
+
+    #[test]
+    fn normalize_email_accepts_real_shapes_and_rejects_junk() {
+        assert_eq!(normalize_email("Alice@Acme.test").as_deref(), Some("alice@acme.test"));
+        assert_eq!(normalize_email("  bob@acme.test  ").as_deref(), Some("bob@acme.test"));
+        for bad in ["", "no-at", "@x.test", "a@", "a@nodot"] {
+            assert!(normalize_email(bad).is_none(), "{bad}");
+        }
+    }
+
+    #[test]
+    fn normalize_code_bounds_length_and_charset() {
+        assert_eq!(normalize_code("12 34 56").as_deref(), Some("123456"));
+        assert_eq!(normalize_code("AbC123").as_deref(), Some("AbC123"));
+        for bad in ["", "123", "this-code-is-far-too-long-to-be-real", "12-34"] {
+            assert!(normalize_code(bad).is_none(), "{bad}");
+        }
     }
 }
