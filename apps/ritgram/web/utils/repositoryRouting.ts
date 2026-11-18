@@ -28,16 +28,21 @@ export const parseRepositoryInput = (input: string): ParsedRepositoryRef | null 
     return null
   }
 
-  const sshMatch = trimmed.match(/^git@github\.com:([^/\s]+)\/([^/\s]+?)(?:\.git)?$/i)
+  const sshMatch = trimmed.match(/^git@(github\.com|rithub\.dev):([^/\s]+)\/([^/\s]+?)(?:\.git)?$/i)
   if (sshMatch) {
-    return buildRepositoryRef(sshMatch[1], sshMatch[2])
+    return buildRepositoryRef(sshMatch[2], sshMatch[3])
   }
 
   const directUrlCandidate = /^[a-z]+:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`
 
+  // github.com is GitHub; rithub.dev is this platform's own Rithub (Gitea)
+  // host — both get parsed the same way, so pasting a Rithub repo URL works
+  // just as well as a GitHub one instead of always falling through to the
+  // GitHub-only live search.
+  const knownForgeHosts = new Set(['github.com', 'www.github.com', 'rithub.dev', 'www.rithub.dev'])
   try {
     const url = new URL(directUrlCandidate)
-    if (url.hostname === 'github.com' || url.hostname === 'www.github.com') {
+    if (knownForgeHosts.has(url.hostname)) {
       const [owner, name] = url.pathname.split('/').filter(Boolean)
       if (owner && name) {
         return buildRepositoryRef(owner, name)

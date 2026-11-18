@@ -37,6 +37,21 @@ export interface GiteaProfile {
   htmlUrl?: string
 }
 
+// Mirrors backend ForgeRepo (apps/ritgram/backend/src/forge/types.ts).
+export interface ForgeRepo {
+  forge: ForgeKind
+  id: string
+  owner: string
+  name: string
+  fullName: string
+  description: string | null
+  stars: number
+  forks: number
+  language: string | null
+  htmlUrl: string
+  isPrivate: boolean
+}
+
 export const forgeService = {
   /** All of the current user's forge connections (GitHub + Gitea/Rithub). */
   list: async (): Promise<ForgeListResult> => {
@@ -62,5 +77,15 @@ export const forgeService = {
   /** Disconnect a forge (GitHub or Rithub/Gitea) for the current user. */
   disconnect: async (forge: ForgeKind): Promise<void> => {
     await api.delete(`/forges/${forge}`)
+  },
+
+  /**
+   * The current user's own repos on a connected forge (GET /forges/:forge/repos).
+   * Throws if that forge isn't connected for this user — callers should check
+   * `list()`'s `available`/`connections` first, or catch and fall back.
+   */
+  myRepos: async (forge: ForgeKind): Promise<ForgeRepo[]> => {
+    const { data } = await api.get(`/forges/${forge}/repos`)
+    return data.data
   },
 }

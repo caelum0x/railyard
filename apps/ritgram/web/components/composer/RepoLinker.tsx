@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { githubService } from '@/services/githubService'
 import { repoService } from '@/services/repoService'
+import { forgeService } from '@/services/forgeService'
 import { parseRepositoryInput } from '@/utils/repositoryRouting'
 
 interface LinkedRepo {
@@ -48,8 +49,42 @@ export default function RepoLinker({ onSelect, onClose }: RepoLinkerProps) {
 
   const loadMyProjects = async () => {
     try {
-      const data = await githubService.getProjects()
-      setMyProjects(data.projects || [])
+      // Pull from every forge the user actually connected, Rithub/Gitea
+      // first (this product's own identity) then GitHub, instead of the old
+      // GitHub-only call that left "My Repos" empty for Rithub-only users.
+      const { available } = await forgeService.list()
+      const connectedForges = available.filter((f) => f.connected).map((f) => f.forge)
+
+      const results = await Promise.allSettled(
+        connectedForges.map((forge) =>
+          forge === 'github' ? githubService.getProjects() : forgeService.myRepos(forge),
+        ),
+      )
+
+      const merged: SearchResult[] = []
+      results.forEach((result, i) => {
+        if (result.status !== 'fulfilled') return
+        if (connectedForges[i] === 'github') {
+          merged.push(...((result.value as { projects?: SearchResult[] }).projects || []))
+        } else {
+          const repos = result.value as Array<{
+            owner: string
+            name: string
+            fullName: string
+            description: string | null
+            stars: number
+            language: string | null
+          }>
+          merged.push(
+            ...repos.map((repo) => ({
+              ...repo,
+              description: repo.description ?? undefined,
+              language: repo.language ?? undefined,
+            })),
+          )
+        }
+      })
+      setMyProjects(merged)
     } catch {
       setMyProjects([])
     } finally {

@@ -106,10 +106,12 @@ export const repositoryService = {
   },
 
   // Search repositories — merges our own DB (any forge, including Gitea) with
-  // a live GitHub search, so Gitea-origin repos show up alongside GitHub ones
-  // instead of this endpoint being GitHub-only (plan §5.4).
+  // a live GitHub search AND a live Rithub/Gitea search, so a Rithub repo
+  // that was never cached into our DB (e.g. just imported, never viewed via
+  // Ritgram's own repo page) still shows up instead of only GitHub-origin
+  // repos being discoverable live (plan §5.4).
   async searchRepositories(query: string, limit = 20) {
-    const [dbResult, githubResult] = await Promise.allSettled([
+    const [dbResult, githubResult, giteaResult] = await Promise.allSettled([
       prisma.repository.findMany({
         where: {
           OR: [
@@ -131,6 +133,7 @@ export const repositoryService = {
         take: limit,
       }),
       octokit.search.repos({ q: query, per_page: limit, sort: 'stars' }),
+      publicForgeAdapter('gitea').searchRepos(query, { limit }),
     ]);
 
     const dbRepos =
@@ -147,7 +150,7 @@ export const repositoryService = {
           }))
         : [];
 
-    const seen = new Set(dbRepos.map((r) => `github:${r.fullName.toLowerCase()}`));
+    const seen = new Set(dbRepos.map((r) => `${r.forge}:${r.fullName.toLowerCase()}`));
 
     const githubRepos =
       githubResult.status === 'fulfilled'
@@ -165,7 +168,23 @@ export const repositoryService = {
             }))
         : [];
 
-    return [...dbRepos, ...githubRepos]
+    const giteaRepos =
+      giteaResult.status === 'fulfilled'
+        ? giteaResult.value
+            .filter((repo) => !seen.has(`gitea:${repo.fullName.toLowerCase()}`))
+            .map((repo) => ({
+              owner: repo.owner,
+              name: repo.name,
+              fullName: repo.fullName,
+              description: repo.description,
+              stars: repo.stars,
+              language: repo.language,
+              htmlUrl: repo.htmlUrl,
+              forge: 'gitea' as const,
+            }))
+        : [];
+
+    return [...dbRepos, ...giteaRepos, ...githubRepos]
       .sort((a, b) => b.stars - a.stars)
       .slice(0, limit);
   },
