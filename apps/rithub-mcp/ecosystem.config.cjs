@@ -3,6 +3,27 @@
 // server is via the existing Caddy reverse proxy for rithub.dev (see
 // /etc/caddy/sites-enabled/rithub-dev.caddy); the worker has no HTTP
 // surface at all, it only polls the engine's own loopback API.
+const fs = require("node:fs");
+
+// Minimal, dependency-free KEY=VALUE loader (no quoting/escaping support
+// needed for the one secret this reads) -- same `/etc/products/*.env`
+// convention already used by relay/openjev/etc. on this box, read at pm2
+// start/reload time rather than adding a dotenv dependency.
+function loadEnvFile(path) {
+  try {
+    const out = {};
+    for (const line of fs.readFileSync(path, "utf8").split("\n")) {
+      const match = /^([A-Z0-9_]+)=(.*)$/.exec(line.trim());
+      if (match) out[match[1]] = match[2];
+    }
+    return out;
+  } catch {
+    return {}; // file not present (e.g. local dev) -- CLAUDE_API_KEY/ANTHROPIC_API_KEY stay unset, the agent worker just logs and skips proposeFix.
+  }
+}
+
+const secrets = loadEnvFile("/etc/products/rithub-mcp.env");
+
 module.exports = {
   apps: [
     {
@@ -34,6 +55,7 @@ module.exports = {
         NODE_ENV: "production",
         RITHUB_BASE_URL: "http://127.0.0.1:3350",
         AGENT_POLL_INTERVAL_MS: "20000",
+        ...secrets,
       },
       autorestart: true,
       max_restarts: 10,
