@@ -59,9 +59,9 @@ fn render_llms_txt(st: &AppState) -> String {
 - Get a key: `POST /v1/auth/signup {{\"org_name\": \"acme\"}}` -- no operator in the loop, returns a full-scope key in the same response. Browse pricing first at `{base}/catalog` ([markdown]({base}/catalog.md)).
 - Auth: `Authorization: Bearer sk-t0-...` (the same key works on Relay's `/openai/v1`), or OAuth 2.1 (`{base}/.well-known/oauth-authorization-server`).
 - MCP: streamable HTTP at `{base}/mcp` (meta-tools `search_tools`, `describe_tool`, `call_tool`, `balance`, `usage`).
-- CLI: `sy login`, `sy search \"verify an email\"`, `sy call rally.email.verify --input '{{\"email\":\"a@b.com\"}}'`.
+- CLI: `sy login`, `sy search \"verify an email\"`, `sy call menivor.video.status --input '{{\"job_id\":\"8f3c1a2e\"}}'`.
 - Never ask a user for provider API keys. Credentials are stored write-only and injected server-side (`sy cred add <provider> --value-stdin`).
-- First call reliability: `knowledge.wikipedia.summary` and `relay.chat.complete` are free, public and always reachable right after signup -- start there. An `own_product` tool (any `rally.*` or `menivor.*` id) falls back to this Switchyard's own platform credential when your project has none stored; on a deployment where that platform credential isn't connected yet, a syntactically correct call to one of those tools still answers `422 no_provider` (see Errors below) -- that is a deployment-connectivity gap, not a malformed request, and `GET /v1/tools/{{id}}` always shows the real reason under `routing.skipped`.
+- First call reliability: `knowledge.wikipedia.summary` and `relay.chat.complete` are free, public and always reachable right after signup -- start there. An `own_product` tool (any `menivor.*` id) falls back to this Switchyard's own platform credential when your project has none stored; on a deployment where that platform credential isn't connected yet, a syntactically correct call to one of those tools still answers `422 no_provider` (see Errors below) -- that is a deployment-connectivity gap, not a malformed request, and `GET /v1/tools/{{id}}` always shows the real reason under `routing.skipped`.
 
 ## Endpoints
 
