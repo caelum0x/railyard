@@ -2,7 +2,7 @@
 
 use std::path::{Component, Path, PathBuf};
 
-use crate::index::{validate_index_path, Index};
+use crate::index::{validate_index_path, Index, IndexEntry};
 use crate::object::{hash_content, ObjectType, MAX_OBJECT_SIZE};
 use crate::{ForgeError, ObjectId, Result};
 
@@ -21,39 +21,105 @@ pub struct StatusEntry {
     pub state: WorktreeState,
 }
 
+/// Decide the worktree state of one tracked index entry. Pure stat/read of
+/// the single file at `worktree`; no shared mutable state, so this is safe
+/// to call concurrently for independent entries (see [`tracked_status`]).
+fn status_for_entry(worktree: &Path, entry: &IndexEntry) -> Result<StatusEntry> {
+    validate_index_path(&entry.path)?;
+    let relative = bytes_to_relative_path(&entry.path)?;
+    let path = worktree.join(relative);
+    reject_symlink_ancestors(worktree, &path)?;
+    let state = match std::fs::symlink_metadata(&path) {
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => WorktreeState::Deleted,
+        Err(error) => return Err(error.into()),
+        Ok(metadata) if metadata.file_type().is_symlink() || !metadata.is_file() => {
+            WorktreeState::TypeChanged
+        }
+        Ok(metadata) if metadata.len() > MAX_OBJECT_SIZE => {
+            return Err(ForgeError::ResourceLimit(format!(
+                "tracked file {} exceeds {MAX_OBJECT_SIZE} byte cap",
+                path.display()
+            )))
+        }
+        Ok(_) => {
+            let data = std::fs::read(&path)?;
+            if hash_content(ObjectType::Blob, &data).0 == entry.oid {
+                WorktreeState::Unmodified
+            } else {
+                WorktreeState::Modified
+            }
+        }
+    };
+    Ok(StatusEntry {
+        path: entry.path.clone(),
+        index_oid: entry.oid,
+        state,
+    })
+}
+
+/// Number of worker threads to fan `tracked_status` out across. Bounded so a
+/// pathological `available_parallelism` result (or a huge index) can't spawn
+/// an unbounded number of threads; one thread per entry below the threshold
+/// would be pure overhead, not a speedup.
+const MAX_STATUS_WORKERS: usize = 32;
+const MIN_ENTRIES_PER_WORKER: usize = 64;
+
+/// Compute the worktree status of every stage-0 entry in `index`.
+///
+/// Each entry's status is an independent read-only filesystem check (stat,
+/// and on a size match a content read + hash) with no shared mutable state,
+/// so entries are fanned out across a bounded thread pool and the results
+/// are re-assembled in the original index order — this is purely a
+/// performance change: output and error-reporting order are byte-for-byte
+/// identical to the prior sequential loop (same first-error-in-index-order
+/// semantics), only wall-clock time on multi-core machines differs.
 pub fn tracked_status(worktree: &Path, index: &Index) -> Result<Vec<StatusEntry>> {
-    let mut status = Vec::new();
-    for entry in index.entries.iter().filter(|entry| entry.stage() == 0) {
-        validate_index_path(&entry.path)?;
-        let relative = bytes_to_relative_path(&entry.path)?;
-        let path = worktree.join(relative);
-        reject_symlink_ancestors(worktree, &path)?;
-        let state = match std::fs::symlink_metadata(&path) {
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => WorktreeState::Deleted,
-            Err(error) => return Err(error.into()),
-            Ok(metadata) if metadata.file_type().is_symlink() || !metadata.is_file() => {
-                WorktreeState::TypeChanged
-            }
-            Ok(metadata) if metadata.len() > MAX_OBJECT_SIZE => {
-                return Err(ForgeError::ResourceLimit(format!(
-                    "tracked file {} exceeds {MAX_OBJECT_SIZE} byte cap",
-                    path.display()
-                )))
-            }
-            Ok(_) => {
-                let data = std::fs::read(&path)?;
-                if hash_content(ObjectType::Blob, &data).0 == entry.oid {
-                    WorktreeState::Unmodified
-                } else {
-                    WorktreeState::Modified
-                }
-            }
-        };
-        status.push(StatusEntry {
-            path: entry.path.clone(),
-            index_oid: entry.oid,
-            state,
-        });
+    let entries: Vec<&IndexEntry> = index
+        .entries
+        .iter()
+        .filter(|entry| entry.stage() == 0)
+        .collect();
+
+    let workers = std::thread::available_parallelism()
+        .map(|n| n.get())
+        .unwrap_or(1)
+        .min(MAX_STATUS_WORKERS)
+        .min((entries.len() / MIN_ENTRIES_PER_WORKER).max(1));
+
+    if workers <= 1 || entries.len() <= MIN_ENTRIES_PER_WORKER {
+        return entries
+            .into_iter()
+            .map(|entry| status_for_entry(worktree, entry))
+            .collect();
+    }
+
+    let chunk_size = entries.len().div_ceil(workers);
+    let chunks: Vec<&[&IndexEntry]> = entries.chunks(chunk_size).collect();
+
+    let chunk_results: Vec<Result<Vec<StatusEntry>>> = std::thread::scope(|scope| {
+        let handles: Vec<_> = chunks
+            .into_iter()
+            .map(|chunk| {
+                scope.spawn(move || {
+                    chunk
+                        .iter()
+                        .map(|entry| status_for_entry(worktree, entry))
+                        .collect::<Result<Vec<StatusEntry>>>()
+                })
+            })
+            .collect();
+        handles
+            .into_iter()
+            .map(|handle| handle.join().expect("status worker thread panicked"))
+            .collect()
+    });
+
+    // Preserve the sequential loop's exact semantics: the first error in
+    // original index order wins, because chunks are contiguous slices in
+    // that order and we scan them in order below.
+    let mut status = Vec::with_capacity(entries.len());
+    for chunk_result in chunk_results {
+        status.extend(chunk_result?);
     }
     Ok(status)
 }
