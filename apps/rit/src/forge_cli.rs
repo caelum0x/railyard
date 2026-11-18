@@ -181,7 +181,9 @@ impl BodyArgs {
             None => Ok(None),
             Some("-") => {
                 let mut text = String::new();
-                std::io::stdin().read_to_string(&mut text).context("reading body from stdin")?;
+                std::io::stdin()
+                    .read_to_string(&mut text)
+                    .context("reading body from stdin")?;
                 Ok(Some(text))
             }
             Some(path) => Ok(Some(
@@ -230,7 +232,11 @@ fn n(v: &Value, key: &str) -> i64 {
 fn author(v: &Value) -> &str {
     let direct = ["author_login", "author_name", "author", "user_login"]
         .iter()
-        .find_map(|key| v.get(*key).and_then(Value::as_str).filter(|a| !a.is_empty()));
+        .find_map(|key| {
+            v.get(*key)
+                .and_then(Value::as_str)
+                .filter(|a| !a.is_empty())
+        });
     let nested = || {
         ["author", "user"].iter().find_map(|key| {
             v.get(*key)
@@ -310,7 +316,12 @@ pub fn cmd_issue(repo_path: &Path, args: &IssueArgs) -> Result<()> {
                 issue
                     .get(key)
                     .and_then(Value::as_array)
-                    .map(|a| a.iter().filter_map(Value::as_str).collect::<Vec<_>>().join(", "))
+                    .map(|a| {
+                        a.iter()
+                            .filter_map(Value::as_str)
+                            .collect::<Vec<_>>()
+                            .join(", ")
+                    })
                     .unwrap_or_default()
             };
             let labels = join("labels");
@@ -406,7 +417,9 @@ pub fn cmd_pr(repo_path: &Path, args: &PrArgs) -> Result<()> {
             };
             println!(
                 "mergeable: {mergeable} ({})   approvals: {}",
-                pr.get("merge_status").and_then(Value::as_str).unwrap_or("n/a"),
+                pr.get("merge_status")
+                    .and_then(Value::as_str)
+                    .unwrap_or("n/a"),
                 n(&pr, "approvals")
             );
             if let Some(sha) = pr.get("merge_commit_sha").and_then(Value::as_str) {
@@ -419,7 +432,13 @@ pub fn cmd_pr(repo_path: &Path, args: &PrArgs) -> Result<()> {
                 print_comments(&forge, &format!("/pulls/{number}/comments"))?;
             }
         }
-        PrAction::Create { title, head, base, head_repo, body } => {
+        PrAction::Create {
+            title,
+            head,
+            base,
+            head_repo,
+            body,
+        } => {
             let head = match head {
                 Some(h) => h.clone(),
                 None => current_branch(&repo)?,
@@ -429,7 +448,11 @@ pub fn cmd_pr(repo_path: &Path, args: &PrArgs) -> Result<()> {
                 None => {
                     let meta = forge.api("GET", "", None)?;
                     let b = s(&meta, "default_branch");
-                    if b.is_empty() { "main".to_string() } else { b.to_string() }
+                    if b.is_empty() {
+                        "main".to_string()
+                    } else {
+                        b.to_string()
+                    }
                 }
             };
             let pr = forge.api(
@@ -444,10 +467,17 @@ pub fn cmd_pr(repo_path: &Path, args: &PrArgs) -> Result<()> {
                 })),
             )?;
             let number = n(&pr, "number");
-            println!("Opened pull request #{number}: {} ({head} -> {base})", s(&pr, "title"));
+            println!(
+                "Opened pull request #{number}: {} ({head} -> {base})",
+                s(&pr, "title")
+            );
             println!("{}", forge.web_url(&format!("pulls/{number}")));
         }
-        PrAction::Merge { number, strategy, message } => {
+        PrAction::Merge {
+            number,
+            strategy,
+            message,
+        } => {
             let out = forge.api(
                 "POST",
                 &format!("/pulls/{number}/merge"),
@@ -456,8 +486,16 @@ pub fn cmd_pr(repo_path: &Path, args: &PrArgs) -> Result<()> {
             let sha = s(&out, "merge_commit_sha");
             println!(
                 "Merged pull request #{number} ({}){}",
-                if s(&out, "kind").is_empty() { strategy.as_str() } else { s(&out, "kind") },
-                if sha.is_empty() { String::new() } else { format!(" as {}", &sha[..sha.len().min(12)]) }
+                if s(&out, "kind").is_empty() {
+                    strategy.as_str()
+                } else {
+                    s(&out, "kind")
+                },
+                if sha.is_empty() {
+                    String::new()
+                } else {
+                    format!(" as {}", &sha[..sha.len().min(12)])
+                }
             );
         }
         PrAction::Close { number } => {
@@ -479,7 +517,11 @@ pub fn cmd_pr(repo_path: &Path, args: &PrArgs) -> Result<()> {
         }
         PrAction::Diff { number, stat } => {
             let diff = forge.api("GET", &format!("/pulls/{number}/diff"), None)?;
-            let files = diff.get("files").and_then(Value::as_array).cloned().unwrap_or_default();
+            let files = diff
+                .get("files")
+                .and_then(Value::as_array)
+                .cloned()
+                .unwrap_or_default();
             if files.is_empty() {
                 println!("No changes.");
                 return Ok(());
@@ -524,13 +566,22 @@ pub fn cmd_pr(repo_path: &Path, args: &PrArgs) -> Result<()> {
                 &sha[..sha.len().min(12)],
                 s(&checks, "state")
             );
-            let runs = checks.get("check_runs").and_then(Value::as_array).cloned().unwrap_or_default();
+            let runs = checks
+                .get("check_runs")
+                .and_then(Value::as_array)
+                .cloned()
+                .unwrap_or_default();
             if runs.is_empty() {
                 println!("No check runs reported yet.");
             }
             for run in &runs {
                 let conclusion = run.get("conclusion").and_then(Value::as_str).unwrap_or("-");
-                println!("  {:<24} {:<12} {}", s(run, "name"), s(run, "status"), conclusion);
+                println!(
+                    "  {:<24} {:<12} {}",
+                    s(run, "name"),
+                    s(run, "status"),
+                    conclusion
+                );
                 if let Some(url) = run.get("details_url").and_then(Value::as_str) {
                     println!("  {:<24} {url}", "");
                 }

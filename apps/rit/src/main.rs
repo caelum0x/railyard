@@ -7,6 +7,7 @@ use std::io::{Read, Write};
 use std::path::PathBuf;
 
 mod forge_cli;
+mod import_cmd;
 
 use anyhow::{bail, Context, Result};
 use clap::{Args, Parser, Subcommand};
@@ -103,6 +104,19 @@ enum Command {
     /// Work with rithub pull requests: list, view, create, merge, close,
     /// reopen, comment, diff, checks.
     Pr(forge_cli::PrArgs),
+    /// Sign in to a rithub server once (browser, no token to paste); cached
+    /// and used automatically by every other command afterward.
+    Login(LoginArgs),
+    /// Bulk-move repositories from another forge onto rithub. Like `gh repo
+    /// import`, but server-side and for everything you own at once.
+    Import(import_cmd::ImportArgs),
+}
+
+#[derive(Args)]
+struct LoginArgs {
+    /// Rithub server to sign in to (default: rithub.dev).
+    #[arg(long)]
+    host: Option<String>,
 }
 
 #[derive(Args)]
@@ -428,6 +442,8 @@ fn run() -> Result<()> {
         Command::ServeHttp(args) => cmd_serve_http(args),
         Command::Issue(args) => forge_cli::cmd_issue(&cli.repo, args),
         Command::Pr(args) => forge_cli::cmd_pr(&cli.repo, args),
+        Command::Login(args) => rit::login::cmd_login(args.host.as_deref()),
+        Command::Import(args) => import_cmd::cmd_import(args),
     }
 }
 
@@ -1313,7 +1329,6 @@ fn cmd_log(cli: &Cli, args: &LogArgs) -> Result<()> {
     Ok(())
 }
 
-
 // --- remotes: clone / remote / fetch / pull / push ---------------------------
 
 #[derive(Args)]
@@ -1384,7 +1399,10 @@ fn clone_dir_name(url: &str) -> PathBuf {
 }
 
 fn cmd_clone(args: &CloneArgs) -> Result<()> {
-    let directory = args.directory.clone().unwrap_or_else(|| clone_dir_name(&args.url));
+    let directory = args
+        .directory
+        .clone()
+        .unwrap_or_else(|| clone_dir_name(&args.url));
     println!("Cloning into '{}'...", directory.display());
     let (_repo, report) = rit::remote::clone(&args.url, &directory, args.bare)?;
     if report.updated.is_empty() {
@@ -1426,7 +1444,10 @@ fn print_fetch(remote: &str, report: &rit::remote::FetchReport) {
         return;
     }
     for r in &report.updated {
-        let old = r.old.map(|o| o.to_string()[..8].to_string()).unwrap_or_else(|| "(new)".into());
+        let old = r
+            .old
+            .map(|o| o.to_string()[..8].to_string())
+            .unwrap_or_else(|| "(new)".into());
         println!(" {old}..{} {}", &r.new.to_string()[..8], r.local);
     }
     println!("Received {} object(s).", report.objects);
@@ -1493,7 +1514,9 @@ fn cmd_push(cli: &Cli, args: &PushArgs) -> Result<()> {
         .with_context(|| format!("opening repo at {}", cli.repo.display()))?;
     let mut refspecs: Vec<String> = if args.delete {
         if args.refspecs.is_empty() {
-            anyhow::bail!("--delete needs at least one ref name (e.g. `rit push origin --delete feature`)");
+            anyhow::bail!(
+                "--delete needs at least one ref name (e.g. `rit push origin --delete feature`)"
+            );
         }
         args.refspecs
             .iter()
@@ -1525,7 +1548,11 @@ fn cmd_push(cli: &Cli, args: &PushArgs) -> Result<()> {
     for report in reports.iter().filter(|r| !r.up_to_date) {
         match (report.old, report.new) {
             (_, None) => println!(" - [deleted] {}", report.remote_ref),
-            (None, Some(new)) => println!(" * [new] {} -> {}", &new.to_string()[..8], report.remote_ref),
+            (None, Some(new)) => println!(
+                " * [new] {} -> {}",
+                &new.to_string()[..8],
+                report.remote_ref
+            ),
             (Some(old), Some(new)) => println!(
                 "   {}..{} -> {} ({} object(s))",
                 &old.to_string()[..8],
@@ -1533,6 +1560,33 @@ fn cmd_push(cli: &Cli, args: &PushArgs) -> Result<()> {
                 report.remote_ref,
                 report.objects
             ),
+        }
+    }
+    // Keep a GitHub mirror in sync automatically, with zero extra steps: if
+    // this repo also has a remote literally named "github" (the convention
+    // `rit import`/a manual `rit remote add github ...` leaves behind), push
+    // the same refspecs there too via the system `git`. This intentionally
+    // shells out rather than using rit's own smart-HTTP client: GitHub isn't
+    // a rithub/Gitea server, and the system `git` already has working
+    // GitHub auth (SSH agent, or `gh`'s own credential helper from `gh auth
+    // login`) with no token handling for us to duplicate or store.
+    if rit::remote::list_remotes(&repo)
+        .map(|rs| rs.iter().any(|r| r.name == "github"))
+        .unwrap_or(false)
+    {
+        for refspec in &refspecs {
+            let status = std::process::Command::new("git")
+                .arg("-C")
+                .arg(&cli.repo)
+                .arg("push")
+                .arg("github")
+                .arg(refspec)
+                .status();
+            match status {
+                Ok(s) if s.success() => println!("github: pushed {refspec}"),
+                Ok(s) => eprintln!("rit: github push of {refspec} exited with {s} (not fatal; rithub push above still succeeded)"),
+                Err(e) => eprintln!("rit: could not run `git push github {refspec}`: {e} (not fatal)"),
+            }
         }
     }
     Ok(())

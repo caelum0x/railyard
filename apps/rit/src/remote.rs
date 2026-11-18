@@ -82,7 +82,10 @@ pub fn list_remotes(repo: &Repository) -> Result<Vec<Remote>> {
             }
         }
     }
-    Ok(out.into_iter().map(|(name, url)| Remote { name, url }).collect())
+    Ok(out
+        .into_iter()
+        .map(|(name, url)| Remote { name, url })
+        .collect())
 }
 
 /// Look up one remote by name.
@@ -90,7 +93,9 @@ pub fn get_remote(repo: &Repository, name: &str) -> Result<Remote> {
     list_remotes(repo)?
         .into_iter()
         .find(|r| r.name == name)
-        .ok_or_else(|| anyhow!("no such remote '{name}' (add one with `rit remote add {name} <url>`)"))
+        .ok_or_else(|| {
+            anyhow!("no such remote '{name}' (add one with `rit remote add {name} <url>`)")
+        })
 }
 
 fn validate_remote_name(name: &str) -> Result<()> {
@@ -125,7 +130,10 @@ pub fn add_remote(repo: &Repository, name: &str, url: &str) -> Result<Remote> {
         file,
         "[remote \"{name}\"]\n\turl = {stored}\n\tfetch = +refs/heads/*:refs/remotes/{name}/*\n"
     )?;
-    Ok(Remote { name: name.to_string(), url: stored })
+    Ok(Remote {
+        name: name.to_string(),
+        url: stored,
+    })
 }
 
 /// Remove a remote's config section (its remote-tracking refs are left as-is).
@@ -161,29 +169,44 @@ pub fn remove_remote(repo: &Repository, name: &str) -> Result<()> {
 /// Where a remote lives.
 enum Endpoint {
     Local(PathBuf),
-    Http { base: String, auth: Option<(String, String)> },
+    Http {
+        base: String,
+        auth: Option<(String, String)>,
+    },
     /// `dest` is `[user@]host`; `path` is the repository path on the server.
-    Ssh { dest: String, port: Option<u16>, path: String },
+    Ssh {
+        dest: String,
+        port: Option<u16>,
+        path: String,
+    },
 }
 
 /// Parse an SSH remote: `ssh://[user@]host[:port]/path` or scp-style
 /// `[user@]host:path`. Returns `None` when `url` is not an SSH remote.
 fn parse_ssh(url: &str) -> Result<Option<Endpoint>> {
     let url = url.trim();
-    if let Some(rest) = url.strip_prefix("ssh://").or_else(|| url.strip_prefix("git+ssh://")) {
+    if let Some(rest) = url
+        .strip_prefix("ssh://")
+        .or_else(|| url.strip_prefix("git+ssh://"))
+    {
         let (authority, path) = rest
             .split_once('/')
             .ok_or_else(|| anyhow!("ssh remote URL has no repository path"))?;
         let (dest, port) = match authority.rsplit_once(':') {
-            Some((d, p)) if !p.is_empty() && p.chars().all(|c| c.is_ascii_digit()) => {
-                (d.to_string(), Some(p.parse::<u16>().context("invalid ssh port")?))
-            }
+            Some((d, p)) if !p.is_empty() && p.chars().all(|c| c.is_ascii_digit()) => (
+                d.to_string(),
+                Some(p.parse::<u16>().context("invalid ssh port")?),
+            ),
             _ => (authority.to_string(), None),
         };
         if dest.is_empty() || dest.starts_with('-') {
             bail!("invalid ssh host in remote URL");
         }
-        return Ok(Some(Endpoint::Ssh { dest, port, path: normalize_repo_path(path)? }));
+        return Ok(Some(Endpoint::Ssh {
+            dest,
+            port,
+            path: normalize_repo_path(path)?,
+        }));
     }
     if url.contains("://") {
         return Ok(None);
@@ -217,7 +240,11 @@ fn normalize_repo_path(path: &str) -> Result<String> {
     {
         bail!("invalid repository path in ssh remote URL");
     }
-    Ok(if path.ends_with(".git") { path.to_string() } else { format!("{path}.git") })
+    Ok(if path.ends_with(".git") {
+        path.to_string()
+    } else {
+        format!("{path}.git")
+    })
 }
 
 /// Read one pkt-line (raw, including its length header) from `reader`.
@@ -270,8 +297,14 @@ fn ssh_session(
     let mut child = cmd
         .spawn()
         .with_context(|| format!("running {program} (install OpenSSH to use ssh remotes)"))?;
-    let mut stdout = child.stdout.take().ok_or_else(|| anyhow!("ssh stdout unavailable"))?;
-    let mut stdin = child.stdin.take().ok_or_else(|| anyhow!("ssh stdin unavailable"))?;
+    let mut stdout = child
+        .stdout
+        .take()
+        .ok_or_else(|| anyhow!("ssh stdout unavailable"))?;
+    let mut stdin = child
+        .stdin
+        .take()
+        .ok_or_else(|| anyhow!("ssh stdin unavailable"))?;
 
     let mut advertisement = Vec::new();
     loop {
@@ -292,7 +325,9 @@ fn ssh_session(
         Some(body) => {
             stdin.write_all(body).context("sending request over ssh")?;
             drop(stdin);
-            stdout.read_to_end(&mut response).context("reading ssh response")?;
+            stdout
+                .read_to_end(&mut response)
+                .context("reading ssh response")?;
         }
         None => {
             // Nothing wanted: end the session politely with a flush.
@@ -303,7 +338,9 @@ fn ssh_session(
     }
     let status = child.wait().context("waiting for ssh")?;
     if advertisement.is_empty() && !status.success() {
-        bail!("ssh remote {dest}:{path} failed ({status}); check your ssh key and repository access");
+        bail!(
+            "ssh remote {dest}:{path} failed ({status}); check your ssh key and repository access"
+        );
     }
     Ok((advertisement, response))
 }
@@ -353,11 +390,23 @@ fn resolve_endpoint(url: &str) -> Result<Endpoint> {
                 .or_else(|| std::env::var("RIT_USERNAME").ok())
                 .unwrap_or_else(|| "token".to_string());
             auth = Some((user, token));
+        } else {
+            // No env override: fall back to a `rit login` session cached for
+            // this host, so push/fetch/pull/clone just work with zero
+            // per-command setup once the user has logged in once.
+            auth = crate::login::stored_credential(host);
         }
     }
     let path = path.trim_end_matches('/');
-    let path = if path.ends_with(".git") { path.to_string() } else { format!("{path}.git") };
-    Ok(Endpoint::Http { base: format!("{scheme}://{host}/{path}"), auth })
+    let path = if path.ends_with(".git") {
+        path.to_string()
+    } else {
+        format!("{path}.git")
+    };
+    Ok(Endpoint::Http {
+        base: format!("{scheme}://{host}/{path}"),
+        auth,
+    })
 }
 
 fn percent_decode(s: &str) -> String {
@@ -406,16 +455,26 @@ fn http_request(
     let in_path = temp_path("in");
     let mut config = format!("url = {}\n", curl_quote(url));
     if let Some((user, pass)) = auth {
-        config.push_str(&format!("user = {}\n", curl_quote(&format!("{user}:{pass}"))));
+        config.push_str(&format!(
+            "user = {}\n",
+            curl_quote(&format!("{user}:{pass}"))
+        ));
     }
     let mut cmd = Command::new("curl");
-    cmd.args(["--silent", "--show-error", "--proto", "=http,https", "--max-redirs", "0"])
-        .args(["-H", &format!("Accept: {accept}")])
-        .args(["-H", "Git-Protocol: version=0"])
-        .args(["-A", "rit/0.1"])
-        .arg("-o")
-        .arg(&out_path)
-        .args(["-w", "%{http_code}", "-K", "-"]);
+    cmd.args([
+        "--silent",
+        "--show-error",
+        "--proto",
+        "=http,https",
+        "--max-redirs",
+        "0",
+    ])
+    .args(["-H", &format!("Accept: {accept}")])
+    .args(["-H", "Git-Protocol: version=0"])
+    .args(["-A", "rit/0.1"])
+    .arg("-o")
+    .arg(&out_path)
+    .args(["-w", "%{http_code}", "-K", "-"]);
     if let Some((content_type, data)) = body {
         std::fs::write(&in_path, data).context("staging request body")?;
         cmd.args(["-X", "POST", "-H", &format!("Content-Type: {content_type}")])
@@ -444,7 +503,10 @@ fn http_request(
             String::from_utf8_lossy(&output.stderr).trim()
         );
     }
-    let status: u16 = String::from_utf8_lossy(&output.stdout).trim().parse().unwrap_or(0);
+    let status: u16 = String::from_utf8_lossy(&output.stdout)
+        .trim()
+        .parse()
+        .unwrap_or(0);
     Ok((status, response))
 }
 
@@ -475,7 +537,9 @@ fn parse_advertisement(bytes: &[u8]) -> Result<Advertisement> {
         .map_err(|e| anyhow!("malformed ref advertisement: {e}"))?;
     let mut adv = Advertisement::default();
     for line in lines {
-        let PacketLine::Data(data) = line else { continue };
+        let PacketLine::Data(data) = line else {
+            continue;
+        };
         let text = String::from_utf8_lossy(&data);
         let text = text.trim_end_matches('\n');
         if text.starts_with("# service=") {
@@ -492,7 +556,9 @@ fn parse_advertisement(bytes: &[u8]) -> Result<Advertisement> {
                 .iter()
                 .find_map(|c| c.strip_prefix("symref=HEAD:").map(str::to_string));
         }
-        let Some((hex, name)) = refpart.split_once(' ') else { continue };
+        let Some((hex, name)) = refpart.split_once(' ') else {
+            continue;
+        };
         if hex == ZERO_OID || name.ends_with("^{}") {
             continue;
         }
@@ -531,7 +597,11 @@ fn discover(endpoint: &Endpoint, service: &str) -> Result<Advertisement> {
 }
 
 fn open_local(path: &Path) -> Result<Repository> {
-    let git_dir = if path.join("HEAD").exists() { path.to_path_buf() } else { path.join(".git") };
+    let git_dir = if path.join("HEAD").exists() {
+        path.to_path_buf()
+    } else {
+        path.join(".git")
+    };
     Repository::open_git_dir(&git_dir)
         .with_context(|| format!("opening local remote {}", path.display()))
 }
@@ -565,7 +635,10 @@ fn fetch_into(
 ) -> Result<FetchReport> {
     let endpoint = resolve_endpoint(url)?;
     let adv = discover(&endpoint, "git-upload-pack")?;
-    let mut report = FetchReport { head_symref: adv.head_symref.clone(), ..FetchReport::default() };
+    let mut report = FetchReport {
+        head_symref: adv.head_symref.clone(),
+        ..FetchReport::default()
+    };
 
     let targets: Vec<(String, ObjectId)> = adv
         .refs
@@ -578,11 +651,20 @@ fn fetch_into(
     }
 
     let odb = repo.odb();
-    let mut wants: Vec<ObjectId> = targets.iter().map(|(_, oid)| *oid).filter(|oid| !odb.contains(oid)).collect();
+    let mut wants: Vec<ObjectId> = targets
+        .iter()
+        .map(|(_, oid)| *oid)
+        .filter(|oid| !odb.contains(oid))
+        .collect();
     wants.sort();
     wants.dedup();
     // Haves: remote tips we already hold — the server is guaranteed to know them.
-    let haves: Vec<ObjectId> = adv.refs.iter().map(|(_, oid)| *oid).filter(|oid| odb.contains(oid)).collect();
+    let haves: Vec<ObjectId> = adv
+        .refs
+        .iter()
+        .map(|(_, oid)| *oid)
+        .filter(|oid| odb.contains(oid))
+        .collect();
 
     let mut tx = ReceiveTransaction::begin(repo, ReceiveLimits::default())?;
     if !wants.is_empty() {
@@ -628,7 +710,11 @@ fn fetch_into(
             new: Some(*new),
             allow_non_fast_forward: true,
         });
-        report.updated.push(FetchedRef { local: local.clone(), old, new: *new });
+        report.updated.push(FetchedRef {
+            local: local.clone(),
+            old,
+            new: *new,
+        });
     }
     if updates.is_empty() {
         return Ok(report);
@@ -669,7 +755,10 @@ fn strip_nak(response: &[u8]) -> Result<&[u8]> {
         }
         let payload = String::from_utf8_lossy(&rest[4..len]);
         if payload.starts_with("ERR ") {
-            bail!("remote error: {}", payload.trim_start_matches("ERR ").trim());
+            bail!(
+                "remote error: {}",
+                payload.trim_start_matches("ERR ").trim()
+            );
         }
         offset += len;
     }
@@ -680,7 +769,8 @@ pub fn fetch(repo: &Repository, remote: &str) -> Result<FetchReport> {
     let remote_cfg = get_remote(repo, remote)?;
     let name = remote_cfg.name.clone();
     fetch_into(repo, &remote_cfg.url, &move |r: &str| {
-        r.strip_prefix("refs/heads/").map(|b| format!("refs/remotes/{name}/{b}"))
+        r.strip_prefix("refs/heads/")
+            .map(|b| format!("refs/remotes/{name}/{b}"))
     })
 }
 
@@ -688,7 +778,10 @@ pub fn fetch(repo: &Repository, remote: &str) -> Result<FetchReport> {
 /// configure `origin`, and (non-bare) check out the remote's default branch.
 pub fn clone(url: &str, directory: &Path, bare: bool) -> Result<(Repository, FetchReport)> {
     if directory.exists() && std::fs::read_dir(directory)?.next().is_some() {
-        bail!("destination path '{}' already exists and is not empty", directory.display());
+        bail!(
+            "destination path '{}' already exists and is not empty",
+            directory.display()
+        );
     }
     let endpoint = resolve_endpoint(url)?;
     let adv = discover(&endpoint, "git-upload-pack")?;
@@ -709,7 +802,11 @@ pub fn clone(url: &str, directory: &Path, bare: bool) -> Result<(Repository, Fet
     add_remote(&repo, "origin", url)?;
     let report = fetch_into(&repo, url, &|r: &str| {
         if let Some(b) = r.strip_prefix("refs/heads/") {
-            Some(if bare { format!("refs/heads/{b}") } else { format!("refs/remotes/origin/{b}") })
+            Some(if bare {
+                format!("refs/heads/{b}")
+            } else {
+                format!("refs/remotes/origin/{b}")
+            })
         } else if r.starts_with("refs/tags/") {
             Some(r.to_string())
         } else {
@@ -720,7 +817,8 @@ pub fn clone(url: &str, directory: &Path, bare: bool) -> Result<(Repository, Fet
     if !bare {
         let tracking = format!("refs/remotes/origin/{default_branch}");
         if let Ok(tip) = repo.refs().resolve(&tracking) {
-            repo.refs().compare_and_swap(&format!("refs/heads/{default_branch}"), None, tip)?;
+            repo.refs()
+                .compare_and_swap(&format!("refs/heads/{default_branch}"), None, tip)?;
             let tree = repo.commit(&tip)?.tree;
             repo.checkout_tree(tree)?;
         }
@@ -800,7 +898,9 @@ pub fn push(repo: &Repository, remote: &str, refspec: &str, force: bool) -> Resu
                 .refs()
                 .resolve(tag_ref)
                 .with_context(|| format!("resolving tag '{tag_ref}'"))?,
-            None => repo.resolve(&src).with_context(|| format!("resolving '{src}'"))?,
+            None => repo
+                .resolve(&src)
+                .with_context(|| format!("resolving '{src}'"))?,
         };
         let dst = if dst.starts_with("refs/") {
             dst
@@ -814,7 +914,13 @@ pub fn push(repo: &Repository, remote: &str, refspec: &str, force: bool) -> Resu
 
     let old = adv.refs.iter().find(|(n, _)| *n == dst).map(|(_, o)| *o);
     if old == new {
-        return Ok(PushReport { remote_ref: dst, old, new, objects: 0, up_to_date: true });
+        return Ok(PushReport {
+            remote_ref: dst,
+            old,
+            new,
+            objects: 0,
+            up_to_date: true,
+        });
     }
     if let (Some(_), Some(_)) = (old, new) {
         if dst.starts_with("refs/tags/") && !force {
@@ -827,7 +933,12 @@ pub fn push(repo: &Repository, remote: &str, refspec: &str, force: bool) -> Resu
                 bail!("the remote {dst} has commits you do not have; run `rit fetch {remote}` and merge first");
             }
             if !force
-                && !crate::fsck::is_ancestor(repo.odb(), old, new, crate::fsck::ConnectivityLimits::default())?
+                && !crate::fsck::is_ancestor(
+                    repo.odb(),
+                    old,
+                    new,
+                    crate::fsck::ConnectivityLimits::default(),
+                )?
             {
                 bail!("rejected: {dst} is not a fast-forward (fetch and merge, or pass --force)");
             }
@@ -837,8 +948,10 @@ pub fn push(repo: &Repository, remote: &str, refspec: &str, force: bool) -> Resu
     let mut body = Vec::new();
     let command = format!(
         "{} {} {dst}\0report-status\n",
-        old.map(|o| o.to_string()).unwrap_or_else(|| ZERO_OID.to_string()),
-        new.map(|o| o.to_string()).unwrap_or_else(|| ZERO_OID.to_string()),
+        old.map(|o| o.to_string())
+            .unwrap_or_else(|| ZERO_OID.to_string()),
+        new.map(|o| o.to_string())
+            .unwrap_or_else(|| ZERO_OID.to_string()),
     );
     body.extend(pkt(&command)?);
     body.extend_from_slice(b"0000");
@@ -865,7 +978,9 @@ pub fn push(repo: &Repository, remote: &str, refspec: &str, force: bool) -> Resu
                 RECEIVE_PACK_CAPABILITIES,
                 PacketLineLimits::default(),
                 ReceiveLimits::default(),
-                ReceivePackPolicy { allow_non_fast_forward: force },
+                ReceivePackPolicy {
+                    allow_non_fast_forward: force,
+                },
             )?
             .response
         }
@@ -899,7 +1014,13 @@ pub fn push(repo: &Repository, remote: &str, refspec: &str, force: bool) -> Resu
             }
         }
     }
-    Ok(PushReport { remote_ref: dst, old, new, objects, up_to_date: false })
+    Ok(PushReport {
+        remote_ref: dst,
+        old,
+        new,
+        objects,
+        up_to_date: false,
+    })
 }
 
 /// `rit push --tags`: push every local tag the remote does not already have at
@@ -929,7 +1050,9 @@ fn check_report_status(response: &[u8], dst: &str) -> Result<()> {
     let mut unpack_ok = false;
     let mut ref_ok = false;
     for line in lines {
-        let PacketLine::Data(data) = line else { continue };
+        let PacketLine::Data(data) = line else {
+            continue;
+        };
         let text = String::from_utf8_lossy(&data).trim_end().to_string();
         if let Some(rest) = text.strip_prefix("unpack ") {
             if rest != "ok" {
@@ -1003,9 +1126,12 @@ pub fn forge_repo(url: &str) -> Result<ForgeRepo> {
         Endpoint::Ssh { dest, path, .. } => {
             let host = dest.rsplit_once('@').map_or(dest.as_str(), |(_, h)| h).to_string();
             let (_, org, repo) = split_org_repo(&path)?;
-            let auth = std::env::var("RIT_TOKEN").ok().map(|token| {
-                (std::env::var("RIT_USERNAME").unwrap_or_else(|_| "token".to_string()), token)
-            });
+            let auth = std::env::var("RIT_TOKEN")
+                .ok()
+                .map(|token| {
+                    (std::env::var("RIT_USERNAME").unwrap_or_else(|_| "token".to_string()), token)
+                })
+                .or_else(|| crate::login::stored_credential(&host));
             Ok(ForgeRepo {
                 api_base: override_base.unwrap_or_else(|| format!("https://{host}")),
                 org,
@@ -1035,7 +1161,10 @@ impl ForgeRepo {
         sub: &str,
         body: Option<&serde_json::Value>,
     ) -> Result<serde_json::Value> {
-        let url = format!("{}/api/orgs/{}/repos/{}{sub}", self.api_base, self.org, self.repo);
+        let url = format!(
+            "{}/api/orgs/{}/repos/{}{sub}",
+            self.api_base, self.org, self.repo
+        );
         let payload = body.map(serde_json::to_vec).transpose()?;
         let (status, response) = api_request(method, &url, self.auth.as_ref(), payload.as_deref())?;
         let parsed: serde_json::Value = if response.iter().all(|b| b.is_ascii_whitespace()) {
@@ -1071,16 +1200,26 @@ fn api_request(
     let in_path = temp_path("api-in");
     let mut config = format!("url = {}\n", curl_quote(url));
     if let Some((user, pass)) = auth {
-        config.push_str(&format!("user = {}\n", curl_quote(&format!("{user}:{pass}"))));
+        config.push_str(&format!(
+            "user = {}\n",
+            curl_quote(&format!("{user}:{pass}"))
+        ));
     }
     let mut cmd = Command::new("curl");
-    cmd.args(["--silent", "--show-error", "--proto", "=http,https", "--max-redirs", "0"])
-        .args(["-X", method])
-        .args(["-H", "Accept: application/json"])
-        .args(["-A", "rit/0.1"])
-        .arg("-o")
-        .arg(&out_path)
-        .args(["-w", "%{http_code}", "-K", "-"]);
+    cmd.args([
+        "--silent",
+        "--show-error",
+        "--proto",
+        "=http,https",
+        "--max-redirs",
+        "0",
+    ])
+    .args(["-X", method])
+    .args(["-H", "Accept: application/json"])
+    .args(["-A", "rit/0.1"])
+    .arg("-o")
+    .arg(&out_path)
+    .args(["-w", "%{http_code}", "-K", "-"]);
     if let Some(data) = body {
         std::fs::write(&in_path, data).context("staging request body")?;
         cmd.args(["-H", "Content-Type: application/json"])
@@ -1103,8 +1242,14 @@ fn api_request(
     let response = std::fs::read(&out_path).unwrap_or_default();
     let _ = std::fs::remove_file(&out_path);
     if !output.status.success() {
-        bail!("request to {url} failed: {}", String::from_utf8_lossy(&output.stderr).trim());
+        bail!(
+            "request to {url} failed: {}",
+            String::from_utf8_lossy(&output.stderr).trim()
+        );
     }
-    let status: u16 = String::from_utf8_lossy(&output.stdout).trim().parse().unwrap_or(0);
+    let status: u16 = String::from_utf8_lossy(&output.stdout)
+        .trim()
+        .parse()
+        .unwrap_or(0);
     Ok((status, response))
 }

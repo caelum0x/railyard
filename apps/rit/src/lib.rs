@@ -67,6 +67,7 @@ pub mod fsck;
 pub mod headers;
 pub mod http;
 pub mod index;
+pub mod login;
 pub mod merge;
 pub mod merge_cmd;
 pub mod object;
