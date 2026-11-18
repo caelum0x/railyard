@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What to Use When GitHub Is Down: A Real Alternative, Set Up Before You Need It — Rithub</title>
+<meta name="description" content="GitHub outages stop every team that depends on it at once. Here's what a real fallback looks like: a self-hosted mirror you can push and pull from the moment GitHub goes down.">
+<link rel="canonical" href="https://rithub.dev/assets/seo/github-down-alternative.html">
+<link rel="stylesheet" href="/assets/css/railyard-brand.css">
+<style>
+  body{max-width:760px;margin:0 auto;padding:32px 20px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;line-height:1.6;color:#1a1a1a}
+  h1{font-size:28px;margin-bottom:8px}
+  h2{font-size:20px;margin-top:40px}
+  .answer{font-size:18px;padding:16px;border-left:3px solid #444;background:#f6f6f6}
+  .cta{display:inline-block;margin-top:16px;margin-right:12px;padding:12px 20px;background:#1a1a1a;color:#fff;text-decoration:none;border-radius:4px}
+  .cta.secondary{background:#fff;color:#1a1a1a;border:1px solid #1a1a1a}
+  table{width:100%;border-collapse:collapse;margin-top:16px}
+  th,td{text-align:left;padding:8px 10px;border-bottom:1px solid #ddd;vertical-align:top;font-size:14px}
+  th{font-size:13px;text-transform:uppercase;letter-spacing:.03em;color:#555}
+  code{background:#f0f0f0;padding:2px 5px;border-radius:3px;font-size:14px}
+  pre{background:#f0f0f0;padding:12px;border-radius:4px;overflow-x:auto}
+  ol li, ul li{margin-bottom:8px}
+  footer{margin-top:60px;font-size:13px;opacity:.7}
+  footer a{margin-right:4px}
+</style>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "What should I actually switch to when GitHub goes down?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "A git remote you already control and already have synced \u2014 not a hosted platform someone else can also go down, since any third-party host serving millions of repos from shared infrastructure can have the same kind of outage GitHub just had. A self-hosted mirror on something like Rithub stays up independent of GitHub's status."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Can I set this up during an outage, or does it need to exist beforehand?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "It genuinely needs to exist beforehand to be useful mid-outage, because setting it up requires cloning from GitHub itself \u2014 if GitHub is unreachable you can't create the mirror at that exact moment. The fix is a five-minute one-time setup done while GitHub is up, so the alternative is already there and in sync the next time it isn't."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does a mirror replace GitHub, or just cover outages?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Either, depending on how you use it. Some teams keep it purely as an outage fallback (push to GitHub normally, mirror stays in sync, switch only during an incident); others move primary work over entirely once they've confirmed it covers their workflow. Both start from the same one-time mirror-push setup."
+      }
+    }
+  ]
+}
+</script>
+<script>
+(function () {
+  try {
+    var ua = navigator.userAgent || '';
+    var isAutomated =
+      navigator.webdriver === true ||
+      /HeadlessChrome|Headless Chrome|Playwright|Puppeteer/i.test(ua);
+    var optedOut = window.localStorage && window.localStorage.getItem('rithub.qa.optout') === '1';
+    window.__rithubInsightsSkip = isAutomated || optedOut;
+  } catch (e) {
+    window.__rithubInsightsSkip = false;
+  }
+  window.rithubInsightsFilter = function (type, payload) {
+    return window.__rithubInsightsSkip ? null : payload;
+  };
+})();
+</script>
+<script defer src="https://insights.ereboslab.com/s.js" data-site="s_FLXojc0pSLRIIJ6ndYp0p-li" data-before-send="rithubInsightsFilter"></script>
+</head>
+<body>
+
+<h1>What to Use When GitHub Is Down</h1>
+<p class="answer">A git remote you already control, already synced, and ready before the outage — not something you can set up mid-incident, since creating it requires reaching GitHub in the first place. Check <a href="/assets/seo/is-github-down.html">live GitHub status</a> first if you're wondering right now.</p>
+
+<h2>Why a GitHub outage stops everyone at once</h2>
+<p>GitHub serves millions of repositories from one shared platform. An incident on their side affects every account at the same time, and there's nothing an individual team can do to speed up GitHub's own recovery — you're waiting on someone else's infrastructure, on someone else's timeline.</p>
+
+<h2>The real fix: set the alternative up now, while GitHub is up</h2>
+<pre>git clone --mirror https://github.com/you/your-repo.git
+cd your-repo.git
+git push --mirror https://rithub.dev/you/your-repo.git</pre>
+<p>That's the entire one-time setup. From then on, a quick <code>git fetch</code> / mirror re-push keeps the Rithub copy current, and during any future GitHub outage your team pushes and pulls against the remote that's actually reachable:</p>
+<pre>git remote add rithub https://rithub.dev/you/your-repo.git
+git push rithub main
+git pull rithub main</pre>
+
+<h2>What moves automatically, what doesn't</h2>
+<table>
+  <tr><th>Moves with a mirror push</th><th>Needs separate handling</th></tr>
+  <tr><td>Full commit history, every branch, every tag</td><td>Open issues and pull request threads</td></tr>
+  <tr><td>Git objects and refs exactly as they exist on GitHub</td><td>GitHub Actions run history</td></tr>
+</table>
+<p>For the issue/PR side specifically, see <a href="/assets/seo/migrate-github-issues-and-pull-requests.html">migrating GitHub issues and pull requests</a>.</p>
+
+<h2>Why self-hosted instead of a second hosted platform</h2>
+<p>Switching from one third-party host to another just swaps which company's outage you're exposed to next. A self-hosted git server like Rithub only goes down if your own server does — infrastructure you control directly, not a dependency on a second company's uptime.</p>
+
+<a class="cta" href="https://rithub.dev/user/sign_up">Sign up free</a><a class="cta secondary" href="https://rithub.dev/repo/migrate?service_type=2">Import from GitHub</a>
+
+
+<footer>Rithub — code hosting. More guides:
+<a href="/assets/seo/self-hosted-github-alternative.html">self-hosted GitHub alternative</a> ·
+<a href="/assets/seo/github-account-flagged-move-repos.html">GitHub account flagged? move your repos</a> ·
+<a href="/assets/seo/migrate-from-github-to-self-hosted-git.html">migrate from GitHub to self-hosted git</a> ·
+<a href="/assets/seo/github-actions-alternative-self-hosted.html">GitHub Actions alternative, self-hosted</a> ·
+<a href="/assets/seo/gitlab-alternative-self-hosted.html">GitLab alternative, self-hosted</a> ·
+<a href="/assets/seo/bitbucket-alternative.html">Bitbucket alternative</a> ·
+<a href="/assets/seo/private-git-hosting-free.html">private git hosting, free</a> ·
+<a href="/assets/seo/github-flagged-emergency-checklist.html">GitHub flagged: emergency checklist</a> ·
+<a href="/assets/seo/git-hosting-with-ci-runners.html">git hosting with built-in CI runners</a> ·
+<a href="/assets/seo/github-to-rithub-migration-checklist.html">GitHub to Rithub migration checklist</a> ·
+<a href="/assets/seo/rithub-vs-github.html">Rithub vs GitHub</a> ·
+<a href="/assets/seo/move-from-github-5-minutes.html">move from GitHub in 5 minutes</a> ·
+<a href="/assets/seo/is-github-down.html">is GitHub down right now?</a> ·
+<a href="/assets/seo/code-not-used-for-ai-training.html">git hosting that doesn't train AI on your code</a> ·
+<a href="/assets/seo/github-copilot-training-opt-out.html">opt out of GitHub Copilot training</a> ·
+<a href="/assets/seo/github-per-seat-pricing-alternative.html">alternative to GitHub's per-seat pricing</a> ·
+<a href="/assets/seo/gitlab-alternative-free-private-repos.html">GitLab alternative with free private repos</a> ·
+<a href="/assets/seo/codeberg-alternative.html">Codeberg alternative</a> ·
+<a href="/assets/seo/migrate-github-issues-and-pull-requests.html">migrate GitHub issues and pull requests</a>.
+</footer>
+</body>
+</html>
