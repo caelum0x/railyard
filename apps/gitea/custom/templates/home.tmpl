@@ -4,21 +4,34 @@
   "{{AppName}}" / "startpage.install_desc" (Go/Docker/Raspberry Pi) marketing
   copy. Rewritten 2026-11-17 per the owner's Apple-design pass
   (plans/gtm/APPLE-DESIGN-RULES-2026-11-17.md): one headline, one subline,
-  two icon-only buttons, a real product screenshot, no self-host claims,
-  no invented numbers. base/head and base/footer hooks are unchanged so the
-  page keeps the normal <head>/nav/footer chrome.
+  a real product screenshot, no self-host claims, no invented numbers.
+  base/head and base/footer hooks are unchanged so the page keeps the
+  normal <head>/nav/footer chrome.
+
+  2026-11-18 (PH-launch funnel fix): real traffic measurement
+  (plans/railyard.md, "biggest drop is home→/user/sign_up click-through")
+  showed only ~3% of real homepage visitors ever opened the sign-up page.
+  The two hero actions were icon-only circles (person-add / GitHub mark)
+  with no visible label, just an aria-label + title tooltip a mobile
+  visitor never sees. Same root cause and same fix already shipped and
+  owner-approved for the nav CTAs in commit 765a46c6 ("visible Sign
+  up/Sign in header CTAs ... as an explicit exception to the icon-only
+  nav chrome rule") — applying the identical explicit-exception pattern
+  here, since the hero buttons are the actual primary conversion surface,
+  not just the nav. Subline now also states in one line what Rithub is
+  (a git host), not just the value prop.
 */}}
 {{template "base/head" .}}
 <div role="main" aria-label="{{ctx.Locale.Tr "home"}}" class="page-content rithub-home">
 	<section class="rithub-hero">
 		<h1 class="rithub-hero-title">Host your code. Leave GitHub whenever you want.</h1>
-		<p class="rithub-hero-sub">Private repos, packages and CI — under one account you control.</p>
+		<p class="rithub-hero-sub">Rithub is Git hosting — private repos, packages and CI, under one account you control.</p>
 		<div class="rithub-hero-actions">
-			<a class="rithub-icon-btn rithub-icon-btn-primary" href="{{AppSubUrl}}/user/sign_up" aria-label="{{ctx.Locale.Tr "sign_up"}}" title="{{ctx.Locale.Tr "sign_up"}}">
-				{{svg "octicon-person-add" 20}}
+			<a class="rithub-cta-btn rithub-cta-btn-primary" href="{{AppSubUrl}}/user/sign_up" title="Create a free Rithub account">
+				{{svg "octicon-person-add" 18}}<span>Sign up free</span>
 			</a>
-			<a class="rithub-icon-btn" href="{{AppSubUrl}}/repo/migrate?service_type=2" aria-label="Import from GitHub" title="Import from GitHub">
-				{{svg "octicon-mark-github" 20}}
+			<a class="rithub-cta-btn" href="{{AppSubUrl}}/repo/migrate?service_type=2" title="Import an existing GitHub repository">
+				{{svg "octicon-mark-github" 18}}<span>Import from GitHub</span>
 			</a>
 		</div>
 	</section>
