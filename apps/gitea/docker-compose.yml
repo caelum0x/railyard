@@ -176,7 +176,9 @@ services:
       GITEA__service__DISABLE_REGISTRATION: ${GITEA_DISABLE_REGISTRATION:-false}
       GITEA__service__REGISTER_EMAIL_CONFIRM: "false"
       GITEA__service__ENABLE_CAPTCHA: "true"
-      GITEA__service__CAPTCHA_TYPE: image
+      GITEA__service__CAPTCHA_TYPE: ${GITEA_CAPTCHA_TYPE:-cfturnstile}
+      GITEA__service__CF_TURNSTILE_SITEKEY: ${GITEA_CF_TURNSTILE_SITEKEY:-}
+      GITEA__service__CF_TURNSTILE_SECRET: ${GITEA_CF_TURNSTILE_SECRET:-}
       GITEA__service__REQUIRE_CAPTCHA_FOR_LOGIN: "false"
       GITEA__openid__ENABLE_OPENID_SIGNIN: "false"
       GITEA__mailer__ENABLED: "false"
