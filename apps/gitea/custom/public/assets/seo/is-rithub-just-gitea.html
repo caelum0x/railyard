@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Is Rithub Just Gitea? — Rithub</title>
+<meta name="description" content="Yes, Rithub runs on Gitea's open-source engine — here is exactly what that means, what Rithub adds on top, and why that's a reason to trust it more, not less.">
+<link rel="canonical" href="https://rithub.dev/assets/seo/is-rithub-just-gitea.html">
+<link rel="stylesheet" href="/assets/css/railyard-brand.css">
+<style>
+  body{max-width:760px;margin:0 auto;padding:32px 20px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;line-height:1.6;color:#1a1a1a}
+  h1{font-size:28px;margin-bottom:8px}
+  h2{font-size:20px;margin-top:40px}
+  .answer{font-size:18px;padding:16px;border-left:3px solid #444;background:#f6f6f6}
+  .cta{display:inline-block;margin-top:16px;padding:12px 20px;background:#1a1a1a;color:#fff;text-decoration:none;border-radius:4px}
+  table{width:100%;border-collapse:collapse;margin-top:16px}
+  th,td{text-align:left;padding:8px 10px;border-bottom:1px solid #ddd;vertical-align:top}
+  th{font-size:13px;text-transform:uppercase;letter-spacing:.03em;color:#555}
+  code{background:#f0f0f0;padding:2px 5px;border-radius:3px;font-size:14px}
+  pre{background:#f0f0f0;padding:12px;border-radius:4px;overflow-x:auto}
+  ol li, ul li{margin-bottom:8px}
+  footer{margin-top:60px;font-size:13px;opacity:.7}
+</style>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Is Rithub just Gitea with a different name?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Rithub runs on Gitea, the open-source (MIT-licensed) self-hosted git server, yes — we don't hide that. On top of Gitea's engine, Rithub adds its own hosted instance at rithub.dev, a GitHub-specific migration path, built-in Actions-compatible CI runners already configured, and a dedicated social layer (Ritgram) that Gitea itself doesn't ship."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Why use Rithub instead of self-hosting Gitea myself?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Running Gitea yourself means you provision a server, configure TLS, set up backups, wire up CI runners, and keep it patched. Rithub is that same engine already running, already patched, with CI runners already wired up and a GitHub importer ready to use — the trade-off is hosting it on our infrastructure instead of your own."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does using open-source Gitea underneath make Rithub less trustworthy?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "The opposite: Gitea's code is public and has been reviewed by a large open-source community for years, so Rithub isn't running unaudited custom git-hosting software. Being built on a proven open-source core is a reason to trust the plumbing more, not a reason to distrust the product built on top of it."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What does Rithub add that plain Gitea doesn't have out of the box?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "A one-click GitHub migration form, pre-wired Actions-compatible CI runners (act_runner), a public explore page of real repos at rithub.dev, and Ritgram, a social/profile layer for developer accounts that sits alongside the git host itself."
+      }
+    }
+  ]
+}
+</script>
+<script>
+(function () {
+  try {
+    var ua = navigator.userAgent || '';
+    var isAutomated =
+      navigator.webdriver === true ||
+      /HeadlessChrome|Headless Chrome|Playwright|Puppeteer/i.test(ua);
+    var optedOut = window.localStorage && window.localStorage.getItem('rithub.qa.optout') === '1';
+    window.__rithubInsightsSkip = isAutomated || optedOut;
+  } catch (e) {
+    window.__rithubInsightsSkip = false;
+  }
+  window.rithubInsightsFilter = function (type, payload) {
+    return window.__rithubInsightsSkip ? null : payload;
+  };
+})();
+</script>
+<script defer src="https://insights.ereboslab.com/s.js" data-site="s_FLXojc0pSLRIIJ6ndYp0p-li" data-before-send="rithubInsightsFilter"></script>
+</head>
+<body>
+
+<h1>Is Rithub just Gitea?</h1>
+<p class="answer"><strong>Yes — Rithub runs on Gitea, the open-source, MIT-licensed self-hosted git server, and we're not hiding that.</strong> What Rithub adds on top: a hosted, already-running instance at <code>rithub.dev</code>, a one-click GitHub migration path, pre-wired Actions-compatible CI runners, and Ritgram, a social/profile layer Gitea itself doesn't ship. If you'd spot a <code>theme-gitea-auto</code> CSS class or a Gitea credit in a footer and wonder — this page is the honest answer before you have to ask.</p>
+
+<h2>What's Gitea, and what's Rithub</h2>
+<table>
+<tr><th>Layer</th><th>What it is</th></tr>
+<tr><td>Engine</td><td>Gitea — open-source, MIT-licensed, the same git-hosting software thousands of self-hosted instances run</td></tr>
+<tr><td>Hosting</td><td>Rithub's own server, under our own domain — you don't provision, patch, or back it up yourself</td></tr>
+<tr><td>GitHub migration</td><td>Rithub-specific: a form that takes a GitHub clone URL and pulls the repo, with real commit history, in one click</td></tr>
+<tr><td>CI runners</td><td>Gitea Actions support exists in the engine; Rithub ships it already configured and running (<code>act_runner</code>), not left for you to set up</td></tr>
+<tr><td>Social layer</td><td>Ritgram — profiles, feed, and a Posts tab alongside the git host; not part of Gitea at all</td></tr>
+<tr><td>Branding/UI</td><td>Rithub's own theme and copy, built on Gitea's templates</td></tr>
+</table>
+
+<h2>Why that's a reason to trust it more</h2>
+<p>Gitea's codebase is public, has existed since 2016, and has been read, forked, and patched by a large open-source community the whole time. That's a different trust story than an unreviewed, closed, custom git-hosting backend — using a proven open-source core for the hardest, highest-stakes part (actually storing your git history safely) is the boring, correct choice, not a shortcut.</p>
+
+<h2>Why not just self-host Gitea yourself?</h2>
+<p>You can — Gitea is free and that path is completely legitimate. It means you provision a server, configure TLS, set up your own backups, and wire up CI runners by hand. Rithub is the same engine already running, already patched, with CI runners already wired and a GitHub importer ready — the trade-off is hosting on our infrastructure instead of your own, not a different git-hosting product underneath.</p>
+
+<h2>What we are not claiming</h2>
+<p>Rithub does not rewrite Gitea's core git-hosting code — it wouldn't make sense to reinvent battle-tested plumbing. What's genuinely ours: the hosted instance, the GitHub migration flow, the pre-wired CI runners, and Ritgram. We'd rather say that plainly than pretend Rithub was built from scratch.</p>
+
+<a class="cta" href="https://rithub.dev/explore/repos">See repositories already running on Rithub</a>
+
+<footer>Rithub — code hosting. More guides:
+<a href="/assets/seo/rithub-vs-github.html">Rithub vs GitHub</a> ·
+<a href="/assets/seo/self-hosted-github-alternative.html">self-hosted GitHub alternative</a> ·
+<a href="/assets/seo/gitlab-alternative-self-hosted.html">GitLab alternative, self-hosted</a> ·
+<a href="/assets/seo/bitbucket-alternative.html">Bitbucket alternative</a> ·
+<a href="/assets/seo/private-git-hosting-free.html">private git hosting, free</a> ·
+<a href="/assets/seo/git-hosting-with-ci-runners.html">git hosting with built-in CI runners</a> ·
+<a href="/assets/seo/move-from-github-5-minutes.html">move from GitHub in 5 minutes</a> ·
+<a href="/assets/seo/is-github-down.html">is GitHub down right now?</a>.
+</footer>
+</body>
+</html>
