@@ -53,8 +53,8 @@ function buildPrompt({ repoFullName, issueNumber, issueTitle, issueBody, fileLis
     "you cannot determine a safe concrete fix from the given context, make your " +
     "best real, reviewable attempt on the single most relevant file rather than " +
     "inventing unrelated files or doing nothing. Only create a new file if the " +
-    "issue clearly calls for one that does not exist yet. Call the propose_fix " +
-    "tool exactly once with your answer.";
+    "issue clearly calls for one that does not exist yet. You MUST answer only " +
+    "by calling the propose_fix tool exactly once -- never reply with plain text.";
 
   const user =
     `Repo: ${repoFullName} (default branch: ${defaultBranch})\n\n` +
@@ -81,8 +81,14 @@ export async function proposeFix(input) {
         max_tokens: 4096,
         system,
         messages: [{ role: "user", content: user }],
+        // Forced tool_choice ("tool"/"any") 400s on current models (e.g.
+        // claude-sonnet-4-6) -- confirmed live 2026-11-19. Use "auto" + an
+        // explicit system-prompt instruction instead (see the system prompt
+        // above). Not using strict:true: FIX_SCHEMA's minItems/maxItems on
+        // the `files` array aren't in the subset strict mode allows (also
+        // confirmed live -- 400 "property 'maxItems' is not supported").
         tools: [{ name: "propose_fix", description: "Return the proposed fix for this issue.", input_schema: FIX_SCHEMA }],
-        tool_choice: { type: "tool", name: "propose_fix" },
+        tool_choice: { type: "auto" },
       }),
       signal: controller.signal,
     });
