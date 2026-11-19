@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Turn a GitHub Issue Into a Pull Request, Automatically — Rithub</title>
+<meta name="description" content="Label an issue 'agent' on Rithub and it opens a pull request that closes it — a built-in issue-to-PR loop, plus a native MCP endpoint for Claude Code, Cursor, and Codex to do the same by hand.">
+<link rel="canonical" href="https://rithub.dev/assets/seo/github-issue-to-pull-request-ai-agent.html">
+<link rel="stylesheet" href="/assets/css/railyard-brand.css">
+<style>
+  body{max-width:760px;margin:0 auto;padding:32px 20px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;line-height:1.6;color:#1a1a1a}
+  h1{font-size:28px;margin-bottom:8px}
+  h2{font-size:20px;margin-top:40px}
+  .answer{font-size:18px;padding:16px;border-left:3px solid #444;background:#f6f6f6}
+  .cta{display:inline-block;margin-top:16px;margin-right:12px;padding:12px 20px;background:#1a1a1a;color:#fff;text-decoration:none;border-radius:4px}
+  .cta.secondary{background:#fff;color:#1a1a1a;border:1px solid #1a1a1a}
+  table{width:100%;border-collapse:collapse;margin-top:16px}
+  th,td{text-align:left;padding:8px 10px;border-bottom:1px solid #ddd;vertical-align:top;font-size:14px}
+  th{font-size:13px;text-transform:uppercase;letter-spacing:.03em;color:#555}
+  code{background:#f0f0f0;padding:2px 5px;border-radius:3px;font-size:14px}
+  pre{background:#f0f0f0;padding:12px;border-radius:4px;overflow-x:auto}
+  ol li, ul li{margin-bottom:8px}
+  footer{margin-top:60px;font-size:13px;opacity:.7}
+  footer a{margin-right:4px}
+</style>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "How do I turn an issue into a pull request on Rithub?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Label the issue \"agent\" on a repo with the agent feature turned on. Rithub opens a pull request that closes the issue -- no separate bot account, Action, or webhook to wire up yourself."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Is this a GitHub Action I have to set up?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. On GitHub, this same loop needs a coding-agent integration (GitHub Copilot's coding agent, or a third-party Action + bot account) configured per repo. On Rithub it's a repo setting plus a label -- nothing to install."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Can I use my own AI coding agent instead of the built-in one?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes. Rithub exposes a native Model Context Protocol endpoint at https://rithub.dev/mcp. Point Claude Code, Cursor, or Codex at it with a repo-scoped token and it can read the issue, branch, commit, and open the pull request itself -- same end result, your choice of agent."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What can the agent's token actually touch?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Whatever scope you mint it with at rithub.dev/agent-tokens -- one repo, and one of read / pr / full. A pr-scope token is rejected server-side if it tries to merge or change settings, so an issue-to-PR agent never has more reach than opening the PR."
+      }
+    }
+  ]
+}
+</script>
+<script defer src="https://insights.ereboslab.com/s.js" data-site="s_FLXojc0pSLRIIJ6ndYp0p-li"></script>
+</head>
+<body>
+
+<h1>Turn a GitHub Issue Into a Pull Request, Automatically</h1>
+<p class="answer">On Rithub, label an issue <code>agent</code> and it opens a pull request that closes it — a built-in issue-to-PR loop, no bot account or Action to configure. Prefer your own agent? Point <a href="/mcp-docs">Claude Code, Cursor, or Codex</a> at Rithub's native MCP endpoint and it can do the same thing by hand, scoped to exactly one repo.</p>
+
+<h2>Why this usually needs setup elsewhere</h2>
+<p>Turning an issue into a working pull request is a real, common workflow now — GitHub's own Copilot coding agent does it when you assign an issue to it, and several open-source projects (orchestrator agents, webhook-triggered coding bots) exist to do the same thing against any repo. All of them need something configured first: a coding-agent subscription, a bot account, a webhook, or a CI job that watches for a label.</p>
+
+<h2>What's built in on Rithub</h2>
+<table>
+<tr><th>Step</th><th>What happens</th></tr>
+<tr><td>1</td><td>Open an issue, describe the fix</td></tr>
+<tr><td>2</td><td>Add the <code>agent</code> label (once per repo: turn the feature on in repo settings)</td></tr>
+<tr><td>3</td><td>Rithub opens a pull request against the issue</td></tr>
+<tr><td>4</td><td>Merging the PR closes the issue, same as any normal pull request</td></tr>
+</table>
+
+<h2>Or drive it yourself with an MCP agent</h2>
+<p>If you'd rather keep a specific coding agent in the loop end to end, mint a repo-scoped token at <a href="/agent-tokens">rithub.dev/agent-tokens</a> (pick <code>pr</code> scope: branches, commits, pull requests, issues, comments — no merge, no settings) and point your agent's MCP client at <code>https://rithub.dev/mcp</code>:</p>
+<pre>claude mcp add --transport http rithub https://rithub.dev/mcp --header "Authorization: Bearer &lt;token&gt;"</pre>
+<p>From there the agent can read the issue, branch, commit, and open the PR itself — the same loop, with whichever coding agent you already use.</p>
+
+<h2>What we're not claiming</h2>
+<p>This isn't a bigger agent-tooling ecosystem than GitHub's — Copilot's coding agent and the third-party orchestrators have more surface area today. What's real on Rithub: the issue-to-PR loop is a repo setting, not an integration project, and the MCP endpoint is live and scope-fenced, not a demo.</p>
+
+<a class="cta" href="https://rithub.dev/agent-tokens">Mint a scoped agent token</a>
+<a class="cta secondary" href="https://rithub.dev/repo/migrate?service_type=2">Import a repo from GitHub</a>
+
+<footer>Rithub — code hosting. More guides:
+<a href="/assets/seo/github-agent-tokens-too-broad.html">GitHub tokens are too broad for AI agents</a> ·
+<a href="/assets/seo/rithub-vs-github.html">Rithub vs GitHub</a> ·
+<a href="/assets/seo/code-not-used-for-ai-training.html">code not used for AI training</a> ·
+<a href="/assets/seo/private-git-hosting-free.html">private git hosting, free</a> ·
+<a href="/assets/seo/github-to-rithub-migration-checklist.html">GitHub to Rithub migration checklist</a>.
+</footer>
+</body>
+</html>

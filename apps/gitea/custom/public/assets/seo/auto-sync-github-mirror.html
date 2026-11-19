@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Keep a GitHub Repo Automatically Mirrored, No Script to Run — Rithub</title>
+<meta name="description" content="Open-source mirror tools exist, but they're something you self-host and babysit. Rithub's one-click GitHub import creates a mirror that re-syncs itself every 8 hours — nothing to run, nothing to maintain.">
+<link rel="canonical" href="https://rithub.dev/assets/seo/auto-sync-github-mirror.html">
+<link rel="stylesheet" href="/assets/css/railyard-brand.css">
+<style>
+  body{max-width:760px;margin:0 auto;padding:32px 20px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;line-height:1.6;color:#1a1a1a}
+  h1{font-size:28px;margin-bottom:8px}
+  h2{font-size:20px;margin-top:40px}
+  .answer{font-size:18px;padding:16px;border-left:3px solid #444;background:#f6f6f6}
+  .cta{display:inline-block;margin-top:16px;margin-right:12px;padding:12px 20px;background:#1a1a1a;color:#fff;text-decoration:none;border-radius:4px}
+  .cta.secondary{background:#fff;color:#1a1a1a;border:1px solid #1a1a1a}
+  table{width:100%;border-collapse:collapse;margin-top:16px}
+  th,td{text-align:left;padding:8px 10px;border-bottom:1px solid #ddd;vertical-align:top;font-size:14px}
+  th{font-size:13px;text-transform:uppercase;letter-spacing:.03em;color:#555}
+  code{background:#f0f0f0;padding:2px 5px;border-radius:3px;font-size:14px}
+  pre{background:#f0f0f0;padding:12px;border-radius:4px;overflow-x:auto}
+  ol li, ul li{margin-bottom:8px}
+  footer{margin-top:60px;font-size:13px;opacity:.7}
+  footer a{margin-right:4px}
+</style>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "How do I keep a GitHub repo mirrored without running a script myself?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Import it into Rithub once (Import from GitHub, paste the clone URL). Rithub keeps that copy as a mirror and automatically re-syncs it from GitHub every 8 hours on its own -- there's no cron job, container, or script to keep running."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What's the difference versus a self-hosted mirror tool?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Self-hosted mirror tools and cron-based sync scripts work well, but you're the one running the container, the cron job, or the GitHub Action, and you own it if it breaks. Rithub's mirror sync runs on Rithub's own infrastructure -- you import once and the resync is Rithub's job, not yours."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does the mirror sync write anything back to GitHub?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. The sync only reads from GitHub -- it never pushes, comments, or changes anything on the GitHub side. GitHub stays exactly as it was; the Rithub copy is what updates."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Can I force a sync sooner than 8 hours?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes -- a repo owner can trigger a manual sync from the repository's own settings at any time; the 8-hour interval is just the automatic default."
+      }
+    }
+  ]
+}
+</script>
+<script defer src="https://insights.ereboslab.com/s.js" data-site="s_FLXojc0pSLRIIJ6ndYp0p-li"></script>
+</head>
+<body>
+
+<h1>Keep a GitHub Repo Automatically Mirrored</h1>
+<p class="answer">Import it into Rithub once and it stays a live mirror — re-synced from GitHub automatically every 8 hours, read-only, with nothing for you to run or maintain. No cron job, no container, no GitHub Action.</p>
+
+<h2>The usual way: a tool you run yourself</h2>
+<p>There are good open-source options for this already — projects built specifically to auto-sync GitHub repos into a self-hosted git server, or plain shell scripts with a cron entry that re-clone and force-push on a schedule. They work, but someone has to host the tool, keep its container or script running, and notice when a sync job silently stops.</p>
+
+<h2>What Rithub does instead</h2>
+<table>
+<tr><th>Step</th><th>What happens</th></tr>
+<tr><td>1</td><td>Import once: <a href="https://rithub.dev/repo/migrate?service_type=2">rithub.dev/repo/migrate</a>, paste the GitHub clone URL</td></tr>
+<tr><td>2</td><td>Rithub clones the full repo — history, branches, tags</td></tr>
+<tr><td>3</td><td>Rithub's own scheduler re-pulls from GitHub every 8 hours, automatically</td></tr>
+<tr><td>4</td><td>Need it sooner? Trigger a manual sync from the repo's own settings</td></tr>
+</table>
+<p>The sync only reads from GitHub. Nothing is pushed back, and nothing on the GitHub side changes.</p>
+
+<h2>When a mirror is the right tool</h2>
+<ul>
+<li>You want a reachable fallback for the next <a href="/assets/seo/github-down-alternative.html">GitHub outage</a> without babysitting a sync job</li>
+<li>You want to try Rithub against a real repo before deciding whether to move primary work over</li>
+<li>You want a second copy of history and code that updates itself, without owning the sync infrastructure</li>
+</ul>
+
+<a class="cta" href="https://rithub.dev/repo/migrate?service_type=2">Import a GitHub repo now</a>
+<a class="cta secondary" href="https://rithub.dev/user/sign_up">Sign up free</a>
+
+<footer>Rithub — code hosting. More guides:
+<a href="/assets/seo/github-down-alternative.html">what to use when GitHub is down</a> ·
+<a href="/assets/seo/move-from-github-5-minutes.html">move from GitHub in 5 minutes</a> ·
+<a href="/assets/seo/private-git-hosting-free.html">private git hosting, free</a> ·
+<a href="/assets/seo/is-github-down.html">is GitHub down right now?</a> ·
+<a href="/assets/seo/rithub-vs-github.html">Rithub vs GitHub</a>.
+</footer>
+</body>
+</html>
