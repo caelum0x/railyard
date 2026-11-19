@@ -18,6 +18,18 @@
        `retype` field stays present and still submits a real value, so
        server-side retype-must-match-password validation is untouched.
        User can still edit it manually if they want.
+
+  2026-11-19 (funnel fix #2): the 11-18 fix got more visitors to this
+  page, but real Caddy-log measurement today still found ~0 completed
+  sign-ups -- the stock upstream layout always renders the 4-field
+  manual form first and the (already-live, working) GitHub/Google OAuth
+  buttons last, below a divider, off-screen on first paint for most
+  visitors. Pure reorder, zero logic change: moved the
+  `user/auth/oauth_container` include (and its divider) to render
+  immediately after the header/note and before the manual fields, so
+  the one-click path is what a visitor actually sees first. Same
+  `$showOAuth2Methods` gate, same template, same form action/CSRF/
+  backend binding -- only its position in the DOM moved.
 -->
 <div class="ui container fluid{{if .LinkAccountMode}} icon{{end}}">
 	<h4 class="ui top attached header center">
@@ -35,6 +47,13 @@
 			{{.CsrfTokenHtml}}
 			{{if or (not .LinkAccountMode) (and .LinkAccountMode .LinkAccountModeRegister)}}
 			{{template "base/alert" .}}
+			{{end}}
+			{{/* "oauth_container" contains not only "oauth2" methods, but also "OIDC" and "SSPI" methods */}}
+			{{/* TODO: it seems that "EnableSSPI" is only set in "sign-in" handlers, but it should use the same logic to control its display */}}
+			{{$showOAuth2Methods := or .OAuth2Providers .EnableOpenIDSignIn .EnableSSPI}}
+			{{if $showOAuth2Methods}}
+				{{template "user/auth/oauth_container" .}}
+				<div class="divider divider-text">{{ctx.Locale.Tr "sign_in_or"}}</div>
 			{{end}}
 			{{if .DisableRegistration}}
 				<p>{{ctx.Locale.Tr "auth.disable_register_prompt"}}</p>
@@ -70,13 +89,6 @@
 						{{end}}
 					</button>
 				</div>
-			{{end}}
-			{{/* "oauth_container" contains not only "oauth2" methods, but also "OIDC" and "SSPI" methods */}}
-			{{/* TODO: it seems that "EnableSSPI" is only set in "sign-in" handlers, but it should use the same logic to control its display */}}
-			{{$showOAuth2Methods := or .OAuth2Providers .EnableOpenIDSignIn .EnableSSPI}}
-			{{if $showOAuth2Methods}}
-				<div class="divider divider-text">{{ctx.Locale.Tr "sign_in_or"}}</div>
-				{{template "user/auth/oauth_container" .}}
 			{{end}}
 		</form>
 	</div>

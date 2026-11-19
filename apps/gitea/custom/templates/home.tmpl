@@ -27,6 +27,20 @@
   theme-rithub.css for why. Points at the same live /mcp-docs page the
   rank-1 wedge (Rithub MCP endpoint, plans/railyard.md 2026-11-18) already
   shipped and the footer already links to.
+
+  2026-11-19 (funnel fix #2): real Caddy-log measurement (excluding bots/
+  scanners) found the home→sign_up CTA labels from the prior fix didn't
+  move the needle: ~80 unique real visitors hit "/" in a 4h window but
+  only ~2 ever reached /user/sign_up and only 1 ever hit /user/oauth2/*
+  — matches the owner's "no forms, one click" rule being violated: the
+  primary button sent people to a 4-field (username/email/password x2)
+  + Cloudflare Turnstile manual form, with the already-working GitHub/
+  Google OAuth (`gitea admin auth list` confirms both live) rendered
+  only as a secondary link at the bottom of that form. Swapped so the
+  true one-click path — GitHub OAuth sign-in, which also auto-imports
+  public repos via the existing oauth-auto-import cron — is the primary
+  hero button; manual email signup is now the secondary fallback for
+  visitors without GitHub.
 */}}
 {{template "base/head" .}}
 <div role="main" aria-label="{{ctx.Locale.Tr "home"}}" class="page-content rithub-home">
@@ -34,11 +48,11 @@
 		<h1 class="rithub-hero-title">Host your code. Leave GitHub whenever you want.</h1>
 		<p class="rithub-hero-sub">Rithub is Git hosting — private repos, packages and CI, under one account you control.</p>
 		<div class="rithub-hero-actions">
-			<a class="rithub-cta-btn rithub-cta-btn-primary" href="{{AppSubUrl}}/user/sign_up" title="Create a free Rithub account">
-				{{svg "octicon-person-add" 18}}<span>Sign up free</span>
+			<a class="rithub-cta-btn rithub-cta-btn-primary" href="{{AppSubUrl}}/user/oauth2/GitHub" title="Sign in with GitHub — one click, no form">
+				{{svg "octicon-mark-github" 18}}<span>Continue with GitHub</span>
 			</a>
-			<a class="rithub-cta-btn" href="{{AppSubUrl}}/repo/migrate?service_type=2" title="Import an existing GitHub repository">
-				{{svg "octicon-mark-github" 18}}<span>Import from GitHub</span>
+			<a class="rithub-cta-btn" href="{{AppSubUrl}}/user/sign_up" title="Create a free Rithub account with email">
+				{{svg "octicon-person-add" 18}}<span>Sign up with email</span>
 			</a>
 		</div>
 		<a class="rithub-hero-agent-link" href="/mcp-docs">
