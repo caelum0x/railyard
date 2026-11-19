@@ -1,0 +1,77 @@
+{{/*
+  Rithub "Bring your code" — the real fix for the 0-repo funnel gap found
+  2026-11-19 (plans/railyard.md): both real external signups (harish via
+  email, blenderwebservices via Google OAuth) landed with 0 repos and no
+  next step. New shared partial, included from two places so the content
+  only lives once:
+    - templates/user/dashboard/dashboard.tmpl — replaces the whole
+      (otherwise empty) dashboard for a signed-in user with 0 repos.
+    - templates/user/profile.tmpl — replaces the empty "Repositories" tab
+      when viewing your OWN profile with 0 repos (strangers viewing your
+      empty profile still see the stock "no repos" message, unchanged).
+
+  Three options, one screen, one click each where possible:
+    1. "Import from GitHub" -> {{AppSubUrl}}/user/oauth2/GitHub. Same
+       route used everywhere else on this site (home hero, sign_up). For
+       an ALREADY-signed-in user (which is always true here — this partial
+       only ever renders behind reqSignIn/a real profile view), Gitea's own
+       routers/web/auth/oauth.go SignInOAuthCallback takes the
+       `ctx.Doer != nil` branch and calls externalaccount.LinkAccountToUser
+       unconditionally — this is stock Gitea account-linking, already live,
+       zero code change needed. That's what makes this button correct for
+       email-signup (harish) and Google-signup (blenderwebservices) users
+       too, not just fresh GitHub sign-ins: clicking it links GitHub to
+       their EXISTING account, and the oauth-auto-import loop (scripts/
+       oauth-auto-import.sh) picks up the new external_login_user row and
+       imports their public repos automatically, same as a fresh GitHub
+       signup gets.
+    2. "Import by URL" — a single visible field (the clone URL) + one
+       button. Posts straight to the stock `/repo/migrate` POST route
+       (services/forms.MigrateRepoForm) with every other required field
+       (service, uid, mirror, repo_name) sent as a hidden input — repo_name
+       is derived from the pasted URL by a few lines of inline JS (last
+       path segment, `.git` suffix stripped, invalid chars replaced) so
+       the user only ever sees and types one field. service=1 is
+       structs.PlainGitService ("Git") — works with any host, not just
+       GitHub. mirror=true per the task: a continuously-synced mirror, not
+       a one-time copy.
+    3. "Start an empty repo" — plain link to the stock `/repo/create`
+       wizard. Not collapsed to one field on purpose: unlike the URL-paste
+       case there's no source value to derive a name from, and Gitea's own
+       create flow is already a native one-screen step, not a dead end.
+
+  No Go fork, no new routes — template + a few lines of unobtrusive inline
+  JS only, same intent as every other apps/gitea/custom override in this
+  repo (plans/OSS-ADOPTION-2026-10-15.md).
+*/}}
+<section class="rithub-bring-code">
+	<div class="rithub-bring-code-icon">{{svg "octicon-repo" 28}}</div>
+	<h2 class="rithub-bring-code-title">Bring your code to Rithub</h2>
+	<p class="rithub-bring-code-sub">Import an existing repo in one click, or start something new.</p>
+
+	<div class="rithub-bring-code-primary">
+		<a class="rithub-cta-btn rithub-cta-btn-primary" href="{{AppSubUrl}}/user/oauth2/GitHub" title="Import your GitHub repos — one click, no form">
+			{{svg "octicon-mark-github" 18}}<span>Import from GitHub</span>
+		</a>
+	</div>
+
+	<form class="rithub-bring-code-url-form" action="{{AppSubUrl}}/repo/migrate" method="post">
+		{{.CsrfTokenHtml}}
+		<input type="hidden" name="service" value="1">
+		<input type="hidden" name="uid" value="{{.SignedUser.ID}}">
+		<input type="hidden" name="mirror" value="true">
+		<input type="hidden" name="repo_name" id="rithub-bring-code-repo-name" value="imported-repo">
+		<label for="rithub-bring-code-url" class="rithub-bring-code-url-label">Import by URL</label>
+		<div class="rithub-bring-code-url-row">
+			{{svg "octicon-repo-clone" 16}}
+			<input id="rithub-bring-code-url" name="clone_addr" type="text" required
+				placeholder="https://github.com/owner/repo.git" autocomplete="off" autocapitalize="off" spellcheck="false"
+				oninput="(function(i){var n=document.getElementById('rithub-bring-code-repo-name');if(!n)return;var v=i.value.trim().replace(/\.git$/i,'');var seg=v.split('/').filter(Boolean).pop()||'';seg=seg.replace(/[^A-Za-z0-9_.-]/g,'-').slice(0,100);n.value=seg||'imported-repo';})(this)">
+			<button class="rithub-cta-btn" type="submit">Import</button>
+		</div>
+	</form>
+
+	<a class="rithub-bring-code-empty" href="{{AppSubUrl}}/repo/create">
+		{{svg "octicon-plus" 14}}<span>Start an empty repo</span>
+	</a>
+</section>

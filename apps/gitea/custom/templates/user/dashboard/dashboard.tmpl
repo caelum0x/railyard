@@ -1,0 +1,27 @@
+{{/*
+  Rithub override of Gitea's templates/user/dashboard/dashboard.tmpl
+  (upstream v1.23.8, verified byte-identical before this edit). Only
+  change: when the signed-in user has 0 repos, replace the whole page
+  (dashboard navbar + heatmap + feed + repo list — all of which would
+  render as empty chrome anyway) with the one-screen "Bring your code"
+  CTA (templates/shared/bring_your_code.tmpl). A user with >=1 repo sees
+  the exact stock dashboard, unchanged.
+  plans/railyard.md, 2026-11-19 ("bring-your-code" onboarding task).
+*/}}
+{{template "base/head" .}}
+<div role="main" aria-label="{{.Title}}" class="page-content dashboard feeds">
+	{{if eq .SignedUser.NumRepos 0}}
+		{{template "shared/bring_your_code" .}}
+	{{else}}
+		{{template "user/dashboard/navbar" .}}
+		<div class="ui container flex-container">
+			<div class="flex-container-main">
+				{{template "base/alert" .}}
+				{{template "user/heatmap" .}}
+				{{template "user/dashboard/feeds" .}}
+			</div>
+			{{template "user/dashboard/repolist" .}}
+		</div>
+	{{end}}
+</div>
+{{template "base/footer" .}}

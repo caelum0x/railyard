@@ -1,0 +1,31 @@
+# Rithub OAuth auto-import loop (plans/railyard.md, 2026-11-19
+# "bring-your-code" task). Replaces the deploy-user crontab's
+# `*/5 * * * * oauth-auto-import.sh` line -- that 5-minute tick could not
+# meet the "repo within 60 seconds of signup" goal. Runs the same script
+# every ~20s via scripts/oauth-auto-import-loop.sh; the script's own
+# flock + load1>=6/docker-build gate + DONE_FILE idempotency are
+# unchanged, this just polls far more often.
+#
+# Install (one-time, on railyard-box):
+#   sudo cp apps/gitea/deploy/rithub-oauth-auto-import.service /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now rithub-oauth-auto-import.service
+#   # then remove the old */5 cron line:
+#   sudo crontab -u deploy -l | grep -v oauth-auto-import.sh | sudo crontab -u deploy -
+
+[Unit]
+Description=Rithub OAuth auto-import loop (GitHub sign-in/link -> auto repo import, ~20s poll)
+After=docker.service
+Wants=docker.service
+
+[Service]
+Type=simple
+User=deploy
+ExecStart=/srv/railyard-gitea/scripts/oauth-auto-import-loop.sh
+Restart=always
+RestartSec=5
+StandardOutput=append:/var/log/rithub-oauth-auto-import.log
+StandardError=append:/var/log/rithub-oauth-auto-import.log
+
+[Install]
+WantedBy=multi-user.target
