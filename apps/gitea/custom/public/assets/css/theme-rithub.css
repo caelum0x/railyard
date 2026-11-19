@@ -835,3 +835,73 @@ input:focus, textarea:focus, .ui.form input:focus, .ui.form textarea:focus, .ui.
   .rithub-bring-code-url-row input { width: 100%; order: 2; margin-top: 6px; }
   .rithub-bring-code-url-row .rithub-cta-btn { order: 3; width: 100%; margin-top: 8px; }
 }
+
+/* ---- 2026-11-19: "what moves, what doesn't" import preview ----
+   Real user feedback (PremAnjwani, Product Hunt forum): shown right
+   before the GitHub button on the "Bring your code" screen, see
+   bring_your_code.tmpl's comment for the fact source. Icon-only rows,
+   neutral text, no colour-coding (avoids implying "warning" with red/
+   green on a page whose whole point is "this is safe"). */
+.rithub-import-preview {
+  text-align: left; margin: 0 0 28px; padding: 16px 18px;
+  background: var(--color-box-body); border: 1px solid var(--color-light-border);
+  border-radius: 12px;
+}
+.rithub-import-preview-title { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--color-text-light-2); margin-bottom: 10px; }
+.rithub-import-preview-row { display: flex; align-items: flex-start; gap: 10px; padding: 6px 0; font-size: 13px; line-height: 1.45; color: var(--color-text-light-1); }
+.rithub-import-preview-row svg { flex-shrink: 0; margin-top: 2px; color: var(--color-text-light-2); }
+.rithub-import-preview-row b { color: var(--color-text-dark); font-weight: 600; }
+
+/* ---- 2026-11-19: dashboard share card ----
+   "SHARE EVERYWHERE + REASONS TO SHARE", plans/growth-loops-2026-11-19.md.
+   One-time card, see share_card.tmpl for the localStorage gate. Same
+   icon-led, neutral + one accent, no-gradient language as the rest of
+   this file. */
+.rithub-share-card {
+  position: relative; max-width: 640px; margin: 20px auto 0; padding: 20px 44px 20px 20px;
+  display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+  background: var(--color-box-body); border: 1px solid var(--color-light-border);
+  border-radius: var(--border-radius-medium);
+}
+.rithub-share-card[hidden] { display: none; }
+.rithub-share-card-icon {
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  width: 36px; height: 36px; border-radius: 999px;
+  background: var(--color-secondary-alpha-20, var(--color-secondary)); color: var(--color-text-light-2);
+}
+.rithub-share-card-text { flex: 1 1 220px; min-width: 0; margin: 0; font-size: 14px; color: var(--color-text); }
+.rithub-share-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.rithub-share-btn {
+  display: flex; align-items: center; justify-content: center;
+  width: 32px; height: 32px; border-radius: 999px; flex-shrink: 0;
+  color: var(--color-text-light-2); background: transparent; border: 1px solid var(--color-light-border);
+  cursor: pointer; transition: background .15s, color .15s;
+}
+.rithub-share-btn:hover { background: var(--color-hover); color: var(--color-text); }
+.rithub-share-btn[data-copied] { color: var(--color-primary); border-color: var(--color-primary); }
+.rithub-share-card-dismiss {
+  position: absolute; top: 10px; right: 10px; display: flex; align-items: center; justify-content: center;
+  width: 24px; height: 24px; border-radius: 999px; border: none; background: transparent; color: var(--color-text-light-2);
+  cursor: pointer;
+}
+.rithub-share-card-dismiss:hover { background: var(--color-hover); color: var(--color-text); }
+@media (max-width: 560px) {
+  .rithub-share-card { margin: 16px 12px 0; }
+  .rithub-share-card-text { flex: 1 1 100%; }
+}
+
+/* ---- 2026-11-19: README badge popup (repo header) ----
+   Native <details>/<summary> disclosure, see repo/header.tmpl. Drop the
+   default marker/arrow so the summary reads as a plain icon button,
+   consistent with the other repo-buttons in this row. */
+.rithub-badge-details { position: relative; display: inline-block; }
+.rithub-badge-details > summary { list-style: none; cursor: pointer; }
+.rithub-badge-details > summary::-webkit-details-marker { display: none; }
+.rithub-badge-details > summary::marker { content: ""; }
+.rithub-badge-popup {
+  position: absolute; z-index: 20; top: calc(100% + 6px); right: 0; width: 260px;
+  padding: 14px; background: var(--color-body); border: 1px solid var(--color-light-border);
+  border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.12);
+}
+.rithub-badge-popup img { display: block; margin-bottom: 10px; }
+.rithub-badge-copy-row .js-rithub-badge-md { font-size: 11px; }

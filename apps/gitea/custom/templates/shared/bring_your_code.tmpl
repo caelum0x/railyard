@@ -43,11 +43,54 @@
   No Go fork, no new routes — template + a few lines of unobtrusive inline
   JS only, same intent as every other apps/gitea/custom override in this
   repo (plans/OSS-ADOPTION-2026-10-15.md).
+
+  2026-11-19 (real user feedback, PremAnjwani via the Product Hunt forum,
+  relayed by the owner): the thing that decides whether someone actually
+  clicks "Import from GitHub" is knowing it's reversible -- what moves,
+  what doesn't, whether their GitHub copy stays untouched. Added the
+  compact "what moves, what doesn't" preview below, right before the
+  GitHub button. Every fact in it is read straight from
+  scripts/lib/bulk-migrate.sh's real migrate request body (mirror=true,
+  mirror_interval=8h, wiki/issues/pull_requests/releases/labels/
+  milestones=true, GitHub repos read via affiliation=owner -- own repos,
+  not org/starred) -- not aspirational copy. "Not copied" (CI secrets,
+  webhooks, Actions settings) is true by omission: none of those fields
+  exist in that request body, and Gitea's migrate API never touches them.
+  "GitHub is only read, never changed" is true because every GitHub call
+  in that path is a read (git fetch + GET to api.github.com); nothing in
+  this flow ever pushes or writes back to GitHub. "Switch to a normal
+  repo later in Settings" was verified against the live container's own
+  bundled template (not just assumed from docs): repo/settings/
+  options.tmpl's convert-mirror-repo-modal is gated by
+  `{{if .Permission.IsOwner}}{{if .Repository.IsMirror}}`, i.e. it's a
+  real self-service repo-owner action (Settings tab itself only needs
+  `.Permission.IsAdmin`, which a repo's own owner always has on their own
+  repo) -- not a site-admin-only control.
 */}}
 <section class="rithub-bring-code">
 	<div class="rithub-bring-code-icon">{{svg "octicon-repo" 28}}</div>
 	<h2 class="rithub-bring-code-title">Bring your code to Rithub</h2>
 	<p class="rithub-bring-code-sub">Import an existing repo in one click, or start something new.</p>
+
+	<div class="rithub-import-preview">
+		<div class="rithub-import-preview-title">What moves, what doesn't</div>
+		<div class="rithub-import-preview-row">
+			<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"/></svg>
+			<span><b>Copied</b> — code + full history, wiki, issues, pull requests, releases, labels, milestones (repos you own)</span>
+		</div>
+		<div class="rithub-import-preview-row">
+			<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+			<span><b>How</b> — re-syncs from GitHub every 8 hours; GitHub is only read, never changed</span>
+		</div>
+		<div class="rithub-import-preview-row">
+			<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+			<span><b>Not copied</b> — CI secrets, webhooks, Actions settings</span>
+		</div>
+		<div class="rithub-import-preview-row">
+			<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+			<span><b>Reversible</b> — delete on Rithub anytime, your GitHub repo stays untouched; switch to a normal repo later in Settings</span>
+		</div>
+	</div>
 
 	<div class="rithub-bring-code-primary">
 		<a class="rithub-cta-btn rithub-cta-btn-primary" href="{{AppSubUrl}}/user/oauth2/GitHub" title="Import your GitHub repos — one click, no form">

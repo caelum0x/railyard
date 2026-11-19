@@ -26,36 +26,66 @@
 	{{if .ContextUser.Description}}
 		<meta property="og:description" content="{{StringUtils.EllipsisString .ContextUser.Description 300}}">
 	{{end}}
+	{{/* 2026-11-19 (share-loops #3): twitter:card was missing entirely on
+	     this branch, so X/Slack-style unfurlers that don't fall back to
+	     og:image alone showed no preview at all for a shared profile link.
+	     "summary" (not summary_large_image) since avatars are square, not
+	     a 1200x630 card. plans/growth-loops-2026-11-19.md Rithub row #3. */}}
+	<meta name="twitter:card" content="summary">
+	<meta name="twitter:title" content="{{.ContextUser.DisplayName}}">
+	<meta name="twitter:image" content="{{.ContextUser.AvatarLink ctx}}">
 {{else if .Repository}}
+	{{/* 2026-11-19 (share-loops #3): og:title/og:description were already
+	     set correctly per sub-page below, but no twitter: tags existed on
+	     this whole branch (repo/issue/diff pages) -- some unfurlers (X
+	     itself, several Slack-app configs) require an explicit
+	     twitter:card and don't always fall back to the bare og:* tags, so
+	     a shared repo/issue/PR/diff link could render with no card at
+	     all. Captured into $ogTitle/$ogDescription so the twitter: tags
+	     below stay byte-identical to whatever og: tags this sub-page
+	     already emits, instead of duplicating the branching.
+	     plans/growth-loops-2026-11-19.md Rithub row #3. */}}
+	{{$ogTitle := ""}}
+	{{$ogDescription := ""}}
 	{{if .Issue}}
+		{{$ogTitle = .Issue.Title}}
 		<meta property="og:title" content="{{.Issue.Title}}">
 		<meta property="og:url" content="{{.Issue.HTMLURL}}">
 		{{if .Issue.Content}}
-			<meta property="og:description" content="{{StringUtils.EllipsisString .Issue.Content 300}}">
+			{{$ogDescription = (StringUtils.EllipsisString .Issue.Content 300)}}
+			<meta property="og:description" content="{{$ogDescription}}">
 		{{end}}
 	{{else if or .PageIsDiff .IsViewFile}}
+		{{$ogTitle = .Title}}
 		<meta property="og:title" content="{{.Title}}">
 		<meta property="og:url" content="{{AppUrl}}{{.Link}}">
 		{{if and .PageIsDiff .Commit}}
 			{{- $commitMessageParts := StringUtils.Cut .Commit.Message "\n" -}}
 			{{- $commitMessageBody := index $commitMessageParts 1 -}}
 			{{- if $commitMessageBody -}}
-				<meta property="og:description" content="{{StringUtils.EllipsisString $commitMessageBody 300}}">
+				{{$ogDescription = (StringUtils.EllipsisString $commitMessageBody 300)}}
+				<meta property="og:description" content="{{$ogDescription}}">
 			{{- end -}}
 		{{end}}
 	{{else}}
+		{{$ogTitle = .Repository.Name}}
 		<meta property="og:title" content="{{.Repository.Name}}">
 		<meta property="og:url" content="{{.Repository.HTMLURL}}">
 		{{if .Repository.Description}}
-			<meta property="og:description" content="{{StringUtils.EllipsisString .Repository.Description 300}}">
+			{{$ogDescription = (StringUtils.EllipsisString .Repository.Description 300)}}
+			<meta property="og:description" content="{{$ogDescription}}">
 		{{end}}
 	{{end}}
 	<meta property="og:type" content="object">
-	{{if (.Repository.AvatarLink ctx)}}
-		<meta property="og:image" content="{{.Repository.AvatarLink ctx}}">
-	{{else}}
-		<meta property="og:image" content="{{.Repository.Owner.AvatarLink ctx}}">
+	{{$ogImage := (.Repository.AvatarLink ctx)}}
+	{{if not $ogImage}}
+		{{$ogImage = (.Repository.Owner.AvatarLink ctx)}}
 	{{end}}
+	<meta property="og:image" content="{{$ogImage}}">
+	<meta name="twitter:card" content="summary">
+	<meta name="twitter:title" content="{{if $ogTitle}}{{$ogTitle}}{{else}}{{.Repository.Name}}{{end}}">
+	{{if $ogDescription}}<meta name="twitter:description" content="{{$ogDescription}}">{{end}}
+	<meta name="twitter:image" content="{{$ogImage}}">
 {{else}}
 	<meta property="og:title" content="{{AppName}}">
 	<meta property="og:type" content="website">

@@ -84,6 +84,28 @@
 					{{if not $.DisableStars}}
 					{{template "repo/star_unstar" $}}
 					{{end}}
+					{{/* 2026-11-19 (share-loops): "hosted on Rithub" README badge, one-click
+					     copy markdown. Native <details>/<summary> disclosure -- no new JS,
+					     the copy button reuses the same data-clipboard-target global
+					     listener already wired on this page by repo/clone_panel.tmpl above.
+					     Badge SVG served from custom/public (bind-mounted to
+					     /data/gitea/public), so it is reachable at /assets/badge/... on
+					     every Rithub install without a new route.
+					     plans/growth-loops-2026-11-19.md Rithub row #2. */}}
+					<details class="rithub-badge-details">
+						<summary class="ui compact small basic button" data-tooltip-content="README badge" aria-label="README badge">
+							{{svg "octicon-link" 16}}
+						</summary>
+						<div class="rithub-badge-popup tw-text-left">
+							<img src="/assets/badge/hosted-on-rithub.svg" alt="hosted on Rithub" width="132" height="20">
+							<div class="ui input tiny action rithub-badge-copy-row">
+								<input id="rithub-badge-md-{{.ID}}" class="js-rithub-badge-md" value="[![hosted on Rithub](https://rithub.dev/assets/badge/hosted-on-rithub.svg)](https://rithub.dev/{{.FullName}}?ref={{.OwnerName}})" readonly>
+								<div class="ui small compact icon button" data-clipboard-target="#rithub-badge-md-{{.ID}}" data-tooltip-content="{{ctx.Locale.Tr "copy_url"}}">
+									{{svg "octicon-copy" 14}}
+								</div>
+							</div>
+						</div>
+					</details>
 					{{if and (not .IsEmpty) ($.Permission.CanRead ctx.Consts.RepoUnitTypeCode)}}
 						<div class="ui labeled button
 							{{if or (not $.IsSigned) (and (not $.CanSignedUserFork) (not $.UserAndOrgForks))}}

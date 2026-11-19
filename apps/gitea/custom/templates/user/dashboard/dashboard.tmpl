@@ -7,6 +7,14 @@
   CTA (templates/shared/bring_your_code.tmpl). A user with >=1 repo sees
   the exact stock dashboard, unchanged.
   plans/railyard.md, 2026-11-19 ("bring-your-code" onboarding task).
+
+  2026-11-19 (share-loops): added templates/shared/share_card — the
+  dashboard's own >=1-repo branch below IS "the first time a user has
+  >=1 imported repo" relative to the bring_your_code branch above, so
+  this is the one real trigger point for the share card described in
+  plans/growth-loops-2026-11-19.md. The card gates itself client-side
+  (localStorage) to show only once ever, so it's harmless on every later
+  dashboard visit too.
 */}}
 {{template "base/head" .}}
 <div role="main" aria-label="{{.Title}}" class="page-content dashboard feeds">
@@ -14,6 +22,7 @@
 		{{template "shared/bring_your_code" .}}
 	{{else}}
 		{{template "user/dashboard/navbar" .}}
+		{{template "shared/share_card" .}}
 		<div class="ui container flex-container">
 			<div class="flex-container-main">
 				{{template "base/alert" .}}
