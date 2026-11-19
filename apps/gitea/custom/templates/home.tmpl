@@ -41,6 +41,11 @@
   public repos via the existing oauth-auto-import cron — is the primary
   hero button; manual email signup is now the secondary fallback for
   visitors without GitHub.
+
+  2026-11-19 (PH social proof): Rithub launched on Product Hunt 2026-11-18
+  (producthunt.com/posts/rithub, launch id 1320215, live, 35 followers).
+  Added the official PH embed badge under the hero, small and calm,
+  linking to the real post with a utm tag. No invented vote counts.
 */}}
 {{template "base/head" .}}
 <div role="main" aria-label="{{ctx.Locale.Tr "home"}}" class="page-content rithub-home">
@@ -57,6 +62,9 @@
 		</div>
 		<a class="rithub-hero-agent-link" href="/mcp-docs">
 			{{svg "octicon-rocket" 14}}<span>Works with your coding agent</span>
+		</a>
+		<a class="rithub-ph-badge" href="https://www.producthunt.com/posts/rithub?utm_source=badge-featured&utm_medium=badge&utm_souce=badge-rithub" target="_blank" rel="noopener noreferrer">
+			<img src="https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1320215&theme=neutral" alt="Rithub — Own code host, move from GitHub in 5 minutes | Product Hunt" width="180" height="39" loading="lazy">
 		</a>
 	</section>
 	<section class="rithub-shot-frame">

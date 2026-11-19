@@ -452,6 +452,15 @@ input:focus, textarea:focus, .ui.form input:focus, .ui.form textarea:focus, .ui.
 @media (max-width: 600px) {
   .rithub-hero-agent-link { margin-bottom: 28px; }
 }
+/* ---- 2026-11-19: Product Hunt social proof badge ----
+   Small and calm, under the hero. Official PH embed-image badge, real
+   post (launch id 1320215, live 2026-11-18), no invented numbers. */
+.rithub-ph-badge { display: inline-block; margin-bottom: 56px; opacity: .85; transition: opacity .2s ease-out; }
+.rithub-ph-badge:hover { opacity: 1; }
+.rithub-ph-badge img { display: block; width: 180px; height: 39px; }
+@media (max-width: 600px) {
+  .rithub-ph-badge { margin-bottom: 28px; }
+}
 .rithub-shot-frame {
   border-radius: 20px; overflow: hidden; border: 1px solid var(--color-light-border);
   box-shadow: 0 24px 64px var(--color-shadow);
