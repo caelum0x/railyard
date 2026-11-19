@@ -82,7 +82,7 @@
 <body>
 
 <h1>Git Hosting That Doesn't Train AI On Your Code</h1>
-<p class="answer"><strong>Rithub does not use your repository contents to train AI models.</strong> There is no built-in Copilot-style feature reading your code, no pipeline sending it to a third-party AI provider, and rithub.dev's own <code>robots.txt</code> publishes an explicit <code>ai-train=no</code> content signal you can check yourself.</p>
+<p class="answer"><strong>Rithub does not use your repository contents to train AI models.</strong> There is no built-in Copilot-style feature reading your code by default, and rithub.dev's own <code>robots.txt</code> publishes an explicit <code>ai-train=no</code> content signal you can check yourself. The one exception, and it is opt-in per repository: if you turn on Rithub's agent feature for a repo, relevant file content from that repo is sent to Anthropic's API so an agent can draft a fix for a labelled issue -- that's inference to answer your request, not training, and it only happens for a repo you've explicitly enabled it on.</p>
 
 <h2>Why this is a real search, not a theoretical worry</h2>
 <ul>
@@ -93,8 +93,8 @@
 
 <h2>What's actually true about Rithub today</h2>
 <ul>
-  <li><strong>No AI feature in the product.</strong> Rithub ships git hosting, issues, pull requests, code review, webhooks, a package registry, and self-hosted CI runners -- no Copilot-style assistant reads your diffs or repository contents.</li>
-  <li><strong>No third-party AI integration.</strong> Repository contents are not forwarded to any external AI/ML provider by the platform.</li>
+  <li><strong>No AI feature reads your code by default.</strong> Rithub ships git hosting, issues, pull requests, code review, webhooks, a package registry, and self-hosted CI runners -- no Copilot-style assistant reads your diffs or repository contents unless you turn one on.</li>
+  <li><strong>One opt-in exception, scoped to one repo at a time.</strong> Rithub's agent feature (<a href="https://rithub.dev/mcp-docs">rithub.dev/mcp-docs</a>) can open pull requests against issues you label "agent" -- when you enable it on a specific repo, that repo's relevant files are sent to Anthropic's API for inference only, never for training, and never for a repo you haven't enabled it on. Off by default; nothing is sent anywhere until you flip it on.</li>
   <li><strong>A machine-readable signal, not just a sentence on a page.</strong> <a href="https://rithub.dev/robots.txt">rithub.dev/robots.txt</a> declares a <code>Content-Signal: ai-train=no</code> line any crawler, AI company, or auditor can read directly.</li>
   <li><strong>Self-hosting removes the question entirely.</strong> Rithub is open source (MIT); run your own copy and your repositories never reach rithub.dev's infrastructure at all.</li>
 </ul>
@@ -108,9 +108,9 @@
 
 <h2>Frequently asked questions</h2>
 <p><strong>Does Rithub use my code to train AI models?</strong><br>
-No -- no built-in AI feature, no third-party AI pipeline, and an explicit <code>ai-train=no</code> signal in robots.txt.</p>
+No -- never for training. Training itself doesn't happen anywhere in the product, and there's an explicit <code>ai-train=no</code> signal in robots.txt. Code only ever reaches an AI provider at all if you opt a repo into the agent feature, and even then it's one inference call to answer your issue, not training data.</p>
 <p><strong>Is this just a promise, or checkable?</strong><br>
-Checkable -- there's no AI feature to opt out of, and the content signal is published machine-readably at <a href="https://rithub.dev/robots.txt">rithub.dev/robots.txt</a>.</p>
+Checkable -- the agent feature is off by default and visible per repo in its settings (nothing silent), and the <code>ai-train=no</code> signal is published machine-readably at <a href="https://rithub.dev/robots.txt">rithub.dev/robots.txt</a>.</p>
 <p><strong>Does this hold for self-hosted copies too?</strong><br>
 Yes, more strongly -- your own server, nothing ever leaves it.</p>
 
