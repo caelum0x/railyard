@@ -10,6 +10,7 @@ import { config } from '../config/env';
 import * as twoFactorService from '../services/twoFactorService';
 import * as oauthService from '../services/oauthService';
 import { asyncHandler, Errors, ApiError } from '../middleware/errorHandler';
+import { cache } from '../services/redisService';
 
 // Production-grade bcrypt rounds
 const BCRYPT_ROUNDS = config.bcrypt.rounds;
@@ -703,6 +704,20 @@ export const authController = {
       prisma.account.deleteMany({ where: { userId } }),
       prisma.user.delete({ where: { id: userId } })
     ]);
+
+    // The public-profile/account GET routes are cached (cacheMiddleware,
+    // keyed by `cache:${req.originalUrl}:guest|${userId}`) with a TTL — with
+    // no invalidation here, a deleted user's profile (post counts included)
+    // kept being served as a stale 200 until the TTL expired. Confirmed live
+    // during the 2026-11-24 new-user walkthrough: GET /api/v1/users/:username
+    // still returned the full profile seconds after a real DELETE
+    // /api/v1/auth/account succeeded, until the Redis key was flushed by
+    // hand. Clear every cached response for this username now that the row
+    // is actually gone.
+    if (user.username) {
+      await cache.clear(`cache:/api/v1/users/${user.username}*`);
+      await cache.clear(`cache:/api/v1/accounts/${user.username}*`);
+    }
 
     logger.info(`Account deleted for user ${userId}`);
     res.json({ message: 'Account deleted successfully' });
