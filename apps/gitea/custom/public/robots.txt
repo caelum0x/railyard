@@ -5,6 +5,19 @@
 # 2026-11-17) while keeping that same content-signal policy text below.
 User-agent: *
 Allow: /
+# Mirrored third-party code (forks/, stars/) is not ours to index and was
+# drawing ~300 crawler req/min on 2 vCPU (2026-11-25). Expensive per-commit
+# views are blocked for the same reason.
+Disallow: /forks/
+Disallow: /stars/
+Disallow: /*/*/commit/
+Disallow: /*/*/commits/
+Disallow: /*/*/blame/
+Disallow: /*/*/archive/
+Disallow: /*/*/compare/
+Disallow: /*/*/raw/
+Disallow: /*/*/src/commit/
+Disallow: /*/*/actions
 Content-Signal: search=yes, ai-input=yes, ai-train=no
 
 Sitemap: https://rithub.dev/sitemap.xml
