@@ -46,6 +46,11 @@
   (producthunt.com/posts/rithub, launch id 1320215, live, 35 followers).
   Added the official PH embed badge under the hero, small and calm,
   linking to the real post with a utm tag. No invented vote counts.
+
+  2026-11-25: fixed the badge href to match PH's own official embed
+  markup exactly -- was linking to /posts/rithub with a typo'd
+  utm_souce param instead of /products/rithub?embed=true with
+  utm_campaign=badge-rithub. Image src/theme were already correct.
 */}}
 {{template "base/head" .}}
 <div role="main" aria-label="{{ctx.Locale.Tr "home"}}" class="page-content rithub-home">
@@ -63,7 +68,7 @@
 		<a class="rithub-hero-agent-link" href="/mcp-docs">
 			{{svg "octicon-rocket" 14}}<span>Works with your coding agent</span>
 		</a>
-		<a class="rithub-ph-badge" href="https://www.producthunt.com/posts/rithub?utm_source=badge-featured&utm_medium=badge&utm_souce=badge-rithub" target="_blank" rel="noopener noreferrer">
+		<a class="rithub-ph-badge" href="https://www.producthunt.com/products/rithub?embed=true&utm_source=badge-featured&utm_medium=badge&utm_campaign=badge-rithub" target="_blank" rel="noopener noreferrer">
 			<img src="https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1320215&theme=neutral" alt="Rithub — Own code host, move from GitHub in 5 minutes | Product Hunt" width="180" height="39" loading="lazy">
 		</a>
 	</section>
