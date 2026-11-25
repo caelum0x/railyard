@@ -88,19 +88,26 @@ services:
       GITEA__other__SHOW_FOOTER_TEMPLATE_LOAD_TIME: "false"
       GITEA__other__SHOW_FOOTER_POWERED_BY: "false"
       GITEA__other__SHOW_FOOTER_VERSION: "false"
-      GITEA__server__DOMAIN: ${GITEA_DOMAIN:-git.ereboslab.com}
-      GITEA__server__ROOT_URL: ${GITEA_ROOT_URL:-https://git.ereboslab.com/}
+      # NOTE 2026-11-25: live domain is rithub.dev (renamed from the
+      # original git.ereboslab.com deploy in deploy/RUNBOOK.md, a dated
+      # historical record left as-is). Defaults below match production
+      # (railyard-box's real .env already sets these; these are only the
+      # fallback if no .env is present).
+      GITEA__server__DOMAIN: ${GITEA_DOMAIN:-rithub.dev}
+      GITEA__server__ROOT_URL: ${GITEA_ROOT_URL:-https://rithub.dev/}
       # SSH_DOMAIN is deliberately a SEPARATE var from DOMAIN/ROOT_URL above:
       # DOMAIN is the Cloudflare-proxied (orange-cloud) public hostname, and
       # Cloudflare's proxy only forwards HTTP(S) (80/443) -- it does not
       # forward arbitrary TCP ports like 2222, so a clone URL built from
-      # DOMAIN (ssh://git@git.ereboslab.com:2222/...) times out for every
-      # end user even once the OCI security list + UFW allow 2222 inbound.
+      # DOMAIN (ssh://git@rithub.dev:2222/...) times out for every end user
+      # even once the OCI security list + UFW allow 2222 inbound.
       # Point this at a DNS-only (grey-cloud) A/AAAA record for the same box
-      # instead (e.g. git-ssh.ereboslab.com) -- confirmed 2026-10-25 by a
-      # real SSH push: hostname-through-Cloudflare timed out, the box's raw
-      # IP and a grey-cloud hostname both worked.
-      GITEA__server__SSH_DOMAIN: ${GITEA_SSH_DOMAIN:-git-ssh.ereboslab.com}
+      # instead (git-ssh.rithub.dev) -- confirmed by a real SSH push:
+      # hostname-through-Cloudflare timed out, the box's raw IP and the
+      # grey-cloud hostname both worked (same pattern first found 2026-10-25
+      # under the ereboslab.com name, re-confirmed 2026-11-25 under
+      # rithub.dev while fixing the HTTP 413 big-repo push failures).
+      GITEA__server__SSH_DOMAIN: ${GITEA_SSH_DOMAIN:-git-ssh.rithub.dev}
       # SSH_PORT is the port advertised in clone URLs / the UI; the container
       # itself always listens on :22 via the base image's passthrough OpenSSH
       # (the default — do NOT also set START_SSH_SERVER=true, Gitea's own
