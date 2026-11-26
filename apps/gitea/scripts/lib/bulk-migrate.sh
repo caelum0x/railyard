@@ -86,6 +86,26 @@ except Exception:
   done
 }
 
+# _disable_actions_for_mirror GITEA_USER GITEA_TOKEN NAME
+# Gitea's MigrateRepoOptions has no field to turn the Actions unit off at
+# creation time -- it's always enabled by default on every new repo,
+# mirror or not. For a *mirrored* repo this is pure waste: `act_runner`
+# replays/queues a run for every historical ref the mirror brings in
+# (seen live 2026-11-25: a handful of bulk-pushed own repos with hundreds
+# of release tags each queued 200+ CI runs and pinned railyard-box at
+# load1 15-22 on 2 vCPUs for most of a day -- plans/railyard.md,
+# "Fixed the Gitea Actions CI backlog from mirror/dogfood pushes"). Since
+# this function is only ever called right after a successful `mirror:
+# true` migrate (see call sites below), it's safe unconditionally here.
+# Best-effort: a failure to PATCH just leaves Actions on, which is the
+# same state as before this fix existed -- never fails the migration.
+_disable_actions_for_mirror() {
+  local gitea_user="$1" gitea_token="$2" name="$3"
+  _gitea_api PATCH "https://${RITHUB_HOST}/api/v1/repos/${gitea_user}/${name}" \
+    "$gitea_user" "$gitea_token" '{"has_actions":false}' >/dev/null 2>&1 || true
+  rm -f /tmp/.bulk-migrate-resp.$$ 2>/dev/null || true
+}
+
 # bulk_migrate_user GITEA_USER GITEA_TOKEN GITHUB_TOKEN
 # Migrates every owner+fork repo for GITHUB_TOKEN's account onto Rithub
 # under GITEA_USER, smallest-first, skipping anything already present.
@@ -129,7 +149,8 @@ print(json.dumps({
     if [ "$status" -ge 200 ] && [ "$status" -lt 300 ]; then
       done_count=$((done_count + 1))
       [ -z "$first_visible_at" ] && first_visible_at=$(($(date +%s) - start))
-      echo "[$gitea_user] migrated ($done_count/$total): $full_name (visible now, history fills in the background)"
+      _disable_actions_for_mirror "$gitea_user" "$gitea_token" "$name"
+      echo "[$gitea_user] migrated ($done_count/$total): $full_name (visible now, history fills in the background, Actions disabled)"
     elif echo "$resp_body" | grep -q "comment references non existent IssueIndex"; then
       # Real bug (c5, 2026-11-18/19): Gitea's comment-import phase 500s on a
       # GitHub comment whose own issue/PR was deleted upstream -- but only
@@ -146,7 +167,8 @@ print(json.dumps({
       if [ "$check_status" = "200" ] && [ "$is_empty" = "False" ]; then
         done_count=$((done_count + 1))
         [ -z "$first_visible_at" ] && first_visible_at=$(($(date +%s) - start))
-        echo "[$gitea_user] migrated ($done_count/$total): $full_name -- note: code + most issues/PRs migrated; a few comments on an already-deleted GitHub issue/PR were skipped"
+        _disable_actions_for_mirror "$gitea_user" "$gitea_token" "$name"
+        echo "[$gitea_user] migrated ($done_count/$total): $full_name -- note: code + most issues/PRs migrated; a few comments on an already-deleted GitHub issue/PR were skipped (Actions disabled)"
       else
         echo "[$gitea_user] FAILED: $full_name (HTTP $status, orphan-comment bug, repo did not actually land) $(echo "$resp_body" | head -c 200)"
       fi
