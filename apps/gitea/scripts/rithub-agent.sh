@@ -19,6 +19,7 @@ set -euo pipefail
 GITEA_CONTAINER="railyard-gitea-gitea-1"
 GITEA_DB_CONTAINER="railyard-gitea-gitea-postgres-1"
 RITHUB_HOST="${RITHUB_HOST:-rithub.dev}"
+RITHUB_API_BASE="${RITHUB_API_BASE:-http://127.0.0.1:3350}"
 LOCK_FILE="/var/lock/rithub-bulk-migrate.lock"
 
 gitea_user="${1:-}"
@@ -78,6 +79,6 @@ fi
 echo "On it — moving your GitHub repos onto Rithub now. This list updates as each one lands:"
 bulk_migrate_user "$gitea_user" "$gitea_token" "$github_token"
 
-token_id=$(curl -s -u "${gitea_user}:${gitea_token}" "https://${RITHUB_HOST}/api/v1/user/tokens" \
+token_id=$(curl -s --max-time 30 -u "${gitea_user}:${gitea_token}" "${RITHUB_API_BASE}/api/v1/user/tokens" \
   | python3 -c "import json,sys;[print(t['id']) for t in json.load(sys.stdin) if t['name'].startswith('agent-import')]" 2>/dev/null | tail -1)
-[ -n "$token_id" ] && curl -s -o /dev/null -u "${gitea_user}:${gitea_token}" -X DELETE "https://${RITHUB_HOST}/api/v1/user/tokens/$token_id" || true
+[ -n "$token_id" ] && curl -s --max-time 30 -o /dev/null -u "${gitea_user}:${gitea_token}" -X DELETE "${RITHUB_API_BASE}/api/v1/user/tokens/$token_id" || true

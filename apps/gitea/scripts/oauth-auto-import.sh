@@ -21,6 +21,7 @@ DONE_FILE="/var/lib/rithub/oauth-import-done.list"
 GITEA_CONTAINER="railyard-gitea-gitea-1"
 GITEA_DB_CONTAINER="railyard-gitea-gitea-postgres-1"
 RITHUB_HOST="${RITHUB_HOST:-rithub.dev}"
+RITHUB_API_BASE="${RITHUB_API_BASE:-http://127.0.0.1:3350}"
 
 mkdir -p "$(dirname "$DONE_FILE")" 2>/dev/null || true
 touch "$DONE_FILE" 2>/dev/null || true
@@ -83,9 +84,9 @@ while IFS=$'\t' read -r gitea_user github_token; do
   # Best-effort revoke (Gitea's token-delete API needs basic auth, not
   # token auth, for a token to revoke itself — same known limitation
   # documented elsewhere in plans/railyard.md for leftover QA tokens).
-  token_id=$(curl -s -u "${gitea_user}:${gitea_token}" "https://${RITHUB_HOST}/api/v1/user/tokens" \
+  token_id=$(curl -s --max-time 30 -u "${gitea_user}:${gitea_token}" "${RITHUB_API_BASE}/api/v1/user/tokens" \
     | python3 -c "import json,sys;[print(t['id']) for t in json.load(sys.stdin) if t['name'].startswith('oauth-auto-import')]" 2>/dev/null | tail -1)
-  [ -n "$token_id" ] && curl -s -o /dev/null -u "${gitea_user}:${gitea_token}" -X DELETE "https://${RITHUB_HOST}/api/v1/user/tokens/$token_id" || true
+  [ -n "$token_id" ] && curl -s --max-time 30 -o /dev/null -u "${gitea_user}:${gitea_token}" -X DELETE "${RITHUB_API_BASE}/api/v1/user/tokens/$token_id" || true
 
   echo "$gitea_user" >> "$DONE_FILE"
 done <<<"$rows"
