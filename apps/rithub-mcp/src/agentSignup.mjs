@@ -34,6 +34,14 @@ const DATA_DIR = process.env.RITHUB_MCP_DATA_DIR || join(dirname(dirname(fileURL
 const SIGNUP_LOG_PATH = join(DATA_DIR, "agent-signups.jsonl");
 
 export const PLACEHOLDER_EMAIL_SUFFIX = "@agents.rithub.dev";
+// `baseUrl` elsewhere in this module is the *internal* admin-API base
+// (RITHUB_BASE_URL, http://127.0.0.1:3350 on railyard-box -- set that way
+// deliberately so admin calls skip Cloudflare's ~100s edge timeout on a
+// slow migrate). It must never leak into a URL handed back to an agent --
+// confirmed live, 2026-11-26: the git_remote this returned was
+// `https://127.0.0.1:3350/...`, unreachable and TLS-invalid from outside
+// the box. Everything returned to the caller uses this public host instead.
+const PUBLIC_BASE_URL = process.env.RITHUB_PUBLIC_BASE_URL || "https://rithub.dev";
 const DEFAULT_REPO_NAME = "first-repo";
 const DEFAULT_BITS = 18; // ~2^18 sha256 hashes, well under a second on any laptop or CI runner
 const CHALLENGE_TTL_MS = 5 * 60 * 1000;
@@ -147,7 +155,11 @@ async function createAgentUser(admin) {
     const email = `${username}${PLACEHOLDER_EMAIL_SUFFIX}`;
     const password = randomPassword();
     try {
-      await admin.post("/admin/users", { username, email, password, must_change_password: false });
+      // login_name is required by this Rithub install's admin-create-user
+      // validation even though the API docs mark it optional (confirmed
+      // live, 2026-11-26: omitting it 500s with "[LoginName]: Required").
+      // Setting it to the username matches the normal local-account shape.
+      await admin.post("/admin/users", { username, email, password, login_name: username, must_change_password: false });
       return { username, password };
     } catch (err) {
       if (err instanceof ApiError && err.status === 422) continue; // username or email taken: retry with a fresh one
@@ -193,7 +205,10 @@ export async function provisionAgent({ admin, baseUrl, repoName = DEFAULT_REPO_N
   const safeRepoName = /^[a-zA-Z0-9._-]{1,100}$/.test(repoName) ? repoName : DEFAULT_REPO_NAME;
 
   const { username, password } = await createAgentUser(admin);
-  await admin.patch(`/admin/users/${encodeURIComponent(username)}`, { max_repo_creation: UNCLAIMED_REPO_QUOTA });
+  // login_name is required on this Rithub install's admin edit-user
+  // validation too (confirmed live, 2026-11-26: omitting it 500s with
+  // the same "[LoginName]: Required" as the create-user call above).
+  await admin.patch(`/admin/users/${encodeURIComponent(username)}`, { login_name: username, max_repo_creation: UNCLAIMED_REPO_QUOTA });
 
   const repo = await admin.post(`/admin/users/${encodeURIComponent(username)}/repos`, {
     name: safeRepoName,
@@ -209,7 +224,7 @@ export async function provisionAgent({ admin, baseUrl, repoName = DEFAULT_REPO_N
     name: "agent-signup",
   });
 
-  const host = new URL(baseUrl).host;
+  const host = new URL(PUBLIC_BASE_URL).host;
   const gitRemote = `https://${encodeURIComponent(username)}:${token}@${host}/${username}/${safeRepoName}.git`;
 
   logSignup({ event: "signup", username, repo: `${username}/${safeRepoName}`, ip });
@@ -258,6 +273,7 @@ export async function claimAgent({ admin, baseUrl, token, email, ip }) {
   }
 
   await admin.patch(`/admin/users/${encodeURIComponent(profile.login)}`, {
+    login_name: profile.login,
     email,
     max_repo_creation: CLAIMED_REPO_QUOTA,
   });
