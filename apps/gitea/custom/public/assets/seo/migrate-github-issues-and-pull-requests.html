@@ -41,7 +41,7 @@
       "name": "How do issues and pull requests actually get migrated?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Through a dedicated repository-migration/import tool that talks to GitHub's API directly, rather than a plain git clone. Gitea's built-in migration form (the same engine Rithub's current server uses) accepts a source GitHub repo plus a GitHub username and personal access token, and pulls the repository's history together with its GitHub-hosted metadata through the API \u2014 not through git alone."
+        "text": "Through a dedicated repository-migration/import tool that talks to GitHub's API directly, rather than a plain git clone. Rithub's built-in migration form accepts a source GitHub repo plus a GitHub username and personal access token, and pulls the repository's history together with its GitHub-hosted metadata through the API \u2014 not through git alone."
       }
     },
     {
@@ -49,7 +49,7 @@
       "name": "Do I need a GitHub token even for a public repository?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "For a plain git clone of public code, no. For pulling in issues, pull requests, and related metadata, Gitea's own migration documentation notes you need to supply at least your username, and a token is what gives the migration tool the API access to actually walk through GitHub's issue/PR data on your behalf."
+        "text": "For a plain git clone of public code, no. For pulling in issues, pull requests, and related metadata, Rithub's own migration tool needs at least your username, and a token is what gives it the API access to actually walk through GitHub's issue/PR data on your behalf."
       }
     },
     {
@@ -57,7 +57,7 @@
       "name": "What commonly doesn't carry over even with a metadata-aware migration?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "GitHub Actions run history and most third-party app integrations tied to GitHub-specific infrastructure don't migrate automatically with any tool, including Gitea's \u2014 those need to be rebuilt on the new host's own equivalent (for self-hosted git, typically a CI runner wired to the new server)."
+        "text": "GitHub Actions run history and most third-party app integrations tied to GitHub-specific infrastructure don't migrate automatically with any tool, including Rithub's \u2014 those need to be rebuilt on the new host's own equivalent (on Rithub, that's a CI runner wired to your repo)."
       }
     }
   ]
@@ -93,7 +93,7 @@ Does NOT move:                  issues, PR threads/comments, labels, milestones,
 <p>That's true moving to any host, not just Rithub — issues and pull requests are GitHub-side metadata, separate from the git repository they're attached to.</p>
 
 <h2>How a metadata-aware migration actually works</h2>
-<p>Instead of (or alongside) a plain clone, a migration tool authenticates to GitHub's API directly and pulls the repository's issues, pull requests, and related records along with the git history. Gitea — the engine Rithub's current server runs on — ships exactly this as a built-in migration form: point it at a GitHub repo, supply your GitHub username and a personal access token, and it imports history together with the metadata that a plain git clone would leave behind. Gitea's own docs are explicit that pulling in "issues, pull requests, etc." requires at least that username/token, not just a repo URL.</p>
+<p>Instead of (or alongside) a plain clone, a migration tool authenticates to GitHub's API directly and pulls the repository's issues, pull requests, and related records along with the git history. Rithub ships exactly this as a built-in migration form: point it at a GitHub repo, supply your GitHub username and a personal access token, and it imports history together with the metadata that a plain git clone would leave behind. Pulling in "issues, pull requests, etc." requires at least that username/token, not just a repo URL.</p>
 
 <h2>The practical steps</h2>
 <ol>

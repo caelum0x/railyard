@@ -33,7 +33,7 @@
       "name": "Do self-hosted git servers support pull requests?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "It depends which one. A bare git server — plain SSH access, gitolite — has no concept of a pull request at all; it only moves commits. A self-hosted platform like Rithub, built on Gitea, adds the full pull-request layer: review comments, required reviewers, status checks, and merging."
+        "text": "It depends which one. A bare git server — plain SSH access, gitolite — has no concept of a pull request at all; it only moves commits. Rithub adds the full pull-request layer: review comments, required reviewers, status checks, and merging."
       }
     },
     {
@@ -83,7 +83,7 @@
 <p>A bare git server only moves git objects — commits, branches, tags. It has no review UI, no inline comments, no required approvals, no merge button. Someone who's only used that kind of self-hosted git is right to assume self-hosting means losing GitHub's pull-request workflow entirely.</p>
 
 <h2>Modern self-hosted platforms include the review layer</h2>
-<p>Rithub, built on Gitea, ships pull requests with inline code comments, required reviewers, CI status checks, and a merge button — the same workflow shape as GitHub's, running on a server you control instead of GitHub's.</p>
+<p>Rithub ships pull requests with inline code comments, required reviewers, CI status checks, and a merge button — the same workflow shape as GitHub's, hosted under one account you control instead of GitHub's.</p>
 
 <h2>What to check before picking a self-hosted option</h2>
 <ul>
