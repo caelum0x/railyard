@@ -1,0 +1,15 @@
+{
+  "name": "rithub",
+  "version": "0.1.0",
+  "description": "npx rithub init: an AI agent gets a real Rithub account, an access token and a first repo with no human, then git push works. One command.",
+  "type": "module",
+  "license": "Apache-2.0",
+  "engines": { "node": ">=20" },
+  "bin": { "rithub": "bin/rithub.mjs" },
+  "files": ["bin", "src", "README.md"],
+  "homepage": "https://rithub.dev",
+  "keywords": ["rithub", "git", "agent", "agent-native", "ci", "cli"],
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  }
+}

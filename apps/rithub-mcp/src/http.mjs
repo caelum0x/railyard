@@ -28,8 +28,78 @@ import { createServer } from "./server.mjs";
 import { lookupToken, TOKEN_PREFIX } from "./agentTokens.mjs";
 import { wrapClient } from "./scopeGuard.mjs";
 import { mintAgentToken, listAgentTokens, revokeAgentToken, ActionError } from "./agentTokenActions.mjs";
+import { issueChallenge, verifyChallenge, checkRateLimit, provisionAgent, claimAgent, SignupError } from "./agentSignup.mjs";
 
 const RITHUB_BASE_URL = process.env.RITHUB_BASE_URL || "https://rithub.dev";
+
+/** Built fresh per call (not cached) so a RITHUB_ADMIN_TOKEN set after boot (no restart) still takes effect. Null until the env var is set -- /agent-signup* then answers 503, same fail-closed shape as apps/console/lib/deps.ts's `gitea: null`. */
+function adminClient(baseUrl) {
+  const token = process.env.RITHUB_ADMIN_TOKEN;
+  return token ? makeClient({ baseUrl, token }) : null;
+}
+
+function clientIp(req) {
+  const forwarded = req.headers["x-forwarded-for"];
+  if (typeof forwarded === "string" && forwarded.trim()) return forwarded.split(",")[0].trim();
+  return req.socket?.remoteAddress || "unknown";
+}
+
+/** `npx rithub init` (packages/rithub-cli) and `POST /agent-signup` from any agent, no human, no session: issue a proof-of-work challenge, solve it, get an account. Not an MCP *tool* (every /mcp call already requires a Bearer token -- there is none yet here), so this is plain REST, same "companion route next to /mcp" shape as /agent-tokens above. */
+async function handleAgentSignupRoute(req, res, baseUrl) {
+  const url = new URL(req.url, "http://internal");
+  const ip = clientIp(req);
+
+  if (req.method === "GET" && url.pathname === "/agent-signup/challenge") {
+    sendJson(res, 200, issueChallenge());
+    return;
+  }
+
+  if (req.method === "POST" && url.pathname === "/agent-signup") {
+    let body;
+    try {
+      body = await readJsonBody(req);
+    } catch (err) {
+      sendJson(res, err instanceof ActionError ? err.status : 400, { error: err.message });
+      return;
+    }
+    const check = verifyChallenge(body.challenge, body.nonce);
+    if (!check.ok) {
+      sendJson(res, 400, { error: check.reason });
+      return;
+    }
+    if (!checkRateLimit(ip)) {
+      sendJson(res, 429, { error: "too many agent signups from this address in the last hour; try again later" });
+      return;
+    }
+    try {
+      const result = await provisionAgent({ admin: adminClient(baseUrl), baseUrl, repoName: body.repo_name, ip });
+      sendJson(res, 201, result);
+    } catch (err) {
+      sendJson(res, err instanceof SignupError ? err.status : 500, { error: err.message });
+    }
+    return;
+  }
+
+  if (req.method === "POST" && url.pathname === "/agent-signup/claim") {
+    let body;
+    try {
+      body = await readJsonBody(req);
+    } catch (err) {
+      sendJson(res, err instanceof ActionError ? err.status : 400, { error: err.message });
+      return;
+    }
+    const token = bearerToken(req) || body.token;
+    try {
+      const result = await claimAgent({ admin: adminClient(baseUrl), baseUrl, token, email: body.email, ip });
+      sendJson(res, 200, result);
+    } catch (err) {
+      sendJson(res, err instanceof SignupError ? err.status : 500, { error: err.message });
+    }
+    return;
+  }
+
+  sendJson(res, 404, { error: "not found" });
+}
 const SETTINGS_PAGE = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "public", "agent-tokens.html"), "utf8");
 
 function bearerToken(req) {
@@ -116,6 +186,14 @@ export function createHttpServer({ baseUrl = RITHUB_BASE_URL } = {}) {
     if (req.url && req.url.startsWith("/agent-tokens")) {
       try {
         await handleAgentTokensRoute(req, res, baseUrl);
+      } catch (err) {
+        if (!res.headersSent) sendJson(res, 500, { error: `Internal error: ${err.message}` });
+      }
+      return;
+    }
+    if (req.url && req.url.startsWith("/agent-signup")) {
+      try {
+        await handleAgentSignupRoute(req, res, baseUrl);
       } catch (err) {
         if (!res.headersSent) sendJson(res, 500, { error: `Internal error: ${err.message}` });
       }

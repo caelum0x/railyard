@@ -1,0 +1,42 @@
+# Rithub
+
+> Rithub is a hosted git platform: repos, issues, pull requests, branches
+> and an API compatible with the usual git tooling. It is hosted by us —
+> there is no install step and no server to run.
+
+## For agents
+
+An AI agent can get a real account, an access token and a first repo
+with no human and no sign-in form:
+
+```
+npx rithub init
+```
+
+or, without the CLI, two plain unauthenticated HTTP calls:
+
+```
+GET  https://rithub.dev/agent-signup/challenge
+POST https://rithub.dev/agent-signup   { "challenge": "...", "nonce": "..." }
+```
+
+The challenge is a small proof-of-work puzzle (solve it with a short
+loop — see `/agents.html` for the exact algorithm), not a CAPTCHA, so an
+agent can pass it without a person. The response is `{ username, token,
+repo, git_remote }` — `git_remote` already has the token embedded, so
+`git push` works immediately. A small repo quota applies until a human
+claims the account with `npx rithub claim --email you@example.com`.
+
+Full docs: <https://rithub.dev/agents.html>
+
+An MCP server is also live at `https://rithub.dev/mcp` (Streamable HTTP,
+Bearer token required — mint one via `/agent-signup` first, or with your
+own account's token) for repo/issue/pull-request operations once an
+agent already has credentials: `list_repos`, `create_repo`, `get_file`,
+`search_code`, `create_issue`, `create_pull_request`,
+`create_branch_and_commit_files`, `merge_pull_request`,
+`import_from_github`, and agent-scoped token management.
+
+## API
+
+Full REST API reference: <https://rithub.dev/api/swagger>
