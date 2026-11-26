@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Keep a GitHub Repo Automatically Mirrored, No Script to Run — Rithub</title>
-<meta name="description" content="Open-source mirror tools exist, but they're something you self-host and babysit. Rithub's one-click GitHub import creates a mirror that re-syncs itself every 8 hours — nothing to run, nothing to maintain.">
+<meta name="description" content="Open-source mirror tools exist, but they're something you host and babysit. Rithub's one-click GitHub import creates a mirror that re-syncs itself every 8 hours — nothing to run, nothing to maintain.">
 <link rel="canonical" href="https://rithub.dev/assets/seo/auto-sync-github-mirror.html">
 <link rel="stylesheet" href="/assets/css/railyard-brand.css">
 <style>
@@ -38,10 +38,10 @@
     },
     {
       "@type": "Question",
-      "name": "What's the difference versus a self-hosted mirror tool?",
+      "name": "What's the difference versus a hosted mirror tool?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Self-hosted mirror tools and cron-based sync scripts work well, but you're the one running the container, the cron job, or the GitHub Action, and you own it if it breaks. Rithub's mirror sync runs on Rithub's own infrastructure -- you import once and the resync is Rithub's job, not yours."
+        "text": "Hosted mirror tools and cron-based sync scripts work well, but you're the one running the container, the cron job, or the GitHub Action, and you own it if it breaks. Rithub's mirror sync runs on Rithub's own infrastructure -- you import once and the resync is Rithub's job, not yours."
       }
     },
     {
@@ -71,7 +71,7 @@
 <p class="answer">Import it into Rithub once and it stays a live mirror — re-synced from GitHub automatically every 8 hours, read-only, with nothing for you to run or maintain. No cron job, no container, no GitHub Action.</p>
 
 <h2>The usual way: a tool you run yourself</h2>
-<p>There are good open-source options for this already — projects built specifically to auto-sync GitHub repos into a self-hosted git server, or plain shell scripts with a cron entry that re-clone and force-push on a schedule. They work, but someone has to host the tool, keep its container or script running, and notice when a sync job silently stops.</p>
+<p>There are good open-source options for this already — projects built specifically to auto-sync GitHub repos into a hosted git server, or plain shell scripts with a cron entry that re-clone and force-push on a schedule. They work, but someone has to host the tool, keep its container or script running, and notice when a sync job silently stops.</p>
 
 <h2>What Rithub does instead</h2>
 <table>

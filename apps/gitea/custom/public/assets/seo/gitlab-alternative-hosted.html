@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>GitLab Alternative, Self-Hosted — Rithub</title>
-<meta name="description" content="Rithub is a lighter self-hosted GitLab alternative: one small Go binary instead of GitLab's multi-gigabyte Omnibus install, with repos, issues, pull requests, packages, and CI runners.">
-<link rel="canonical" href="https://rithub.dev/assets/seo/gitlab-alternative-self-hosted.html">
+<title>GitLab Alternative, Hosted — Rithub</title>
+<meta name="description" content="Rithub is a lighter hosted GitLab alternative: one small Go binary instead of GitLab's multi-gigabyte Omnibus install, with repos, issues, pull requests, packages, and CI runners.">
+<link rel="canonical" href="https://rithub.dev/assets/seo/gitlab-alternative-hosted.html">
 <link rel="stylesheet" href="/assets/css/railyard-brand.css">
 <style>
   body{max-width:760px;margin:0 auto;padding:32px 20px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;line-height:1.6;color:#1a1a1a}
@@ -28,10 +28,10 @@
   "mainEntity": [
     {
       "@type": "Question",
-      "name": "Is there a lighter self-hosted alternative to GitLab?",
+      "name": "Is there a lighter hosted alternative to GitLab?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Yes. Rithub is a single Go binary with an embeddable SQLite or a small Postgres database, instead of GitLab's Omnibus bundle of Rails, Sidekiq, Redis, PostgreSQL, and Gitaly. It runs comfortably on a small VM where self-hosted GitLab Community Edition typically needs several times the RAM."
+        "text": "Yes. Rithub is a single Go binary with an embeddable SQLite or a small Postgres database, instead of GitLab's Omnibus bundle of Rails, Sidekiq, Redis, PostgreSQL, and Gitaly. It runs comfortably on a small VM where a self-managed GitLab Community Edition instance typically needs several times the RAM."
       }
     },
     {
@@ -39,15 +39,15 @@
       "name": "Does a GitLab alternative like Rithub have CI/CD?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Yes. Rithub runs Actions-style CI (.github/workflows/*.yml) on a self-hosted runner you register yourself, the same shape as GitLab's own self-hosted runners, with no separate CI service to install."
+        "text": "Yes. Rithub runs Actions-style CI (.github/workflows/*.yml) on a runner you register yourself (your own machine or a cloud VM), the same shape as a GitLab Runner, with no separate CI service to install."
       }
     },
     {
       "@type": "Question",
-      "name": "What does self-hosted GitLab do that Rithub does not yet match?",
+      "name": "What does GitLab's paid tier do that Rithub does not yet match?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "GitLab's enterprise tier covers built-in security/dependency scanning, a mature DevSecOps compliance dashboard, and a much larger plugin/integration ecosystem. Rithub does not claim to match those yet -- it targets teams who want git hosting, issues, pull requests, packages, and CI without GitLab's install size and licensing complexity."
+        "text": "GitLab's enterprise tier covers built-in security/dependency scanning, a mature DevSecOps compliance dashboard, and a much larger plugin/integration ecosystem. Rithub does not claim to match those yet -- it targets teams who want git hosting, issues, pull requests, packages, and CI without GitLab's heavier footprint and licensing complexity."
       }
     },
     {
@@ -82,24 +82,24 @@
 </head>
 <body>
 
-<h1>GitLab Alternative, Self-Hosted</h1>
-<p class="answer"><strong>Rithub is a lighter self-hosted alternative to GitLab</strong> — one small Go binary instead of GitLab's Omnibus bundle of Rails, Sidekiq, Redis, and Gitaly, with the same core workflow: repos, issues, pull requests, a package registry, and self-hosted CI runners.</p>
+<h1>GitLab Alternative, Hosted</h1>
+<p class="answer"><strong>Rithub is a lighter hosted alternative to GitLab</strong> — one small Go binary instead of GitLab's Omnibus bundle of Rails, Sidekiq, Redis, and Gitaly, with the same core workflow: repos, issues, pull requests, a package registry, and hosted CI runners.</p>
 
 <h2>Why teams look for a GitLab alternative</h2>
 <ul>
-  <li>Self-hosted GitLab Community Edition needs real RAM and CPU headroom just to idle — teams running it on a small VM feel it.</li>
+  <li>A self-managed GitLab Community Edition instance needs real RAM and CPU headroom just to idle — teams running it on a small VM feel it.</li>
   <li>GitLab's install/upgrade path (Omnibus, Helm charts, or Docker with half a dozen services) is heavier than most small teams need.</li>
   <li>GitLab.com's free tier has compute-minute and storage limits; self-managed avoids that but reintroduces the install-weight problem above.</li>
   <li>Want the GitLab-style all-in-one (repo + issues + CI) model without the enterprise licensing tiers.</li>
 </ul>
 
-<h2>Rithub vs self-hosted GitLab, honestly</h2>
+<h2>Rithub vs GitLab Community Edition, honestly</h2>
 <table>
-  <tr><th></th><th>Rithub</th><th>Self-hosted GitLab CE</th></tr>
+  <tr><th></th><th>Rithub</th><th>Self-managed GitLab CE</th></tr>
   <tr><td>Install footprint</td><td>Single Go binary + one database</td><td>Omnibus bundle: Rails, Sidekiq, Redis, PostgreSQL, Gitaly</td></tr>
   <tr><td>Typical idle RAM</td><td>Low enough for a small VM</td><td>Several GB recommended minimum</td></tr>
   <tr><td>Repos, issues, pull requests</td><td>Yes</td><td>Yes</td></tr>
-  <tr><td>Self-hosted CI runners</td><td>Yes (Actions-style workflows)</td><td>Yes (GitLab Runner)</td></tr>
+  <tr><td>Hosted CI runners</td><td>Yes (Actions-style workflows)</td><td>Yes (GitLab Runner)</td></tr>
   <tr><td>Package registry</td><td>Yes</td><td>Yes</td></tr>
   <tr><td>Built-in security/dependency scanning dashboard</td><td>Not yet — honest gap</td><td>Yes, in paid tiers</td></tr>
   <tr><td>Plugin/integration ecosystem size</td><td>Smaller</td><td>Larger</td></tr>
@@ -112,10 +112,10 @@ git log --oneline -5   # confirm history matches on both remotes</pre>
 <p>Merge request discussions and GitLab CI/CD pipeline config are GitLab-side metadata, not part of git itself, so they need a separate export if you want them carried over — the code and full history migrate with zero loss regardless.</p>
 
 <h2>Frequently asked questions</h2>
-<p><strong>Is there a lighter self-hosted alternative to GitLab?</strong><br>
+<p><strong>Is there a lighter hosted alternative to GitLab?</strong><br>
 Yes — Rithub runs as one small Go binary instead of GitLab's multi-service Omnibus install.</p>
 <p><strong>Does it have CI/CD?</strong><br>
-Yes — Actions-style workflows on a self-hosted runner you register.</p>
+Yes — Actions-style workflows on a runner you register yourself.</p>
 <p><strong>What doesn't it match yet?</strong><br>
 GitLab's enterprise security/compliance scanning and larger integration ecosystem — an honest gap, not claimed.</p>
 <p><strong>Can I migrate from GitLab?</strong><br>
@@ -125,14 +125,14 @@ Yes — a mirror push carries the full git history; GitLab-specific metadata nee
 <p style="margin-top:12px">Want an account? Email <a href="mailto:arhan@scribase.com">arhan@scribase.com</a> to request access.</p>
 
 <footer>Rithub — code hosting. More guides:
-<a href="/assets/seo/self-hosted-github-alternative.html">self-hosted GitHub alternative</a> ·
+<a href="/assets/seo/github-alternative-for-teams.html">GitHub alternative for teams</a> ·
 <a href="/assets/seo/bitbucket-alternative.html">Bitbucket alternative</a> ·
 <a href="/assets/seo/private-git-hosting-free.html">private git hosting, free</a> ·
 <a href="/assets/seo/github-account-flagged-move-repos.html">GitHub account flagged? move your repos</a> ·
 <a href="/assets/seo/github-flagged-emergency-checklist.html">GitHub flagged: emergency checklist</a> ·
-<a href="/assets/seo/migrate-from-github-to-self-hosted-git.html">migrate from GitHub to self-hosted git</a> ·
+<a href="/assets/seo/migrate-from-github-to-hosted-git.html">migrate from GitHub to hosted git</a> ·
 <a href="/assets/seo/github-to-rithub-migration-checklist.html">GitHub to Rithub migration checklist</a> ·
-<a href="/assets/seo/github-actions-alternative-self-hosted.html">GitHub Actions alternative, self-hosted</a> ·
+<a href="/assets/seo/github-actions-alternative-hosted.html">GitHub Actions alternative, hosted</a> ·
 <a href="/assets/seo/git-hosting-with-ci-runners.html">git hosting with built-in CI runners</a> ·
 <a href="/assets/seo/github-copilot-training-opt-out.html">opt out of GitHub Copilot training</a> ·
 <a href="/assets/seo/github-down-alternative.html">alternative to use when GitHub is down</a> ·

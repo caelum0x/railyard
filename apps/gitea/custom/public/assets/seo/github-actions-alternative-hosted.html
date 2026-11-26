@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>GitHub Actions Alternative, Self-Hosted — Rithub</title>
-<meta name="description" content="Rithub runs the same .github/workflows/*.yml CI jobs as GitHub Actions, on your own self-hosted runner, with no shared minutes limit. Direct answer and FAQ.">
-<link rel="canonical" href="https://rithub.dev/assets/seo/github-actions-alternative-self-hosted.html">
+<title>GitHub Actions Alternative, Hosted — Rithub</title>
+<meta name="description" content="Rithub runs the same .github/workflows/*.yml CI jobs as GitHub Actions, on a runner you register, with no shared minutes limit. Direct answer and FAQ.">
+<link rel="canonical" href="https://rithub.dev/assets/seo/github-actions-alternative-hosted.html">
 <link rel="stylesheet" href="/assets/css/railyard-brand.css">
 <style>
   body{max-width:760px;margin:0 auto;padding:32px 20px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;line-height:1.6;color:#1a1a1a}
@@ -25,10 +25,10 @@
   "mainEntity": [
     {
       "@type": "Question",
-      "name": "Is there a self-hosted alternative to GitHub Actions?",
+      "name": "Is there a hosted alternative to GitHub Actions?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Yes. Rithub runs the same .github/workflows/*.yml workflow format as GitHub Actions, executed by a self-hosted runner you control instead of shared GitHub-hosted minutes. A pushed workflow queues, runs, and reports success/failure the same way."
+        "text": "Yes. Rithub runs the same .github/workflows/*.yml workflow format as GitHub Actions, executed by a hosted runner you control instead of shared GitHub-hosted minutes. A pushed workflow queues, runs, and reports success/failure the same way."
       }
     },
     {
@@ -41,7 +41,7 @@
     },
     {
       "@type": "Question",
-      "name": "Why run CI on a self-hosted runner instead of GitHub-hosted minutes?",
+      "name": "Why run CI on a hosted runner instead of GitHub-hosted minutes?",
       "acceptedAnswer": {
         "@type": "Answer",
         "text": "No shared-minutes limit or per-minute billing, full control over the runner's hardware and installed toolchain, and the runner sits on the same infrastructure as the repository instead of a third party's cloud."
@@ -49,7 +49,7 @@
     },
     {
       "@type": "Question",
-      "name": "Has Rithub's self-hosted CI actually been proven to work end to end?",
+      "name": "Has Rithub's hosted CI actually been proven to work end to end?",
       "acceptedAnswer": {
         "@type": "Answer",
         "text": "Yes. A real workflow was pushed to a test repository and the run went queued to running to success inside about a minute on the registered runner, confirmed through the API, not just by enabling the feature flag."
@@ -79,8 +79,8 @@
 </head>
 <body>
 
-<h1>GitHub Actions Alternative, Self-Hosted</h1>
-<p class="answer"><strong>Rithub is a self-hosted alternative to GitHub Actions</strong> — push a <code>.github/workflows/*.yml</code> file and a runner you control picks it up, runs it, and reports status, with no shared-minutes limit and no third party holding your CI logs.</p>
+<h1>GitHub Actions Alternative, Hosted</h1>
+<p class="answer"><strong>Rithub is a hosted alternative to GitHub Actions</strong> — push a <code>.github/workflows/*.yml</code> file and a runner you control picks it up, runs it, and reports status, with no shared-minutes limit and no third party holding your CI logs.</p>
 
 <h2>Why teams look for a GitHub Actions alternative</h2>
 <ul>
@@ -90,7 +90,7 @@
   <li>Already moved the repository itself off GitHub and want CI to follow.</li>
 </ul>
 
-<h2>What Rithub's self-hosted CI gives you</h2>
+<h2>What Rithub's hosted CI gives you</h2>
 <ul>
   <li>The same workflow YAML format as GitHub Actions — move the folder from <code>.github/workflows</code> to <code>.github/workflows</code> and most workflows run unchanged.</li>
   <li>A registered runner you control, with labels like <code>ubuntu-latest</code> so existing <code>runs-on:</code> lines keep working.</li>
@@ -105,13 +105,13 @@
 </ol>
 
 <h2>Frequently asked questions</h2>
-<p><strong>Is there a self-hosted alternative to GitHub Actions?</strong><br>
+<p><strong>Is there a hosted alternative to GitHub Actions?</strong><br>
 Yes — Rithub runs the same workflow format on a runner you control.</p>
 
 <p><strong>Do I need to rewrite my workflows?</strong><br>
 Usually just rename the folder to <code>.github/workflows</code>; most workflow syntax carries over.</p>
 
-<p><strong>Why self-hosted instead of GitHub-hosted minutes?</strong><br>
+<p><strong>Why hosted instead of GitHub-hosted minutes?</strong><br>
 No shared-minutes limit, full control of the runner's hardware and toolchain.</p>
 
 <p><strong>Has this actually been tested, not just enabled?</strong><br>
@@ -121,13 +121,13 @@ Yes — a real workflow run went queued → running → success on a registered 
 <p style="margin-top:12px">Want an account? Email <a href="mailto:arhan@scribase.com">arhan@scribase.com</a> to request access.</p>
 
 <footer>Rithub — code hosting. The runner setup deep-dive: <a href="/assets/seo/git-hosting-with-ci-runners.html">git hosting with built-in CI runners</a>. More guides:
-<a href="/assets/seo/self-hosted-github-alternative.html">self-hosted GitHub alternative</a> ·
-<a href="/assets/seo/gitlab-alternative-self-hosted.html">GitLab alternative, self-hosted</a> ·
+<a href="/assets/seo/github-alternative-for-teams.html">GitHub alternative for teams</a> ·
+<a href="/assets/seo/gitlab-alternative-hosted.html">GitLab alternative, hosted</a> ·
 <a href="/assets/seo/bitbucket-alternative.html">Bitbucket alternative</a> ·
 <a href="/assets/seo/private-git-hosting-free.html">private git hosting, free</a> ·
 <a href="/assets/seo/github-account-flagged-move-repos.html">GitHub account flagged? move your repos</a> ·
 <a href="/assets/seo/github-flagged-emergency-checklist.html">GitHub flagged: emergency checklist</a> ·
-<a href="/assets/seo/migrate-from-github-to-self-hosted-git.html">migrate from GitHub to self-hosted git</a> ·
+<a href="/assets/seo/migrate-from-github-to-hosted-git.html">migrate from GitHub to hosted git</a> ·
 <a href="/assets/seo/github-to-rithub-migration-checklist.html">GitHub to Rithub migration checklist</a> ·
 <a href="/assets/seo/github-copilot-training-opt-out.html">opt out of GitHub Copilot training</a> ·
 <a href="/assets/seo/github-down-alternative.html">alternative to use when GitHub is down</a> ·

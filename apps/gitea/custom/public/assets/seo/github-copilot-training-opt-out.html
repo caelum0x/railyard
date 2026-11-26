@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>How to Opt Out of GitHub Copilot Training on Your Code — Rithub</title>
-<meta name="description" content="The exact GitHub Copilot setting that stops your code being used for AI training, who it applies to, and the self-hosted alternative that removes the question entirely.">
+<meta name="description" content="The exact GitHub Copilot setting that stops your code being used for AI training, who it applies to, and the hosted alternative that removes the question entirely.">
 <link rel="canonical" href="https://rithub.dev/assets/seo/github-copilot-training-opt-out.html">
 <link rel="stylesheet" href="/assets/css/railyard-brand.css">
 <style>
@@ -57,7 +57,7 @@
       "name": "What's the alternative to toggling a setting and hoping it stays off?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Self-hosted git removes the question structurally: Rithub ships no built-in Copilot-style AI feature and sends repository contents to no third-party AI provider, and rithub.dev's own robots.txt publishes a machine-readable ai-train=no signal. There is no setting to find because there is no training pipeline reading your code at all."
+        "text": "Hosted git removes the question structurally: Rithub ships no built-in Copilot-style AI feature and sends repository contents to no third-party AI provider, and rithub.dev's own robots.txt publishes a machine-readable ai-train=no signal. There is no setting to find because there is no training pipeline reading your code at all."
       }
     }
   ]
@@ -100,20 +100,20 @@
 <p>GitHub's own documentation scopes this to individual Copilot plans — Free, Pro, Pro+ — and notes that it <strong>does not appear the same way for Business and Enterprise subscribers</strong>, who are instead covered by GitHub's Data Protection Agreement terms rather than a personal toggle. If you're on an org-managed seat, check with whoever administers the org's Copilot policy, since an individual toggle you see (or don't see) may not be the whole picture.</p>
 
 <h2>Why some teams skip the toggle entirely</h2>
-<p>A per-account setting is still a setting on someone else's platform: it can apply differently across plan tiers, it only covers Copilot specifically (not every current or future AI feature a hosted platform might add against your repository contents), and it requires trusting that the toggle stays where you left it through policy changes. Running git on your own server removes that dependency — there is no Copilot-style feature in Rithub to opt out of, and no repository content is sent to any outside AI provider at all.</p>
+<p>A per-account setting is still a setting on someone else's platform: it can apply differently across plan tiers, it only covers Copilot specifically (not every current or future AI feature a hosted platform might add against your repository contents), and it requires trusting that the toggle stays where you left it through policy changes. Rithub removes that dependency structurally — there is no Copilot-style feature in Rithub to opt out of, and no repository content is sent to any outside AI provider at all.</p>
 
 <a class="cta" href="https://rithub.dev/user/sign_up">Sign up free</a><a class="cta secondary" href="https://rithub.dev/repo/migrate?service_type=2">Import from GitHub</a>
 
 <h2>See it in Rithub's own policy</h2>
-<p>Rithub's <code>robots.txt</code> at <a href="https://rithub.dev/robots.txt">rithub.dev/robots.txt</a> publishes an explicit, machine-readable <code>ai-train=no</code> content signal — not just product copy, a file any crawler or AI company can read directly. Run it yourself and there's no rithub.dev-level signal to trust at all; your code never leaves infrastructure you control.</p>
+<p>Rithub's <code>robots.txt</code> at <a href="https://rithub.dev/robots.txt">rithub.dev/robots.txt</a> publishes an explicit, machine-readable <code>ai-train=no</code> content signal — not just product copy, a file any crawler or AI company can read directly. Nothing about this depends on trusting a second company: your repositories live on the infrastructure Rithub runs, under one published signal.</p>
 
 
 <footer>Rithub — code hosting. More guides:
-<a href="/assets/seo/self-hosted-github-alternative.html">self-hosted GitHub alternative</a> ·
+<a href="/assets/seo/github-alternative-for-teams.html">GitHub alternative for teams</a> ·
 <a href="/assets/seo/github-account-flagged-move-repos.html">GitHub account flagged? move your repos</a> ·
-<a href="/assets/seo/migrate-from-github-to-self-hosted-git.html">migrate from GitHub to self-hosted git</a> ·
-<a href="/assets/seo/github-actions-alternative-self-hosted.html">GitHub Actions alternative, self-hosted</a> ·
-<a href="/assets/seo/gitlab-alternative-self-hosted.html">GitLab alternative, self-hosted</a> ·
+<a href="/assets/seo/migrate-from-github-to-hosted-git.html">migrate from GitHub to hosted git</a> ·
+<a href="/assets/seo/github-actions-alternative-hosted.html">GitHub Actions alternative, hosted</a> ·
+<a href="/assets/seo/gitlab-alternative-hosted.html">GitLab alternative, hosted</a> ·
 <a href="/assets/seo/bitbucket-alternative.html">Bitbucket alternative</a> ·
 <a href="/assets/seo/private-git-hosting-free.html">private git hosting, free</a> ·
 <a href="/assets/seo/github-flagged-emergency-checklist.html">GitHub flagged: emergency checklist</a> ·

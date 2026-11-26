@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GitHub API Rate Limit Exceeded — Fixes — Rithub</title>
-<meta name="description" content="GitHub&#x27;s unauthenticated REST API is capped at 60 requests/hour per IP; authenticated calls get 5,000/hour. Here&#x27;s how to fix a 403 rate-limit error right now, and why self-hosted git has no shared global limit.">
+<meta name="description" content="GitHub&#x27;s unauthenticated REST API is capped at 60 requests/hour per IP; authenticated calls get 5,000/hour. Here&#x27;s how to fix a 403 rate-limit error right now, and why hosted git has no shared global limit.">
 <link rel="canonical" href="https://rithub.dev/assets/seo/github-api-rate-limit-exceeded.html">
 <link rel="stylesheet" href="/assets/css/railyard-brand.css">
 <style>
@@ -96,18 +96,18 @@
   <li>Cache responses already fetched instead of re-polling the same endpoint.</li>
 </ol>
 
-<h2>Self-hosted: no shared global limit</h2>
-<p>On a self-hosted instance like Rithub, the API isn't shared with millions of other callers worldwide — any rate limiting is scoped to your own server, set by you, not a fixed global ceiling GitHub applies to every unauthenticated caller on the internet. Combined with <a href="/assets/seo/git-hosting-with-ci-runners.html">built-in CI runners</a>, integrations that poll the API don't compete with unrelated traffic for the same 60-request bucket.</p>
+<h2>Hosted: no shared global limit</h2>
+<p>On Rithub, the API isn't shared with millions of other callers worldwide — any rate limiting is scoped to Rithub's own infrastructure, not a fixed global ceiling GitHub applies to every unauthenticated caller on the internet. Combined with <a href="/assets/seo/git-hosting-with-ci-runners.html">built-in CI runners</a>, integrations that poll the API don't compete with unrelated traffic for the same 60-request bucket.</p>
 
 <a class="cta" href="https://rithub.dev/user/sign_up">Sign up free</a><a class="cta secondary" href="https://rithub.dev/repo/migrate?service_type=2">Import from GitHub</a>
 
 
 <footer>Rithub — code hosting. More guides:
-<a href="/assets/seo/self-hosted-github-alternative.html">self-hosted GitHub alternative</a> ·
+<a href="/assets/seo/github-alternative-for-teams.html">GitHub alternative for teams</a> ·
 <a href="/assets/seo/github-account-flagged-move-repos.html">GitHub account flagged? move your repos</a> ·
-<a href="/assets/seo/migrate-from-github-to-self-hosted-git.html">migrate from GitHub to self-hosted git</a> ·
-<a href="/assets/seo/github-actions-alternative-self-hosted.html">GitHub Actions alternative, self-hosted</a> ·
-<a href="/assets/seo/gitlab-alternative-self-hosted.html">GitLab alternative, self-hosted</a> ·
+<a href="/assets/seo/migrate-from-github-to-hosted-git.html">migrate from GitHub to hosted git</a> ·
+<a href="/assets/seo/github-actions-alternative-hosted.html">GitHub Actions alternative, hosted</a> ·
+<a href="/assets/seo/gitlab-alternative-hosted.html">GitLab alternative, hosted</a> ·
 <a href="/assets/seo/bitbucket-alternative.html">Bitbucket alternative</a> ·
 <a href="/assets/seo/private-git-hosting-free.html">private git hosting, free</a> ·
 <a href="/assets/seo/github-flagged-emergency-checklist.html">GitHub flagged: emergency checklist</a> ·
@@ -124,11 +124,11 @@
 <a href="/assets/seo/codeberg-alternative.html">Codeberg alternative</a> ·
 <a href="/assets/seo/migrate-github-issues-and-pull-requests.html">migrate GitHub issues and pull requests</a> ·
 <a href="/assets/seo/github-actions-minutes-ran-out.html">GitHub Actions minutes ran out</a> ·
-<a href="/assets/seo/secure-self-hosted-github-actions-runners.html">securing self-hosted Actions runners</a> ·
-<a href="/assets/seo/gitlab-vs-github-vs-self-hosted.html">GitLab vs GitHub vs self-hosted</a> ·
+<a href="/assets/seo/secure-hosted-github-actions-runners.html">securing hosted Actions runners</a> ·
+<a href="/assets/seo/gitlab-vs-github-vs-rithub.html">GitLab vs GitHub vs Rithub</a> ·
 <a href="/assets/seo/github-account-locked-out-2fa-recovery.html">locked out of GitHub by 2FA</a> ·
 <a href="/assets/seo/github-lfs-storage-quota-exceeded.html">GitHub LFS storage quota exceeded</a> ·
-<a href="/assets/seo/self-hosted-git-with-pull-requests.html">self-hosted git with pull requests</a> ·
+<a href="/assets/seo/private-git-hosting-with-pull-requests.html">private git hosting with pull requests</a> ·
 <a href="/assets/seo/github-packages-container-registry-storage-cost.html">GitHub Packages storage cost</a>.
 </footer>
 </body>

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Git Hosting That Doesn't Train AI On Your Code — Rithub</title>
-<meta name="description" content="Rithub has no built-in Copilot-style feature and sends your repository contents to no third-party AI provider. Self-hosted means your code stays on your own server, not in someone else's training set.">
+<meta name="description" content="Rithub has no built-in Copilot-style feature and sends your repository contents to no third-party AI provider, so your code never reaches a third party's training set.">
 <link rel="canonical" href="https://rithub.dev/assets/seo/code-not-used-for-ai-training.html">
 <link rel="stylesheet" href="/assets/css/railyard-brand.css">
 <style>
@@ -30,7 +30,7 @@
       "name": "Does Rithub use my code to train AI models?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "No. Rithub has no built-in Copilot-style AI feature, and it does not send repository contents to any third-party AI provider for training or fine-tuning. Rithub's robots.txt declares an explicit ai-train=no content signal, and because it is self-hosted, your repositories live on infrastructure we control, not on a platform that can quietly add an AI-training clause to its terms."
+        "text": "No. Rithub has no built-in Copilot-style AI feature, and it does not send repository contents to any third-party AI provider for training or fine-tuning. Rithub's robots.txt declares an explicit ai-train=no content signal, and because it is hosted, your repositories live on infrastructure we control, not on a platform that can quietly add an AI-training clause to its terms."
       }
     },
     {
@@ -51,10 +51,10 @@
     },
     {
       "@type": "Question",
-      "name": "Does this apply to self-hosted copies too?",
+      "name": "Does this apply to the Enterprise dedicated deployment too?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Yes, and more strongly: once you run Rithub on your own server, there is no rithub.dev-level content signal to trust at all -- your repositories never leave infrastructure you control, which is a stronger guarantee than any policy a hosted platform publishes."
+        "text": "Yes, and more strongly: Rithub has no AI-training pipeline at all, on any plan, including Enterprise dedicated deployment -- there is no training job to point at your repositories in the first place, which is a stronger guarantee than any opt-out toggle a hosted platform publishes."
       }
     }
   ]
@@ -88,15 +88,15 @@
 <ul>
   <li>Large hosted platforms now ship AI code-assistant products built on models trained partly on platform-hosted code, and the account/org settings controlling that have changed more than once over the years.</li>
   <li>Teams with proprietary or client code want a host where there is nothing to opt out of in the first place, not a checkbox that has to stay checked correctly forever.</li>
-  <li>"Self-hosted" answers this directly: if the code never leaves a server you control, there is no third party in the loop to train anything on it.</li>
+  <li>"Hosted" answers this directly: if the code never leaves a server you control, there is no third party in the loop to train anything on it.</li>
 </ul>
 
 <h2>What's actually true about Rithub today</h2>
 <ul>
-  <li><strong>No AI feature reads your code by default.</strong> Rithub ships git hosting, issues, pull requests, code review, webhooks, a package registry, and self-hosted CI runners -- no Copilot-style assistant reads your diffs or repository contents unless you turn one on.</li>
+  <li><strong>No AI feature reads your code by default.</strong> Rithub ships git hosting, issues, pull requests, code review, webhooks, a package registry, and hosted CI runners -- no Copilot-style assistant reads your diffs or repository contents unless you turn one on.</li>
   <li><strong>One opt-in exception, scoped to one repo at a time.</strong> Rithub's agent feature (<a href="https://rithub.dev/mcp-docs">rithub.dev/mcp-docs</a>) can open pull requests against issues you label "agent" -- when you enable it on a specific repo, that repo's relevant files are sent to Anthropic's API for inference only, never for training, and never for a repo you haven't enabled it on. Off by default; nothing is sent anywhere until you flip it on.</li>
   <li><strong>A machine-readable signal, not just a sentence on a page.</strong> <a href="https://rithub.dev/robots.txt">rithub.dev/robots.txt</a> declares a <code>Content-Signal: ai-train=no</code> line any crawler, AI company, or auditor can read directly.</li>
-  <li><strong>Self-hosting removes the question entirely.</strong> Rithub is open source (MIT); run your own copy and your repositories never reach rithub.dev's infrastructure at all.</li>
+  <li><strong>No AI-training pipeline removes the question entirely.</strong> There is no training job reading repository contents on any Rithub plan, so there is nothing for an AI-training policy change to ever apply to.</li>
 </ul>
 
 <h2>How to move a repository over without it touching anyone else's AI pipeline</h2>
@@ -111,18 +111,18 @@
 No -- never for training. Training itself doesn't happen anywhere in the product, and there's an explicit <code>ai-train=no</code> signal in robots.txt. Code only ever reaches an AI provider at all if you opt a repo into the agent feature, and even then it's one inference call to answer your issue, not training data.</p>
 <p><strong>Is this just a promise, or checkable?</strong><br>
 Checkable -- the agent feature is off by default and visible per repo in its settings (nothing silent), and the <code>ai-train=no</code> signal is published machine-readably at <a href="https://rithub.dev/robots.txt">rithub.dev/robots.txt</a>.</p>
-<p><strong>Does this hold for self-hosted copies too?</strong><br>
-Yes, more strongly -- your own server, nothing ever leaves it.</p>
+<p><strong>Does this hold for the Enterprise dedicated deployment too?</strong><br>
+Yes, more strongly -- there is no AI-training pipeline on any plan, so there is nothing to opt out of in the first place.</p>
 
 <a class="cta" href="https://rithub.dev/user/sign_up">Create a free account</a>
 <a class="cta secondary" href="https://rithub.dev/repo/migrate">Import a repo from GitHub</a>
 
 <footer>Rithub — code hosting. More guides:
-<a href="/assets/seo/self-hosted-github-alternative.html">self-hosted GitHub alternative</a> ·
+<a href="/assets/seo/github-alternative-for-teams.html">GitHub alternative for teams</a> ·
 <a href="/assets/seo/private-git-hosting-free.html">private git hosting, free</a> ·
 <a href="/assets/seo/github-account-flagged-move-repos.html">GitHub account flagged? move your repos</a> ·
-<a href="/assets/seo/github-actions-alternative-self-hosted.html">GitHub Actions alternative, self-hosted</a> ·
-<a href="/assets/seo/migrate-from-github-to-self-hosted-git.html">migrate from GitHub to self-hosted git</a> ·
+<a href="/assets/seo/github-actions-alternative-hosted.html">GitHub Actions alternative, hosted</a> ·
+<a href="/assets/seo/migrate-from-github-to-hosted-git.html">migrate from GitHub to hosted git</a> ·
 <a href="/assets/seo/rithub-vs-github.html">Rithub vs GitHub</a> ·
 <a href="/assets/seo/github-copilot-training-opt-out.html">opt out of GitHub Copilot training</a> ·
 <a href="/assets/seo/github-down-alternative.html">alternative to use when GitHub is down</a> ·

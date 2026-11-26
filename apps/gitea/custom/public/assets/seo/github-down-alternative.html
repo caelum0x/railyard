@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>What to Use When GitHub Is Down: A Real Alternative, Set Up Before You Need It — Rithub</title>
-<meta name="description" content="GitHub outages stop every team that depends on it at once. Here's what a real fallback looks like: a self-hosted mirror you can push and pull from the moment GitHub goes down.">
+<meta name="description" content="GitHub outages stop every team that depends on it at once. Here's what a real fallback looks like: a hosted mirror you can push and pull from the moment GitHub goes down.">
 <link rel="canonical" href="https://rithub.dev/assets/seo/github-down-alternative.html">
 <link rel="stylesheet" href="/assets/css/railyard-brand.css">
 <style>
@@ -33,7 +33,7 @@
       "name": "What should I actually switch to when GitHub goes down?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "A git remote you already control and already have synced \u2014 not a hosted platform someone else can also go down, since any third-party host serving millions of repos from shared infrastructure can have the same kind of outage GitHub just had. A self-hosted mirror on something like Rithub stays up independent of GitHub's status."
+        "text": "A git remote you already control and already have synced \u2014 not a hosted platform someone else can also go down, since any third-party host serving millions of repos from shared infrastructure can have the same kind of outage GitHub just had. A hosted mirror on something like Rithub stays up independent of GitHub's status."
       }
     },
     {
@@ -99,18 +99,18 @@ git pull rithub main</pre>
 </table>
 <p>For the issue/PR side specifically, see <a href="/assets/seo/migrate-github-issues-and-pull-requests.html">migrating GitHub issues and pull requests</a>.</p>
 
-<h2>Why self-hosted instead of a second hosted platform</h2>
-<p>Switching from one third-party host to another just swaps which company's outage you're exposed to next. A self-hosted git server like Rithub only goes down if your own server does — infrastructure you control directly, not a dependency on a second company's uptime.</p>
+<h2>Why hosted instead of a second hosted platform</h2>
+<p>Switching from one third-party host to another just swaps which company's outage you're exposed to next. Rithub is a separately run platform, so a GitHub outage has no effect on it — it only goes down if our own infrastructure does.</p>
 
 <a class="cta" href="https://rithub.dev/user/sign_up">Sign up free</a><a class="cta secondary" href="https://rithub.dev/repo/migrate?service_type=2">Import from GitHub</a>
 
 
 <footer>Rithub — code hosting. More guides:
-<a href="/assets/seo/self-hosted-github-alternative.html">self-hosted GitHub alternative</a> ·
+<a href="/assets/seo/github-alternative-for-teams.html">GitHub alternative for teams</a> ·
 <a href="/assets/seo/github-account-flagged-move-repos.html">GitHub account flagged? move your repos</a> ·
-<a href="/assets/seo/migrate-from-github-to-self-hosted-git.html">migrate from GitHub to self-hosted git</a> ·
-<a href="/assets/seo/github-actions-alternative-self-hosted.html">GitHub Actions alternative, self-hosted</a> ·
-<a href="/assets/seo/gitlab-alternative-self-hosted.html">GitLab alternative, self-hosted</a> ·
+<a href="/assets/seo/migrate-from-github-to-hosted-git.html">migrate from GitHub to hosted git</a> ·
+<a href="/assets/seo/github-actions-alternative-hosted.html">GitHub Actions alternative, hosted</a> ·
+<a href="/assets/seo/gitlab-alternative-hosted.html">GitLab alternative, hosted</a> ·
 <a href="/assets/seo/bitbucket-alternative.html">Bitbucket alternative</a> ·
 <a href="/assets/seo/private-git-hosting-free.html">private git hosting, free</a> ·
 <a href="/assets/seo/github-flagged-emergency-checklist.html">GitHub flagged: emergency checklist</a> ·

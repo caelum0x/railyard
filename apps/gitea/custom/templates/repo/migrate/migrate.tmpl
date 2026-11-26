@@ -32,7 +32,7 @@
 						{{end}}
 						<div class="content">
 							<div class="header tw-text-center">
-								{{if eq .Name "gitea"}}Self-Hosted Instance{{else}}{{.Title}}{{end}}
+								{{if eq .Name "gitea"}}Other Git Instance{{else}}{{.Title}}{{end}}
 							</div>
 							<div class="description tw-text-center">
 								{{ctx.Locale.Tr (printf "repo.migrate.%s.description" .Name)}}

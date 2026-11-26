@@ -1,19 +1,19 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://rithub.dev/assets/seo/self-hosted-github-alternative.html</loc>
+    <loc>https://rithub.dev/assets/seo/github-alternative-for-teams.html</loc>
   </url>
   <url>
     <loc>https://rithub.dev/assets/seo/github-account-flagged-move-repos.html</loc>
   </url>
   <url>
-    <loc>https://rithub.dev/assets/seo/migrate-from-github-to-self-hosted-git.html</loc>
+    <loc>https://rithub.dev/assets/seo/migrate-from-github-to-hosted-git.html</loc>
   </url>
   <url>
-    <loc>https://rithub.dev/assets/seo/github-actions-alternative-self-hosted.html</loc>
+    <loc>https://rithub.dev/assets/seo/github-actions-alternative-hosted.html</loc>
   </url>
   <url>
-    <loc>https://rithub.dev/assets/seo/gitlab-alternative-self-hosted.html</loc>
+    <loc>https://rithub.dev/assets/seo/gitlab-alternative-hosted.html</loc>
   </url>
   <url>
     <loc>https://rithub.dev/assets/seo/bitbucket-alternative.html</loc>
@@ -67,10 +67,10 @@
     <loc>https://rithub.dev/assets/seo/github-api-rate-limit-exceeded.html</loc>
   </url>
   <url>
-    <loc>https://rithub.dev/assets/seo/secure-self-hosted-github-actions-runners.html</loc>
+    <loc>https://rithub.dev/assets/seo/secure-hosted-github-actions-runners.html</loc>
   </url>
   <url>
-    <loc>https://rithub.dev/assets/seo/gitlab-vs-github-vs-self-hosted.html</loc>
+    <loc>https://rithub.dev/assets/seo/gitlab-vs-github-vs-rithub.html</loc>
   </url>
   <url>
     <loc>https://rithub.dev/assets/seo/github-account-locked-out-2fa-recovery.html</loc>
@@ -79,7 +79,7 @@
     <loc>https://rithub.dev/assets/seo/github-lfs-storage-quota-exceeded.html</loc>
   </url>
   <url>
-    <loc>https://rithub.dev/assets/seo/self-hosted-git-with-pull-requests.html</loc>
+    <loc>https://rithub.dev/assets/seo/private-git-hosting-with-pull-requests.html</loc>
   </url>
   <url>
     <loc>https://rithub.dev/assets/seo/github-packages-container-registry-storage-cost.html</loc>

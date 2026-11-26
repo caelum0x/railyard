@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Migrate From GitHub to Self-Hosted Git — Rithub</title>
-<meta name="description" content="Step-by-step guide to migrate repositories, issues, and history from GitHub to a self-hosted git host like Rithub, with no downtime and no lost history.">
-<link rel="canonical" href="https://rithub.dev/assets/seo/migrate-from-github-to-self-hosted-git.html">
+<title>Migrate From GitHub to Hosted Git — Rithub</title>
+<meta name="description" content="Step-by-step guide to migrate repositories, issues, and history from GitHub to a hosted git host like Rithub, with no downtime and no lost history.">
+<link rel="canonical" href="https://rithub.dev/assets/seo/migrate-from-github-to-hosted-git.html">
 <link rel="stylesheet" href="/assets/css/railyard-brand.css">
 <style>
   body{max-width:760px;margin:0 auto;padding:32px 20px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;line-height:1.6;color:#1a1a1a}
@@ -25,10 +25,10 @@
   "mainEntity": [
     {
       "@type": "Question",
-      "name": "How do I migrate a repository from GitHub to self-hosted git?",
+      "name": "How do I migrate a repository from GitHub to hosted git?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Add the self-hosted host as a second git remote, push every branch and tag with 'git push --mirror', then verify the commit history matches on both remotes before switching origin. The full git history, branches, and tags move over exactly as they are -- nothing is rewritten."
+        "text": "Add the hosted host as a second git remote, push every branch and tag with 'git push --mirror', then verify the commit history matches on both remotes before switching origin. The full git history, branches, and tags move over exactly as they are -- nothing is rewritten."
       }
     },
     {
@@ -52,7 +52,7 @@
       "name": "What does Rithub give me after migrating from GitHub?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "The same git workflow -- clone, push, pull, branches, pull requests, issues, webhooks -- plus a package registry and self-hosted CI, all running under our own domain with no third-party account that can be suspended or flagged."
+        "text": "The same git workflow -- clone, push, pull, branches, pull requests, issues, webhooks -- plus a package registry and hosted CI, all running under our own domain with no third-party account that can be suspended or flagged."
       }
     }
   ]
@@ -79,8 +79,8 @@
 </head>
 <body>
 
-<h1>Migrate From GitHub to Self-Hosted Git</h1>
-<p class="answer"><strong>Migrating from GitHub to a self-hosted git host is a mirror push, not a rewrite.</strong> Your full commit history, branches, and tags move over exactly as they are. Rithub is a self-hosted destination that speaks the same git protocol GitHub does.</p>
+<h1>Migrate From GitHub to Hosted Git</h1>
+<p class="answer"><strong>Migrating from GitHub to a hosted git host is a mirror push, not a rewrite.</strong> Your full commit history, branches, and tags move over exactly as they are. Rithub is a hosted destination that speaks the same git protocol GitHub does.</p>
 
 <h2>Why teams migrate off GitHub</h2>
 <ul>
@@ -108,8 +108,8 @@
 </ol>
 
 <h2>Frequently asked questions</h2>
-<p><strong>How do I migrate a repository from GitHub to self-hosted git?</strong><br>
-Add the self-hosted host as a second remote, run <code>git push --mirror</code>, then verify history matches before switching origin.</p>
+<p><strong>How do I migrate a repository from GitHub to hosted git?</strong><br>
+Add the hosted host as a second remote, run <code>git push --mirror</code>, then verify history matches before switching origin.</p>
 
 <p><strong>Does migrating lose issues or pull requests?</strong><br>
 Code, commits, branches, and tags never get lost -- a mirror push carries all of it. Issues/PRs are GitHub metadata and need a separate export if you want them carried over too.</p>
@@ -118,19 +118,19 @@ Code, commits, branches, and tags never get lost -- a mirror push carries all of
 Yes -- keep using GitHub while you mirror, verify, then switch over whenever ready.</p>
 
 <p><strong>What do I get after migrating to Rithub?</strong><br>
-The same clone/push/pull/PR/issue workflow, plus a package registry and self-hosted CI, under our own domain.</p>
+The same clone/push/pull/PR/issue workflow, plus a package registry and hosted CI, under our own domain.</p>
 
 <a class="cta" href="https://rithub.dev/explore/repos">See repositories already running on Rithub</a>
 <p style="margin-top:12px">Want an account? Email <a href="mailto:arhan@scribase.com">arhan@scribase.com</a> to request access.</p>
 
 <footer>Rithub — code hosting. The checklist version: <a href="/assets/seo/github-to-rithub-migration-checklist.html">GitHub to Rithub migration checklist</a>. More guides:
-<a href="/assets/seo/self-hosted-github-alternative.html">self-hosted GitHub alternative</a> ·
-<a href="/assets/seo/gitlab-alternative-self-hosted.html">GitLab alternative, self-hosted</a> ·
+<a href="/assets/seo/github-alternative-for-teams.html">GitHub alternative for teams</a> ·
+<a href="/assets/seo/gitlab-alternative-hosted.html">GitLab alternative, hosted</a> ·
 <a href="/assets/seo/bitbucket-alternative.html">Bitbucket alternative</a> ·
 <a href="/assets/seo/private-git-hosting-free.html">private git hosting, free</a> ·
 <a href="/assets/seo/github-account-flagged-move-repos.html">GitHub account flagged? move your repos</a> ·
 <a href="/assets/seo/github-flagged-emergency-checklist.html">GitHub flagged: emergency checklist</a> ·
-<a href="/assets/seo/github-actions-alternative-self-hosted.html">GitHub Actions alternative, self-hosted</a> ·
+<a href="/assets/seo/github-actions-alternative-hosted.html">GitHub Actions alternative, hosted</a> ·
 <a href="/assets/seo/git-hosting-with-ci-runners.html">git hosting with built-in CI runners</a> ·
 <a href="/assets/seo/code-not-used-for-ai-training.html">git hosting that doesn't train AI on your code</a> ·
 <a href="/assets/seo/github-copilot-training-opt-out.html">opt out of GitHub Copilot training</a> ·
