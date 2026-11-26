@@ -3,7 +3,7 @@ import Link from 'next/link'
 export const metadata = {
   title: 'Rithub vs Codeberg — Ritgram',
   description:
-    'A plain, fact-checked comparison: Rithub (self-hosted code host) + Ritgram (the social layer on top) versus Codeberg.',
+    'A plain, fact-checked comparison: Rithub (hosted by us) + Ritgram (the social layer on top) versus Codeberg.',
 }
 
 export default function RithubVsCodebergPage() {
@@ -12,9 +12,8 @@ export default function RithubVsCodebergPage() {
       <h1 className="text-4xl font-bold mb-4">Rithub + Ritgram vs Codeberg</h1>
       <p className="text-lg text-muted mb-10">
         Codeberg is a real, good-faith non-profit alternative to GitHub, run by volunteers on
-        donations, on Forgejo (a sibling project to the engine Rithub runs on). It is not a
-        single company that can hide your account on a whim. The honest difference is what it
-        takes to use it today, and what you get when you run your own instead.
+        donations. It is not a single company that can hide your account on a whim. The honest
+        difference is what it takes to use it today, and what you get on Rithub instead.
       </p>
 
       <div className="space-y-10">
@@ -31,7 +30,7 @@ export default function RithubVsCodebergPage() {
         </section>
 
         <section>
-          <h2 className="text-2xl font-bold mb-3">2. Shared instance vs. your own</h2>
+          <h2 className="text-2xl font-bold mb-3">2. Shared instance vs. a dedicated one</h2>
           <p className="text-muted">
             Codeberg is one shared instance for everyone — great for not running your own server,
             but you share its storage limits, its moderation queue, and its capacity with every
@@ -52,7 +51,7 @@ export default function RithubVsCodebergPage() {
         <section>
           <h2 className="text-2xl font-bold mb-3">3. Moving your code over</h2>
           <p className="text-muted mb-3">
-            Since Codeberg (Forgejo) and Rithub both speak plain git over HTTPS, the same
+            Since Codeberg and Rithub both speak plain git over HTTPS, the same
             built-in migration tool works: log in to Rithub, click{' '}
             <strong>+ → New Migration → Git</strong>, paste your Codeberg repo&apos;s clone URL,
             click <strong>Migrate Repository</strong>. We tested this exact tool end to end
@@ -82,8 +81,8 @@ git push --mirror https://rithub.dev/you/your-repo.git`}
             Codeberg is a genuinely good non-profit project with a real community and real
             moderation — we are not saying it is bad, only that it is shared infrastructure with
             shared limits. Rithub does not have Codeberg&apos;s community, its mirrors, or its
-            years of uptime track record. What Rithub gives you instead: a server only your team
-            controls, with no queue to wait in.
+            years of uptime track record. What Rithub gives you instead: a dedicated instance
+            with no other team&apos;s traffic or abuse reports affecting it, and no queue to wait in.
           </p>
         </section>
 

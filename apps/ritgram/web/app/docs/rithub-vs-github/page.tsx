@@ -3,7 +3,7 @@ import Link from 'next/link'
 export const metadata = {
   title: 'Rithub vs GitHub — Ritgram',
   description:
-    'A plain, fact-checked comparison: Rithub (self-hosted code host) + Ritgram (the social layer on top) versus GitHub.',
+    'A plain, fact-checked comparison: Rithub (hosted by us) + Ritgram (the social layer on top) versus GitHub.',
 }
 
 export default function RithubVsGitHubPage() {
@@ -42,10 +42,9 @@ export default function RithubVsGitHubPage() {
         <section>
           <h2 className="text-2xl font-bold mb-3">2. Price</h2>
           <p className="text-muted">
-            Rithub has no per-seat or per-org billing — it runs on infrastructure we already pay
-            for, so hosting your own repos on it costs nothing extra. GitHub&apos;s free tier
-            covers plenty, but its Team and Enterprise plans bill per seat once a group needs
-            private collaboration at scale. Self-hosting removes that line item entirely.
+            GitHub&apos;s free tier covers plenty, but its Team and Enterprise plans bill per
+            seat once a group needs private collaboration at scale. Rithub doesn&apos;t have
+            GitHub&apos;s tiered, per-seat plan structure — reach out for team pricing.
           </p>
         </section>
 

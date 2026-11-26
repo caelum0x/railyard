@@ -42,7 +42,7 @@ export default function ImportFromGitHubPage() {
         <section>
           <h2 className="text-2xl font-bold mb-3">2. Move the code itself onto Rithub</h2>
           <p className="text-muted mb-3">
-            Rithub is our own code host (think self-hosted GitHub, at{' '}
+            Rithub is our own code host (think GitHub, but hosted by us, at{' '}
             <a
               href="https://rithub.dev"
               className="text-primary underline"

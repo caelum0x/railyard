@@ -75,7 +75,7 @@ const features = [
 ]
 
 const stats = [
-  { value: 'Self-hosted', label: 'On Rithub' },
+  { value: 'Built-in', label: 'CI on Rithub' },
   { value: 'One form', label: 'To import from GitHub' },
   { value: 'Open', label: 'No vendor lock-in' },
   { value: 'Free', label: 'To get started' },

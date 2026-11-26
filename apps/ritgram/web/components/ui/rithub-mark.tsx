@@ -1,6 +1,6 @@
 /**
  * The Rithub mark — used on the "Sign in with Rithub" OAuth2 button (login,
- * register). Rithub is our own self-hosted forge (Gitea under the hood, see
+ * register). Rithub is our own code-hosting platform, hosted by us (see
  * lib/forge.ts); this is a plain monochrome git-fork glyph, not a borrowed
  * third-party logo, so it stays in the single site accent color like any
  * other UI icon (plans/gtm/APPLE-DESIGN-RULES-2026-11-17.md).

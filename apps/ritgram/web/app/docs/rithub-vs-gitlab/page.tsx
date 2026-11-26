@@ -3,7 +3,7 @@ import Link from 'next/link'
 export const metadata = {
   title: 'Rithub vs GitLab — Ritgram',
   description:
-    'A plain, fact-checked comparison: Rithub (self-hosted code host) + Ritgram (the social layer on top) versus GitLab.',
+    'A plain, fact-checked comparison: Rithub (hosted by us) + Ritgram (the social layer on top) versus GitLab.',
 }
 
 export default function RithubVsGitLabPage() {
@@ -35,7 +35,7 @@ export default function RithubVsGitLabPage() {
         </section>
 
         <section>
-          <h2 className="text-2xl font-bold mb-3">2. Self-hosting the alternative yourself</h2>
+          <h2 className="text-2xl font-bold mb-3">2. What runs underneath</h2>
           <p className="text-muted">
             GitLab also ships a self-managed edition, but it is a much heavier install — the
             GitLab Omnibus package bundles its own Postgres, Redis, Sidekiq workers, and multiple
