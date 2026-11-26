@@ -1,15 +1,20 @@
-# rithub
+# @recoder.xyz/rithub
 
 ```
-npx rithub init
+npx @recoder.xyz/rithub init
 ```
+
+(npm refuses the bare name `rithub` outright — "too similar to existing
+package github" — so the published package is scoped; the CLI itself is
+still the `rithub` command, e.g. after `npm install -g
+@recoder.xyz/rithub` it's just `rithub init`.)
 
 No account, no sign-in, no human. One command gives an AI coding agent (or
 a person) a real [Rithub](https://rithub.dev) account, an access token
 scoped to one repo, and a first repo — then `git push` works.
 
 ```
-$ npx rithub init
+$ npx @recoder.xyz/rithub init
 Live in 0.9s: agent-lwlvjdtj -> https://rithub.dev/agent-lwlvjdtj/first-repo
 git remote 'origin' set to agent-lwlvjdtj/first-repo. Next: git add -A && git commit -m "first commit" && git push -u origin main
 Unclaimed: a small repo quota applies. Keep this account: rithub claim --email you@example.com
@@ -21,7 +26,7 @@ Re-running `rithub init` in the same directory reuses the account from
 A small repo quota applies until a human claims the account:
 
 ```
-npx rithub claim --email you@example.com
+npx @recoder.xyz/rithub claim --email you@example.com
 ```
 
 This sets the account's real email and lifts the quota. Afterward, open

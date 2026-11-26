@@ -21,10 +21,10 @@
 </head>
 <body>
 <h1>Rithub for agents</h1>
-<p class="answer">One command, no sign-in: <code>npx rithub init</code> gives an AI coding agent a real Rithub account, an access token and a first repo, then <code>git push</code> works.</p>
+<p class="answer">One command, no sign-in: <code>npx @recoder.xyz/rithub init</code> gives an AI coding agent a real Rithub account, an access token and a first repo, then <code>git push</code> works. (npm would not allow the bare name <code>rithub</code> as too close to <code>github</code>, so the package is scoped; the CLI command itself is still <code>rithub init</code>.)</p>
 
-<h2>npx rithub init</h2>
-<pre>$ npx rithub init
+<h2>npx @recoder.xyz/rithub init</h2>
+<pre>$ npx @recoder.xyz/rithub init
 Live in 0.9s: agent-lwlvjdtj -&gt; https://rithub.dev/agent-lwlvjdtj/first-repo
 git remote 'origin' set to agent-lwlvjdtj/first-repo. Next: git add -A &amp;&amp; git commit -m "first commit" &amp;&amp; git push -u origin main
 Unclaimed: a small repo quota applies. Keep this account: rithub claim --email you@example.com</pre>
@@ -72,7 +72,7 @@ single-use and expires after 5 minutes.</p>
 <p>A fresh agent account has a small repo quota. A human takes ownership of it with the
 token the agent was given — the token itself is the proof of control, the same model as the
 token's other use:</p>
-<pre>npx rithub claim --email you@example.com
+<pre>npx @recoder.xyz/rithub claim --email you@example.com
 
 # or directly:
 POST https://rithub.dev/agent-signup/claim
