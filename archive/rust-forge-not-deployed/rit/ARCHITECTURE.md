@@ -1,5 +1,11 @@
 # rit — Enterprise Architecture
 
+> **Archived 2026-11-28, moved from `apps/rit`.** Dormant, not deployed; the
+> production code-hosting decision is the Rithub engine (`apps/gitea`). Kept
+> per the owner's never-delete rule, relocated here so new contributors
+> scanning `apps/` don't have to re-derive which git-forge implementation is
+> canonical. See `README.md` in this directory.
+
 > **Scope of this document.** The *target* enterprise shape for `rit`: the full
 > Git implementation as a multi-crate Rust workspace, the phased build order that
 > maps the [`PLAN.md`](./PLAN.md) deferred scope into crates, and the SDK/interop

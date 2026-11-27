@@ -1,7 +1,13 @@
 # rithub — Enterprise Architecture
 
+> **Archived 2026-11-28, moved from `apps/rithub`.** Dormant, not deployed;
+> the production code-hosting decision is the Rithub engine (`apps/gitea`).
+> Kept per the owner's never-delete rule, relocated here so new contributors
+> scanning `apps/` don't have to re-derive which git-forge implementation is
+> canonical. See `README.md` in this directory.
+
 > **Scope of this document.** The *target* enterprise shape for `rithub`: the
-> self-hostable collaboration forge (the GitHub equivalent) built **on top of
+> collaboration forge (the GitHub equivalent) built **on top of
 > [`rit`](../rit)**. This is a **planning artifact** — it does not create app code.
 > Today `rithub` is a README scaffold; per its gate it is not built until `rit`'s
 > core passes interop / crash-recovery / fuzz / concurrent-ref gates
