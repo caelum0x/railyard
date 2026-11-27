@@ -3,6 +3,7 @@ import { AuthRequest } from '../middleware/auth';
 import prisma from '../utils/prisma';
 import logger from '../utils/logger';
 import { asyncHandler, Errors, ApiError } from '../middleware/errorHandler';
+import { sanitizePostLocation } from '../utils/postSerializer';
 
 // Helper to ensure user has a default "All Saved" collection
 const ensureDefaultCollection = async (userId: string, accountId: string) => {
@@ -182,7 +183,7 @@ export const getCollectionPosts = asyncHandler(async (req: AuthRequest, res: Res
     return res.json({
       collection,
       posts: savedPosts.map((sp) => ({
-        ...sp.post,
+        ...sanitizePostLocation(sp.post, userId),
         savedAt: sp.savedAt,
         savedPostId: sp.id,
         collections: sp.collections.map((c) => c.collection),
@@ -237,7 +238,7 @@ export const getCollectionPosts = asyncHandler(async (req: AuthRequest, res: Res
   const postMap = new Map();
   directPosts.forEach((sp) => {
     postMap.set(sp.postId, {
-      ...sp.post,
+      ...sanitizePostLocation(sp.post, userId),
       savedAt: sp.savedAt,
       savedPostId: sp.id,
     });
@@ -245,7 +246,7 @@ export const getCollectionPosts = asyncHandler(async (req: AuthRequest, res: Res
   linkedPosts.forEach((lp) => {
     if (!postMap.has(lp.savedPost.postId)) {
       postMap.set(lp.savedPost.postId, {
-        ...lp.savedPost.post,
+        ...sanitizePostLocation(lp.savedPost.post, userId),
         savedAt: lp.addedAt,
         savedPostId: lp.savedPost.id,
       });
@@ -548,7 +549,7 @@ export const getAllSavedPosts = asyncHandler(async (req: AuthRequest, res: Respo
 
   res.json({
     posts: results.map((sp) => ({
-      ...sp.post,
+      ...sanitizePostLocation(sp.post, userId),
       savedAt: sp.savedAt,
       savedPostId: sp.id,
       likesCount: sp.post._count.likes,

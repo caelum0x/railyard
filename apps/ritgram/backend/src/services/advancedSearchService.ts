@@ -1,4 +1,5 @@
 import prisma from '../utils/prisma';
+import { sanitizePostLocations } from '../utils/postSerializer';
 
 interface SearchFilters {
   query: string;
@@ -11,7 +12,7 @@ interface SearchFilters {
   category?: string;
 }
 
-export const advancedSearch = async (filters: SearchFilters, limit = 20) => {
+export const advancedSearch = async (filters: SearchFilters, limit = 20, viewerId?: string | null) => {
   const { query, type = 'all', dateFrom, dateTo, hasMedia, verified, minLikes, category } = filters;
 
   const results: any = { users: [], posts: [], hashtags: [] };
@@ -57,6 +58,8 @@ export const advancedSearch = async (filters: SearchFilters, limit = 20) => {
     if (minLikes) {
       results.posts = results.posts.filter((p: any) => p._count.likes >= minLikes);
     }
+
+    results.posts = sanitizePostLocations(results.posts, viewerId);
   }
 
   if (type === 'hashtags' || type === 'all') {

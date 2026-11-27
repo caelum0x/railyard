@@ -3,6 +3,7 @@ import { AuthRequest } from '../middleware/auth';
 import prisma from '../utils/prisma';
 import { asyncHandler, Errors } from '../middleware/errorHandler';
 import { geocodingService } from '../services/geocodingService';
+import { sanitizePostLocation } from '../utils/postSerializer';
 
 const EARTH_RADIUS_KM = 6371;
 const MAX_CANDIDATES = 500;
@@ -80,6 +81,7 @@ export const getNearbyProjects = asyncHandler(async (req: Request, res: Response
 });
 
 export const getNearbyPosts = asyncHandler(async (req: Request, res: Response) => {
+  const authReq = req as AuthRequest;
   const params = parseNearbyParams(req);
   const candidates = await prisma.post.findMany({
     where: { latitude: { not: null }, longitude: { not: null }, status: 'PUBLISHED' },
@@ -88,19 +90,30 @@ export const getNearbyPosts = asyncHandler(async (req: Request, res: Response) =
     include: { user: { select: { id: true, username: true, avatar: true, verified: true } } },
   });
 
-  const posts = withinRadius(candidates, params).map((p) => ({
-    id: p.id,
-    content: p.content,
-    mediaUrls: p.mediaUrls,
-    location: p.location,
-    latitude: p.latitude,
-    longitude: p.longitude,
-    likesCount: p.likesCount,
-    commentsCount: p.commentsCount,
-    createdAt: p.createdAt,
-    distance: p.distance,
-    user: p.user,
-  }));
+  // `distance` still needs the raw lat/lng to compute against the viewer's
+  // own coordinates, but the post's own coordinates never leave this
+  // function except back to the post's own author — every other caller
+  // only gets the place name (`location`) plus the computed distance, same
+  // as every other post-returning endpoint.
+  const posts = withinRadius(candidates, params).map((p) =>
+    sanitizePostLocation(
+      {
+        id: p.id,
+        content: p.content,
+        mediaUrls: p.mediaUrls,
+        location: p.location,
+        latitude: p.latitude,
+        longitude: p.longitude,
+        userId: p.userId,
+        likesCount: p.likesCount,
+        commentsCount: p.commentsCount,
+        createdAt: p.createdAt,
+        distance: p.distance,
+        user: p.user,
+      },
+      authReq.userId,
+    ),
+  );
 
   res.json({ posts });
 });

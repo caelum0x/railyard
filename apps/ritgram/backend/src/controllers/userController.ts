@@ -11,6 +11,7 @@ import logger from '../utils/logger';
 import { asyncHandler, Errors, ApiError } from '../middleware/errorHandler';
 import { getAllForgeLogins } from '../services/forgeConnectionService';
 import * as followService from '../services/followService';
+import { sanitizePostLocations } from '../utils/postSerializer';
 
 export const getUser = asyncHandler(async (req: Request, res: Response) => {
   const authReq = req as AuthRequest;
@@ -470,6 +471,7 @@ export const mentionSearch = asyncHandler(async (req: Request, res: Response) =>
 });
 
 export const getTaggedPosts = asyncHandler(async (req: Request, res: Response) => {
+  const authReq = req as AuthRequest;
   const { id: userId } = req.params;
   const { page = 1, limit = 20 } = req.query;
   const skip = (Number(page) - 1) * Number(limit);
@@ -507,7 +509,7 @@ export const getTaggedPosts = asyncHandler(async (req: Request, res: Response) =
   ]);
 
   res.json({
-    posts,
+    posts: sanitizePostLocations(posts, authReq.userId),
     pagination: {
       page: Number(page),
       limit: Number(limit),

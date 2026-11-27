@@ -3,6 +3,7 @@ import { AuthRequest } from '../middleware/auth';
 import { prisma } from '../utils/prisma';
 import logger from '../utils/logger';
 import { asyncHandler, Errors, ApiError } from '../middleware/errorHandler';
+import { sanitizePostLocation } from '../utils/postSerializer';
 
 // Save a post (optionally to one or more collections)
 export const savePost = asyncHandler(async (req: AuthRequest, res: Response) => {
@@ -163,7 +164,7 @@ export const getSavedPosts = asyncHandler(async (req: AuthRequest, res: Response
 
   res.json({
     posts: saved.map((s) => ({
-      ...s.post,
+      ...sanitizePostLocation(s.post, userId),
       savedAt: s.savedAt,
       savedPostId: s.id,
       collections: s.collections.map((c) => c.collection),

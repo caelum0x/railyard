@@ -7,6 +7,7 @@ import { encryptApiKey, decryptApiKey } from '../services/changeStoryService';
 import { asyncHandler, Errors, ApiError } from '../middleware/errorHandler';
 import { ForgeKind, isForgeKind } from '../forge';
 import { getForgeLogin } from '../services/forgeConnectionService';
+import { sanitizePostLocations } from '../utils/postSerializer';
 
 /** Resolve the `?forge=` query param to a known ForgeKind, defaulting to 'github'. */
 function resolveForge(req: AuthRequest): ForgeKind {
@@ -118,7 +119,7 @@ export const repositoryController = {
     ]);
 
     res.json({
-      posts,
+      posts: sanitizePostLocations(posts, req.userId),
       total,
       pagination: {
         page: pageNum,
@@ -203,7 +204,7 @@ export const repositoryController = {
     ]);
 
     res.json({
-      posts,
+      posts: sanitizePostLocations(posts, req.userId),
       total,
       pagination: {
         page: pageNum,

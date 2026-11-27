@@ -3,6 +3,7 @@ import prisma from '../utils/prisma';
 import { AuthRequest } from '../middleware/auth';
 import logger from '../utils/logger';
 import { asyncHandler, Errors, ApiError } from '../middleware/errorHandler';
+import { sanitizePostLocation } from '../utils/postSerializer';
 
 export const popularController = {
     /**
@@ -10,6 +11,7 @@ export const popularController = {
      * Algorithm: (likes + comments * 2 + shares * 3) / age_in_hours^0.8
      */
     getPopularPosts: asyncHandler(async (req: Request, res: Response) => {
+        const authReq = req as AuthRequest;
         const { limit = 20, offset = 0 } = req.query;
 
         // Get posts from last 7 days
@@ -64,7 +66,7 @@ export const popularController = {
         );
 
         // Remove the score from response
-        const finalPosts = paginatedPosts.map(({ popularityScore, ...post }) => post);
+        const finalPosts = paginatedPosts.map(({ popularityScore, ...post }) => sanitizePostLocation(post, authReq.userId));
 
         res.json({
             posts: finalPosts,

@@ -8,6 +8,7 @@ import { githubRecommendationService } from '../services/githubRecommendationSer
 import { createActivityFeedService, publicActivityFeedService } from '../services/githubActivityFeedService'
 import logger from '../utils/logger'
 import { asyncHandler, Errors, ApiError } from '../middleware/errorHandler'
+import { sanitizePostLocations } from '../utils/postSerializer'
 import { getCachedProfile, setCachedProfile, setCachedRepo } from '../utils/githubProfileCache'
 import { fetchGitHubTrending } from '../services/ghSocialBridge'
 import { GitHubService } from '../services/githubService'
@@ -130,6 +131,7 @@ export const githubController = {
   }),
 
   getProjectPosts: asyncHandler(async (req: Request, res: Response) => {
+    const authReq = req as AuthRequest
     const { owner, repo } = req.params
     const project = await prisma.project.findFirst({ where: { owner, name: repo } })
 
@@ -143,7 +145,7 @@ export const githubController = {
       orderBy: { createdAt: 'desc' },
     })
 
-    res.json({ posts })
+    res.json({ posts: sanitizePostLocations(posts, authReq.userId) })
   }),
 
   createProjectPost: asyncHandler(async (req: AuthRequest, res: Response) => {

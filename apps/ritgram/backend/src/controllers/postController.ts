@@ -20,6 +20,7 @@ import {
   computePreferredLanguageFlags,
   getPreferredLanguagesForUser,
 } from '../services/languagePreferenceService';
+import { sanitizePostLocation, sanitizePostLocations } from '../utils/postSerializer';
 
 export const createPost = asyncHandler(async (req: AuthRequest, res: Response) => {
   const {
@@ -440,6 +441,7 @@ export const getTrending = asyncHandler(async (req: Request, res: Response) => {
 });
 
 export const getPosts = asyncHandler(async (req: Request, res: Response) => {
+  const authReq = req as AuthRequest;
   const { page = 1, limit = 20, userId, username } = req.query;
   const skip = (Number(page) - 1) * Number(limit);
 
@@ -471,7 +473,7 @@ export const getPosts = asyncHandler(async (req: Request, res: Response) => {
   const total = await prisma.post.count({ where });
 
   res.json({
-    posts,
+    posts: sanitizePostLocations(posts, authReq.userId),
     pagination: {
       page: Number(page),
       limit: Number(limit),
@@ -482,6 +484,7 @@ export const getPosts = asyncHandler(async (req: Request, res: Response) => {
 });
 
 export const searchPosts = asyncHandler(async (req: Request, res: Response) => {
+  const authReq = req as AuthRequest;
   const { q, page = 1, limit = 20 } = req.query;
   const skip = (Number(page) - 1) * Number(limit);
 
@@ -517,7 +520,7 @@ export const searchPosts = asyncHandler(async (req: Request, res: Response) => {
   });
 
   res.json({
-    posts,
+    posts: sanitizePostLocations(posts, authReq.userId),
     pagination: {
       page: Number(page),
       limit: Number(limit),
@@ -528,6 +531,7 @@ export const searchPosts = asyncHandler(async (req: Request, res: Response) => {
 });
 
 export const getTaggedPosts = asyncHandler(async (req: Request, res: Response) => {
+  const authReq = req as AuthRequest;
   const { userId } = req.params;
   const { page = 1, limit = 20 } = req.query;
   const skip = (Number(page) - 1) * Number(limit);
@@ -553,7 +557,7 @@ export const getTaggedPosts = asyncHandler(async (req: Request, res: Response) =
     take: Number(limit)
   });
 
-  res.json(posts);
+  res.json(sanitizePostLocations(posts, authReq.userId));
 });
 
 export const getPostLikes = asyncHandler(async (req: Request, res: Response) => {
@@ -634,7 +638,7 @@ export const getPost = asyncHandler(async (req: AuthRequest, res: Response) => {
     data: { viewsCount: { increment: 1 } }
   });
 
-  res.json({ post });
+  res.json({ post: sanitizePostLocation(post, currentUserId) });
 });
 
 export const likePost = asyncHandler(async (req: AuthRequest, res: Response) => {

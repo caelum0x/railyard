@@ -1,6 +1,7 @@
 import { PrismaClient } from '@prisma/client';
 import { blockService } from './blockService';
 import { getFollowingIds } from '../utils/followCache';
+import { sanitizePostLocation, sanitizePostLocations } from '../utils/postSerializer';
 
 const prisma = new PrismaClient();
 
@@ -48,12 +49,12 @@ export class FeedService {
       take: limit
     });
 
-    return posts.map(post => ({
+    return posts.map(post => sanitizePostLocation({
       ...post,
       likesCount: post._count.likes,
       commentsCount: post._count.comments,
       _count: undefined
-    }));
+    }, userId));
   }
 
   /**
@@ -101,22 +102,22 @@ export class FeedService {
     const nextCursor = hasMore ? resultPosts[resultPosts.length - 1].id : null;
 
     return {
-      posts: resultPosts.map(post => this.formatPost(post)),
+      posts: resultPosts.map(post => this.formatPost(post, userId)),
       nextCursor,
     };
   }
 
   /** Shared post formatting helper */
-  private formatPost(post: {
-    _count: { likes: number; comments: number };
-    [key: string]: unknown;
-  }) {
+  private formatPost(
+    post: { _count: { likes: number; comments: number }; [key: string]: unknown },
+    viewerId?: string | null
+  ) {
     const { _count, ...rest } = post;
-    return {
+    return sanitizePostLocation({
       ...rest,
       likesCount: _count.likes,
       commentsCount: _count.comments,
-    };
+    }, viewerId);
   }
 
   async getExploreFeed(userId: string, page: number = 1, limit: number = 20) {
@@ -165,7 +166,7 @@ export class FeedService {
       take: limit
     });
 
-    return posts;
+    return sanitizePostLocations(posts, userId);
   }
 
   async getTrendingPosts(limit: number = 10) {
@@ -200,7 +201,9 @@ export class FeedService {
       take: limit
     });
 
-    return posts;
+    // Public, un-authenticated trending endpoint — never a post's own author
+    // context here, so coordinates are always stripped.
+    return sanitizePostLocations(posts);
   }
 
   async getUnifiedFeed(userId: string, page: number = 1, limit: number = 20) {
@@ -259,7 +262,7 @@ export class FeedService {
 
     // Normalize and score items
     const items = [
-      ...posts.map(p => ({ ...p, itemType: 'post' as const, score: this.calculateScore(p) })),
+      ...posts.map(p => ({ ...sanitizePostLocation(p, userId), itemType: 'post' as const, score: this.calculateScore(p) })),
       ...reels.map(r => ({ ...r, itemType: 'reel' as const, score: this.calculateScore(r) })),
       ...repos.map(r => ({ ...r, itemType: 'repository' as const, score: this.calculateRepoScore(r) })),
       ...activities.map(a => ({ ...a, itemType: 'activity' as const, score: this.calculateActivityScore(a) }))

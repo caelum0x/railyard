@@ -1,6 +1,7 @@
 import prisma from '../utils/prisma';
 import { Prisma, TrendingEntry } from '@prisma/client';
 import { cache } from './redisService';
+import { sanitizePostLocations } from '../utils/postSerializer';
 import logger from '../utils/logger';
 import { getTrendingConfig } from '../config/trending';
 import type { DecayConfig, TierConfig as ConfigTierConfig } from '../config/trending';
@@ -1077,7 +1078,8 @@ export async function getTrendingPosts(query: Omit<TrendingQuery, 'entityType'>)
     .filter(Boolean);
 
   return {
-    posts: rankedPosts,
+    // Public, un-authenticated trending endpoint — always strip coordinates.
+    posts: sanitizePostLocations(rankedPosts as Array<Record<string, unknown>>),
     total: trendingResult.total,
     tier: trendingResult.tier,
     hasMore: trendingResult.hasMore,

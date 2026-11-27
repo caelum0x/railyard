@@ -3,6 +3,7 @@ import { AuthRequest } from '../middleware/auth';
 import prisma from '../utils/prisma';
 import { repositoryService } from '../services/repositoryService';
 import { asyncHandler, Errors, ApiError } from '../middleware/errorHandler';
+import { sanitizePostLocations } from '../utils/postSerializer';
 
 const ensureRepositoryAccount = async (owner: string, repo: string) => {
   const repository = await repositoryService.getRepository(owner, repo);
@@ -36,6 +37,7 @@ export const accountController = {
 
   // GET /api/accounts/:owner/:repo/posts - Get repository account posts
   getRepositoryPosts: asyncHandler(async (req: Request, res: Response) => {
+    const authReq = req as AuthRequest;
     const { owner, repo } = req.params;
     const account = await ensureRepositoryAccount(owner, repo);
 
@@ -47,7 +49,7 @@ export const accountController = {
       orderBy: { createdAt: 'desc' },
     });
 
-    res.json({ posts });
+    res.json({ posts: sanitizePostLocations(posts, authReq.userId) });
   }),
 
   // POST /api/accounts/:owner/:repo/follow - Follow repository account
@@ -123,6 +125,7 @@ export const accountController = {
 
   // GET /api/accounts/:username/posts - Get account posts
   getPosts: asyncHandler(async (req: Request, res: Response) => {
+    const authReq = req as AuthRequest;
     const { username } = req.params;
 
     const account = await prisma.account.findUnique({
@@ -141,7 +144,7 @@ export const accountController = {
       orderBy: { createdAt: 'desc' },
     });
 
-    res.json({ posts });
+    res.json({ posts: sanitizePostLocations(posts, authReq.userId) });
   }),
 
   // POST /api/accounts/:username/follow - Follow account

@@ -12,6 +12,7 @@ import {
   trackQuery,
   getTrendingQueries as getTrendingQueriesFromStore,
 } from '../services/searchTrackingService';
+import { sanitizePostLocations } from '../utils/postSerializer';
 
 const UNIFIED_SUGGEST_TYPES: ReadonlyArray<SuggestType> = [
   'user',
@@ -200,7 +201,7 @@ export const unifiedSearch = asyncHandler(async (req: AuthRequest, res: Response
   res.json({
     users,
     repositories,
-    posts,
+    posts: sanitizePostLocations(posts, req.userId),
     snippets,
     hashtags,
     total,
@@ -331,7 +332,7 @@ export const searchAll = asyncHandler(async (req: AuthRequest, res: Response) =>
     })
   ]);
 
-  res.json({ users, posts, hashtags, repositories });
+  res.json({ users, posts: sanitizePostLocations(posts, req.userId), hashtags, repositories });
 });
 
 /**
@@ -362,7 +363,7 @@ export const advancedSearchHandler = asyncHandler(async (req: AuthRequest, res: 
     hasMedia: hasMedia === 'true',
     verified: verified === 'true',
     minLikes: minLikes ? parseInt(minLikes as string) : undefined
-  }, parseInt(limit as string));
+  }, parseInt(limit as string), req.userId);
 
   res.json(results);
 });
@@ -557,7 +558,7 @@ export const getRecommendedPosts = asyncHandler(async (req: AuthRequest, res: Re
   });
 
   // Add recommendation reason
-  const postsWithReason = recommendedPosts.map(post => ({
+  const postsWithReason = sanitizePostLocations(recommendedPosts, userId).map(post => ({
     ...post,
     recommendedBecause: 'Popular in your network'
   }));
@@ -587,7 +588,7 @@ export const getPersonalizedTrending = asyncHandler(async (req: AuthRequest, res
 
   // Trending posts
   if (type === 'all' || type === 'posts') {
-    results.posts = await prisma.post.findMany({
+    const trendingPosts = await prisma.post.findMany({
       where: {
         createdAt: { gte: oneDayAgo },
         isArchived: false
@@ -604,6 +605,7 @@ export const getPersonalizedTrending = asyncHandler(async (req: AuthRequest, res
       ],
       take: parseInt(limit as string)
     });
+    results.posts = sanitizePostLocations(trendingPosts, userId);
   }
 
   // Trending repositories
