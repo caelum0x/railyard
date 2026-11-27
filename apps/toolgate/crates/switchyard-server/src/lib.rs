@@ -51,6 +51,7 @@ pub fn router(st: AppState) -> Router {
         .route("/", get(site::landing_html))
         .route("/og.png", get(site::og_png))
         .route("/index.md", get(site::landing_markdown))
+        .route("/.md", get(site::landing_markdown))
         .route("/pricing", get(site::pricing_html))
         .route("/pricing.md", get(site::pricing_markdown))
         .route("/docs", get(site::docs_html))
