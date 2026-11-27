@@ -1,6 +1,6 @@
 {
   "name": "@recoder.xyz/rithub",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "npx rithub init: an AI agent gets a real Rithub account, an access token and a first repo with no human, then git push works. One command.",
   "type": "module",
   "license": "Apache-2.0",

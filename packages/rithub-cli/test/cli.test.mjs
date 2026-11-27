@@ -4,6 +4,7 @@ import { mkdtempSync, rmSync, existsSync, readFileSync, writeFileSync, mkdirSync
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createHash } from "node:crypto";
+import { execFileSync } from "node:child_process";
 
 import { main } from "../src/cli.mjs";
 
@@ -204,4 +205,67 @@ test("an unknown option is a clear error, not a crash", async () => {
   const code = await main(["init", "--bogus"], io);
   assert.equal(code, 1);
   assert.ok(err.some((line) => line.includes("--bogus")));
+});
+
+/** Real git (not the mocked io.run above) catches the exact friction found by
+ * dogfooding `npx @recoder.xyz/rithub init` for real: on a machine whose git
+ * still defaults new repos to `master` (git's own historical default --
+ * plenty of installs never set `init.defaultBranch=main`), the CLI used to
+ * tell the user to `git push -u origin main`, which fails with "src refspec
+ * main does not match any" because the repo it just created is on `master`. */
+test("rithub init: push instruction matches the real branch even when git defaults to master", async () => {
+  const cwd = tmpCwd();
+  // Force this test's git calls to the historical `master` default,
+  // regardless of this machine's real global git config.
+  const fakeHome = mkdtempSync(join(tmpdir(), "rithub-cli-git-home-"));
+  const gitConfig = join(fakeHome, ".gitconfig");
+  writeFileSync(gitConfig, "[init]\n\tdefaultBranch = master\n[user]\n\tname = Test\n\temail = test@example.com\n");
+  const env = { ...process.env, HOME: fakeHome, GIT_CONFIG_GLOBAL: gitConfig, GIT_CONFIG_SYSTEM: "/dev/null" };
+
+  const server = fakeServer();
+  const out = [];
+  const io = {
+    env: {},
+    cwd,
+    out: (s) => out.push(s),
+    err: () => {},
+    now: () => Date.now(),
+    fetchImpl: server.fetchImpl,
+    exists: (p) => existsSync(p),
+    readFile: (p) => (existsSync(p) ? readFileSync(p, "utf8") : null),
+    writeFile: (p, c) => {
+      mkdirSync(join(p, ".."), { recursive: true });
+      writeFileSync(p, c);
+    },
+    run: (command, args, runCwd) => {
+      try {
+        const output = execFileSync(command, args, { cwd: runCwd ?? cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], env });
+        return { ok: true, output };
+      } catch (err) {
+        return { ok: false, output: `${err.stdout ?? ""}${err.stderr ?? err.message ?? ""}` };
+      }
+    },
+  };
+
+  try {
+    const code = await main(["init"], io);
+    assert.equal(code, 0);
+
+    // Confirm the directory really would have defaulted to `master` without our fix.
+    const probeDir = mkdtempSync(join(tmpdir(), "rithub-cli-master-probe-"));
+    execFileSync("git", ["init"], { cwd: probeDir, env });
+    const probeBranch = execFileSync("git", ["branch", "--show-current"], { cwd: probeDir, encoding: "utf8", env }).trim();
+    assert.equal(probeBranch, "master", "this test's git must default to master to prove the fix");
+    rmSync(probeDir, { recursive: true, force: true });
+
+    const realBranch = execFileSync("git", ["branch", "--show-current"], { cwd, encoding: "utf8", env }).trim();
+    assert.equal(realBranch, "main", "rithub init must normalize a fresh repo to main, not inherit git's master default");
+    assert.ok(
+      out.some((line) => line.includes("git push -u origin main")),
+      `printed instruction must say the real branch (main), got: ${out.join(" | ")}`
+    );
+  } finally {
+    rmSync(cwd, { recursive: true, force: true });
+    rmSync(fakeHome, { recursive: true, force: true });
+  }
 });

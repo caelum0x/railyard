@@ -60,11 +60,26 @@ function setGitRemote(io, cwd, gitRemote) {
   if (!inGitRepo) {
     const init = io.run("git", ["init"], cwd);
     if (!init.ok) throw new CliError(`git init failed: ${init.output.slice(-400)}`, { code: "git_failed" });
+    // Normalize a freshly-created repo to `main` regardless of this machine's
+    // `git init.defaultBranch` (plenty of installs still default to `master`,
+    // which breaks the push instruction we print below). Safe pre-first-commit:
+    // rewrites the symbolic ref, not an existing branch object.
+    io.run("git", ["symbolic-ref", "HEAD", "refs/heads/main"], cwd);
   }
   const remotes = io.run("git", ["remote"], cwd);
   const hasOrigin = remotes.ok && remotes.output.split("\n").map((l) => l.trim()).includes("origin");
   const result = hasOrigin ? io.run("git", ["remote", "set-url", "origin", gitRemote], cwd) : io.run("git", ["remote", "add", "origin", gitRemote], cwd);
   if (!result.ok) throw new CliError(`could not set the git remote: ${result.output.slice(-400)}`, { code: "git_failed" });
+}
+
+/** The real current branch name, so printed instructions never claim `main`
+ * when this directory's git (pre-existing or just-initialized on an old git
+ * that ignored symbolic-ref) is actually on something else. Falls back to
+ * `main` only if git itself can't answer (e.g. no git on PATH). */
+function currentBranch(io, cwd) {
+  const result = io.run("git", ["branch", "--show-current"], cwd);
+  const name = result.ok ? result.output.trim() : "";
+  return name || "main";
 }
 
 /** `rithub init`: provisions (or reuses) an agent account and points this directory's git remote at its first repo. */
@@ -75,7 +90,7 @@ export async function runInit(options, io) {
 
   if (existing) {
     setGitRemote(io, cwd, existing.git_remote);
-    return { ...existing, reused: true };
+    return { ...existing, reused: true, branch: currentBranch(io, cwd) };
   }
 
   const challengeCall = await callJson(io, baseUrl, "/agent-signup/challenge", { method: "GET" });
@@ -100,7 +115,7 @@ export async function runInit(options, io) {
   ensureGitignored(io, cwd);
   setGitRemote(io, cwd, account.git_remote);
 
-  return { ...account, api_url: baseUrl, reused: false, solved_in_seconds: liveInSeconds };
+  return { ...account, api_url: baseUrl, reused: false, solved_in_seconds: liveInSeconds, branch: currentBranch(io, cwd) };
 }
 
 /** `rithub claim --email you@example.com`: hands a human account ownership of this directory's agent account (see agentSignup.mjs's claimAgent). */

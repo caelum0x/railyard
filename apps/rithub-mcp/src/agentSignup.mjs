@@ -210,9 +210,16 @@ export async function provisionAgent({ admin, baseUrl, repoName = DEFAULT_REPO_N
   // the same "[LoginName]: Required" as the create-user call above).
   await admin.patch(`/admin/users/${encodeURIComponent(username)}`, { login_name: username, max_repo_creation: UNCLAIMED_REPO_QUOTA });
 
+  // auto_init:false -- dogfooded live 2026-11-28: with auto_init:true the
+  // starter repo already has a server-authored "Initial commit" (a README)
+  // on `main`, so the exact "git add -A && git commit && git push -u origin
+  // main" we print below always hits a non-fast-forward rejection (unrelated
+  // histories) -- a 100%-repro activation blocker for every agent-signup
+  // caller, not an edge case. An empty repo accepts the agent's first push
+  // as a clean new branch (verified live against this same API).
   const repo = await admin.post(`/admin/users/${encodeURIComponent(username)}/repos`, {
     name: safeRepoName,
-    auto_init: true,
+    auto_init: false,
     default_branch: "main",
   });
 

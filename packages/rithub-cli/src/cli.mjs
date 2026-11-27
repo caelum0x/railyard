@@ -34,7 +34,7 @@ export async function main(argv, io) {
         io.out(JSON.stringify(result));
       } else {
         io.out(result.reused ? `Reusing ${result.username}/${result.repo?.split("/")?.[1] ?? "first-repo"} (from ${".rithub/agent.json"}).` : `Live in ${result.solved_in_seconds ?? "?"}s: ${result.username} -> ${result.html_url}`);
-        io.out(`git remote 'origin' set to ${result.repo}. Next: git add -A && git commit -m "first commit" && git push -u origin main`);
+        io.out(`git remote 'origin' set to ${result.repo}. Next: git add -A && git commit -m "first commit" && git push -u origin ${result.branch ?? "main"}`);
         if (!result.reused) {
           io.out(`Unclaimed: a small repo quota applies. Keep this account: rithub claim --email you@example.com`);
         }
