@@ -52,17 +52,20 @@
   utm_souce param instead of /products/rithub?embed=true with
   utm_campaign=badge-rithub. Image src/theme were already correct.
 */}}
+{{/* 2026-11-27: GitHub sign-in removed from the hero. The GitHub OAuth app died with the
+  flagged owner account (GitHub token endpoint 404s for its real credentials, 0 callbacks
+  logged today), so the old primary button dead-ended every new visitor. */}}
 {{template "base/head" .}}
 <div role="main" aria-label="{{ctx.Locale.Tr "home"}}" class="page-content rithub-home">
 	<section class="rithub-hero">
 		<h1 class="rithub-hero-title">The GitHub alternative for when GitHub locks you out.</h1>
 		<p class="rithub-hero-sub">Flagged account, outage, or a policy change you didn't see coming — import every repo in 5 minutes and keep shipping.</p>
 		<div class="rithub-hero-actions">
-			<a class="rithub-cta-btn rithub-cta-btn-primary" href="{{AppSubUrl}}/user/oauth2/GitHub" title="Sign in with GitHub — one click, no form">
-				{{svg "octicon-mark-github" 18}}<span>Continue with GitHub</span>
+			<a class="rithub-cta-btn rithub-cta-btn-primary" href="{{AppSubUrl}}/user/sign_up" title="Create a free Rithub account">
+				{{svg "octicon-person-add" 18}}<span>Start free</span>
 			</a>
-			<a class="rithub-cta-btn" href="{{AppSubUrl}}/user/sign_up" title="Create a free Rithub account with email">
-				{{svg "octicon-person-add" 18}}<span>Sign up with email</span>
+			<a class="rithub-cta-btn" href="{{AppSubUrl}}/user/oauth2/Google" title="Sign in with Google, one click">
+				{{svg "octicon-sign-in" 18}}<span>Continue with Google</span>
 			</a>
 		</div>
 		<a class="rithub-hero-agent-link" href="/mcp-docs">

@@ -11,7 +11,10 @@
       empty profile still see the stock "no repos" message, unchanged).
 
   Three options, one screen, one click each where possible:
-    1. "Import from GitHub" -> {{AppSubUrl}}/user/oauth2/GitHub. Same
+    1. "Import from GitHub" -> {{AppSubUrl}}/repo/migrate?service_type=2 (stock
+       GitHub importer: URL + optional token, private repos, issues, releases).
+       Changed 2026-11-27: it used to go to /user/oauth2/GitHub, whose OAuth app
+       died with the flagged owner account. Original note follows. Same
        route used everywhere else on this site (home hero, sign_up). For
        an ALREADY-signed-in user (which is always true here — this partial
        only ever renders behind reqSignIn/a real profile view), Gitea's own
@@ -93,7 +96,7 @@
 	</div>
 
 	<div class="rithub-bring-code-primary">
-		<a class="rithub-cta-btn rithub-cta-btn-primary" href="{{AppSubUrl}}/user/oauth2/GitHub" title="Import your GitHub repos — one click, no form">
+		<a class="rithub-cta-btn rithub-cta-btn-primary" href="{{AppSubUrl}}/repo/migrate?service_type=2" title="Import from GitHub with issues, releases and private repos">
 			{{svg "octicon-mark-github" 18}}<span>Import from GitHub</span>
 		</a>
 	</div>
