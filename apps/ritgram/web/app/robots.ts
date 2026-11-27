@@ -1,6 +1,5 @@
 import type { MetadataRoute } from 'next'
-
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://ritgram.rithub.dev'
+import { RITGRAM_SITE_URL as SITE_URL } from '@/lib/site-config'
 
 // There was no robots.txt (static or dynamic) anywhere in the app, so search
 // engines had no explicit crawl directives and no sitemap reference for this

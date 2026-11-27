@@ -29,8 +29,7 @@ import { githubService } from '@/services/githubService'
 import { forgeService, ForgeConnection } from '@/services/forgeService'
 import { useToast } from '@/components/ui/toast'
 import { getErrorMessage } from '@/utils/error'
-
-const RITHUB_DEFAULT_BASE_URL = 'https://rithub.dev'
+import { RITHUB_ENGINE_URL as RITHUB_DEFAULT_BASE_URL } from '@/lib/site-config'
 
 // ---------------------------------------------------------------------------
 // Constants

@@ -5,6 +5,7 @@ import ConditionalLayout from './ConditionalLayout'
 import { RegisterSW } from './register-sw'
 import { AppShortcutsProvider } from '@/components/AppShortcutsProvider'
 import { RealtimeToast } from '@/components/RealtimeToast'
+import { RITGRAM_SITE_URL } from '@/lib/site-config'
 
 // `next/font/google` (Space_Grotesk) fetches the font over the network at
 // *build* time; on a CPU-constrained box (railyard-box: 2 vCPU, shared with
@@ -23,7 +24,7 @@ export const viewport: Viewport = {
 }
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://ritgram.rithub.dev'),
+  metadataBase: new URL(RITGRAM_SITE_URL),
   title: {
     default: 'Ritgram - Where Code Becomes Community',
     template: '%s | Ritgram',
@@ -40,7 +41,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: 'website',
     locale: 'en_US',
-    url: 'https://ritgram.rithub.dev',
+    url: RITGRAM_SITE_URL,
     siteName: 'Ritgram',
     title: 'Ritgram - Where Code Becomes Community',
     description: 'The social platform for developers. Share GitHub projects, discover trending repositories, and connect with developers worldwide.',

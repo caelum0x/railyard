@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { RITGRAM_SITE_HOST } from '@/lib/site-config'
 
 type Platform = 'ios' | 'android' | 'desktop'
 
@@ -15,7 +16,7 @@ const STEPS: Record<Platform, Step[]> = {
  {
  icon: '',
  title: 'Open in Safari',
- description: 'Ritgram PWA installation requires Safari on iOS. Make sure you are visiting app.ritgram.rithub.dev in Safari.',
+ description: `Ritgram PWA installation requires Safari on iOS. Make sure you are visiting ${RITGRAM_SITE_HOST} in Safari.`,
  },
  {
  icon: '↑',
@@ -37,7 +38,7 @@ const STEPS: Record<Platform, Step[]> = {
  {
  icon: '',
  title: 'Open in Chrome',
- description: 'Visit app.ritgram.rithub.dev in Google Chrome on your Android device.',
+ description: `Visit ${RITGRAM_SITE_HOST} in Google Chrome on your Android device.`,
  },
  {
  icon: '⋮',
@@ -59,7 +60,7 @@ const STEPS: Record<Platform, Step[]> = {
  {
  icon: '',
  title: 'Open in Chrome or Edge',
- description: 'Visit app.ritgram.rithub.dev in Google Chrome or Microsoft Edge on your computer.',
+ description: `Visit ${RITGRAM_SITE_HOST} in Google Chrome or Microsoft Edge on your computer.`,
  },
  {
  icon: '⊕',

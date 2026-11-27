@@ -10,6 +10,7 @@ import { useToast } from '@/components/ui/toast'
 import { useKeyboardShortcuts } from '@/components/ui/keyboard-shortcuts'
 import { getErrorMessage } from '@/utils/error'
 import { RithubMark } from '@/components/ui/rithub-mark'
+import { RITHUB_ENGINE_URL } from '@/lib/site-config'
 
 export default function LoginPage() {
   const router = useRouter()
@@ -67,7 +68,7 @@ export default function LoginPage() {
 
   const githubClientId = process.env.NEXT_PUBLIC_GITHUB_CLIENT_ID
   const rithubClientId = process.env.NEXT_PUBLIC_GITEA_CLIENT_ID
-  const rithubBaseUrl = process.env.NEXT_PUBLIC_GITEA_BASE_URL || 'https://rithub.dev'
+  const rithubBaseUrl = RITHUB_ENGINE_URL
 
   const handleGitHubLogin = () => {
     const redirectUri = `${window.location.origin}/auth/github/callback`

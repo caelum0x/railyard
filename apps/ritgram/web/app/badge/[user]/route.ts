@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { RITGRAM_SITE_URL } from '@/lib/site-config'
 
 /**
  * GET /badge/<user>.svg
@@ -17,7 +18,7 @@ import { NextRequest, NextResponse } from 'next/server'
  * depends only on the `user` path segment, nothing user-session-specific.
  */
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://ritgram.rithub.dev'
+const SITE_URL = RITGRAM_SITE_URL
 
 const MAX_USER_LEN = 39 // matches the handle length cap used elsewhere in this app
 

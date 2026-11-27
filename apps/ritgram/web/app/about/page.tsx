@@ -1,3 +1,5 @@
+import { RITGRAM_SUPPORT_EMAIL } from '@/lib/site-config'
+
 export default function AboutPage() {
   return (
     <div className="max-w-4xl mx-auto py-16 px-4">
@@ -23,7 +25,7 @@ export default function AboutPage() {
 
         <section>
           <h2 className="text-2xl font-bold mb-4">Contact</h2>
-          <p className="text-muted">Email: hello@ritgram.rithub.dev</p>
+          <p className="text-muted">Email: {RITGRAM_SUPPORT_EMAIL}</p>
         </section>
       </div>
     </div>

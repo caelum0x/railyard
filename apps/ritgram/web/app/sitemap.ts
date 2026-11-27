@@ -1,6 +1,5 @@
 import type { MetadataRoute } from 'next'
-
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://ritgram.rithub.dev'
+import { RITGRAM_SITE_URL as SITE_URL } from '@/lib/site-config'
 
 // Static, always-public marketing/discovery routes. User/repo profile pages
 // are dynamic ([username], [owner]/[repo]) and intentionally left out here
