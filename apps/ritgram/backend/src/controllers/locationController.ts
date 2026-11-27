@@ -3,7 +3,7 @@ import { AuthRequest } from '../middleware/auth';
 import prisma from '../utils/prisma';
 import { asyncHandler, Errors } from '../middleware/errorHandler';
 import { geocodingService } from '../services/geocodingService';
-import { sanitizePostLocation } from '../utils/postSerializer';
+import { sanitizePostLocation, sanitizeProjectLocations, sanitizeUserLocations } from '../utils/postSerializer';
 
 const EARTH_RADIUS_KM = 6371;
 const MAX_CANDIDATES = 500;
@@ -57,6 +57,7 @@ function withinRadius<T extends { latitude: number | null; longitude: number | n
 }
 
 export const getNearbyProjects = asyncHandler(async (req: Request, res: Response) => {
+  const authReq = req as AuthRequest;
   const params = parseNearbyParams(req);
   const candidates = await prisma.project.findMany({
     where: { latitude: { not: null }, longitude: { not: null } },
@@ -64,7 +65,7 @@ export const getNearbyProjects = asyncHandler(async (req: Request, res: Response
     take: MAX_CANDIDATES,
   });
 
-  const projects = withinRadius(candidates, params).map((p) => ({
+  const nearby = withinRadius(candidates, params).map((p) => ({
     id: p.id,
     name: p.name,
     description: p.description,
@@ -75,7 +76,16 @@ export const getNearbyProjects = asyncHandler(async (req: Request, res: Response
     latitude: p.latitude,
     longitude: p.longitude,
     distance: p.distance,
+    userId: p.userId,
+    accountId: p.accountId,
   }));
+
+  // Coordinates go only to the project's own creator or a member of the
+  // organization that owns its account — everyone else gets `location`
+  // (the place name) plus the already-computed `distance`.
+  const projects = (await sanitizeProjectLocations(nearby, authReq.userId)).map(
+    ({ userId, accountId, ...rest }) => rest,
+  );
 
   res.json({ projects });
 });
@@ -141,7 +151,12 @@ export const getNearbyUsers = asyncHandler(async (req: AuthRequest, res: Respons
     take: MAX_CANDIDATES,
   });
 
-  const users = withinRadius(candidates, params);
+  const nearby = withinRadius(candidates, params);
+  // A home-location pin is personal — coordinates go only to the user
+  // themselves (never reachable here anyway, since the query excludes
+  // req.userId above), everyone else gets `location` (the place name) plus
+  // the already-computed `distance`.
+  const users = sanitizeUserLocations(nearby, req.userId);
   res.json({ users });
 });
 

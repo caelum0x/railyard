@@ -8,7 +8,7 @@ import { githubRecommendationService } from '../services/githubRecommendationSer
 import { createActivityFeedService, publicActivityFeedService } from '../services/githubActivityFeedService'
 import logger from '../utils/logger'
 import { asyncHandler, Errors, ApiError } from '../middleware/errorHandler'
-import { sanitizePostLocations } from '../utils/postSerializer'
+import { sanitizePostLocations, sanitizeProjectLocation, sanitizeProjectLocations } from '../utils/postSerializer'
 import { getCachedProfile, setCachedProfile, setCachedRepo } from '../utils/githubProfileCache'
 import { fetchGitHubTrending } from '../services/ghSocialBridge'
 import { GitHubService } from '../services/githubService'
@@ -118,6 +118,7 @@ export const githubController = {
   }),
 
   getProject: asyncHandler(async (req: Request, res: Response) => {
+    const authReq = req as AuthRequest
     const { owner, repo } = req.params
     const project = await prisma.project.findFirst({
       where: { owner, name: repo },
@@ -127,7 +128,7 @@ export const githubController = {
       throw Errors.notFound('Project')
     }
 
-    res.json(project)
+    res.json(await sanitizeProjectLocation(project, authReq.userId))
   }),
 
   getProjectPosts: asyncHandler(async (req: Request, res: Response) => {
@@ -216,11 +217,12 @@ export const githubController = {
   }),
 
   getPopularProjects: asyncHandler(async (req: Request, res: Response) => {
+    const authReq = req as AuthRequest
     const projects = await prisma.project.findMany({
       orderBy: { stars: 'desc' },
       take: 20,
     })
-    res.json({ projects })
+    res.json({ projects: await sanitizeProjectLocations(projects, authReq.userId) })
   }),
 
   // NEW ENDPOINTS
