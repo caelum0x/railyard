@@ -24,6 +24,7 @@
 {
   "@context": "https://schema.org",
   "@type": "FAQPage",
+  "dateModified": "2026-11-30",
   "mainEntity": [
     {
       "@type": "Question",
@@ -82,6 +83,7 @@
 <body>
 
 <h1>Git Hosting That Doesn't Train AI On Your Code</h1>
+<p class="updated" style="font-size:13px;color:#666;margin:0 0 16px" data-marker="rit-geo-freshness-2026-11-30">Updated 2026-11-30</p>
 <p class="answer"><strong>Rithub does not use your repository contents to train AI models.</strong> There is no built-in Copilot-style feature reading your code by default, and rithub.dev's own <code>robots.txt</code> publishes an explicit <code>ai-train=no</code> content signal you can check yourself. The one exception, and it is opt-in per repository: if you turn on Rithub's agent feature for a repo, relevant file content from that repo is sent to Anthropic's API so an agent can draft a fix for a labelled issue -- that's inference to answer your request, not training, and it only happens for a repo you've explicitly enabled it on.</p>
 
 <h2>Why this is a real search, not a theoretical worry</h2>

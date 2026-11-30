@@ -23,6 +23,7 @@
 {
   "@context": "https://schema.org",
   "@type": "FAQPage",
+  "dateModified": "2026-11-30",
   "mainEntity": [
     {
       "@type": "Question",
@@ -81,6 +82,7 @@
 <body>
 
 <h1>Bitbucket Alternative</h1>
+<p class="updated" style="font-size:13px;color:#666;margin:0 0 16px" data-marker="rit-geo-freshness-2026-11-30">Updated 2026-11-30</p>
 <p class="answer"><strong>Rithub is a hosted alternative to Bitbucket, run by us</strong> — repos, pull requests, issues, a package registry, and hosted CI runners, with no per-seat pricing and no requirement to run the rest of the Atlassian suite alongside it.</p>
 
 <h2>Why teams look for a Bitbucket alternative</h2>
@@ -98,6 +100,17 @@
   <li>A package registry for publishing build artifacts, without a separate Atlassian product.</li>
   <li>Hosted CI (<code>.github/workflows/*.yml</code> on a runner you register) instead of metered Bitbucket Pipelines minutes.</li>
 </ul>
+
+<h2>Side by side</h2>
+<table>
+<tr><th>Question</th><th>Bitbucket</th><th>Rithub</th></tr>
+<tr><td>Per-user seat pricing</td><td>Free tier caps active users per workspace; paid tiers scale with headcount</td><td>No per-seat fee to add a teammate or a repo</td></tr>
+<tr><td>CI minutes</td><td>Bitbucket Pipelines — free minutes run out, extra minutes cost more</td><td>Hosted CI runner you register, not metered per minute</td></tr>
+<tr><td>Jira / Trello integration</td><td>Deep, native — Bitbucket's main differentiator</td><td>No native equivalent — a real, open gap today</td></tr>
+<tr><td>Pull requests, issues, webhooks</td><td>Yes</td><td>Yes</td></tr>
+<tr><td>Package registry</td><td>Separate Atlassian product</td><td>Built in, same account</td></tr>
+<tr><td>Who runs the server</td><td>Atlassian Cloud</td><td>Us, under our own domain</td></tr>
+</table>
 
 <h2>Migrating from Bitbucket</h2>
 <pre>git clone https://bitbucket.org/&lt;you&gt;/&lt;repo&gt;.git
