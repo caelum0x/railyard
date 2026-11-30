@@ -211,6 +211,22 @@ func (g realGitOps) Clone(ctx context.Context, cloneAddr, destDir, authHeader st
 	return g.run(ctx, authHeader, "clone", "--mirror", cloneAddr, destDir)
 }
 
+// PushMirror pushes only refs/heads/* and refs/tags/* (with --prune, so a
+// branch/tag deleted at the source is deleted here too), never a blanket
+// `git push --mirror`. Live-verified 2026-11-30: a real GitHub repo's
+// mirror clone (`git clone --mirror`) also fetches GitHub's own
+// `refs/pull/N/head` and `refs/pull/N/merge` refs (every repo that has
+// ever had a pull request carries these), and Gitea's own receive-pack
+// hook unconditionally rejects external pushes to `refs/pull/*` (it is a
+// namespace Gitea's own code generates and protects internally) --
+// `--mirror` tries to push every fetched ref including those, so it
+// exits non-zero ("hook declined") even when every real branch and tag
+// landed successfully, which made the job wrongly report `failed` for
+// what is, for a real end user, a fully successful import. Scoping the
+// refspec to heads/tags only means git never even attempts the refs
+// Gitea would reject, so a repo with PR history (the common case, not
+// the exception) imports cleanly.
 func (g realGitOps) PushMirror(ctx context.Context, repoDir, targetURL, authHeader string) error {
-	return g.run(ctx, authHeader, "-C", repoDir, "push", "--mirror", targetURL)
+	return g.run(ctx, authHeader, "-C", repoDir, "push", "--prune", targetURL,
+		"refs/heads/*:refs/heads/*", "refs/tags/*:refs/tags/*")
 }
