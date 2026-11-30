@@ -122,6 +122,14 @@ services:
       GITEA__database__NAME: gitea
       GITEA__database__USER: gitea
       GITEA__database__PASSWD: ${GITEA_DB_PASSWORD:-gitea}
+      # RIT-ACT 2026-11-30: cap Gitea's own pool so a crawler burst can't
+      # eat every Postgres connection and make login/signup flaky (found
+      # live: "pq: sorry, too many clients already" during a bot-crawl
+      # spike). Postgres' own max_connections raised 100->150 on the box
+      # for headroom (not tracked here, server-side only).
+      GITEA__database__MAX_OPEN_CONNS: "25"
+      GITEA__database__MAX_IDLE_CONNS: "10"
+      GITEA__database__CONN_MAX_LIFETIME: 3h
       # --- secrets (required in production; generate with
       #     `docker compose run --rm gitea gitea generate secret SECRET_KEY` /
       #     `... INTERNAL_TOKEN`) -----------------------------------------------
@@ -175,11 +183,12 @@ services:
       # either way.
       # 2026-11-17: default flipped to open (was accidentally left "true" in
       # the box's .env, silently blocking every "Move from GitHub" signup —
-      # nobody but the admin could ever get a Rithub account). No mailer is
-      # configured (ENABLED false below), so REGISTER_EMAIL_CONFIRM must stay
-      # false too (turning it on with no mailer would just brick signup the
-      # same way). Built-in image captcha substitutes for email verification
-      # as the anti-spam gate -- no external API key, no SMTP needed.
+      # nobody but the admin could ever get a Rithub account).
+      # REGISTER_EMAIL_CONFIRM stays false even with the mailer on below
+      # (RIT-ACT 2026-11-30): a brand-new visitor must land logged in on
+      # their dashboard in one step; email is for password-reset / notices
+      # only, never a login gate. Built-in Turnstile captcha is the anti-spam
+      # gate.
       GITEA__service__DISABLE_REGISTRATION: ${GITEA_DISABLE_REGISTRATION:-false}
       GITEA__service__REGISTER_EMAIL_CONFIRM: "false"
       GITEA__service__ENABLE_CAPTCHA: "true"
@@ -188,7 +197,20 @@ services:
       GITEA__service__CF_TURNSTILE_SECRET: ${GITEA_CF_TURNSTILE_SECRET:-}
       GITEA__service__REQUIRE_CAPTCHA_FOR_LOGIN: "false"
       GITEA__openid__ENABLE_OPENID_SIGNIN: "false"
-      GITEA__mailer__ENABLED: "false"
+      # Mailer (RIT-ACT 2026-11-30): routed through the shared OCI Email
+      # Delivery relay via the already-approved "team@go.rithub.dev" sender
+      # (see gtm/outbound/CAPACITY-2026-11-25.md) -- not Resend, per the
+      # standing "use Scribase/OCI relay, not Resend" rule. Enables
+      # /user/forgot_password (was 404 with the mailer off) and the
+      # post-signup/activation notice. Values live only in the box's real
+      # .env (gitignored), never here.
+      GITEA__mailer__ENABLED: ${GITEA_MAILER_ENABLED:-false}
+      GITEA__mailer__PROTOCOL: ${GITEA_MAILER_PROTOCOL:-smtp+starttls}
+      GITEA__mailer__SMTP_ADDR: ${GITEA_MAILER_SMTP_ADDR:-}
+      GITEA__mailer__SMTP_PORT: ${GITEA_MAILER_SMTP_PORT:-587}
+      GITEA__mailer__USER: ${GITEA_MAILER_USER:-}
+      GITEA__mailer__PASSWD: ${GITEA_MAILER_PASSWD:-}
+      GITEA__mailer__FROM: ${GITEA_MAILER_FROM:-Rithub <team@go.rithub.dev>}
       # --- Sign in with GitHub/Google/Apple (2026-11-18) ------------------
       # Sources themselves are added via `gitea admin auth add-oauth`, not
       # app.ini (Gitea has no app.ini key to declare an OAuth2 source) --
