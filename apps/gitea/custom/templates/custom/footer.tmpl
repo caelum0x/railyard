@@ -203,5 +203,83 @@
       });
     });
   } catch (e) {}
+  // 2026-12-01 (RIT-ACT, "import shows failed even though it succeeded",
+  // plans/railyard.md queue item 1): root-caused by reading the real
+  // Gitea 1.23.8 source (go-gitea/gitea, stock image here -- not a
+  // vendored fork, so its compiled web_src/js/features/repo-migrate.ts
+  // can't be patched directly, same constraint as the #repo_name fix
+  // above). routers/web/repo/migrate.go's MigrateStatus reports the raw
+  // migrate Task.Status (services/task/migrate.go runMigrateTask); the
+  // stock poller shows the scary "Migrating from <url> failed." banner
+  // the instant that status is 3 (TaskStatusFailed). But
+  // services/migrations/gitea_uploader.go's GiteaLocalUploader.Rollback()
+  // deliberately does NOT delete the repo on a late-stage migrate error
+  // ("do not delete the repository, otherwise the end users won't be
+  // able to see the last error message") -- the real git clone/push
+  // (the slow, content-bearing step) runs FIRST and already landed by
+  // the time any later step (topics/milestones/etc, or the migrate
+  // context getting canceled by a box deploy mid-flight --
+  // services/task/migrate.go ties the clone's context to
+  // graceful.GetManager().ShutdownContext()) can fail the task. Net
+  // effect: a real, fully-landed import can still end with Task.Status
+  // 3, and the stock banner has no way to tell "nothing landed" from
+  // "landed fine, something later hiccuped." Live-verified against this
+  // box: /api/v1/repos/<owner>/<repo> 404s while a repo is mid-migration
+  // (can't use it here), but the git smart-HTTP advertisement
+  // (<repo>.git/info/refs?service=git-upload-pack) is NOT gated by
+  // migration status and reliably differs -- an empty repo advertises
+  // only the all-zero capabilities line, a real one lists real
+  // "refs/heads/..." entries. This independent, read-only poller mirrors
+  // the stock one against the same status endpoint; only when it sees a
+  // real "failed" does it make one extra check against that git
+  // advertisement, and only rewrites the banner (never the underlying
+  // Task/repo state -- an admin can still see the real failure) when
+  // real content is confirmed already on disk, so a successful import
+  // never reads as "failed" to the person who just did it.
+  try {
+    var rithubMigrateRoot = document.querySelector('#repo_migrating');
+    if (rithubMigrateRoot) {
+      var rithubMigrateRepoLink = rithubMigrateRoot.getAttribute('data-migrating-repo-link') || '';
+      var rithubMigrateDone = false;
+      var rithubCorrectFalseFailure = function () {
+        if (rithubMigrateDone || !rithubMigrateRepoLink) return;
+        fetch(rithubMigrateRepoLink + '.git/info/refs?service=git-upload-pack', {credentials: 'same-origin'})
+          .then(function (res) { return res.ok ? res.text() : ''; })
+          .then(function (text) {
+            if (!text || text.indexOf('refs/heads/') === -1) return; // genuinely empty -- real failure, leave the stock banner
+            rithubMigrateDone = true;
+            var failedBlock = document.querySelector('#repo_migrating_failed');
+            if (!failedBlock) return;
+            var msgEl = failedBlock.querySelector('p');
+            var errEl = document.querySelector('#repo_migrating_failed_error');
+            if (msgEl) msgEl.textContent = 'Your code is already in -- the last setup step hit a snag, the import itself worked.';
+            if (errEl) errEl.textContent = '';
+            if (!document.querySelector('#rithub-migrate-open-link')) {
+              var openLink = document.createElement('a');
+              openLink.id = 'rithub-migrate-open-link';
+              openLink.href = rithubMigrateRepoLink;
+              openLink.className = 'ui basic button';
+              openLink.textContent = 'Open the repo';
+              failedBlock.appendChild(openLink);
+            }
+          })
+          .catch(function () {});
+      };
+      var rithubMigratePoll = function () {
+        if (rithubMigrateDone) return;
+        fetch(rithubMigrateRepoLink + '/-/migrate/status', {credentials: 'same-origin'})
+          .then(function (res) { return res.ok ? res.json() : null; })
+          .then(function (data) {
+            if (rithubMigrateDone) return;
+            if (!data) { setTimeout(rithubMigratePoll, 2000); return; }
+            if (data.status === 3) { rithubCorrectFalseFailure(); return; }
+            if (data.status === 4) return; // stock poller reloads the page itself
+            setTimeout(rithubMigratePoll, 2000);
+          })
+          .catch(function () { setTimeout(rithubMigratePoll, 2000); });
+      };
+      rithubMigratePoll();
+    }
+  } catch (e) {}
 })();
 </script>
