@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html>
+<head>
+	<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+	<meta name="format-detection" content="telephone=no,date=no,address=no,email=no,url=no">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>{{.locale.Tr "mail.register_notify.title" (.DisplayName|DotEscape) AppName}}</title>
+	<style>
+		body{margin:0;padding:0;background-color:#F5F5F7;}
+		.rt-wrap{max-width:480px;margin:0 auto;padding:32px 24px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;color:#1D1D1F;}
+		.rt-brand{font-size:17px;font-weight:600;letter-spacing:-0.01em;color:#1D1D1F;margin:0 0 24px;}
+		.rt-card{background:#FFFFFF;border:1px solid #D2D2D7;border-radius:12px;padding:28px;}
+		.rt-card p{font-size:15px;line-height:1.5;margin:0 0 16px;}
+		.rt-card p:last-child{margin-bottom:0;}
+		.rt-link{color:#0071E3;text-decoration:none;word-break:break-all;}
+		.rt-foot{font-size:13px;line-height:1.5;color:#6E6E73;margin-top:24px;}
+		.rt-foot a{color:#6E6E73;text-decoration:underline;}
+	</style>
+</head>
+{{$set_pwd_url := printf "%[1]suser/forgot_password" AppUrl}}
+{{$login_url := printf "%suser/login" AppUrl}}
+<body>
+	<div class="rt-wrap">
+		<p class="rt-brand">{{AppName}}</p>
+		<div class="rt-card">
+			<p>{{.locale.Tr "mail.hi_user_x" (.DisplayName|DotEscape)}}</p>
+			<p>{{.locale.Tr "mail.register_notify.text_1" AppName}}</p>
+			<p>{{.locale.Tr "mail.register_notify.text_2" .Username}}</p>
+			<p><a class="rt-link" href="{{$login_url}}">{{$login_url}}</a></p>
+			<p>{{.locale.Tr "mail.register_notify.text_3" $set_pwd_url}}</p>
+		</div>
+		<p class="rt-foot">
+			If you didn't expect this email, you can ignore it.<br>
+			&copy; <a href="{{AppUrl}}">{{AppName}}</a>
+		</p>
+	</div>
+</body>
+</html>
