@@ -1,0 +1,177 @@
+#!/usr/bin/env node
+// Rithub Pro checkout + Dodo Payments webhook (RIT-MON).
+// Served behind Caddy at https://rithub.dev/billing/* (handled before the
+// Gitea catch-all reverse_proxy, same pattern as /mcp* and /agent-tokens*).
+// Zero npm dependencies -- plain node:http, matching the rithub-mcp style
+// already deployed on this box.
+
+import http from "node:http";
+import { createCheckoutSession, verifyWebhook } from "../src/dodo.mjs";
+import {
+  alreadyProcessed,
+  markProcessed,
+  appendRawEvent,
+  upsertEntitlement,
+  listEntitlements,
+} from "../src/store.mjs";
+
+const PORT = Number(process.env.PORT || 3353);
+const PUBLIC_BASE = process.env.RITHUB_BILLING_PUBLIC_BASE || "https://rithub.dev";
+const DODO_API_KEY = process.env.DODO_API_KEY || "";
+const DODO_WEBHOOK_SECRET = process.env.DODO_WEBHOOK_SECRET || "";
+const ADMIN_TOKEN = process.env.RITHUB_BILLING_ADMIN_TOKEN || "";
+
+// Allowlisted plan -> product id. Never accept a raw product id from the
+// browser (standard Dodo integration mistake); only ever these two slugs.
+const PLAN_PRODUCTS = {
+  pro: process.env.DODO_PRODUCT_ID_PRO_MONTH || "",
+  "pro-year": process.env.DODO_PRODUCT_ID_PRO_YEAR || "",
+};
+
+const EVENTS_THAT_GRANT = new Set(["payment.succeeded", "subscription.active", "subscription.renewed"]);
+const EVENTS_THAT_REVOKE = new Set(["subscription.cancelled", "subscription.expired", "subscription.failed"]);
+const EVENTS_THAT_HOLD = new Set(["subscription.on_hold", "payment.failed"]);
+
+function sendJson(res, status, body) {
+  const payload = JSON.stringify(body);
+  res.writeHead(status, { "Content-Type": "application/json; charset=utf-8", "Content-Length": Buffer.byteLength(payload) });
+  res.end(payload);
+}
+
+function sendHtml(res, status, html) {
+  res.writeHead(status, { "Content-Type": "text/html; charset=utf-8" });
+  res.end(html);
+}
+
+function readRawBody(req) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    req.on("data", (c) => chunks.push(c));
+    req.on("end", () => resolve(Buffer.concat(chunks).toString("utf8")));
+    req.on("error", reject);
+  });
+}
+
+async function handleCheckout(req, res, url) {
+  const plan = url.searchParams.get("plan") || "pro";
+  const productId = PLAN_PRODUCTS[plan];
+  if (!productId) {
+    sendHtml(res, 400, "<p>Unknown plan.</p>");
+    return;
+  }
+  if (!DODO_API_KEY) {
+    sendHtml(res, 503, "<p>Billing is not configured yet.</p>");
+    return;
+  }
+  try {
+    const session = await createCheckoutSession({
+      apiKey: DODO_API_KEY,
+      productId,
+      returnUrl: `${PUBLIC_BASE}/billing/success`,
+      metadata: { plan, source: "pricing_page" },
+    });
+    res.writeHead(302, { Location: session.checkoutUrl });
+    res.end();
+  } catch (err) {
+    console.error("checkout session failed:", err.message);
+    sendHtml(res, 502, "<p>Could not start checkout. Please try again in a moment.</p>");
+  }
+}
+
+function handleSuccess(res) {
+  sendHtml(
+    res,
+    200,
+    `<!doctype html><meta name=viewport content="width=device-width">
+<title>Thanks - Rithub</title>
+<body style="font-family:-apple-system,system-ui,sans-serif;display:grid;place-items:center;height:90vh;margin:0">
+<div style="text-align:center;max-width:420px">
+<h1 style="font-size:20px">Payment received</h1>
+<p>Your Rithub Pro access is applied once we confirm the payment (usually within a minute). You can close this tab.</p>
+<p><a href="/" style="color:#2f6fed">Back to Rithub</a></p>
+</div></body>`,
+  );
+}
+
+async function handleWebhook(req, res) {
+  const rawBody = await readRawBody(req);
+  if (!DODO_WEBHOOK_SECRET) {
+    sendJson(res, 503, { error: "webhook secret not configured" });
+    return;
+  }
+  let event;
+  try {
+    event = verifyWebhook({
+      secret: DODO_WEBHOOK_SECRET,
+      headers: {
+        "webhook-id": req.headers["webhook-id"],
+        "webhook-timestamp": req.headers["webhook-timestamp"],
+        "webhook-signature": req.headers["webhook-signature"],
+      },
+      rawBody,
+    });
+  } catch (err) {
+    console.error("webhook verification failed:", err.message);
+    sendJson(res, 401, { error: "invalid signature" });
+    return;
+  }
+
+  const webhookId = req.headers["webhook-id"];
+  appendRawEvent(webhookId, event.type, event.data ?? null);
+
+  if (alreadyProcessed(webhookId)) {
+    sendJson(res, 200, { received: true, duplicate: true });
+    return;
+  }
+
+  const data = event.data || {};
+  const customerId = data.customer?.customer_id ?? null;
+  const email = data.customer?.email ?? null;
+  const subscriptionId = data.subscription_id ?? data.id ?? null;
+
+  if (EVENTS_THAT_GRANT.has(event.type)) {
+    upsertEntitlement({ customerId, email, plan: "pro", status: "active", eventType: event.type, subscriptionId, raw: data });
+  } else if (EVENTS_THAT_REVOKE.has(event.type)) {
+    upsertEntitlement({ customerId, email, plan: "pro", status: "revoked", eventType: event.type, subscriptionId, raw: data });
+  } else if (EVENTS_THAT_HOLD.has(event.type)) {
+    upsertEntitlement({ customerId, email, plan: "pro", status: "on_hold", eventType: event.type, subscriptionId, raw: data });
+  }
+
+  markProcessed(webhookId);
+  sendJson(res, 200, { received: true });
+}
+
+function handleAdmin(req, res, url) {
+  const token = req.headers["x-admin-token"] || url.searchParams.get("token") || "";
+  if (!ADMIN_TOKEN || token !== ADMIN_TOKEN) {
+    sendJson(res, 401, { error: "unauthorized" });
+    return;
+  }
+  sendJson(res, 200, { plan_products: PLAN_PRODUCTS, customers: listEntitlements() });
+}
+
+const server = http.createServer(async (req, res) => {
+  try {
+    const url = new URL(req.url, `http://${req.headers.host || "localhost"}`);
+    if (req.method === "GET" && url.pathname === "/billing/checkout") {
+      await handleCheckout(req, res, url);
+    } else if (req.method === "GET" && url.pathname === "/billing/success") {
+      handleSuccess(res);
+    } else if (req.method === "POST" && url.pathname === "/billing/webhook") {
+      await handleWebhook(req, res);
+    } else if (req.method === "GET" && url.pathname === "/billing/admin") {
+      handleAdmin(req, res, url);
+    } else if (req.method === "GET" && url.pathname === "/billing/health") {
+      sendJson(res, 200, { ok: true, configured: Boolean(DODO_API_KEY && DODO_WEBHOOK_SECRET) });
+    } else {
+      sendJson(res, 404, { error: "not found" });
+    }
+  } catch (err) {
+    console.error("unhandled error:", err);
+    sendJson(res, 500, { error: "internal error" });
+  }
+});
+
+server.listen(PORT, "127.0.0.1", () => {
+  console.log(`rithub-billing listening on 127.0.0.1:${PORT}`);
+});

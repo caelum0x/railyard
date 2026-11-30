@@ -11,6 +11,7 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 install -d -m 755 /opt/railyard/rithub-lifecycle /var/lib/rithub-lifecycle
 if [[ "$HERE" != /opt/railyard/rithub-lifecycle ]]; then
   install -m 755 "$HERE/rithub-lifecycle.py" /opt/railyard/rithub-lifecycle/rithub-lifecycle.py
+  install -m 644 "$HERE/rithub_pro.py" /opt/railyard/rithub-lifecycle/rithub_pro.py
 fi
 install -m 644 "$HERE/rithub-lifecycle.service" "$HERE/rithub-lifecycle.timer" /etc/systemd/system/
 test -f /etc/products/rithub-lifecycle.env || echo "WARNING: /etc/products/rithub-lifecycle.env missing (see .env.example — this job will log 'NOT CONFIGURED' instead of mailing)"

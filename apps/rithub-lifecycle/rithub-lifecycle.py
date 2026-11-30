@@ -76,6 +76,7 @@ import argparse
 import json
 import logging
 import os
+import sys
 import re
 import time
 import urllib.error
@@ -417,6 +418,22 @@ def main() -> int:
                 skipped.append((login, "repo_count_unknown"))
             else:
                 skipped.append((login, "already_has_repos"))
+
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    from rithub_pro import DEFAULT_ENTITLEMENTS_FILE, run_pro_pass
+
+    pro_counts = run_pro_pass(
+        users=users,
+        entitlements_file=cfg.get("PRO_ENTITLEMENTS_FILE", DEFAULT_ENTITLEMENTS_FILE),
+        state_dir=state_dir,
+        send=lambda to, subj, body: send_mail(rago_cfg, from_addr, to, subj, body, dry_run=False),
+        owner_email=cfg.get("OWNER_NOTIFY_EMAIL", reply_to),
+        public_base_url=public_base_url,
+        reply_to=reply_to,
+        now_ts=now_ts,
+        dry_run=args.dry_run,
+    )
+    log.info("pro: %s", pro_counts)
 
     if args.dry_run:
         if args.json:

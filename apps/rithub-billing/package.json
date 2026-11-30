@@ -1,0 +1,14 @@
+{
+  "name": "rithub-billing",
+  "version": "0.1.0",
+  "description": "Rithub Pro checkout + Dodo Payments webhook (RIT-MON). No per-seat billing framing kept; this is the one self-serve paid plan.",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node bin/start.mjs"
+  },
+  "license": "UNLICENSED"
+}
