@@ -969,3 +969,8 @@ input:focus, textarea:focus, .ui.form input:focus, .ui.form textarea:focus, .ui.
 /* RIT-BRD 2026-11-30: one footer only. The default engine bar (single-language menu,
    licenses list that names the engine, API link) duplicated our clean footer below it. */
 .page-footer { display: none !important; }
+
+/* RIT-SIGN 2026-11-30 follow-up: the password row sits in the engine's aside-label grid;
+   on narrow screens the input wrap took one grid column (half width). Span all columns. */
+.rithub-pw-field .rithub-pw-input-wrap { grid-column: 1 / -1; width: 100%; }
+.rithub-pw-field .rithub-pw-input-wrap input { flex: 1 1 auto; width: 100%; min-width: 0; }
