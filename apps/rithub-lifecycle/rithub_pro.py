@@ -55,12 +55,40 @@ def _logins_by_email(users: list[dict[str, Any]]) -> dict[str, str]:
     return out
 
 
-def build_customer_mail(email: str, login: str | None, public_base_url: str, reply_to: str) -> tuple[str, str]:
+PLAN_GRANTED_LINE = {
+    "pro": "thanks for backing rithub. pro is on for {email}{account}.",
+    "team": "thanks for backing rithub. your team plan (5 seats) is on for {email}{account}.",
+}
+PLAN_SUBJECT = {
+    "pro": "rithub pro is on",
+    "team": "rithub team is on",
+}
+
+
+def build_customer_mail(
+    email: str, login: str | None, public_base_url: str, reply_to: str, plan: str = "pro"
+) -> tuple[str, str]:
     account = f" (account: {login})" if login else ""
+    # Migration concierge is a one-time paid service, not a subscription --
+    # the real work (moving the repos) is a human/agent task, not something
+    # this pass can grant automatically. Send a short ack instead of the
+    # recurring-plan "is on" copy, and never add it to pro-users.json below.
+    if plan == "concierge":
+        lines = [
+            "hey,",
+            "",
+            f"got your migration concierge payment{account}.",
+            f"we'll start moving your repos and reply from this address ({reply_to}) with next steps, usually within a day.",
+            "",
+            "if there's a specific github org/account you want moved, reply here with it now so we don't have to ask.",
+        ]
+        return "rithub migration concierge: payment received", "\n".join(lines) + "\n"
+
+    granted_line = PLAN_GRANTED_LINE.get(plan, PLAN_GRANTED_LINE["pro"]).format(email=email, account=account)
     lines = [
         "hey,",
         "",
-        f"thanks for backing rithub. pro is on for {email}{account}.",
+        granted_line,
         "",
         f"priority support: reply to this email ({reply_to}) and a person answers it first.",
         "new paid features (more storage, team seats) come to your account first as they ship.",
@@ -73,12 +101,13 @@ def build_customer_mail(email: str, login: str | None, public_base_url: str, rep
             "",
         ]
     lines += ["to cancel or change the plan, use the link in your dodo payments receipt."]
-    return "rithub pro is on", "\n".join(lines) + "\n"
+    return PLAN_SUBJECT.get(plan, PLAN_SUBJECT["pro"]), "\n".join(lines) + "\n"
 
 
 def build_owner_mail(key: str, ent: dict[str, Any], login: str | None) -> tuple[str, str]:
     status = ent.get("status", "unknown")
-    subject = f"rithub pro {status}: {ent.get('email') or key}"
+    plan = ent.get("plan") or "pro"
+    subject = f"rithub {plan} {status}: {ent.get('email') or key}"
     lines = [
         f"status: {status}",
         f"email: {ent.get('email')}",
@@ -117,22 +146,29 @@ def run_pro_pass(
     for key, ent in ents.items():
         email = (ent.get("email") or "").strip().lower()
         status = ent.get("status") or "unknown"
+        plan = ent.get("plan") or "pro"
         login = by_email.get(email) if email else None
         if login:
             counts["linked"] += 1
-            pro_users[login] = status
+            # pro-users.json is read by the /user/settings Pro/Free banner
+            # (RIT-MON) -- only the real recurring Pro plan belongs here.
+            # Team is a separate plan (no banner wired for it yet, tracked
+            # honestly via entitlements.json/admin instead) and concierge is
+            # a one-time service purchase, never a Pro/Free state.
+            if plan == "pro":
+                pro_users[login] = status
         entry = dict(state.get(key, {}))
 
         if entry.get("announced_status") != status:
             if dry_run:
-                log.info("pro: WOULD announce key=%s status=%s login=%s", key, status, login)
+                log.info("pro: WOULD announce key=%s status=%s login=%s plan=%s", key, status, login, plan)
             else:
                 subject, body = build_owner_mail(key, ent, login)
                 if send(owner_email, subject, body):
                     counts["owner_mails"] += 1
                 customer_ok = True
                 if status == GRANTED and not entry.get("customer_mailed_at") and email:
-                    subject, body = build_customer_mail(email, login, public_base_url, reply_to)
+                    subject, body = build_customer_mail(email, login, public_base_url, reply_to, plan)
                     customer_ok = send(email, subject, body)
                     if customer_ok:
                         entry["customer_mailed_at"] = int(now_ts)

@@ -24,11 +24,47 @@ const DODO_WEBHOOK_SECRET = process.env.DODO_WEBHOOK_SECRET || "";
 const ADMIN_TOKEN = process.env.RITHUB_BILLING_ADMIN_TOKEN || "";
 
 // Allowlisted plan -> product id. Never accept a raw product id from the
-// browser (standard Dodo integration mistake); only ever these two slugs.
+// browser (standard Dodo integration mistake); only ever these slugs.
 const PLAN_PRODUCTS = {
   pro: process.env.DODO_PRODUCT_ID_PRO_MONTH || "",
   "pro-year": process.env.DODO_PRODUCT_ID_PRO_YEAR || "",
+  // Team ($49/mo, 5 seats) and the one-time migration concierge ($149) --
+  // same checkout/webhook pipeline as Pro above, just a different product
+  // id and plan label. Real per-seat enforcement is not wired (no quota
+  // exists to enforce yet, same honest "ships the promise, not an invented
+  // paywall" rule as Pro) -- this is the real paid checkout + entitlement
+  // record, same bar RIT-MON already shipped for Pro.
+  team: process.env.DODO_PRODUCT_ID_TEAM || "",
+  concierge: process.env.DODO_PRODUCT_ID_CONCIERGE || "",
 };
+
+// Plans that are a one-time purchase, not a subscription -- never show a
+// "subscription" cancel/change-plan line for these in copy, and the
+// lifecycle pass treats them as a service request, not a Pro/Free state.
+const ONE_TIME_PLANS = new Set(["concierge"]);
+
+// Reverse lookup (product id -> plan slug), built from PLAN_PRODUCTS once
+// env vars are read above. Lets the webhook resolve which of our 4 plans
+// an event is about from the product id Dodo actually sends, instead of
+// trusting a client-settable metadata field for a security-relevant
+// grant decision.
+const PRODUCT_TO_PLAN = Object.fromEntries(
+  Object.entries(PLAN_PRODUCTS)
+    .filter(([, id]) => id)
+    .map(([plan, id]) => [id, plan]),
+);
+
+/** Resolves which plan a webhook event is about, or undefined if it can't
+ * be determined (e.g. a cancellation event with no product info) -- in
+ * that case upsertEntitlement() keeps whatever plan was already on
+ * record for that customer rather than guessing "pro". */
+function resolvePlanFromEvent(data) {
+  const productId = data.product_cart?.[0]?.product_id ?? data.product_id ?? null;
+  if (productId && PRODUCT_TO_PLAN[productId]) return PRODUCT_TO_PLAN[productId];
+  const metaPlan = data.metadata?.plan;
+  if (metaPlan && Object.prototype.hasOwnProperty.call(PLAN_PRODUCTS, metaPlan)) return metaPlan;
+  return undefined;
+}
 
 const EVENTS_THAT_GRANT = new Set(["payment.succeeded", "subscription.active", "subscription.renewed"]);
 const EVENTS_THAT_REVOKE = new Set(["subscription.cancelled", "subscription.expired", "subscription.failed"]);
@@ -57,7 +93,7 @@ function readRawBody(req) {
 async function handleCheckout(req, res, url) {
   const plan = url.searchParams.get("plan") || "pro";
   const productId = PLAN_PRODUCTS[plan];
-  if (!productId) {
+  if (!Object.prototype.hasOwnProperty.call(PLAN_PRODUCTS, plan) || !productId) {
     sendHtml(res, 400, "<p>Unknown plan.</p>");
     return;
   }
@@ -69,7 +105,7 @@ async function handleCheckout(req, res, url) {
     const session = await createCheckoutSession({
       apiKey: DODO_API_KEY,
       productId,
-      returnUrl: `${PUBLIC_BASE}/billing/success`,
+      returnUrl: `${PUBLIC_BASE}/billing/success?plan=${encodeURIComponent(plan)}`,
       metadata: { plan, source: "pricing_page" },
     });
     res.writeHead(302, { Location: session.checkoutUrl });
@@ -80,7 +116,16 @@ async function handleCheckout(req, res, url) {
   }
 }
 
-function handleSuccess(res) {
+const SUCCESS_COPY = {
+  pro: "Your Rithub Pro access is applied once we confirm the payment (usually within a minute).",
+  "pro-year": "Your Rithub Pro access is applied once we confirm the payment (usually within a minute).",
+  team: "Your Rithub Team plan is applied once we confirm the payment (usually within a minute).",
+  concierge: "We have your payment. We'll reply by email with next steps for moving your repos, usually within a day.",
+};
+
+function handleSuccess(res, url) {
+  const plan = url.searchParams.get("plan") || "pro";
+  const copy = SUCCESS_COPY[plan] || SUCCESS_COPY.pro;
   sendHtml(
     res,
     200,
@@ -89,7 +134,7 @@ function handleSuccess(res) {
 <body style="font-family:-apple-system,system-ui,sans-serif;display:grid;place-items:center;height:90vh;margin:0">
 <div style="text-align:center;max-width:420px">
 <h1 style="font-size:20px">Payment received</h1>
-<p>Your Rithub Pro access is applied once we confirm the payment (usually within a minute). You can close this tab.</p>
+<p>${copy} You can close this tab.</p>
 <p><a href="/" style="color:#2f6fed">Back to Rithub</a></p>
 </div></body>`,
   );
@@ -130,13 +175,14 @@ async function handleWebhook(req, res) {
   const customerId = data.customer?.customer_id ?? null;
   const email = data.customer?.email ?? null;
   const subscriptionId = data.subscription_id ?? data.id ?? null;
+  const plan = resolvePlanFromEvent(data);
 
   if (EVENTS_THAT_GRANT.has(event.type)) {
-    upsertEntitlement({ customerId, email, plan: "pro", status: "active", eventType: event.type, subscriptionId, raw: data });
+    upsertEntitlement({ customerId, email, plan, status: "active", eventType: event.type, subscriptionId, raw: data });
   } else if (EVENTS_THAT_REVOKE.has(event.type)) {
-    upsertEntitlement({ customerId, email, plan: "pro", status: "revoked", eventType: event.type, subscriptionId, raw: data });
+    upsertEntitlement({ customerId, email, plan, status: "revoked", eventType: event.type, subscriptionId, raw: data });
   } else if (EVENTS_THAT_HOLD.has(event.type)) {
-    upsertEntitlement({ customerId, email, plan: "pro", status: "on_hold", eventType: event.type, subscriptionId, raw: data });
+    upsertEntitlement({ customerId, email, plan, status: "on_hold", eventType: event.type, subscriptionId, raw: data });
   }
 
   markProcessed(webhookId);
@@ -178,7 +224,7 @@ const server = http.createServer(async (req, res) => {
     if (req.method === "GET" && url.pathname === "/billing/checkout") {
       await handleCheckout(req, res, url);
     } else if (req.method === "GET" && url.pathname === "/billing/success") {
-      handleSuccess(res);
+      handleSuccess(res, url);
     } else if (req.method === "POST" && url.pathname === "/billing/webhook") {
       await handleWebhook(req, res);
     } else if (req.method === "GET" && url.pathname === "/billing/admin") {
