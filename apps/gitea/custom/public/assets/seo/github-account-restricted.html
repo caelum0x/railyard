@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GitHub Account Restricted — What You Can and Can't Do — Rithub</title>
+<meta name="description" content="A GitHub account 'restricted' state is lighter than a full suspension. What usually still works, what's blocked, and how to keep your team moving while it's under review.">
+<link rel="canonical" href="https://rithub.dev/assets/seo/github-account-restricted.html">
+<link rel="stylesheet" href="/assets/css/railyard-brand.css">
+<style>
+  body{max-width:760px;margin:0 auto;padding:32px 20px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;line-height:1.6;color:#1a1a1a}
+  h1{font-size:28px;margin-bottom:8px}
+  h2{font-size:20px;margin-top:40px}
+  .answer{font-size:18px;padding:16px;border-left:3px solid #444;background:#f6f6f6}
+  .cta{display:inline-block;margin-top:16px;margin-right:12px;padding:12px 20px;background:#1a1a1a;color:#fff;text-decoration:none;border-radius:4px}
+  .cta.secondary{background:#fff;color:#1a1a1a;border:1px solid #1a1a1a}
+  table{width:100%;border-collapse:collapse;margin-top:16px}
+  th,td{text-align:left;padding:8px 10px;border-bottom:1px solid #ddd;vertical-align:top;font-size:14px}
+  th{font-size:13px;text-transform:uppercase;letter-spacing:.03em;color:#555}
+  code{background:#f0f0f0;padding:2px 5px;border-radius:3px;font-size:14px}
+  pre{background:#f0f0f0;padding:12px;border-radius:4px;overflow-x:auto}
+  ol li, ul li{margin-bottom:8px}
+  footer{margin-top:60px;font-size:13px;opacity:.7}
+  footer a{margin-right:4px}
+</style>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "dateModified": "2026-11-30",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Is a restricted account the same as a suspended account?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No — restricted is generally a lighter state. A suspended account typically can't log in at all; a restricted account usually can still log in and view things, but is blocked from specific actions like creating content, authorizing OAuth apps, or certain API calls while it's under review."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What should I do first if my account shows as restricted?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Read the exact wording of the restriction notice on your account page — it often names which action is blocked. Then file a support ticket through GitHub's contact form referencing that exact wording, since it's a manual review with no self-serve clear path."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Can I still push code while restricted?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Often yes for existing repos over an existing SSH key or token, since that's a different code path from the account actions commonly blocked by a restriction. Creating new repos or authorizing new OAuth apps is more commonly affected — verify per action rather than assuming."
+      }
+    }
+  ]
+}
+</script>
+<script>
+(function () {
+  try {
+    var ua = navigator.userAgent || '';
+    var isAutomated =
+      navigator.webdriver === true ||
+      /HeadlessChrome|Headless Chrome|Playwright|Puppeteer/i.test(ua);
+    var optedOut = window.localStorage && window.localStorage.getItem('rithub.qa.optout') === '1';
+    window.__rithubInsightsSkip = isAutomated || optedOut;
+  } catch (e) {
+    window.__rithubInsightsSkip = false;
+  }
+  window.rithubInsightsFilter = function (type, payload) {
+    return window.__rithubInsightsSkip ? null : payload;
+  };
+})();
+</script>
+<script defer src="https://insights.ereboslab.com/s.js" data-site="s_FLXojc0pSLRIIJ6ndYp0p-li" data-before-send="rithubInsightsFilter"></script>
+</head>
+<body>
+
+<h1>GitHub Account Restricted</h1>
+<p class="updated" style="font-size:13px;color:#666;margin:0 0 16px" data-marker="rit-seo-freshness-2026-11-30">Updated 2026-11-30</p>
+<p class="answer">"Restricted" is generally lighter than a full suspension — you can usually still log in and view things, but specific actions like creating new repos, posting content, or authorizing OAuth apps are commonly blocked while GitHub reviews it. Read the exact notice, file an appeal, and keep a second remote ready so blocked actions don't actually block your work.</p>
+
+<h2>Restricted vs. flagged vs. suspended</h2>
+<table>
+  <tr><th>State</th><th>Login</th><th>Typical blocked actions</th></tr>
+  <tr><td>Restricted</td><td>Usually works</td><td>New content, some API calls, sometimes OAuth</td></tr>
+  <tr><td>Flagged</td><td>Usually works</td><td>OAuth authorize screen specifically — see <a href="/assets/seo/github-account-flagged-third-party-oauth-error.html">the exact OAuth flag error</a></td></tr>
+  <tr><td>Suspended</td><td>Typically blocked entirely</td><td>Everything — see <a href="/assets/seo/github-account-suspended-no-reason.html">suspended for no reason</a></td></tr>
+</table>
+<p>These labels and their exact scopes aren't always consistent — treat this as a general guide and verify what's actually blocked on your account, not as a fixed rulebook.</p>
+
+<h2>Step 1 — read the exact restriction wording</h2>
+<p>GitHub typically shows a notice naming the restricted action when you try it (for example, when creating a repo or authorizing an app). That wording is the most reliable signal for what's actually affected.</p>
+
+<h2>Step 2 — file a support ticket referencing that wording</h2>
+<p>Through GitHub's contact form. There's no self-serve way to clear a restriction — it requires a human review on GitHub's side, with no published turnaround time.</p>
+
+<h2>Step 3 — don't let a blocked action actually block your work</h2>
+<p>If repo creation or OAuth is blocked but existing pushes still work, that's often enough to keep shipping on existing repos. For anything that genuinely needs the blocked action (a brand-new repo, a new CI integration), set it up on a second host instead of waiting:</p>
+<pre>git remote add rithub https://rithub.dev/&lt;you&gt;/&lt;repo&gt;.git
+git push rithub --mirror</pre>
+
+<h2>Frequently asked questions</h2>
+<p><strong>Is restricted the same as suspended?</strong><br>
+No — generally lighter; login and some actions usually still work, specific actions are blocked.</p>
+<p><strong>What should I do first?</strong><br>
+Read the exact restriction notice, then file a support ticket referencing it.</p>
+<p><strong>Can I still push code?</strong><br>
+Often yes for existing repos; new repo creation and OAuth are more commonly affected.</p>
+
+<a class="cta" href="https://rithub.dev/user/sign_up?ref=seo-github-account-restricted">Sign up free</a><a class="cta secondary" href="https://rithub.dev/repo/migrate?service_type=2">Import from GitHub</a>
+
+<footer>Rithub — code hosting. More guides:
+<a href="/assets/seo/github-account-flagged-third-party-oauth-error.html">"flagged, cannot authorize a third-party application"</a> ·
+<a href="/assets/seo/github-account-flagged-as-spam.html">GitHub account flagged as spam</a> ·
+<a href="/assets/seo/github-account-suspended-no-reason.html">GitHub account suspended for no reason</a> ·
+<a href="/assets/seo/github-organization-suspended.html">GitHub organization suspended</a> ·
+<a href="/assets/seo/github-account-locked-out-2fa-recovery.html">locked out of GitHub by 2FA</a>.
+</footer>
+</body>
+</html>
