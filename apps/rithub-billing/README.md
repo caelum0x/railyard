@@ -17,8 +17,11 @@ Pro"), RIT-MON lane, 2026-11-30. Zero npm dependencies, same style as
   customer/email) and what that resolved to (`pro_users`, keyed by Rithub
   login, from `rithub-lifecycle`). Token in `/etc/products/rithub-billing.env`
   (`RITHUB_BILLING_ADMIN_TOKEN`).
-- `GET /billing/status?login=<rithub-login>` -- public, no auth: `{ login,
-  pro: bool, status }` for one Rithub username. Reads
+- `GET /billing/status` -- `{ login, pro: bool, status }` for whichever
+  user the *request's own session cookie* resolves to (forwarded to
+  Rithub's `GET /api/v1/user` via `src/giteaSession.mjs` -- never taken
+  from a query param, so it can't be used to probe any other username's
+  Pro/revoked/on_hold state). 401 if not signed in. Reads
   `RITHUB_PRO_USERS_FILE`/`pro-users.json` only (never the entitlements
   store directly -- that file has no login field). Backs the Pro/Free badge
   on `/user/settings/*`, rendered by
@@ -64,4 +67,9 @@ DODO_PRODUCT_ID_PRO_MONTH=   # pdt_0Nt4BZupcvdjUkspreaGW -- Rithub Pro, $9/mo
 DODO_PRODUCT_ID_PRO_YEAR=    # pdt_0Nt4BbVQtlx065dnL55Qd -- Rithub Pro yearly, $90/yr
 RITHUB_BILLING_ADMIN_TOKEN=
 RITHUB_PRO_USERS_FILE=       # optional, defaults to /var/lib/rithub-lifecycle/pro-users.json
+RITHUB_BASE_URL=             # optional, defaults to https://rithub.dev; set to
+                              # http://127.0.0.1:3350 on railyard-box (same
+                              # internal address rithub-mcp already uses) so
+                              # /billing/status's session check hits Gitea
+                              # directly instead of round-tripping Caddy.
 ```

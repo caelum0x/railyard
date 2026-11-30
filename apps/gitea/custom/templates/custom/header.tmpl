@@ -66,19 +66,20 @@
   (.PageIsUserSettings, same context field head_navbar.tmpl already reads),
   so this never touches any other page and never needs a byte-for-byte
   upstream template override. Reads apps/rithub-billing's GET
-  /billing/status?login=<x> (served behind Caddy at /billing/*, same
-  origin, no CORS needed) for the one honest fact that exists today: is
-  this specific login's Pro entitlement active. Fails silently (try/catch,
-  null checks) if the billing service is ever down -- a settings page must
+  /billing/status (served behind Caddy at /billing/*, same origin, no CORS
+  needed) for the one honest fact that exists today: is this specific
+  signed-in session's Pro entitlement active. The call carries no login --
+  rithub-billing forwards this same browser's session cookie to Rithub's
+  own API to find out who is actually signed in, so this can never be used
+  to probe anyone else's Pro/Free state. Fails silently (try/catch, null
+  checks) if the billing service is ever down -- a settings page must
   never break because a sibling service is unreachable.
 */}}
 {{if and .IsSigned .PageIsUserSettings}}
 <script>
 (function () {
   try {
-    var login = "{{.SignedUser.Name}}";
-    if (!login) return;
-    fetch('/billing/status?login=' + encodeURIComponent(login))
+    fetch('/billing/status', { credentials: 'same-origin' })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (data) {
         if (!data) return;

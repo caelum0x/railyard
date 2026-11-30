@@ -15,6 +15,7 @@ import {
   listEntitlements,
 } from "../src/store.mjs";
 import { getProStatus, listProUsers } from "../src/proStatus.mjs";
+import { resolveSignedInLogin } from "../src/giteaSession.mjs";
 
 const PORT = Number(process.env.PORT || 3353);
 const PUBLIC_BASE = process.env.RITHUB_BILLING_PUBLIC_BASE || "https://rithub.dev";
@@ -157,13 +158,15 @@ function handleAdmin(req, res, url) {
 
 // Real enforcement surface (RIT-MON): the settings-page Pro badge
 // (apps/gitea/custom/templates/custom/header.tmpl) calls this for the
-// signed-in login. No auth needed -- it answers the same public fact the
-// pricing page already states ("is this one specific username Pro"), never
-// email, payment or billing detail.
-function handleStatus(req, res, url) {
-  const login = (url.searchParams.get("login") || "").trim();
+// signed-in login. The login is NEVER taken from the query string -- that
+// would let anyone probe any other user's Pro/revoked/on_hold state (public
+// usernames, zero auth). Instead the request's own session cookie is
+// forwarded to Rithub's GET /api/v1/user to prove who is actually signed
+// in, and only that login's status is ever returned.
+async function handleStatus(req, res) {
+  const login = await resolveSignedInLogin(req);
   if (!login) {
-    sendJson(res, 400, { error: "login required" });
+    sendJson(res, 401, { error: "not signed in" });
     return;
   }
   sendJson(res, 200, getProStatus(login));
@@ -181,7 +184,7 @@ const server = http.createServer(async (req, res) => {
     } else if (req.method === "GET" && url.pathname === "/billing/admin") {
       handleAdmin(req, res, url);
     } else if (req.method === "GET" && url.pathname === "/billing/status") {
-      handleStatus(req, res, url);
+      await handleStatus(req, res);
     } else if (req.method === "GET" && url.pathname === "/billing/health") {
       sendJson(res, 200, { ok: true, configured: Boolean(DODO_API_KEY && DODO_WEBHOOK_SECRET) });
     } else {
