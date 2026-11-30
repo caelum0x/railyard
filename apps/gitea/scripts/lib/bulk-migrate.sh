@@ -49,11 +49,26 @@ _gitea_api() {
 
 # List full_name + size(KB), tab-separated, sorted smallest-first. Own repos
 # + forks only (no org/starred — same conservative default as the CLI).
+#
+# Auth scheme fix (RIT-ACT bulk-import dogfood, 2026-11-30): this used to
+# send `Authorization: Bearer $token`. Verified live against the real
+# GitHub REST API with a real classic OAuth-app user token (gho_... --
+# exactly the token shape `external_login_user.access_token` stores for a
+# GitHub-OAuth-linked Rithub account): `Bearer` gets a flat
+# `401 Bad credentials`; the identical token with `Authorization: token
+# $token` succeeds. GitHub's REST API only accepts Bearer for fine-grained
+# PATs/GitHub Apps, not classic OAuth/PAT tokens. This meant the real
+# "import all my GitHub repos" path (oauth-auto-import.sh /
+# rithub-agent.sh) would have 100%-failed `list_github_repos` for every
+# real GitHub-OAuth-linked user the moment GitHub sign-in is restored
+# (currently disabled site-wide, so this was latent, not yet user-facing)
+# -- same bug class as the agentSignup.mjs auto_init fix, caught before a
+# real user hit it.
 list_github_repos() {
   local token="$1" page=1
   while true; do
     local resp
-    resp=$(curl -s -H "Authorization: Bearer $token" -H "User-Agent: rithub-bulk-migrate" \
+    resp=$(curl -s -H "Authorization: token $token" -H "User-Agent: rithub-bulk-migrate" \
       "https://api.github.com/user/repos?per_page=100&page=${page}&affiliation=owner&sort=full_name")
     local count
     count=$(echo "$resp" | python3 -c "import json,sys;print(len(json.load(sys.stdin)))" 2>/dev/null || echo 0)
