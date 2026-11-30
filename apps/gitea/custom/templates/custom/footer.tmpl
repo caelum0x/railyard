@@ -283,3 +283,180 @@
   } catch (e) {}
 })();
 </script>
+
+<style>
+/* RIT-POS/RIT-ACT 2026-12-01: commit-history session grouping (prototype,
+   step 4 of the agent-volume-commits plan -- see plans/railyard.md). Scoped
+   entirely under #commits-table so it cannot affect any other table on the
+   site. Neutral + the one ink accent already used everywhere else in
+   theme-rithub.css, icon-only toggle (a hand-drawn chevron, not a glyph
+   font or emoji), no new colours. */
+#commits-table tr.rit-session-summary > td {
+  cursor: pointer;
+  background: var(--color-primary-light-7, #f5f5f7);
+}
+#commits-table tr.rit-session-summary:hover > td {
+  background: var(--color-primary-light-6, #ececef);
+}
+#commits-table tr.rit-session-summary .rit-session-caret {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 10px;
+  border-right: 2px solid var(--color-primary, #1d1d1f);
+  border-bottom: 2px solid var(--color-primary, #1d1d1f);
+  transform: rotate(-45deg);
+  transition: transform 120ms ease;
+  vertical-align: 1px;
+}
+#commits-table tr.rit-session-summary.rit-expanded .rit-session-caret {
+  transform: rotate(45deg);
+}
+#commits-table tr.rit-session-summary .rit-session-count {
+  color: var(--color-primary-light-1, #6e6e73);
+  font-weight: 400;
+}
+#commits-table tr.rit-session-member {
+  display: none;
+}
+/* Member rows default to hidden (above); expanding a group sets each
+   member row's own inline display:table-row in JS, which (being more
+   specific than this class rule) shows exactly that group and no other. */
+</style>
+<script>
+(function () {
+  // RIT-POS/RIT-ACT 2026-12-01: groups a run of same-author, close-in-time
+  // commits on a commits list page into one collapsible line, so e.g. 70
+  // same-day agent commits read as a handful of real units of work instead
+  // of a wall of rows -- the owner's literal ask after GitHub flagged a
+  // 60-70-commits/day repo as spam. Pure progressive enhancement: reads
+  // data-rit-ts/-author/-subject attributes added to each <tr> by this
+  // repo's custom/templates/repo/commits_list.tmpl override (byte-for-byte
+  // copy of the stock template otherwise); never touches the real commit
+  // data, and the page is fully correct with JS disabled (every row just
+  // stays visible, ungrouped). Runs on every page load; a no-op in
+  // ~1ms when #commits-table isn't present (issues, explore, settings, etc).
+  try {
+    var table = document.getElementById('commits-table');
+    if (!table) return;
+    var tbody = table.querySelector('tbody.commit-list');
+    if (!tbody) return;
+    var rows = Array.prototype.slice.call(tbody.querySelectorAll('tr[data-rit-ts]'));
+    if (rows.length < 2) return;
+
+    // Tunable heuristic, not a hard rule: commits by the same author with
+    // no more than SESSION_GAP_SECONDS between consecutive commits (rows
+    // are newest-first in the DOM, so "consecutive" means adjacent rows)
+    // count as one agent/work session. MIN_GROUP_SIZE keeps ordinary human
+    // back-to-back commits (1-2 in a row) from ever being collapsed --
+    // this is about taming real agent-volume bursts, not hiding normal work.
+    var SESSION_GAP_SECONDS = 20 * 60;
+    var MIN_GROUP_SIZE = 3;
+
+    var data = rows.map(function (tr) {
+      return {
+        tr: tr,
+        ts: parseInt(tr.getAttribute('data-rit-ts'), 10) || 0,
+        author: tr.getAttribute('data-rit-author') || '',
+        subject: tr.getAttribute('data-rit-subject') || ''
+      };
+    });
+
+    function fmtClock(ts) {
+      var d = new Date(ts * 1000);
+      var h = d.getHours();
+      var m = d.getMinutes();
+      return (h < 10 ? '0' + h : h) + ':' + (m < 10 ? '0' + m : m);
+    }
+    function fmtAgo(ts) {
+      var s = Math.max(0, (Date.now() / 1000) - ts);
+      if (s < 3600) return Math.max(1, Math.round(s / 60)) + 'm ago';
+      if (s < 86400) return Math.round(s / 3600) + 'h ago';
+      return Math.round(s / 86400) + 'd ago';
+    }
+    // Longest common literal prefix of the group's commit subjects, cut at
+    // a word boundary -- a rough stand-in for a real "task message" until
+    // commits carry structured session metadata. Falls back to the newest
+    // commit's own subject when the group shares no common wording.
+    function commonTaskMessage(items) {
+      var a = items[0].subject;
+      for (var i = 1; i < items.length; i++) {
+        var b = items[i].subject;
+        var j = 0;
+        while (j < a.length && j < b.length && a[j] === b[j]) j++;
+        a = a.slice(0, j);
+      }
+      a = a.replace(/[\s:,-]+$/, '');
+      if (a.length >= 8) return a;
+      return items[0].subject;
+    }
+
+    var i = 0;
+    while (i < data.length) {
+      var group = [data[i]];
+      var j = i + 1;
+      while (
+        j < data.length &&
+        data[j].author === data[i].author &&
+        (data[j - 1].ts - data[j].ts) <= SESSION_GAP_SECONDS
+      ) {
+        group.push(data[j]);
+        j++;
+      }
+      if (group.length >= MIN_GROUP_SIZE) {
+        // IIFE to give this group's own "group"/"summary" a fresh binding
+        // per iteration -- plain `var` here is function-scoped, so every
+        // group's click listener would otherwise share the SAME variable
+        // and all of them would end up toggling only the last group built
+        // (a real bug found live during the 2026-12-01 screenshot QA pass:
+        // clicking any collapsed row expanded the wrong one). An IIFE
+        // parameter is the ES5-safe equivalent of a per-iteration `let`.
+        (function (group) {
+        var first = group[0], last = group[group.length - 1];
+        var avatarCell = first.tr.querySelector('.author .tw-flex');
+        var summary = document.createElement('tr');
+        summary.className = 'rit-session-summary';
+        var taskMsg = commonTaskMessage(group);
+        var authorCell = document.createElement('td');
+        authorCell.className = 'author';
+        if (avatarCell) authorCell.appendChild(avatarCell.cloneNode(true));
+        var msgCell = document.createElement('td');
+        msgCell.colSpan = 3;
+        var caret = document.createElement('span');
+        caret.className = 'rit-session-caret';
+        msgCell.appendChild(caret);
+        var label = document.createElement('span');
+        label.textContent = taskMsg;
+        msgCell.appendChild(label);
+        var countEl = document.createElement('span');
+        countEl.className = 'rit-session-count';
+        countEl.textContent =
+          '  · ' + group.length + ' commits · ' +
+          fmtClock(last.ts) + '–' + fmtClock(first.ts) + ' · ' + fmtAgo(first.ts);
+        msgCell.appendChild(countEl);
+        var spacerCell = document.createElement('td');
+        summary.appendChild(authorCell);
+        summary.appendChild(msgCell);
+        summary.appendChild(spacerCell);
+
+        group.forEach(function (item) { item.tr.classList.add('rit-session-member'); });
+        first.tr.parentNode.insertBefore(summary, first.tr);
+
+        summary.addEventListener('click', function () {
+          var expanded = summary.classList.toggle('rit-expanded');
+          group.forEach(function (item) {
+            // '' (clear inline style) is NOT enough here: the stylesheet's
+            // own `tr.rit-session-member{display:none}` rule above would
+            // still win, so expanding would silently do nothing. Set an
+            // explicit visible value instead, found+fixed live during
+            // the 2026-12-01 screenshot QA pass (see plans/railyard.md).
+            item.tr.style.display = expanded ? 'table-row' : 'none';
+          });
+        });
+        })(group);
+      }
+      i = j;
+    }
+  } catch (e) {}
+})();
+</script>
