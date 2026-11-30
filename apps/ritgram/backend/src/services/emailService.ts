@@ -461,7 +461,7 @@ const templates: EmailTemplates = {
   `,
 
   welcome: (username: string) => `
-    <h1>Welcome to Ritgram! 🎉</h1>
+    <h1>Welcome to Ritgram</h1>
     <p>Hi ${username},</p>
     <p>Your account has been created successfully. You're now part of a community of developers sharing their code and projects with the world.</p>
 
@@ -469,21 +469,21 @@ const templates: EmailTemplates = {
 
     <div class="card">
       <div class="list-item">
-        <div class="list-icon">1️⃣</div>
+        <div class="list-icon">1</div>
         <div>
-          <strong>Connect your GitHub</strong>
-          <p class="text-muted" style="margin: 4px 0 0 0;">Link your GitHub account to import your repositories</p>
+          <strong>Open Ritgram on Rithub</strong>
+          <p class="text-muted" style="margin: 4px 0 0 0;">One click signs you in with your Rithub account and brings in your repos</p>
         </div>
       </div>
       <div class="list-item">
-        <div class="list-icon">2️⃣</div>
+        <div class="list-icon">2</div>
         <div>
           <strong>Share your first post</strong>
           <p class="text-muted" style="margin: 4px 0 0 0;">Show off a project, share a code snippet, or post an update</p>
         </div>
       </div>
       <div class="list-item">
-        <div class="list-icon">3️⃣</div>
+        <div class="list-icon">3</div>
         <div>
           <strong>Follow developers</strong>
           <p class="text-muted" style="margin: 4px 0 0 0;">Discover and follow other developers to build your network</p>
@@ -492,10 +492,10 @@ const templates: EmailTemplates = {
     </div>
 
     <div style="text-align: center; margin: 32px 0;">
-      <a href="${process.env.FRONTEND_URL}/explore" class="btn btn-primary">Start Exploring</a>
+      <a href="${process.env.FRONTEND_URL}/go/rithub" class="btn btn-primary">Open Ritgram on Rithub</a>
     </div>
 
-    <p class="text-muted">Need help getting started? Check out our <a href="${process.env.FRONTEND_URL}/help" style="color: ${BRAND_COLORS.primary};">help center</a> or reach out to our support team.</p>
+    <p class="text-muted">Prefer to look around first? <a href="${process.env.FRONTEND_URL}/explore" style="color: ${BRAND_COLORS.primary};">Explore Ritgram</a> or check out our <a href="${process.env.FRONTEND_URL}/help" style="color: ${BRAND_COLORS.primary};">help center</a>.</p>
   `,
 
   notification: (username: string, notification: NotificationData) => `
@@ -554,7 +554,7 @@ const templates: EmailTemplates = {
       <p style="margin: 0;">We're sorry to see you go. If you have any feedback about your experience, we'd love to hear from you.</p>
     </div>
 
-    <p class="text-muted">If you ever want to return, you're always welcome to create a new account at <a href="${process.env.FRONTEND_URL}" style="color: ${BRAND_COLORS.primary};">ritgram.ereboslab.com</a>.</p>
+    <p class="text-muted">If you ever want to return, you're always welcome to create a new account at <a href="${process.env.FRONTEND_URL}" style="color: ${BRAND_COLORS.primary};">ritgram.rithub.dev</a>.</p>
 
     <p>Thank you for being part of the Ritgram community.</p>
   `,
@@ -901,7 +901,7 @@ const shouldSendEmail = async (
 // EMAIL SENDING FUNCTIONS
 // ============================================================================
 
-const DEFAULT_FROM = process.env.EMAIL_FROM || 'Ritgram <noreply@ritgram.ereboslab.com>';
+const DEFAULT_FROM = process.env.EMAIL_FROM || 'Ritgram <noreply@ritgram.rithub.dev>';
 
 export const sendVerificationEmail = async (email: string, username: string, token: string) => {
   const verifyUrl = `${process.env.FRONTEND_URL}/verify-email?token=${token}`;

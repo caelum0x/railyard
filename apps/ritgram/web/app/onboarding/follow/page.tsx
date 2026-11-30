@@ -142,19 +142,14 @@ export default function FollowPage() {
     await Promise.allSettled(unfollowed.map(u => userService.follow(u.id)))
   }
 
-  const handleFinish = async () => {
+  const handleFinish = () => {
     if (!canFinish) return
-    setFinishing(true)
-    setFinishError(null)
-    try {
-      // Ensure any in-flight follows are resolved — we already fired them in toggleFollow
-      // Mark onboarding complete
-      await api.patch('/users/preferences', { onboarding_complete: true })
-    } catch {
-      // Non-fatal — proceed to feed regardless
-    } finally {
-      setFinishing(false)
-    }
+    // Any in-flight follows are already fired in toggleFollow. There is no
+    // server-side "onboarding complete" flag to persist (no such column or
+    // endpoint exists on the backend) — this used to call the same
+    // nonexistent `PATCH /users/preferences` route fixed on the interests
+    // step (found 2026-11-30), silently 404ing on every real signup. Removed
+    // rather than inventing a new DB column for a one-off flag nothing reads.
     router.push('/onboarding/first-repo')
   }
 

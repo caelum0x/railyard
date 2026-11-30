@@ -89,6 +89,10 @@ DEFAULT_MCP_ENV_FILE = "/etc/products/rithub-mcp.env"
 DEFAULT_API_BASE = "http://127.0.0.1:3350"
 DEFAULT_PUBLIC_BASE_URL = "https://rithub.dev"
 DEFAULT_OWNER_LOGIN = "caelum0x"
+# Ritgram's own one-click "Continue with Rithub" OAuth entry point (RIT-RET,
+# 2026-11-30) -- a stable Ritgram-owned redirect, not a Rithub template, so
+# it's safe to link from here without touching any redesign-owned page.
+RITGRAM_ONE_CLICK_URL = "https://ritgram.rithub.dev/go/rithub"
 
 NUDGE_MIN_HOURS = 48
 
@@ -200,6 +204,9 @@ def build_welcome_mail(login: str, public_base_url: str, reply_to: str) -> tuple
         "paste a repo url (private repos too, with a token) and it lands as a full",
         "working repo, history and all, usually in a few seconds.",
         "",
+        f"there's also ritgram, a feed for your repos - one click signs you in",
+        f"with this same account: {RITGRAM_ONE_CLICK_URL}",
+        "",
         f"anything broken or confusing, just reply to this email ({reply_to}) -",
         "a person reads it.",
         "",
@@ -221,6 +228,8 @@ def build_nudge_mail(login: str, public_base_url: str, reply_to: str) -> tuple[s
         f"importing is one paste: {public_base_url}/repo/migrate",
         "drop in your GitHub (or any git) repo url - private repos work too, with a",
         "token - and it's a real working repo on rithub in a few seconds, full history.",
+        "",
+        f"or skip straight to ritgram, a feed for your repos: {RITGRAM_ONE_CLICK_URL}",
         "",
         f"stuck on anything, reply to this email ({reply_to}) - a person reads it.",
         "",

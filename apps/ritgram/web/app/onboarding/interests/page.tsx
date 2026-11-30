@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import api from '@/services/api'
+import { useAuthStore } from '@/store/authStore'
 
 interface InterestChip {
  label: string
@@ -66,12 +67,27 @@ export default function InterestsPage() {
  setSaving(true)
  setError(null)
  try {
- // Persist to localStorage as a fallback and call the preferences endpoint
+ // Persist to localStorage as a fallback and call the real interests endpoint.
+ // Found 2026-11-30: this used to call `PATCH /users/preferences`, which has
+ // never existed on the backend (404 every time) — the real route is
+ // `POST /users/interests` (see userController.updateInterests). The 404 was
+ // being treated as fatal below, so every real signup got stuck on this step
+ // unless they clicked "Skip for now".
  const interests = Array.from(selectedInterests)
  if (typeof window !== 'undefined') {
  localStorage.setItem('onboarding_interests', JSON.stringify(interests))
  }
- await api.patch('/users/preferences', { interests })
+ await api.post('/users/interests', { interests })
+ // Update the cached auth-store user immediately. Found 2026-11-30: without
+ // this, `user.interests` stayed stale (whatever it was when the session
+ // loaded) until the next full `/auth/me` refetch — the feed page's
+ // onboarding-redirect check (`app/feed/page.tsx`) reads that same stale
+ // `user.interests`, sees it empty, and bounces a user who just finished
+ // onboarding straight back to `/onboarding/welcome`.
+ const currentUser = useAuthStore.getState().user
+ if (currentUser) {
+ useAuthStore.getState().setUser({ ...currentUser, interests })
+ }
  router.push('/onboarding/follow')
  } catch (err: unknown) {
  // If API call fails (e.g., unauthenticated), still proceed — interests are in localStorage

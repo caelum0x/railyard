@@ -9,6 +9,7 @@ import StoriesRing from '@/components/StoriesRing'
 import { useToast } from '@/components/ui/toast'
 import PullToRefresh from '@/components/PullToRefresh'
 import { getErrorMessage } from '@/utils/error'
+import api from '@/services/api'
 
 // ---------------------------------------------------------------------------
 // Compose widget — "What's happening" quick-post box
@@ -218,6 +219,33 @@ function extractPosts(data: FeedApiResponse | unknown[]): unknown[] {
 }
 
 // ---------------------------------------------------------------------------
+// Site activity — real repo/activity items from public Rithub repos, used to
+// fill the empty-feed state for a brand-new signup who follows no one yet.
+// Built 2026-11-30 (RIT-RET). Backed by GET /forge-activity/public-site-feed
+// (no auth, no fake users/posts — every item is a real repo or a real event
+// polled live from Rithub's own public API).
+// ---------------------------------------------------------------------------
+
+interface SiteActivityItem {
+ id: string
+ kind: string
+ label: string
+ repository: { fullName: string; url: string; description: string | null; stars: number; language: string | null }
+ actorLogin: string | null
+ createdAt: string
+}
+
+function relativeTime(iso: string): string {
+ const diffMs = Date.now() - new Date(iso).getTime()
+ const mins = Math.floor(diffMs / 60000)
+ if (mins < 1) return 'just now'
+ if (mins < 60) return `${mins}m ago`
+ const hours = Math.floor(mins / 60)
+ if (hours < 24) return `${hours}h ago`
+ return `${Math.floor(hours / 24)}d ago`
+}
+
+// ---------------------------------------------------------------------------
 // FeedPage
 // ---------------------------------------------------------------------------
 
@@ -230,6 +258,7 @@ export default function FeedPage() {
  const [loadingMore, setLoadingMore] = useState(false)
  const [cursor, setCursor] = useState<string | null>(null)
  const [hasMore, setHasMore] = useState(true)
+ const [siteActivity, setSiteActivity] = useState<SiteActivityItem[]>([])
  const sentinelRef = useRef<HTMLDivElement>(null)
 
  const avatarUrl: string | null = user?.avatar ?? null
@@ -260,6 +289,28 @@ export default function FeedPage() {
  }
  }
  }, [loading, isAuthenticated, user, posts.length])
+
+ // Fill the empty-feed state with real public Rithub repo activity so a
+ // brand-new signup never sees a blank page — no fake users/posts, just the
+ // real sitewide feed described above.
+ useEffect(() => {
+ if (loading || posts.length > 0) return
+ let cancelled = false
+ ;(async () => {
+ try {
+ const { data } = await api.get<{ success: boolean; data: SiteActivityItem[] }>(
+ '/forge-activity/public-site-feed',
+ { params: { limit: 12 } }
+ )
+ if (!cancelled) setSiteActivity(data?.data ?? [])
+ } catch {
+ // Non-fatal — the empty-state CTAs still render without it.
+ }
+ })()
+ return () => {
+ cancelled = true
+ }
+ }, [loading, posts.length])
 
  // Infinite scroll sentinel
  useEffect(() => {
@@ -346,18 +397,24 @@ export default function FeedPage() {
  <h1 style={{ fontSize: 22, fontWeight: 700, color: '#E2E8F0', margin: 0 }}>For You</h1>
  <button
  onClick={() => router.push('/create')}
+ aria-label="New post"
+ title="New post"
  style={{
- padding: '8px 16px',
+ width: 36,
+ height: 36,
+ display: 'flex',
+ alignItems: 'center',
+ justifyContent: 'center',
  background: 'var(--primary)',
  color: '#fff',
  border: 'none',
- borderRadius: 8,
- fontWeight: 600,
- fontSize: 14,
+ borderRadius: '50%',
  cursor: 'pointer',
  }}
  >
- + Post
+ <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+ <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+ </svg>
  </button>
  </div>
 
@@ -380,23 +437,65 @@ export default function FeedPage() {
  <div style={{ display: 'flex', gap: 12, justifyContent: 'center', flexWrap: 'wrap' }}>
  <button
  onClick={() => router.push('/import-from-github')}
- style={{ padding: '10px 20px', background: '#0071e3', color: '#fff', border: 'none', borderRadius: 8, cursor: 'pointer', fontWeight: 600 }}
+ aria-label="Import from GitHub"
+ title="Import from GitHub"
+ style={{ width: 44, height: 44, display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#0071e3', color: '#fff', border: 'none', borderRadius: '50%', cursor: 'pointer' }}
  >
- Import from GitHub
+ <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+ <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3" />
+ </svg>
  </button>
  <button
  onClick={() => router.push('/discover')}
- style={{ padding: '10px 20px', background: 'var(--primary)', color: '#fff', border: 'none', borderRadius: 8, cursor: 'pointer', fontWeight: 600 }}
+ aria-label="Discover people"
+ title="Discover people"
+ style={{ width: 44, height: 44, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--primary)', color: '#fff', border: 'none', borderRadius: '50%', cursor: 'pointer' }}
  >
- Discover People
+ <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+ <circle cx="9" cy="7" r="3" strokeWidth={2} />
+ <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2 20c0-3.3 3.1-5 7-5s7 1.7 7 5M16 11a3 3 0 100-6M22 20c0-2.5-2-4-4.5-4.5" />
+ </svg>
  </button>
  <button
  onClick={() => router.push('/trending')}
- style={{ padding: '10px 20px', background: 'transparent', color: 'var(--primary)', border: '1px solid var(--primary)', borderRadius: 8, cursor: 'pointer', fontWeight: 600 }}
+ aria-label="Trending"
+ title="Trending"
+ style={{ width: 44, height: 44, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'transparent', color: 'var(--primary)', border: '1px solid var(--primary)', borderRadius: '50%', cursor: 'pointer' }}
  >
- Trending
+ <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+ <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7h8m0 0v8m0-8l-9 9-5-5-5 5" />
+ </svg>
  </button>
  </div>
+
+ {siteActivity.length > 0 && (
+ <div style={{ marginTop: 40, textAlign: 'left' }}>
+ <p style={{ fontSize: 13, fontWeight: 600, color: '#64748B', textTransform: 'uppercase', letterSpacing: 0.4, marginBottom: 12 }}>
+ Repo activity on Rithub
+ </p>
+ <div style={{ display: 'flex', flexDirection: 'column', gap: 1, border: '1px solid var(--border, #2D2D50)', borderRadius: 12, overflow: 'hidden' }}>
+ {siteActivity.map(item => (
+ <a
+ key={item.id}
+ href={item.repository.url}
+ target="_blank"
+ rel="noreferrer"
+ style={{
+ display: 'flex',
+ flexDirection: 'column',
+ gap: 2,
+ padding: '12px 14px',
+ background: 'var(--surface, #161b22)',
+ textDecoration: 'none',
+ }}
+ >
+ <span style={{ fontSize: 14, color: '#E2E8F0' }}>{item.label}</span>
+ <span style={{ fontSize: 12, color: '#64748B' }}>{relativeTime(item.createdAt)}</span>
+ </a>
+ ))}
+ </div>
+ </div>
+ )}
  </div>
  ) : (
  <PullToRefresh onRefresh={loadFeed}>

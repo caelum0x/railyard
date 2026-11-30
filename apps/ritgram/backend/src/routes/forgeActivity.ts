@@ -3,6 +3,7 @@ import { authenticate, AuthRequest } from '../middleware/auth';
 import { FORGE_KINDS, ForgeKind, isForgeKind } from '../forge';
 import {
   getMergedForgeFeed,
+  getPublicSiteActivity,
   getRepoForgeActivity,
   getUserForgeActivity,
 } from '../services/forgeActivityService';
@@ -23,6 +24,25 @@ function forgeFilter(value: unknown): ForgeKind[] | undefined {
 function errorMessage(error: unknown, fallback: string): string {
   return error instanceof Error ? error.message : fallback;
 }
+
+/**
+ * GET /api/v1/forge-activity/public-site-feed?limit=
+ * Real, sitewide, no-auth activity: recently updated/created public Rithub
+ * repos + real events polled from them (push/release/star/fork/...). No
+ * viewer, no follow graph — meant for the main feed's empty state so a
+ * brand-new signup with 0 follows still sees real activity, never a blank
+ * page or fake posts. Must stay mounted before any authenticated route below
+ * that could otherwise shadow it (it can't here — distinct literal path —
+ * but keep it above `/feed` for readability).
+ */
+router.get('/public-site-feed', async (req: Request, res: Response) => {
+  try {
+    const feed = await getPublicSiteActivity(intParam(req.query.limit, 20));
+    res.json({ success: true, data: feed.items, meta: { generatedAt: feed.generatedAt } });
+  } catch (error: unknown) {
+    res.status(500).json({ success: false, error: errorMessage(error, 'Failed to load public site activity') });
+  }
+});
 
 /**
  * GET /api/v1/forge-activity/feed?page=&perPage=&forges=github,gitea

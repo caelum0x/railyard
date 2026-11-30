@@ -305,3 +305,127 @@ export async function getUserForgeActivity(
   await cache.set(cacheKey, items, POLL_CACHE_TTL);
   return items;
 }
+
+// ---------------------------------------------------------------------------
+// Public, sitewide activity — real new repos + real repo events from public
+// Rithub (Gitea) repos, with no viewer, no auth, no follow graph required.
+// Built 2026-11-30 (RIT-RET) to fill the main feed for a brand-new signup who
+// follows no one yet: every other source in this file (`getMergedForgeFeed`,
+// `webhookSource`) returns nothing for that user, so the feed was empty on
+// day one. No fake users or posts — every item here is a real repo/event
+// pulled live from Rithub's own public API.
+// ---------------------------------------------------------------------------
+
+export type PublicSiteActivityKind = 'new_repo' | ForgeActivityType;
+
+export interface PublicSiteActivityItem {
+  id: string;
+  kind: PublicSiteActivityKind;
+  label: string;
+  repository: { fullName: string; url: string; description: string | null; stars: number; language: string | null };
+  actorLogin: string | null;
+  createdAt: string;
+}
+
+export interface PublicSiteActivityFeed {
+  items: PublicSiteActivityItem[];
+  generatedAt: string;
+}
+
+const SITE_FEED_CACHE_TTL = 5 * 60; // seconds — real data, refreshed often but not on every request
+const SITE_FEED_DISCOVERY_LIMIT = 15; // how many recently-updated public repos to look at
+const SITE_FEED_EVENTS_PER_REPO = 4; // events polled per repo, keeps request count low
+const SITE_FEED_NEW_REPO_WINDOW_MS = 14 * 24 * 60 * 60 * 1000; // "new repo" badge window
+
+const ACTIVITY_LABELS: Record<ForgeActivityType, (fullName: string) => string> = {
+  push: (f) => `New push to ${f}`,
+  pull_request: (f) => `Pull request activity on ${f}`,
+  issue: (f) => `Issue activity on ${f}`,
+  issue_comment: (f) => `New comment on ${f}`,
+  pr_review_comment: (f) => `New review comment on ${f}`,
+  star: (f) => `${f} was starred`,
+  fork: (f) => `${f} was forked`,
+  release: (f) => `New release on ${f}`,
+  create: (f) => `New branch or tag on ${f}`,
+  delete: (f) => `Branch or tag deleted on ${f}`,
+  watch: (f) => `New watcher on ${f}`,
+};
+
+function activityToSiteItem(item: ForgeActivityItem): PublicSiteActivityItem {
+  return {
+    id: `activity:${item.forge}:${item.id}`,
+    kind: item.type,
+    label: ACTIVITY_LABELS[item.type]?.(item.repository.fullName) ?? `Activity on ${item.repository.fullName}`,
+    repository: {
+      fullName: item.repository.fullName,
+      url: item.repository.url,
+      description: null,
+      stars: 0,
+      language: null,
+    },
+    actorLogin: item.actor.login || null,
+    createdAt: item.createdAt,
+  };
+}
+
+/**
+ * Real, public, sitewide activity: the most recently updated public Rithub
+ * repos, plus up to `SITE_FEED_EVENTS_PER_REPO` real events polled per repo
+ * (push/release/star/fork/...). No auth, no viewer-specific data — safe to
+ * cache and serve to any anonymous or brand-new visitor.
+ */
+export async function getPublicSiteActivity(limit = 20): Promise<PublicSiteActivityFeed> {
+  const boundedLimit = Math.min(50, Math.max(1, Math.floor(limit)));
+  const cacheKey = `forge-feed:gitea:public-site-feed:${boundedLimit}`;
+  const cached = (await cache.get(cacheKey)) as PublicSiteActivityFeed | null;
+  if (cached) return cached;
+
+  const adapter = publicForgeAdapter('gitea');
+  const recentRepos = await adapter
+    .searchRepos('', { sort: 'updated', limit: SITE_FEED_DISCOVERY_LIMIT })
+    .catch(() => []);
+
+  const now = Date.now();
+  const newRepoItems: PublicSiteActivityItem[] = recentRepos
+    .filter((r) => r.createdAt && now - new Date(r.createdAt).getTime() < SITE_FEED_NEW_REPO_WINDOW_MS)
+    .map((r) => ({
+      id: `new-repo:gitea:${r.fullName}`,
+      kind: 'new_repo' as const,
+      label: `New repo: ${r.fullName}`,
+      repository: { fullName: r.fullName, url: r.htmlUrl, description: r.description, stars: r.stars, language: r.language },
+      actorLogin: r.owner,
+      createdAt: r.createdAt as string,
+    }));
+
+  const eventResults = await Promise.all(
+    recentRepos
+      .slice(0, 8)
+      .map((r) =>
+        adapter
+          .listRepoEvents(r.owner, r.name, { perPage: SITE_FEED_EVENTS_PER_REPO })
+          .catch(() => [] as ForgeActivityItem[])
+      )
+  );
+  const activityItems = eventResults.flat().map(activityToSiteItem);
+
+  const merged = sortSiteItemsNewestFirst(
+    dedupeById([...newRepoItems, ...activityItems])
+  ).slice(0, boundedLimit);
+
+  const result: PublicSiteActivityFeed = { items: merged, generatedAt: new Date().toISOString() };
+  await cache.set(cacheKey, result, SITE_FEED_CACHE_TTL);
+  return result;
+}
+
+function dedupeById(items: PublicSiteActivityItem[]): PublicSiteActivityItem[] {
+  const seen = new Set<string>();
+  return items.filter((item) => {
+    if (seen.has(item.id)) return false;
+    seen.add(item.id);
+    return true;
+  });
+}
+
+function sortSiteItemsNewestFirst(items: PublicSiteActivityItem[]): PublicSiteActivityItem[] {
+  return [...items].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+}
