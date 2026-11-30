@@ -138,6 +138,37 @@ services:
       # DB/branding are fully supplied above; skip the interactive install
       # wizard and boot straight into normal run mode.
       GITEA__security__INSTALL_LOCK: "true"
+      # Already live on railyard-box's app.ini (not previously committed
+      # here) -- a renamed remember-me cookie, distinct from the session
+      # cookie below. Committing it so a fresh box/volume matches.
+      GITEA__security__COOKIE_REMEMBER_NAME: "rithub_remember"
+      # RIT-RET 2026-11-30: how many days a "remembered" login (the
+      # `remember=on` hidden field our signin_inner.tmpl override always
+      # sends -- see custom/templates/user/auth/signin_inner.tmpl -- stays
+      # signed in before Gitea forces a fresh username/password). Default
+      # is 31; set explicitly to 30 per owner ask. This is independent of
+      # SESSION_LIFE_TIME below (that's the inactive-session GC window;
+      # this is the remember-me cookie's own expiry) -- confirmed against
+      # go-gitea/gitea v1.23.8's custom/conf/app.example.ini, [security]
+      # section (`;LOGIN_REMEMBER_DAYS = 31`), not [session].
+      GITEA__security__LOGIN_REMEMBER_DAYS: "30"
+      # --- sessions (RIT-OPS 2026-11-30): committing the session fix here
+      # so a fresh box/volume gets it automatically instead of relying on
+      # the one-off manual app.ini edit made directly on railyard-box
+      # (backup left at /data/gitea/conf/app.ini.bak-20261130-session).
+      # Root cause was PROVIDER defaulting to "memory" -- every container
+      # restart (e.g. a template/theme deploy) wiped all sessions and
+      # logged every real user out. "db" reuses the [database] block
+      # already set above (Postgres), so sessions survive restarts.
+      # SESSION_LIFE_TIME is in SECONDS (not days, unlike LOGIN_REMEMBER_DAYS
+      # above) -- 604800 = 7 days, matching the box's live fix. COOKIE_NAME
+      # is also already live on the box (renamed from Gitea's stock
+      # "i_like_gitea"); committing it here too for the same reason.
+      GITEA__session__PROVIDER: "db"
+      GITEA__session__SESSION_LIFE_TIME: "604800"
+      GITEA__session__COOKIE_SECURE: "true"
+      GITEA__session__SAME_SITE: "lax"
+      GITEA__session__COOKIE_NAME: "rithub_session"
       # --- packages / LFS / wiki / actions (the Dec 21/28 roadmap scope) --------
       GITEA__packages__ENABLED: "true"
       GITEA__packages__LIMIT_TOTAL_OWNER_COUNT: "-1"
