@@ -4,7 +4,7 @@
 - id: web.search.searxng
   capability: web.search
   provider: searxng
-  title: Web search via self-hosted SearXNG
+  title: Web search (no key needed)
   description: Metasearch over our own SearXNG instance. Free.
   side_effect: read
   auth: none

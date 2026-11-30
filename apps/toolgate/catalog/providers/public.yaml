@@ -1,7 +1,7 @@
 # Free and public routes. Etiquette (rate limits, contact User-Agent) is
 # enforced per provider with a token bucket.
 - id: searxng
-  title: SearXNG (self-hosted)
+  title: SearXNG (run by us)
   kind: public
   egress_host_from_config: searxng_url
   rate_per_s: 5
