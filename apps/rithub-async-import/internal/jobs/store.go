@@ -62,11 +62,16 @@ func (s *Store) saveLocked() error {
 	if err != nil {
 		return fmt.Errorf("jobs: marshaling store: %w", err)
 	}
-	if err := os.MkdirAll(filepath.Dir(s.persistPath), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Dir(s.persistPath), 0o700); err != nil {
 		return fmt.Errorf("jobs: creating store dir: %w", err)
 	}
+	// 0600, not 0644: a Job's CloneAddr is whatever clone_addr the caller
+	// sent, unredacted — if a caller embedded credentials directly in the
+	// URL (https://token@host/...) instead of using auth_token, this file
+	// carries them to disk. Only the service's own user should be able to
+	// read it.
 	tmp := s.persistPath + ".tmp"
-	if err := os.WriteFile(tmp, data, 0o644); err != nil {
+	if err := os.WriteFile(tmp, data, 0o600); err != nil {
 		return fmt.Errorf("jobs: writing store: %w", err)
 	}
 	if err := os.Rename(tmp, s.persistPath); err != nil {

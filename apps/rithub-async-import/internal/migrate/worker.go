@@ -142,9 +142,16 @@ func redactURL(raw string) string {
 }
 
 // realGitOps shells out to the real `git` binary. authHeader, when
-// non-empty, is passed via `-c http.extraHeader=...` scoped to that one
-// invocation — never written to a config file, never part of the clone
-// URL.
+// non-empty, is passed via GIT_CONFIG_COUNT/KEY/VALUE environment
+// variables (git >= 2.31) scoped to that one invocation — never written
+// to a config file, never part of the clone URL, and deliberately never
+// passed as a `-c` command-line flag: a `-c` flag is a literal argv
+// entry, and argv is readable by any other local process on the same
+// box (`ps -ef`, `/proc/<pid>/cmdline`) for as long as the clone/push
+// runs, which for a real repo is minutes, not milliseconds. An
+// environment variable set only on this child process is readable only
+// from `/proc/<pid>/environ`, which the kernel restricts to root and the
+// owning uid — the isolation a git credential actually needs here.
 type realGitOps struct {
 	// Binary overrides which git executable to run; "" means "git" (the
 	// one on PATH).
@@ -167,12 +174,14 @@ func (g realGitOps) run(ctx context.Context, authHeader string, args ...string) 
 		ctx, cancel = context.WithTimeout(ctx, g.Timeout)
 		defer cancel()
 	}
-	full := []string{}
+	cmd := exec.CommandContext(ctx, g.binary(), args...)
 	if authHeader != "" {
-		full = append(full, "-c", "http.extraHeader=Authorization: "+authHeader)
+		cmd.Env = append(os.Environ(),
+			"GIT_CONFIG_COUNT=1",
+			"GIT_CONFIG_KEY_0=http.extraHeader",
+			"GIT_CONFIG_VALUE_0=Authorization: "+authHeader,
+		)
 	}
-	full = append(full, args...)
-	cmd := exec.CommandContext(ctx, g.binary(), full...)
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		return fmt.Errorf("git %s: %w: %s", strings.Join(args, " "), err, strings.TrimSpace(string(out)))
