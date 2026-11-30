@@ -14,6 +14,18 @@
   below (`.rithub-navbar-signup`/`.rithub-navbar-signin`) keep a real
   visible "Sign up"/"Sign in" text label, styled in theme-rithub.css.
   Every other nav control stays icon-only.
+
+  2026-11-30 (RIT-AUTH, owner audit: "hamburger next to two header
+  CTAs" on logged-out mobile): two more signed-out-only fixes --
+  1) the mobile hamburger (#navbar-expand-toggle) only ever reveals
+  signed-in-only nav items (issues/PRs/milestones/stopwatch), so it's
+  now gated behind .IsSigned -- a logged-out visitor never sees it, at
+  any width; 2) on /user/sign_up only "Sign in" renders (showing a
+  "Sign up" CTA while already on the sign-up page was the exact
+  redundant-CTA bug reported), and on /user/login only "Sign up"
+  renders -- each auth page's header now shows just the logo + the one
+  opposite action. Both links still render together on every other
+  page (home, explore, repos, …) exactly as before.
 */}}
 {{$notificationUnreadCount := 0}}
 {{if and .IsSigned .NotificationUnreadCount}}
@@ -45,7 +57,9 @@
 				</div>
 			</a>
 			{{end}}
+			{{if .IsSigned}}
 			<button class="item tw-w-auto ui icon mini button tw-p-2 tw-m-0" id="navbar-expand-toggle" aria-label="{{ctx.Locale.Tr "home.nav_menu"}}">{{svg "octicon-three-bars"}}</button>
+			{{end}}
 		</div>
 
 		<!-- navbar links non-mobile -->
@@ -189,14 +203,16 @@
 				</div><!-- end content avatar menu -->
 			</div><!-- end dropdown avatar menu -->
 		{{else}}
-			{{if .ShowRegistrationButton}}
-				<a class="item rithub-navbar-signup{{if .PageIsSignUp}} active{{end}}" href="{{AppSubUrl}}/user/sign_up" title="Sign up">
+			{{if and .ShowRegistrationButton (not .PageIsSignUp)}}
+				<a class="item rithub-navbar-signup" href="{{AppSubUrl}}/user/sign_up" title="Sign up">
 					{{svg "octicon-person"}}<span class="rithub-navbar-cta-text">Sign up</span>
 				</a>
 			{{end}}
-			<a class="item rithub-navbar-signin{{if .PageIsSignIn}} active{{end}}" rel="nofollow" href="{{AppSubUrl}}/user/login{{if not .PageIsSignIn}}?redirect_to={{.CurrentURL}}{{end}}" title="Sign in">
-				{{svg "octicon-sign-in"}}<span class="rithub-navbar-cta-text">Sign in</span>
-			</a>
+			{{if not .PageIsSignIn}}
+				<a class="item rithub-navbar-signin" rel="nofollow" href="{{AppSubUrl}}/user/login{{if not .PageIsSignIn}}?redirect_to={{.CurrentURL}}{{end}}" title="Sign in">
+					{{svg "octicon-sign-in"}}<span class="rithub-navbar-cta-text">Sign in</span>
+				</a>
+			{{end}}
 		{{end}}
 	</div><!-- end full right menu -->
 

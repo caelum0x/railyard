@@ -373,6 +373,31 @@ input:focus, textarea:focus, .ui.form input:focus, .ui.form textarea:focus, .ui.
 .oauth-login-link img, .oauth-login-link svg { width: 20px; height: 20px; filter: grayscale(1); }
 @media (prefers-color-scheme: dark) { .oauth-login-link img { filter: grayscale(1) invert(1); } }
 
+/* 2026-11-30 (RIT-AUTH): single password field + show/hide eye toggle,
+   shared by the sign-in and sign-up cards (user/auth/signin_inner.tmpl,
+   signup_inner.tmpl); JS wiring in custom/footer.tmpl. */
+.rithub-pw-field .rithub-pw-input-wrap { position: relative; display: flex; align-items: center; }
+.rithub-pw-field input[type="password"], .rithub-pw-field input[type="text"] { padding-right: 40px !important; }
+.rithub-pw-toggle {
+  position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 28px; height: 28px; padding: 0; border: 0; background: transparent;
+  color: var(--color-text-light-2); cursor: pointer;
+}
+.rithub-pw-toggle:hover { color: var(--color-text); }
+.rithub-pw-icon-eye-closed { display: none; }
+.rithub-pw-toggle.is-visible .rithub-pw-icon-eye { display: none; }
+.rithub-pw-toggle.is-visible .rithub-pw-icon-eye-closed { display: inline-block; }
+/* no red asterisks: the shared "required" Fomantic class (and its
+   generated ::after asterisk) was dropped from these field divs in the
+   templates themselves; inputs keep the native `required` attribute. */
+
+/* passkey as a quiet text link inside the sign-in card, not a second
+   visually-separate card */
+.rithub-passkey-link { text-align: center; margin-top: 12px; }
+.rithub-passkey-link a.signin-passkey { font-size: 13px; color: var(--color-text-light-2); cursor: pointer; }
+.rithub-passkey-link a.signin-passkey:hover { color: var(--color-text); text-decoration: underline; }
+
 /* ---- explore + repo lists: airy rows, quiet meta ---- */
 .flex-list > .flex-item { padding: 18px 4px; border-color: var(--color-light-border) !important; }
 .flex-item-title { font-size: 16px; }

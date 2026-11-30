@@ -1,96 +1,101 @@
 <!--
-  Rithub signup form — override of upstream templates/user/auth/signup_inner.tmpl
-  (go-gitea/gitea v1.23.8). Kept byte-for-byte identical in structure/markup
-  so backend form binding (form.RegisterForm, Err_UserName/Err_Email/
-  Err_Password/Err_Captcha) and the oauth2/captcha partials are unaffected —
-  no Go fork, config-only intent per plans/railyard.md's rules for this task.
+  Rithub signup form -- override of upstream templates/user/auth/
+  signup_inner.tmpl (go-gitea/gitea v1.23.8). Kept the same form
+  action/CSRF/field names so backend form binding (form.RegisterForm:
+  user_name, email, password, retype, Err_UserName/Err_Email/
+  Err_Password/Err_Captcha) and the oauth2/captcha partials are
+  unaffected -- no Go fork, config-only intent, same spirit as every
+  prior override in this file's history below.
 
-  2026-11-18 (rithub-signup-page-friction fix): the measured funnel
-  (plans/railyard.md, ~12:00Z + later passes) found home→/user/sign_up
-  click-through was the big drop; that's fixed (home.tmpl hero CTAs,
-  ef2768be). But a visitor who DOES click through lands on a bare stock
-  "Register" card with zero reinforcement of why they're here, plus a
-  password typed twice. Two small, honest fixes, same explicit-exception
-  spirit as the hero/nav CTA text:
-    1. One-line value prop + "free, no card" directly under the header.
-    2. Password mirrors into Confirm Password as the user types (plain
-       inline JS, no framework) -- cuts actual typing in half while the
-       `retype` field stays present and still submits a real value, so
-       server-side retype-must-match-password validation is untouched.
-       User can still edit it manually if they want.
+  2026-11-18 (rithub-signup-page-friction fix): value prop note under
+  the header + password mirrored into retype as the user types.
+  2026-11-19 (funnel fix #2): moved oauth_container + divider above the
+  manual fields so the one-click path renders first.
 
-  2026-11-19 (funnel fix #2): the 11-18 fix got more visitors to this
-  page, but real Caddy-log measurement today still found ~0 completed
-  sign-ups -- the stock upstream layout always renders the 4-field
-  manual form first and the (already-live, working) GitHub/Google OAuth
-  buttons last, below a divider, off-screen on first paint for most
-  visitors. Pure reorder, zero logic change: moved the
-  `user/auth/oauth_container` include (and its divider) to render
-  immediately after the header/note and before the manual fields, so
-  the one-click path is what a visitor actually sees first. Same
-  `$showOAuth2Methods` gate, same template, same form action/CSRF/
-  backend binding -- only its position in the DOM moved.
+  2026-11-30 (RIT-AUTH, owner: "auth signin signup pages are disaster"):
+  same card as the newly-matching sign-in page. Fixes this pass:
+    1. Title "Create your account" (sentence case; was "sign_up" key's
+       Title-Case "Register").
+    2. oauth_container now says "Continue with Google" (shared partial
+       override, see oauth_container.tmpl) -- was "Sign in with Google"
+       on this page while sign-in said the same thing, just in the
+       opposite position; now both pages: same label, same position.
+    3. Dropped the visible Confirm Password field entirely -- kept a
+       hidden `retype` input synced from the one visible password field
+       via the same oninput mirror already used here since 11-18, so
+       `form.RegisterForm`'s existing retype-must-match-password
+       validation still runs server-side on the real submitted value.
+       Added the same show/hide eye toggle as the sign-in page's
+       password field.
+    4. Dropped the red-asterisk "required" CSS class from all three
+       visible fields (inputs stay `required`, native validation
+       unchanged).
+    5. Footer line changed from "Already have an account? Sign in
+       now!" to "Have an account? Sign in" (sentence case, no
+       exclamation mark).
 -->
 <div class="ui container fluid{{if .LinkAccountMode}} icon{{end}}">
 	<h4 class="ui top attached header center">
 		{{if .LinkAccountMode}}
 			{{ctx.Locale.Tr "auth.oauth_signup_title"}}
 		{{else}}
-			{{ctx.Locale.Tr "sign_up"}}
+			Create your account
 		{{end}}
 	</h4>
 	{{if not .LinkAccountMode}}
 	<p class="rithub-signup-note">Free, no card required. Import your GitHub repos in one click right after signup.</p>
 	{{end}}
 	<div class="ui attached segment">
+		{{if or (not .LinkAccountMode) (and .LinkAccountMode .LinkAccountModeRegister)}}
+		{{template "base/alert" .}}
+		{{end}}
+		{{/* "oauth_container" contains not only "oauth2" methods, but also "OIDC" and "SSPI" methods */}}
+		{{$showOAuth2Methods := or .OAuth2Providers .EnableOpenIDSignIn .EnableSSPI}}
+		{{if $showOAuth2Methods}}
+			{{template "user/auth/oauth_container" .}}
+			<div class="divider divider-text">or</div>
+		{{end}}
+		{{if .DisableRegistration}}
+			<p>{{ctx.Locale.Tr "auth.disable_register_prompt"}}</p>
+		{{else}}
 		<form class="ui form" action="{{.SignUpLink}}" method="post">
 			{{.CsrfTokenHtml}}
-			{{if or (not .LinkAccountMode) (and .LinkAccountMode .LinkAccountModeRegister)}}
-			{{template "base/alert" .}}
-			{{end}}
-			{{/* "oauth_container" contains not only "oauth2" methods, but also "OIDC" and "SSPI" methods */}}
-			{{/* TODO: it seems that "EnableSSPI" is only set in "sign-in" handlers, but it should use the same logic to control its display */}}
-			{{$showOAuth2Methods := or .OAuth2Providers .EnableOpenIDSignIn .EnableSSPI}}
-			{{if $showOAuth2Methods}}
-				{{template "user/auth/oauth_container" .}}
-				<div class="divider divider-text">{{ctx.Locale.Tr "sign_in_or"}}</div>
-			{{end}}
-			{{if .DisableRegistration}}
-				<p>{{ctx.Locale.Tr "auth.disable_register_prompt"}}</p>
-			{{else}}
-				<div class="required field {{if and (.Err_UserName) (or (not .LinkAccountMode) (and .LinkAccountMode .LinkAccountModeRegister))}}error{{end}}">
-					<label for="user_name">{{ctx.Locale.Tr "username"}}</label>
-					<input id="user_name" type="text" name="user_name" value="{{.user_name}}" autofocus required>
-				</div>
-				<div class="required field {{if .Err_Email}}error{{end}}">
-					<label for="email">{{ctx.Locale.Tr "email"}}</label>
-					<input id="email" name="email" type="email" value="{{.email}}" required>
-				</div>
+			<div class="field {{if and (.Err_UserName) (or (not .LinkAccountMode) (and .LinkAccountMode .LinkAccountModeRegister))}}error{{end}}">
+				<label for="user_name">{{ctx.Locale.Tr "username"}}</label>
+				<input id="user_name" type="text" name="user_name" value="{{.user_name}}" autofocus required>
+			</div>
+			<div class="field {{if .Err_Email}}error{{end}}">
+				<label for="email">{{ctx.Locale.Tr "email"}}</label>
+				<input id="email" name="email" type="email" value="{{.email}}" required>
+			</div>
 
-				{{if not .DisablePassword}}
-					<div class="required field {{if and (.Err_Password) (or (not .LinkAccountMode) (and .LinkAccountMode .LinkAccountModeRegister))}}error{{end}}">
-						<label for="password">{{ctx.Locale.Tr "password"}}</label>
+			{{if not .DisablePassword}}
+				<div class="field {{if and (.Err_Password) (or (not .LinkAccountMode) (and .LinkAccountMode .LinkAccountModeRegister))}}error{{end}} rithub-pw-field">
+					<label for="password">{{ctx.Locale.Tr "password"}}</label>
+					<div class="rithub-pw-input-wrap">
 						<input id="password" name="password" type="password" value="{{.password}}" autocomplete="new-password" required oninput="var r=document.getElementById('retype'); if (r) { r.value = this.value; }">
+						<button type="button" class="rithub-pw-toggle" aria-label="Show password" data-target="password">
+							{{svg "octicon-eye" 18 "rithub-pw-icon-eye"}}
+							{{svg "octicon-eye-closed" 18 "rithub-pw-icon-eye-closed"}}
+						</button>
 					</div>
-					<div class="required field {{if and (.Err_Password) (or (not .LinkAccountMode) (and .LinkAccountMode .LinkAccountModeRegister))}}error{{end}}">
-						<label for="retype">{{ctx.Locale.Tr "re_type"}}</label>
-						<input id="retype" name="retype" type="password" value="{{.retype}}" autocomplete="new-password" required>
-					</div>
-				{{end}}
-
-				{{template "user/auth/captcha" .}}
-
-				<div class="inline field">
-					<button class="ui primary button tw-w-full">
-						{{if .LinkAccountMode}}
-							{{ctx.Locale.Tr "auth.oauth_signup_submit"}}
-						{{else}}
-							{{ctx.Locale.Tr "auth.create_new_account"}}
-						{{end}}
-					</button>
+					<input id="retype" name="retype" type="hidden" value="{{.password}}">
 				</div>
 			{{end}}
+
+			{{template "user/auth/captcha" .}}
+
+			<div class="inline field">
+				<button class="ui primary button tw-w-full">
+					{{if .LinkAccountMode}}
+						{{ctx.Locale.Tr "auth.oauth_signup_submit"}}
+					{{else}}
+						Create account
+					{{end}}
+				</button>
+			</div>
 		</form>
+		{{end}}
 	</div>
 </div>
 
@@ -98,8 +103,8 @@
 	{{if not .LinkAccountMode}}
 	<div class="ui attached segment header top tw-flex tw-flex-col tw-items-center">
 		<div class="field">
-			<span>{{ctx.Locale.Tr "auth.already_have_account"}}</span>
-			<a href="{{AppSubUrl}}/user/login">{{ctx.Locale.Tr "auth.sign_in_now"}}</a>
+			<span>Have an account?</span>
+			<a href="{{AppSubUrl}}/user/login">Sign in</a>
 		</div>
 	</div>
 	{{end}}

@@ -89,9 +89,15 @@
   / Profile, icon-only, outline inactive + filled accent active,
   Google-app/Google-search tab-bar pattern. Active state set client-side
   (pathname match) since this hook has no per-page "current tab" signal.
-  Notifications/Profile fall back to /user/login when signed out rather
-  than linking to a page that would just redirect there anyway.
+  2026-11-30 (RIT-AUTH, owner audit: "logged-out visitors get the in-app
+  bottom tab bar plus a hamburger next to two header CTAs"): this tab
+  bar's own Notifications/Profile tabs always just redirected a
+  logged-out visitor straight to /user/login anyway -- gated the whole
+  bar behind .IsSigned so a logged-out visitor never sees in-app chrome
+  (home/explore/bell/user) at any width; the real sign-in/sign-up CTAs
+  live in the header nav instead.
 */}}
+{{if .IsSigned}}
 <nav class="rithub-tabbar" aria-label="{{ctx.Locale.Tr "aria.navbar"}}">
 	<a href="{{AppSubUrl}}/" data-tab="home" aria-label="{{ctx.Locale.Tr "home"}}" title="{{ctx.Locale.Tr "home"}}">
 		<svg class="msym msym-outline" viewBox="0 -960 960 960" width="24" height="24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M240-200h120v-200q0-17 11.5-28.5T400-440h160q17 0 28.5 11.5T600-400v200h120v-360L480-740 240-560v360Zm-80 0v-360q0-19 8.5-36t23.5-28l240-180q21-16 48-16t48 16l240 180q15 11 23.5 28t8.5 36v360q0 33-23.5 56.5T720-120H560q-17 0-28.5-11.5T520-160v-200h-80v200q0 17-11.5 28.5T400-120H240q-33 0-56.5-23.5T160-200Zm320-270Z"/></svg>
@@ -110,6 +116,7 @@
 		<svg class="msym msym-filled" viewBox="0 -960 960 960" width="24" height="24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M480-480q-66 0-113-47t-47-113q0-66 47-113t113-47q66 0 113 47t47 113q0 66-47 113t-113 47ZM160-240v-32q0-34 17.5-62.5T224-378q62-31 126-46.5T480-440q66 0 130 15.5T736-378q29 15 46.5 43.5T800-272v32q0 33-23.5 56.5T720-160H240q-33 0-56.5-23.5T160-240Z"/></svg>
 	</a>
 </nav>
+{{end}}
 <script>
 (function () {
   // 2026-11-18: fix for plans/railyard.md PH-visitor QA finding #4 (MEDIUM)
@@ -177,6 +184,23 @@
     document.querySelectorAll('.rithub-tabbar a[data-tab]').forEach(function (a) {
       var fn = tabs[a.getAttribute('data-tab')];
       if (fn && fn()) a.classList.add('active');
+    });
+  } catch (e) {}
+  // 2026-11-30 (RIT-AUTH): show/hide toggle for the single password
+  // field on the sign-in/sign-up cards (user/auth/signin_inner.tmpl,
+  // signup_inner.tmpl). Pure client-side type-swap on the one real
+  // #password input -- no new field, no change to what gets submitted.
+  try {
+    document.querySelectorAll('.rithub-pw-toggle').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var targetId = btn.getAttribute('data-target');
+        var input = targetId && document.getElementById(targetId);
+        if (!input) return;
+        var showing = input.type === 'text';
+        input.type = showing ? 'password' : 'text';
+        btn.classList.toggle('is-visible', !showing);
+        btn.setAttribute('aria-label', showing ? 'Show password' : 'Hide password');
+      });
     });
   } catch (e) {}
 })();
