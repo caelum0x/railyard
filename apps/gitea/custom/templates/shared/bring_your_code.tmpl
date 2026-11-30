@@ -117,7 +117,7 @@
 				<div class="rithub-bring-code-url-row">
 					<input id="rithub-bring-code-url" name="clone_addr" type="text" required
 						aria-label="Git clone URL" title="Git clone URL"
-						placeholder="github.com, gitlab.com, codeberg.org, bitbucket.org or any git URL" autocomplete="off" autocapitalize="off" spellcheck="false"
+						placeholder="Paste a git repo URL" autocomplete="off" autocapitalize="off" spellcheck="false"
 						oninput="(function(i){var n=document.getElementById('rithub-bring-code-repo-name');if(!n)return;var v=i.value.trim().replace(/\.git$/i,'');var seg=v.split('/').filter(Boolean).pop()||'';seg=seg.replace(/[^A-Za-z0-9_.-]/g,'-').slice(0,100);n.value=seg||'imported-repo';})(this)">
 					<button class="rithub-cta-btn" type="submit" aria-label="Import" title="Import"
 						data-umami-event="import_started" data-umami-event-method="url">
@@ -158,11 +158,11 @@
 		<div class="rithub-import-preview-title">What moves, what doesn't</div>
 		<div class="rithub-import-preview-row">
 			<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"/></svg>
-			<span><b>Copied</b> — code + full history, always; GitHub import also copies wiki, issues, pull requests, releases, labels and milestones (repos you own)</span>
+			<span><b>Copied</b> — full code history; GitHub import also adds wiki, issues, PRs and releases</span>
 		</div>
 		<div class="rithub-import-preview-row">
 			<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
-			<span><b>How</b> — re-syncs from the source every 8 hours; the source is only read, never changed</span>
+			<span><b>Synced</b> — re-syncs every 8 hours; the source is only read, never changed</span>
 		</div>
 		<div class="rithub-import-preview-row">
 			<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
@@ -170,7 +170,7 @@
 		</div>
 		<div class="rithub-import-preview-row">
 			<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
-			<span><b>Reversible</b> — delete on Rithub anytime, the source stays untouched; switch to a normal repo later in Settings</span>
+			<span><b>Reversible</b> — delete anytime; source stays untouched, switch to a normal repo later</span>
 		</div>
 	</div>
 </section>
