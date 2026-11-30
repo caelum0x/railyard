@@ -13,8 +13,10 @@
   2026-11-30: v8 bump — RIT-AUTH signin/signup redesign (password
   show/hide toggle, quiet passkey link).
   2026-11-30: RIT-MON — real Pro/Free banner on /user/settings/* (see the
-  script block below), reading GET /billing/status?login=<x>
-  (apps/rithub-billing). No CSS version bump needed, JS-only addition.
+  script block below), reading GET /billing/status
+  (apps/rithub-billing); resolves the signed-in login from the
+  forwarded session cookie, never a query param (RIT-MON enumeration
+  fix, same day). No CSS version bump needed, JS-only addition.
 */}}
 <link rel="stylesheet" href="/assets/css/theme-rithub.css?v=9">
 {{/*
