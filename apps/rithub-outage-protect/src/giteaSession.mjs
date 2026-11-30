@@ -31,3 +31,38 @@ export async function resolveSignedInLogin(req) {
     return null;
   }
 }
+
+// RIT-BRD: UI-only addition on top of resolveSignedInLogin above (which
+// stays exactly as-is -- protect.mjs's enable/status/health flows keep
+// calling that one, unchanged). This pulls the few extra fields needed to
+// render /protect with the SAME header/nav/footer chrome every other
+// rithub.dev page shows for a signed-in user (avatar image, CSRF token for
+// a real sign-out <form>) from the one dashboard fetch we already make for
+// login resolution -- no extra request, no change to the protect feature's
+// own backend logic.
+const CSRF_RE = /name="_csrf" value="([^"]+)"/;
+const AVATAR_RE = /class="ui avatar tw-align-middle tw-mr-1"\s+src="([^"]+)"/;
+
+/**
+ * @param {import('node:http').IncomingMessage} req
+ * @returns {Promise<{login: string, csrfToken: string|null, avatarUrl: string|null}|null>}
+ */
+export async function resolveSignedInSession(req) {
+  const cookie = req.headers.cookie;
+  if (!cookie) return null;
+  try {
+    const res = await fetch(`${RITHUB_BASE_URL}/`, {
+      headers: { Cookie: cookie, "User-Agent": "rithub-outage-protect/0.1" },
+      signal: AbortSignal.timeout(2000),
+    });
+    if (!res.ok) return null;
+    const html = await res.text();
+    const login = DASHBOARD_TITLE_RE.exec(html)?.[1]?.trim();
+    if (!login) return null;
+    const csrfToken = CSRF_RE.exec(html)?.[1] || null;
+    const avatarUrl = AVATAR_RE.exec(html)?.[1] || null;
+    return { login, csrfToken, avatarUrl };
+  } catch {
+    return null;
+  }
+}

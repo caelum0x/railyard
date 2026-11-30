@@ -9,7 +9,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { resolveSignedInLogin } from "../src/giteaSession.mjs";
+import { resolveSignedInLogin, resolveSignedInSession } from "../src/giteaSession.mjs";
 import { makeAdminClient } from "../src/rithubAdmin.mjs";
 import { lookupStoredGithubToken } from "../src/githubToken.mjs";
 import { enableProtectionForUser } from "../src/protect.mjs";
@@ -65,14 +65,31 @@ function readJsonBody(req) {
   });
 }
 
+// RIT-BRD: PAGE_HTML now carries a few __RITHUB_*__ placeholders so the
+// page can show the exact same signed-in header/nav/footer chrome as the
+// rest of rithub.dev (username, avatar, a real CSRF token for the sign-out
+// form). Pure presentation -- enableProtectionForUser/handleEnable/
+// handleStatus below are untouched and still resolve their own login via
+// resolveSignedInLogin, same as before this pass.
+function renderPage(session) {
+  return PAGE_HTML
+    .replaceAll("__RITHUB_LOGIN__", escapeHtml(session.login))
+    .replaceAll("__RITHUB_AVATAR__", escapeHtml(session.avatarUrl || "/assets/img/avatar_default.png"))
+    .replaceAll("__RITHUB_CSRF__", escapeHtml(session.csrfToken || ""));
+}
+
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
 async function handlePage(req, res) {
-  const login = await resolveSignedInLogin(req);
-  if (!login) {
+  const session = await resolveSignedInSession(req);
+  if (!session) {
     res.writeHead(302, { Location: `${RITHUB_BASE_URL}/user/login?redirect_to=/protect` });
     res.end();
     return;
   }
-  sendHtml(res, 200, PAGE_HTML);
+  sendHtml(res, 200, renderPage(session));
 }
 
 async function handleEnable(req, res) {
