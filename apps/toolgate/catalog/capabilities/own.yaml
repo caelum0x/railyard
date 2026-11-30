@@ -98,28 +98,6 @@
       checks: { type: object }
     required: [email, result, checks]
 
-- id: email.send
-  title: Send a transactional email
-  description: Send one transactional email from a verified sender domain through Rally (unsubscribe footer enforced, rate-limited).
-  tags: [email, send, mail, transactional, notify, outbound]
-  input_schema:
-    type: object
-    properties:
-      from: { type: string, minLength: 3, maxLength: 320 }
-      to:
-        anyOf:
-          - { type: string, minLength: 3, maxLength: 320 }
-          - { type: array, items: { type: string }, minItems: 1, maxItems: 50 }
-      subject: { type: string, maxLength: 998 }
-      html: { type: string, maxLength: 500000 }
-      text: { type: string, maxLength: 500000 }
-      reply_to: { type: string, maxLength: 320 }
-      template_id: { type: string }
-      variables: { type: object }
-    required: [from, to]
-    additionalProperties: false
-  output_schema: { type: object }
-
 - id: video.render
   title: Render a short video
   description: Script or subject to a rendered short video (async job; poll video.status).

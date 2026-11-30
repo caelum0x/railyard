@@ -57,8 +57,8 @@ Standalone cargo workspace (never part of a root workspace), like Abacus and Rag
 | `switchyard-cli` | `switchyard` / `sy` binaries |
 | `switchyard-testkit` | Fake upstreams, Mint and Rago; one provider fixture per catalog tool |
 
-`catalog/` holds the manifests: 24 capabilities, 23 tools (7 own-product,
-16 free/public; Brave is BYO). `rally.leads.search`/`.company.enrich`/`.email.send`
+`catalog/` holds the manifests: 20 capabilities, 23 tools (7 own-product,
+16 free/public; Brave is BYO). `rally.leads.search`/`.company.enrich`/`.email.send` (and their 3 capabilities)
 and the `lead-to-video` bundle are parked in `catalog/_parked/` (not loaded) since
 2026-11-30: Rally's API at `vcpeer.com/api/rally/v1` returns 404.
 Adding a keyless JSON API is a YAML file, no Rust.

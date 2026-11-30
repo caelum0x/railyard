@@ -16,7 +16,7 @@ fn ships_the_mvp_catalog() {
     let c = catalog();
     let tools: Vec<_> = c.tools().collect();
     assert!(tools.len() >= 23, "catalog has at least 23 tools, got {}", tools.len());
-    assert!(c.capabilities().count() >= 23);
+    assert!(c.capabilities().count() >= 20);
     let own = tools.iter().filter(|t| ["relay", "scribase", "rally", "menivor"].contains(&t.provider.as_str())).count();
     assert!(own >= 7, "own products: {own}");
     // No platform paid keys in the MVP.

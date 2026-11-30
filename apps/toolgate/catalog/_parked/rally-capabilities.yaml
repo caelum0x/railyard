@@ -1,0 +1,60 @@
+# Parked 2026-11-30 with _parked/rally-tools.yaml: these capabilities only had the dead Rally tools.
+# Restore into catalog/capabilities/ together with those tools.
+
+- id: company.enrich
+  title: Enrich a company from its domain
+  description: Company profile (name, industry, size, location, socials) from a website domain.
+  tags: [enrich, company, domain, firmographic, profile, lead, b2b]
+  input_schema:
+    type: object
+    properties:
+      domain: { type: string, pattern: "^[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$" }
+    required: [domain]
+    additionalProperties: false
+  output_schema:
+    type: object
+    properties:
+      domain: { type: string }
+      company: { type: [object, "null"] }
+    required: [domain]
+
+- id: leads.search
+  title: Search companies and people (leads)
+  description: Search Rally's lawful company and people data (registries, places, VC database) by filters.
+  tags: [leads, prospect, people, company, b2b, sales, outbound, contacts]
+  input_schema:
+    type: object
+    properties:
+      kind: { type: string, enum: [companies, people], default: companies }
+      filters: { type: object, description: "Rally filters, e.g. {industry, country, employees}" }
+      domains: { type: array, items: { type: string }, maxItems: 100 }
+      limit: { type: integer, minimum: 1, maximum: 100, default: 25 }
+    additionalProperties: false
+  output_schema:
+    type: object
+    properties:
+      results: { type: array }
+      total: { type: [integer, "null"] }
+    required: [results]
+- id: email.send
+  title: Send a transactional email
+  description: Send one transactional email from a verified sender domain through Rally (unsubscribe footer enforced, rate-limited).
+  tags: [email, send, mail, transactional, notify, outbound]
+  input_schema:
+    type: object
+    properties:
+      from: { type: string, minLength: 3, maxLength: 320 }
+      to:
+        anyOf:
+          - { type: string, minLength: 3, maxLength: 320 }
+          - { type: array, items: { type: string }, minItems: 1, maxItems: 50 }
+      subject: { type: string, maxLength: 998 }
+      html: { type: string, maxLength: 500000 }
+      text: { type: string, maxLength: 500000 }
+      reply_to: { type: string, maxLength: 320 }
+      template_id: { type: string }
+      variables: { type: object }
+    required: [from, to]
+    additionalProperties: false
+  output_schema: { type: object }
+
