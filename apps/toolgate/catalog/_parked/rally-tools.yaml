@@ -1,0 +1,53 @@
+# Parked 2026-11-30: Rally's API (default host vcpeer.com/api/rally/v1) returns 404,
+# so these tools could only fail. The loader reads only capabilities/providers/tools/bundles,
+# so nothing here is served. Adapters stay in switchyard-adapters/src/native/own.rs.
+# To restore: move these entries back into catalog/tools/own.yaml and
+# _parked/bundles/lead-to-video back to catalog/bundles/, once a Rally API is live.
+
+- id: rally.leads.search
+  capability: leads.search
+  provider: rally
+  title: Rally lead search
+  description: Companies or people from Rally's lawful data (registries, places, VC database), priced per result returned.
+  side_effect: read
+  auth: own_product
+  price: { basis: per_result, micros: 2000, unit: result, units_from: /limit, default_units: 25, max_units: 100 }
+  cache_ttl_s: 3600
+  idempotent: true
+  timeout_s: 30
+  requires_any: [[filters], [domains]]
+  native: rally.leads.search
+  example:
+    input: { kind: companies, filters: { industry: software, country: DE }, limit: 5 }
+    output: { results: [{ name: "Acme GmbH", domain: "acme.de" }], total: 1 }
+
+- id: rally.company.enrich
+  capability: company.enrich
+  provider: rally
+  title: Rally company enrichment
+  description: Domain to company profile from Rally's data. Billed only when a company is found.
+  side_effect: read
+  auth: own_product
+  price: { basis: per_success, micros: 5000 }
+  cache_ttl_s: 86400
+  idempotent: true
+  timeout_s: 30
+  native: rally.company.enrich
+  example:
+    input: { domain: stripe.com }
+    output: { domain: stripe.com, company: { name: Stripe, industry: Payments } }
+
+- id: rally.email.send
+  capability: email.send
+  provider: rally
+  title: Rally transactional send
+  description: One transactional email from a verified sender domain; the Idempotency-Key is forwarded so a retry never sends twice. $0.40 per 1,000 recipients.
+  side_effect: send
+  auth: own_product
+  price: { basis: per_unit, micros: 400, unit: recipient, units_from: /to, max_units: 50 }
+  timeout_s: 30
+  native: rally.email.send
+  example:
+    input: { from: "hello@acme.com", to: "user@example.com", subject: "Welcome to Acme", text: "Thanks for signing up." }
+    output: {}
+

@@ -15,13 +15,15 @@ fn catalog() -> Catalog {
 fn ships_the_mvp_catalog() {
     let c = catalog();
     let tools: Vec<_> = c.tools().collect();
-    assert!(tools.len() >= 25, "MVP catalog has at least 25 tools, got {}", tools.len());
+    assert!(tools.len() >= 23, "catalog has at least 23 tools, got {}", tools.len());
     assert!(c.capabilities().count() >= 23);
     let own = tools.iter().filter(|t| ["relay", "scribase", "rally", "menivor"].contains(&t.provider.as_str())).count();
-    assert!(own >= 10, "own products: {own}");
+    assert!(own >= 7, "own products: {own}");
     // No platform paid keys in the MVP.
     assert!(c.providers().all(|p| p.kind != switchyard_core::ProviderKind::Platform));
-    assert!(c.bundle("lead-to-video").is_some());
+    // lead-to-video is parked in catalog/_parked until Rally's API is live again.
+    assert!(c.bundle("lead-to-video").is_none());
+    assert!(c.tool("rally.leads.search").is_none());
 }
 
 #[test]
@@ -58,9 +60,9 @@ fn search_by_task_finds_the_right_capability() {
 #[test]
 fn search_filters_side_effect_and_price() {
     let c = catalog();
-    let sends = c.search("send email", &SearchFilters { side_effect: Some(SideEffect::Send), limit: 10, ..Default::default() });
+    let sends = c.search("send magic link", &SearchFilters { side_effect: Some(SideEffect::Send), limit: 10, ..Default::default() });
     assert!(sends.iter().all(|h| h.candidates.iter().all(|x| x.side_effect == "send")));
-    assert!(sends.iter().any(|h| h.capability == "email.send"));
+    assert!(sends.iter().any(|h| h.capability == "auth.magic_link"));
     let free = c.search("company leads", &SearchFilters { max_price_micros: Some(0), limit: 10, ..Default::default() });
     assert!(free.iter().all(|h| h.capability != "leads.search"), "paid-only capability filtered out");
 }
@@ -72,7 +74,7 @@ fn validation_rejects_bad_input_before_spend() {
     let errs = c.validate_input("weather.forecast", &json!({"lat": 200})).unwrap_err();
     assert!(errs.iter().any(|(p, _)| p == "/lat"));
     assert!(c.validate_input("company.filings", &json!({})).is_err(), "needs ticker or cik");
-    assert!(c.validate_input("rally.email.send", &json!({"from": "a@b.io", "to": ["x@y.io"]})).is_ok());
+    assert!(c.validate_input("rally.email.verify", &json!({"email": "a@b.io"})).is_ok());
 }
 
 #[test]

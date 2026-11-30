@@ -57,8 +57,10 @@ Standalone cargo workspace (never part of a root workspace), like Abacus and Rag
 | `switchyard-cli` | `switchyard` / `sy` binaries |
 | `switchyard-testkit` | Fake upstreams, Mint and Rago; one provider fixture per catalog tool |
 
-`catalog/` holds the manifests: 24 capabilities, 27 tools (11 own-product,
-16 free/public; Brave is BYO), and the public `lead-to-video` SKILL.md bundle.
+`catalog/` holds the manifests: 24 capabilities, 23 tools (7 own-product,
+16 free/public; Brave is BYO). `rally.leads.search`/`.company.enrich`/`.email.send`
+and the `lead-to-video` bundle are parked in `catalog/_parked/` (not loaded) since
+2026-11-30: Rally's API at `vcpeer.com/api/rally/v1` returns 404.
 Adding a keyless JSON API is a YAML file, no Rust.
 
 ## Deployed (2026-10-27)
@@ -199,7 +201,6 @@ sy call rally.email.verify --input '{"email":"a@b.com"}'
 sy call web.search --input '{"q":"axum"}' --dry-run
 pbpaste | sy cred add brave --value-stdin       # write-only
 sy project cap --monthly 20 --daily 2
-sy bundle install lead-to-video
 sy mcp                                          # stdio MCP shim
 ```
 
