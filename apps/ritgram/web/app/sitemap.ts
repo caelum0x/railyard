@@ -22,6 +22,7 @@ const STATIC_ROUTES = [
   '/docs/rithub-vs-codeberg',
   '/docs/github-account-suspended',
   '/docs/rit',
+  '/docs/badge',
 ]
 
 export default function sitemap(): MetadataRoute.Sitemap {
