@@ -1,4 +1,5 @@
 import axios, { AxiosError } from 'axios'
+import { isPublicPath } from '@/lib/publicPaths'
 
 const MAX_RETRIES = 3
 const RETRY_DELAY = 1000 // 1 second
@@ -89,8 +90,18 @@ api.interceptors.response.use(
         return api(originalRequest)
       }
 
-      // Refresh failed, redirect to login
-      if (typeof window !== 'undefined') window.location.href = '/login'
+      // Refresh failed. Only force-navigate away on pages that actually
+      // require a session — public pages (/, /explore, /docs, a public
+      // profile, ...) make best-effort authenticated calls (e.g. explore's
+      // "recommended for you") that are expected to 401 for anonymous
+      // visitors and already fail silently in their own try/catch. Hard-
+      // redirecting those visitors to /login was a real bug: it fired
+      // `window.location.href` before the page's own catch block ever ran,
+      // bouncing cookie-less /explore visitors to /login. Found 2026-11-17.
+      const pathname = typeof window !== 'undefined' ? window.location.pathname : undefined
+      if (pathname !== undefined && !isPublicPath(pathname)) {
+        window.location.href = '/login'
+      }
     }
 
     // Handle retryable errors (network issues, 5xx)

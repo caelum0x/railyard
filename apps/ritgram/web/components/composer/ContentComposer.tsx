@@ -1125,40 +1125,37 @@ export default function ContentComposer({ initialContentType }: ContentComposerP
 
  {/* Submit Buttons */}
  <div className="flex gap-3">
+ {(() => {
+ const submitLabel = state.scheduledAt
+ ? (state.contentType === 'REEL' ? 'Schedule reel' : 'Schedule post')
+ : (state.contentType === 'POST'
+ ? 'Create post'
+ : state.contentType === 'REEL'
+ ? 'Publish reel'
+ : 'Share story')
+ const busyLabel = state.scheduledAt ? 'Scheduling' : 'Creating'
+ return (
  <button
  onClick={handleSubmit}
  disabled={!canSubmit}
- className="flex-1 py-3 bg-primary text-white rounded-xl hover:bg-primary-hover disabled:opacity-50 disabled:cursor-not-allowed font-semibold transition-colors flex items-center justify-center gap-2"
+ aria-label={submitting ? busyLabel : submitLabel}
+ title={submitting ? busyLabel : submitLabel}
+ className="flex-1 py-3 bg-primary text-white rounded-xl hover:bg-primary-hover disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center"
  >
  {submitting ? (
- <>
  <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
- {state.scheduledAt ? 'Scheduling...' : 'Creating...'}
- </>
- ) : (
- <>
- {state.scheduledAt ? (
- <>
+ ) : state.scheduledAt ? (
  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
  </svg>
- Schedule {state.contentType === 'REEL' ? 'Reel' : 'Post'}
- </>
  ) : (
- <>
  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
  </svg>
- {state.contentType === 'POST'
- ? 'Create Post'
- : state.contentType === 'REEL'
- ? 'Publish Reel'
- : 'Share Story'}
- </>
- )}
- </>
  )}
  </button>
+ )
+ })()}
  </div>
 
  {/* Draft indicator */}
