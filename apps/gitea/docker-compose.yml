@@ -79,7 +79,7 @@ services:
       # repo's own templates/base/head_opengraph.tmpl, non-repo branch).
       GITEA__ui_0x2E_meta__AUTHOR: "Rithub"
       GITEA__ui_0x2E_meta__DESCRIPTION: "Rithub — your own code host. Move from GitHub in 5 minutes."
-      GITEA__ui_0x2E_meta__KEYWORDS: "git hosting,self-hosted git,github alternative,code host,rithub,move from github"
+      GITEA__ui_0x2E_meta__KEYWORDS: "git hosting,github alternative,code host,rithub,move from github"
       # Drop the stock "Powered by Gitea" / "Page: Xms Template: Xms"
       # footer line (noisy, unbranded, not part of the Apple design pass) —
       # our own custom/templates/custom/footer.tmpl already credits Gitea
