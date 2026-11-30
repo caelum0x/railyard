@@ -1,6 +1,7 @@
 import { runInit, runClaim, CliError, DEFAULT_API_URL } from "./init.mjs";
 import { runLogin, runLogout, runWhoami } from "./auth.mjs";
 import { runClone, runRepoCreate, runPush } from "./repo.mjs";
+import { runWorkCommand, runRepoWorkCommand } from "./cli-work.mjs";
 
 const USAGE = `rit <command> [options]   (alias: rithub)
 
@@ -9,36 +10,62 @@ const USAGE = `rit <command> [options]   (alias: rithub)
                                       this directory's git remote at it
   claim --email <you@example.com>    hands a human ownership of the account
                                       \`init\` created in this directory
-  login [--token <token>]            sign in: paste a token from
-                                      ${DEFAULT_API_URL}/user/settings/applications
-                                      (or pass --token / set RITHUB_TOKEN)
+  login [--token <token>]            sign in: opens a browser to paste a
+                                      token from ${DEFAULT_API_URL}/user/settings/applications
+                                      (or pass --token / set RITHUB_TOKEN --
+                                      required on a non-interactive session)
   logout                             forget the saved token
   whoami                             print the account the saved/env token belongs to
   clone <owner/repo|repo> [dir]      clone a repo (bare name = your own account)
-  repo create <name> [--private]     create a repo on Rithub (needs a token
-    [--description <text>]           with the "write:user" scope)
   push [--private] [--name <name>]   create the repo if missing (needs
                                       "write:user" for that), add a \`rithub\`
                                       remote, push the current branch
-  help, --help, -h                   show this
+
+  repo <cmd>       create|list|view|fork|delete|rename|edit|archive|sync|sync-now|import
+  issue <cmd>      list|create|view|close|reopen|edit|comment
+  change <cmd>     list|create|view|checkout|diff|merge|close|comment|review approve
+                    (alias: pr -- same subcommands)
+  release <cmd>    list|create|view|delete
+  branch <cmd>     list|delete|protect
+  label <cmd>      list|create
+  milestone <cmd>  list|create
+  key <cmd>        list|add
+  secret <cmd>     list|set
+  webhook <cmd>    list|create
+  org <cmd>        list|view
+  user <cmd>       view
+  search <cmd>     repos|issues  (code: unsupported -- no server endpoint)
+  status           your assigned issues, open changes, and review requests
+  browse [issue|change <number>] [--print-url]
+  api <path> [--method <m>] [--field k=v]... [--input -|@file]
+
+  help, --help, -h                   show this (each command above also
+                                      takes its own \`help\`/no-args for its
+                                      full flag list)
   --version, -v                      print the CLI version
 
-Flags on any command: --json (machine-readable output), --api-url <url>
-(or RITHUB_API_URL env, default ${DEFAULT_API_URL}).`;
+Flags on any command: --json (machine-readable output), --repo <owner/name>
+(repo-scoped commands -- overrides inferring it from the current directory's
+git remote), --api-url <url> (or RITHUB_API_URL env, default ${DEFAULT_API_URL}).`;
 
-function toKey(flag) {
+export function toKey(flag) {
   return flag.replace(/^--/, "").replace(/-([a-z])/g, (_, c) => c.toUpperCase());
 }
 
 /** One small generic parser for every command: declare which flags take a
  * value and which are booleans, everything else positional goes in `_`.
- * Keeps each command's own code free of argv-walking boilerplate. */
-function parseFlags(argv, { valueFlags = [], boolFlags = [] } = {}) {
+ * Keeps each command's own code free of argv-walking boilerplate.
+ * `repeatableFlags` (e.g. `--asset`, `-f`) collect every occurrence into an
+ * array instead of only keeping the last one. */
+export function parseFlags(argv, { valueFlags = [], boolFlags = [], repeatableFlags = [] } = {}) {
   const out = { _: [] };
+  for (const flag of repeatableFlags) out[toKey(flag)] = [];
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (boolFlags.includes(arg)) {
       out[toKey(arg)] = true;
+    } else if (repeatableFlags.includes(arg)) {
+      out[toKey(arg)].push(argv[++i]);
     } else if (valueFlags.includes(arg)) {
       out[toKey(arg)] = argv[++i];
     } else if (arg.startsWith("--")) {
@@ -116,15 +143,19 @@ export async function main(argv, io) {
 
     if (command === "repo") {
       const [subcommand, ...repoRest] = rest;
-      if (subcommand !== "create") {
-        throw new CliError(subcommand ? `unknown \`rit repo\` subcommand "${subcommand}" (only "create" exists)` : "`rit repo create <name>` needs a subcommand", { code: "invalid_argument" });
+      if (subcommand === "create") {
+        const args = parseFlags(repoRest, { valueFlags: ["--description", "--api-url"], boolFlags: ["--private", "--json"] });
+        const [name] = args._;
+        if (!name) throw new CliError("`rit repo create` needs a name: `rit repo create <name>`", { code: "invalid_argument" });
+        const result = await runRepoCreate({ name, private: args.private, description: args.description, apiUrl: args.apiUrl }, io);
+        io.out(args.json ? JSON.stringify(result) : `Created ${result.owner}/${result.repo} -> ${result.html_url}\nClone: ${result.clone_url}`);
+        return 0;
       }
-      const args = parseFlags(repoRest, { valueFlags: ["--description", "--api-url"], boolFlags: ["--private", "--json"] });
-      const [name] = args._;
-      if (!name) throw new CliError("`rit repo create` needs a name: `rit repo create <name>`", { code: "invalid_argument" });
-      const result = await runRepoCreate({ name, private: args.private, description: args.description, apiUrl: args.apiUrl }, io);
-      io.out(args.json ? JSON.stringify(result) : `Created ${result.owner}/${result.repo} -> ${result.html_url}\nClone: ${result.clone_url}`);
-      return 0;
+      // Everything else under `rit repo` (list/view/fork/delete/rename/edit/
+      // archive/sync/sync-now/import) lives in src/cli-work.mjs.
+      const code = await runRepoWorkCommand(subcommand, repoRest, io);
+      if (code !== null) return code;
+      throw new CliError(`unknown \`rit repo\` subcommand "${subcommand}"`, { code: "invalid_argument" });
     }
 
     if (command === "push") {
@@ -138,6 +169,9 @@ export async function main(argv, io) {
       }
       return 0;
     }
+
+    const workCode = await runWorkCommand(command, rest, io);
+    if (workCode !== null) return workCode;
 
     io.err(USAGE);
     return command ? 1 : 0;

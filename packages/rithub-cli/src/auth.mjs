@@ -1,4 +1,4 @@
-// `rit login` / `rit logout` / `rit whoami`. Rithub (Gitea underneath) has
+// `rit login` / `rit logout` / `rit whoami`. Rithub has
 // no OAuth2 device-code flow -- confirmed live, 2026-11-30:
 // `https://rithub.dev/login/device/code` answers a plain 404 -- so this is
 // the token-paste flow the task spec calls for as the fallback: open the
@@ -6,6 +6,7 @@
 // against the real account before saving anything.
 import { CliError, DEFAULT_API_URL } from "./init.mjs";
 import { loadConfig, saveConfig, clearConfig, resolveSession } from "./config.mjs";
+import { openUrl } from "./open-browser.mjs";
 
 async function fetchUser(io, apiUrl, token) {
   const res = await io.fetchImpl(`${apiUrl}/api/v1/user`, {
@@ -24,17 +25,38 @@ async function fetchUser(io, apiUrl, token) {
 /** `rit login [--token <token>] [--api-url <url>]`: validates a token against
  * the real account (GET /api/v1/user) before saving it, so a typo or a
  * token missing `read:user` scope fails loudly here instead of surfacing
- * later as a confusing 401/403 from `rit clone`. */
+ * later as a confusing 401/403 from `rit clone`.
+ *
+ * No `--token`/`RITHUB_TOKEN` given: Rithub has no OAuth2 device-code flow
+ * to poll (confirmed live, 2026-11-30: `/login/device/code` is a plain
+ * 404 -- a real device flow would need a server-side route that doesn't
+ * exist yet, see this package's README "Server change this would need"),
+ * so the closest thing to a browser sign-in is opening the token-settings
+ * page for the human and reading the token back. A TTY opens the browser
+ * and waits for the paste; a non-TTY caller (an agent, CI, anything piping
+ * this in a harness) gets a clear, immediate, non-zero-exit error instead
+ * of hanging on a prompt nobody is there to answer -- confirmed live,
+ * 2026-11-30, that the old code could hang indefinitely on stdin that is
+ * open but never sends data or EOF. */
 export async function runLogin(options, io) {
   const apiUrl = (options.apiUrl ?? io.env.RITHUB_API_URL ?? DEFAULT_API_URL).replace(/\/+$/, "");
   let token = options.token ?? io.env.RITHUB_TOKEN;
   if (!token) {
-    // write:user is not a typo for write:repository: Gitea's own
+    const settingsUrl = `${apiUrl}/user/settings/applications`;
+    // write:user is not a typo for write:repository: Rithub's own
     // POST /api/v1/user/repos (used by `rit repo create` and `rit push`'s
     // auto-create) is gated on write:user, not write:repository -- confirmed
     // live, 2026-11-30, from the server's own 403 scope error. A token
     // missing it still works for `rit clone`/`rit push` to an existing repo.
-    io.out(`Open ${apiUrl}/user/settings/applications, generate a token (needs "read:user" and "write:repository" to clone/push; add "write:user" too if you want \`rit repo create\`/\`rit push\` to create repos), then paste it below.`);
+    const howTo = `Open ${settingsUrl}, generate a token (needs "read:user" and "write:repository" to clone/push; add "write:user" too if you want \`rit repo create\`/\`rit push\` to create repos), then paste it below.`;
+    if (!io.isTTY) {
+      throw new CliError(
+        `not an interactive terminal -- pass a token instead of pasting one: \`rit login --token <token>\` or \`RITHUB_TOKEN=<token> rit login\`. Get one at ${settingsUrl}.`,
+        { code: "no_tty" }
+      );
+    }
+    io.out(howTo);
+    io.openUrl?.(settingsUrl); // best-effort: opens the real browser for a human at a real terminal, never blocks if there's no display
     token = (await io.promptHidden("Token: ")).trim();
   }
   token = token.trim();

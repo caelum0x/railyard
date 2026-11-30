@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { homedir } from "node:os";
 
 import { main } from "../src/cli.mjs";
+import { openUrl } from "../src/open-browser.mjs";
 
 const pkg = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "package.json"), "utf8"));
 
@@ -63,6 +64,8 @@ const code = await main(process.argv.slice(2), {
   now: () => Date.now(),
   fetchImpl: fetch,
   promptHidden,
+  isTTY: process.stdin.isTTY === true,
+  openUrl,
   exists: (path) => existsSync(path),
   readFile: (path) => (existsSync(path) ? readFileSync(path, "utf8") : null),
   writeFile: (path, contents, opts) => {

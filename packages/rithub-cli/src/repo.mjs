@@ -40,7 +40,7 @@ async function apiCall(io, apiUrl, path, init, token) {
  * config). `credential.helper=` (empty) is set alongside it so a cached OS
  * credential (osxkeychain etc.) never silently substitutes a different
  * identity than the one `rit login` chose. */
-function gitAuthedArgs(token, args) {
+export function gitAuthedArgs(token, args) {
   return token ? ["-c", "credential.helper=", "-c", `http.extraHeader=Authorization: token ${token}`, ...args] : args;
 }
 
@@ -75,7 +75,19 @@ export async function runClone(options, io) {
   }
 
   const { status, body } = await apiCall(io, apiUrl, `/api/v1/repos/${encodeURIComponent(target.owner)}/${encodeURIComponent(target.repo)}`, { method: "GET" }, session?.token);
-  if (status === 404) throw new CliError(`${target.owner}/${target.repo} was not found (or this token can't see it)`, { code: "not_found" });
+  if (status === 404) {
+    // Rithub answers a private repo you can't see with
+    // a plain 404, same as a repo that doesn't exist at all -- there's no
+    // way to tell those apart from the HTTP response alone. But "not signed
+    // in at all" is a distinct, more useful thing to say than that, and we
+    // do know that case for certain.
+    throw new CliError(
+      session
+        ? `${target.owner}/${target.repo} was not found (or ${session.username}'s token can't see it)`
+        : `not signed in, and ${target.owner}/${target.repo} was not found while signed out -- if it's private, run \`rit login\` first (or set RITHUB_TOKEN), then retry`,
+      { code: "not_found" }
+    );
+  }
   if (status !== 200) throw new CliError(`could not look up ${target.owner}/${target.repo} (HTTP ${status}): ${body?.message ?? "unknown error"}`, { code: "network_error" });
 
   const cloneUrl = body.clone_url ?? `${apiUrl}/${target.owner}/${target.repo}.git`;
