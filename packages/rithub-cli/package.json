@@ -1,14 +1,14 @@
 {
   "name": "@recoder.xyz/rithub",
-  "version": "0.1.1",
-  "description": "npx rithub init: an AI agent gets a real Rithub account, an access token and a first repo with no human, then git push works. One command.",
+  "version": "0.2.0",
+  "description": "A gh-style CLI for Rithub: `rit login`, `rit clone`, `rit repo create`, `rit push`, plus `rit init`'s no-human agent signup. One command, zero deps.",
   "type": "module",
   "license": "Apache-2.0",
-  "engines": { "node": ">=20" },
-  "bin": { "rithub": "bin/rithub.mjs" },
+  "engines": { "node": ">=18" },
+  "bin": { "rithub": "bin/rithub.mjs", "rit": "bin/rithub.mjs" },
   "files": ["bin", "src", "README.md"],
   "homepage": "https://rithub.dev",
-  "keywords": ["rithub", "git", "agent", "agent-native", "ci", "cli"],
+  "keywords": ["rithub", "git", "agent", "agent-native", "ci", "cli", "gh"],
   "scripts": {
     "test": "node --test test/*.test.mjs"
   }

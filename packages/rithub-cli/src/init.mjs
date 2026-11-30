@@ -55,7 +55,12 @@ function ensureGitignored(io, cwd) {
   io.writeFile(path, next);
 }
 
-function setGitRemote(io, cwd, gitRemote) {
+/** Points `cwd`'s git remote named `remoteName` (default `origin`, overridden
+ * by `rit push` to `rithub` so it doesn't collide with a GitHub `origin`
+ * already set in the same checkout) at `gitRemote`, git-init'ing first if
+ * `cwd` isn't a repo yet. Exported for `src/repo.mjs` (`rit push`) to reuse
+ * rather than re-implement. */
+export function setGitRemote(io, cwd, gitRemote, remoteName = "origin") {
   const inGitRepo = io.run("git", ["rev-parse", "--is-inside-work-tree"], cwd).ok;
   if (!inGitRepo) {
     const init = io.run("git", ["init"], cwd);
@@ -67,16 +72,17 @@ function setGitRemote(io, cwd, gitRemote) {
     io.run("git", ["symbolic-ref", "HEAD", "refs/heads/main"], cwd);
   }
   const remotes = io.run("git", ["remote"], cwd);
-  const hasOrigin = remotes.ok && remotes.output.split("\n").map((l) => l.trim()).includes("origin");
-  const result = hasOrigin ? io.run("git", ["remote", "set-url", "origin", gitRemote], cwd) : io.run("git", ["remote", "add", "origin", gitRemote], cwd);
+  const hasRemote = remotes.ok && remotes.output.split("\n").map((l) => l.trim()).includes(remoteName);
+  const result = hasRemote ? io.run("git", ["remote", "set-url", remoteName, gitRemote], cwd) : io.run("git", ["remote", "add", remoteName, gitRemote], cwd);
   if (!result.ok) throw new CliError(`could not set the git remote: ${result.output.slice(-400)}`, { code: "git_failed" });
 }
 
 /** The real current branch name, so printed instructions never claim `main`
  * when this directory's git (pre-existing or just-initialized on an old git
  * that ignored symbolic-ref) is actually on something else. Falls back to
- * `main` only if git itself can't answer (e.g. no git on PATH). */
-function currentBranch(io, cwd) {
+ * `main` only if git itself can't answer (e.g. no git on PATH). Exported for
+ * `src/repo.mjs` (`rit push`). */
+export function currentBranch(io, cwd) {
   const result = io.run("git", ["branch", "--show-current"], cwd);
   const name = result.ok ? result.output.trim() : "";
   return name || "main";
