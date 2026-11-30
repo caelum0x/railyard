@@ -1,0 +1,12 @@
+# Rithub lifecycle mail: welcome new signups, nudge ~48h-old 0-repo accounts
+# to bring their code over. Config: /etc/products/rithub-lifecycle.env.
+# Installed by apps/rithub-lifecycle/install.sh.
+[Unit]
+Description=Rithub welcome + 48h bring-your-code nudge mail
+After=network-online.target docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /opt/railyard/rithub-lifecycle/rithub-lifecycle.py
+TimeoutStartSec=2min
+Nice=5
