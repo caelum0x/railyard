@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Adds GitHub / Google / Apple sign-in to Rithub (rithub.dev).
+# Adds Google / Apple sign-in to Rithub (rithub.dev).
 # Reads credentials from ~/products/.env. Run from the Mac:
 #   bash apps/gitea/scripts/add-oauth-sources.sh
 # 2026-11-18: a second copy of this, add-rithub-oauth-sources.sh, runs
@@ -9,7 +9,6 @@
 # this Mac-side version working too (never delete a working path) for
 # anyone who already has the creds in ~/products/.env.
 # Callback URLs to register in each provider console:
-#   GitHub: https://rithub.dev/user/oauth2/GitHub/callback
 #   Google: https://rithub.dev/user/oauth2/Google/callback
 #   Apple : https://rithub.dev/user/oauth2/Apple/callback  (Services ID, "Sign in with Apple")
 # Each source is only added if its env vars are present; existing ones are skipped.
@@ -28,7 +27,7 @@ add() { # name provider key secret [extra args...]
   echo "added $name"
 }
 
-add GitHub github "$(get RITHUB_GITHUB_CLIENT_ID)" "$(get RITHUB_GITHUB_CLIENT_SECRET)" --scopes "'read:user,user:email'"
+# GitHub sign-in removed for good (owner, 2026-11-30): Rithub auth = Google + email/password only.
 add Google openidConnect "$(get RITHUB_GOOGLE_CLIENT_ID)" "$(get RITHUB_GOOGLE_CLIENT_SECRET)" \
   --auto-discover-url https://accounts.google.com/.well-known/openid-configuration --scopes "'openid email profile'"
 

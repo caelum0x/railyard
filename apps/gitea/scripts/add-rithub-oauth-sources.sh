@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Adds GitHub / Google / Apple sign-in to Rithub (rithub.dev).
+# Adds Google / Apple sign-in to Rithub (rithub.dev).
 #
 # Runs ON railyard-box itself (no SSH hop), reading credentials from a
 # single root-only file: /etc/products/rithub-oauth.env (same convention
@@ -47,8 +47,7 @@ add() { # name provider key secret [extra args...]
   echo "added $name"
 }
 
-add GitHub github "${RITHUB_GITHUB_CLIENT_ID:-}" "${RITHUB_GITHUB_CLIENT_SECRET:-}" \
-  --scopes "read:user,user:email"
+# GitHub sign-in removed for good (owner, 2026-11-30): Rithub auth = Google + email/password only.
 
 add Google openidConnect "${RITHUB_GOOGLE_CLIENT_ID:-}" "${RITHUB_GOOGLE_CLIENT_SECRET:-}" \
   --auto-discover-url https://accounts.google.com/.well-known/openid-configuration \
