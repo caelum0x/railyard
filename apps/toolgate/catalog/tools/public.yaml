@@ -26,7 +26,7 @@
   capability: web.search
   provider: brave
   title: Web search via Brave Search API (your key)
-  description: Brave's independent web index. Needs your own Brave API key (free tier available); unmetered.
+  description: Brave's independent web index. Needs your own Brave API key (free tier available); unmetered. Without a key saved for your project it answers 422 no_provider; call the web.search capability to route to a keyless provider instead.
   side_effect: read
   auth: byo_required
   price: { basis: per_call, micros: 0 }
@@ -316,6 +316,15 @@
   idempotent: true
   timeout_s: 20
   native: domain.rdap.whois
+  example:
+    input: { domain: example.com }
+    output:
+      domain: example.com
+      registrar: RESERVED-Internet Assigned Numbers Authority
+      created: "1995-08-14T04:00:00Z"
+      expires: "2027-08-13T04:00:00Z"
+      status: [client delete prohibited, client transfer prohibited, client update prohibited]
+      nameservers: [ELLIOTT.NS.CLOUDFLARE.COM, HERA.NS.CLOUDFLARE.COM]
 
 - id: social.hn.search
   capability: social.search

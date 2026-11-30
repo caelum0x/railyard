@@ -69,7 +69,9 @@ pub async fn describe_value(st: &AppState, p: &Principal, id: &str) -> Result<Va
     };
     let cap = st.catalog.capability(&capability).expect("tool capability exists");
     let example = tools.iter().find_map(|t| t.example.clone());
-    let example_input = example.as_ref().map(|e| e.input.clone()).unwrap_or(json!({}));
+    // No documented example: fall back to a schema-valid placeholder instead
+    // of `{}`, so a copied example never fails the tool's own input schema.
+    let example_input = example.as_ref().map(|e| e.input.clone()).unwrap_or_else(|| st.catalog.example_input(id));
     // The chain this project would use for the example input.
     let chain = match crate::routing::plan(st, p, id, &example_input, None, &stats).await {
         Ok(plan) => json!({
@@ -100,7 +102,7 @@ pub async fn describe_value(st: &AppState, p: &Principal, id: &str) -> Result<Va
                 "bill_on_4xx": t.bill_on_4xx,
                 "input_schema": st.catalog.input_schema(&t.id),
                 "output_schema": st.catalog.output_schema(&t.id),
-                "example": t.example,
+                "example": t.example.as_ref().map(|e| json!(e)).unwrap_or_else(|| json!({ "input": st.catalog.example_input(&t.id) })),
                 "stats": stats.get(&t.id).map(|(r, l)| json!({"success_rate": r, "avg_latency_ms": l, "p50_ms": pct.map(|x| x.0), "p95_ms": pct.map(|x| x.1)})),
             })
         })
@@ -112,7 +114,7 @@ pub async fn describe_value(st: &AppState, p: &Principal, id: &str) -> Result<Va
         "input_schema": st.catalog.input_schema(id),
         "output_schema": st.catalog.output_schema(id),
         "tools": tool_views,
-        "example": example,
+        "example": example.map(|e| json!(e)).unwrap_or_else(|| json!({ "input": example_input })),
         "routing": chain,
     }))
 }

@@ -125,7 +125,7 @@ pub async fn signup(State(st): State<AppState>, body: Bytes) -> ApiResult {
                 "project": project_view(&project),
                 "key": raw_key,
                 "key_id": key.public_id,
-                "note": "Key shown once. It works on both Relay (/openai/v1) and Toolgate (/v1/tools) and already has admin scope for this project -- use it to add credentials, caps and teammates' keys. No Mint billing account yet: free/cached tools work now, paid tools answer 402 with a topup_url once one is attached (ask an operator, or see /docs).",
+                "note": "Key shown once. It works on both Relay (/openai/v1) and Toolgate (/v1/tools) and already has admin scope for this project -- use it to add credentials, caps and teammates' keys. Free and cached tools work now. Paid tools answer 402 until you add balance: POST /v1/balance/topup with {\"amount_micros\": 5000000} and this key returns a checkout_url; the billing account is opened on that first top-up.",
                 "docs_url": format!("{}/docs", st.settings.public_url),
             }
         })),
