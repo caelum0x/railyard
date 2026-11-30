@@ -859,9 +859,13 @@ input:focus, textarea:focus, .ui.form input:focus, .ui.form textarea:focus, .ui.
    with 0 repos — templates/shared/bring_your_code.tmpl. Same icon-led,
    neutral + one accent, no-gradient language as the homepage hero
    (.rithub-cta-btn, reused here) and the Explore .rithub-empty-state
-   block above. plans/railyard.md, 2026-11-19. */
+   block above. plans/railyard.md, 2026-11-19.
+   2026-11-30: rebuilt as three EQUAL-weight tiles (owner correction —
+   GitHub must never be the only or primary path, see the tmpl's own
+   comment for why). All three tiles share one card style; no tile gets
+   the old .rithub-cta-btn-primary treatment. */
 .rithub-bring-code {
-  max-width: 560px; margin: 48px auto; padding: 56px 24px 48px; text-align: center;
+  max-width: 640px; margin: 48px auto; padding: 56px 24px 48px; text-align: center;
 }
 .rithub-bring-code-icon {
   display: flex; align-items: center; justify-content: center;
@@ -871,35 +875,80 @@ input:focus, textarea:focus, .ui.form input:focus, .ui.form textarea:focus, .ui.
 }
 .rithub-bring-code-title { font-size: 30px; font-weight: 600; letter-spacing: -0.02em; color: var(--color-text-dark); margin: 0 0 10px; }
 .rithub-bring-code-sub { font-size: 15px; color: var(--color-text-light-2); margin: 0 0 32px; }
-.rithub-bring-code-primary { margin-bottom: 28px; }
-.rithub-bring-code-primary .rithub-cta-btn { width: 100%; max-width: 360px; }
-.rithub-bring-code-cli { font-size: 13px; color: var(--color-text-light-2); margin: 12px 0 0; }
+
+/* Three equal tiles */
+.rithub-bring-code-paths {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px;
+  align-items: stretch; margin: 0 0 16px;
+}
+.rithub-bring-code-path { margin: 0; }
+.rithub-bring-code-tile {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 10px; width: 100%; height: 100%; min-height: 108px; padding: 20px 14px;
+  background: var(--color-box-body); border: 1px solid var(--color-light-border);
+  border-radius: var(--border-radius-medium); color: var(--color-text);
+  cursor: pointer; transition: background .15s, border-color .15s, transform .15s;
+  font-family: inherit;
+}
+.rithub-bring-code-tile:hover { background: var(--color-hover); border-color: var(--color-text-light-3, var(--color-light-border)); transform: translateY(-1px); }
+.rithub-bring-code-tile:disabled { opacity: .55; cursor: default; transform: none; }
+.rithub-bring-code-tile-icon {
+  display: flex; align-items: center; justify-content: center;
+  width: 40px; height: 40px; border-radius: 999px;
+  background: var(--color-secondary-alpha-20, var(--color-secondary)); color: var(--color-text-light-1);
+  flex-shrink: 0;
+}
+.rithub-bring-code-tile-label { font-size: 14px; font-weight: 600; color: var(--color-text); }
+.rithub-bring-code-tile-import { justify-content: flex-start; padding: 18px 14px; cursor: default; gap: 8px; }
+.rithub-bring-code-tile-import .rithub-bring-code-tile-icon { margin-bottom: 2px; }
+
+.rithub-bring-code-cli { font-size: 13px; color: var(--color-text-light-2); margin: 0 0 28px; }
 .rithub-bring-code-cli code {
   font-size: 12px; padding: 2px 6px; border-radius: 6px;
   background: var(--color-input-background); border: 1px solid var(--color-light-border);
   word-break: break-all;
 }
-.rithub-bring-code-url-form { margin: 0 0 28px; }
-.rithub-bring-code-url-label { display: block; font-size: 13px; color: var(--color-text-light-2); margin-bottom: 8px; }
+.rithub-bring-code-url-form { width: 100%; margin: 0; }
 .rithub-bring-code-url-row {
-  display: flex; align-items: center; gap: 8px;
+  display: flex; align-items: center; gap: 6px;
   background: var(--color-input-background); border: 1px solid var(--color-light-border);
-  border-radius: 10px; padding: 0 12px; height: 48px;
+  border-radius: 10px; padding: 0 6px 0 10px; height: 40px;
 }
-.rithub-bring-code-url-row svg { flex-shrink: 0; color: var(--color-text-light-2); }
 .rithub-bring-code-url-row input {
   flex: 1; min-width: 0; border: none; background: transparent; height: 100%;
-  font-size: 15px; color: var(--color-text); outline: none;
+  font-size: 13px; color: var(--color-text); outline: none;
 }
-.rithub-bring-code-url-row .rithub-cta-btn { height: 36px; padding: 0 18px; font-size: 14px; flex-shrink: 0; }
-.rithub-bring-code-empty { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; color: var(--color-text-light-2); }
-.rithub-bring-code-empty:hover { color: var(--color-text); text-decoration: underline; }
+.rithub-bring-code-url-row .rithub-cta-btn {
+  display: flex; align-items: center; justify-content: center;
+  height: 28px; width: 28px; padding: 0; flex-shrink: 0; border-radius: 999px;
+}
+.rithub-bring-code-github-link {
+  display: inline-flex; align-items: center; gap: 6px; font-size: 12px;
+  color: var(--color-text-light-2); margin-top: 4px; text-align: center;
+}
+.rithub-bring-code-github-link:hover { color: var(--color-text); text-decoration: underline; }
+/* 2026-11-30: holding state while a one-click path's POST (or
+   create-then-upload fetch) is in flight (see bring_your_code.tmpl's
+   onsubmit/onclick) — icon-only motion, no new text wall. Keep the
+   [hidden] override: without it the unconditional display:flex below
+   would show the spinner even while the <p hidden> attribute is set. */
+.rithub-bring-code-progress[hidden] { display: none; }
+.rithub-bring-code-progress {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  margin: 0 0 24px; font-size: 13px; color: var(--color-text-light-2);
+}
+.rithub-spinner {
+  display: inline-block; width: 14px; height: 14px; flex-shrink: 0;
+  border: 2px solid var(--color-light-border); border-top-color: var(--color-primary);
+  border-radius: 50%; animation: rithub-spin .7s linear infinite;
+}
+@keyframes rithub-spin { to { transform: rotate(360deg); } }
+@media (max-width: 640px) {
+  .rithub-bring-code-paths { grid-template-columns: 1fr; }
+}
 @media (max-width: 480px) {
   .rithub-bring-code { padding: 40px 16px 32px; }
   .rithub-bring-code-title { font-size: 24px; }
-  .rithub-bring-code-url-row { flex-wrap: wrap; height: auto; padding: 10px 12px; }
-  .rithub-bring-code-url-row input { width: 100%; order: 2; margin-top: 6px; }
-  .rithub-bring-code-url-row .rithub-cta-btn { order: 3; width: 100%; margin-top: 8px; }
 }
 
 /* ---- 2026-11-19: "what moves, what doesn't" import preview ----

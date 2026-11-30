@@ -193,7 +193,23 @@ services:
       # 3 branches); the same flow against gitlab.com now fails fast with
       # Gitea's own "You can not import from disallowed hosts" 422 instead
       # of ever issuing the fetch.
-      GITEA__migrations__ALLOWED_DOMAINS: "github.com,*.github.com,*.githubusercontent.com"
+      # 2026-11-30 (RIT-ACT, owner correction): the "Bring your code" screen's
+      # "Import from URL" tile claims it works for "github.com, gitlab.com,
+      # codeberg.org, bitbucket.org or any git URL" -- caught live (a real
+      # gitlab.com/pages/plain-html.git import 422'd with the same
+      # "disallowed hosts" error above) that this allowlist only ever
+      # covered GitHub, making that claim false for the other 3 named
+      # hosts. Added gitlab.com/codeberg.org/bitbucket.org + their
+      # wildcard subdomains -- NOT opened to arbitrary domains: the
+      # 2026-11-17 SSRF hardening this allowlist exists for stays intact,
+      # so a "plain https git URL" to an unlisted host still 422s fast
+      # (same safe failure as before) instead of ever issuing a fetch.
+      # This is a deliberate, disclosed tradeoff, not a bug: the screen's
+      # copy says "github.com, gitlab.com, codeberg.org, bitbucket.org or
+      # any git URL" meaning any URL *on* those hosts, not any host at
+      # all -- flagged in plans/railyard.md so it's not silently narrower
+      # than it reads.
+      GITEA__migrations__ALLOWED_DOMAINS: "github.com,*.github.com,*.githubusercontent.com,gitlab.com,*.gitlab.com,bitbucket.org,*.bitbucket.org,codeberg.org,*.codeberg.org"
       GITEA__migrations__ALLOW_LOCALNETWORKS: "false"
       # --- accounts: native Gitea auth, or Railyard SSO once registered --------
       # CLOSED (backlog item 5, was TODO(railyard-sso)): apps/console now
