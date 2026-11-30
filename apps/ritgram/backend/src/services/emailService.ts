@@ -472,7 +472,7 @@ const templates: EmailTemplates = {
         <div class="list-icon">1</div>
         <div>
           <strong>Open Ritgram on Rithub</strong>
-          <p class="text-muted" style="margin: 4px 0 0 0;">One click signs you in with your Rithub account and brings in your repos</p>
+          <p class="text-muted" style="margin: 4px 0 0 0;">Your GitHub account is a single point of failure. One click signs you in with Rithub and brings in your repos, so they stay reachable even if GitHub access doesn't.</p>
         </div>
       </div>
       <div class="list-item">

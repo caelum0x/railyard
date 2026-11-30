@@ -1,6 +1,10 @@
 # @recoder.xyz/rithub
 
-A `gh`-style command-line client for [Rithub](https://rithub.dev):
+Your GitHub account is a single point of failure. One flag, suspension, or
+outage and every repo on it is unreachable until it's fixed. `rit` is a
+`gh`-style command-line client for [Rithub](https://rithub.dev) that keeps
+a live mirror there — `rit push` creates the repo on Rithub if it's
+missing, then pushes, so importing your repos is one command, not a form.
 
 ```
 npm i -g @recoder.xyz/rithub
@@ -33,7 +37,7 @@ account (`GET /api/v1/user`) before anything is saved to
 **Scopes:** cloning and pushing to a repo that already exists needs
 `read:user` + `write:repository`. Creating one — `rit repo create` and
 `rit push`'s auto-create path — additionally needs **`write:user`**:
-confirmed live, 2026-11-30, that Rithub's (Gitea's) own
+confirmed live, 2026-11-30, that Rithub's own
 `POST /api/v1/user/repos` route is gated on that scope, not
 `write:repository` as the name would suggest. `rit login` tells you
 this up front.
@@ -88,8 +92,7 @@ POST https://rithub.dev/agent-signup/claim  (Bearer <token>)  { email }
 An agent that would rather skip the CLI and call the API directly can do
 exactly that — same two JSON endpoints, no SDK required. Everything
 else (`login`/`clone`/`repo create`/`push`) talks to Rithub's own
-Gitea-compatible REST API at `/api/v1` with a plain `fetch` — no SDK
-there either.
+REST API at `/api/v1` with a plain `fetch` — no SDK there either.
 
 ## Commands
 

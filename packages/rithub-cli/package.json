@@ -1,6 +1,6 @@
 {
   "name": "@recoder.xyz/rithub",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "A gh-style CLI for Rithub: `rit login`, `rit clone`, `rit repo create`, `rit push`, plus `rit init`'s no-human agent signup. One command, zero deps.",
   "type": "module",
   "license": "Apache-2.0",

@@ -135,11 +135,11 @@ function LandingPage() {
             transition={{ duration: 0.6, delay: 0.22 }}
             className="text-sm md:text-base text-foreground-secondary max-w-2xl mx-auto mb-8"
           >
-            Leaving GitHub?{' '}
+            Your GitHub account is a single point of failure.{' '}
             <Link href="/docs/import-from-github" className="text-primary underline">
-              Import your repos in one form
+              Import your repos
             </Link>
-            . See how Rithub compares to{' '}
+            {' '}and keep a live mirror on Rithub. See how Rithub compares to{' '}
             <Link href="/docs/rithub-vs-github" className="text-primary underline">
               GitHub
             </Link>
