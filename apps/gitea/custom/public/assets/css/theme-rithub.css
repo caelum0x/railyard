@@ -972,5 +972,9 @@ input:focus, textarea:focus, .ui.form input:focus, .ui.form textarea:focus, .ui.
 
 /* RIT-SIGN 2026-11-30 follow-up: the password row sits in the engine's aside-label grid;
    on narrow screens the input wrap took one grid column (half width). Span all columns. */
-.rithub-pw-field .rithub-pw-input-wrap { grid-column: 1 / -1; width: 100%; }
+.form-field-content-aside-label.rithub-pw-field > .rithub-pw-input-wrap { grid-column: 1 / -1 !important; width: 100% !important; }
 .rithub-pw-field .rithub-pw-input-wrap input { flex: 1 1 auto; width: 100%; min-width: 0; }
+/* RIT-SIGN: Google block is the first visible item in the auth card; drop the engine's
+   top margin so the card has its normal 24px padding above it, not ~44px. */
+.page-content.user.signin #oauth2-login-navigator,
+.page-content.user.signup #oauth2-login-navigator { margin-top: 0 !important; padding-top: 0 !important; }
