@@ -1,0 +1,145 @@
+#!/usr/bin/env node
+// Rithub GitHub-outage protection (RIT-ACT). Served behind Caddy at
+// https://rithub.dev/protect* (handled before the engine's own catch-all
+// reverse_proxy, same pattern as /billing*, /mcp*, /agent-tokens*). Zero
+// npm dependencies -- plain node:http, matching rithub-billing/rithub-mcp.
+
+import http from "node:http";
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+import { resolveSignedInLogin } from "../src/giteaSession.mjs";
+import { makeAdminClient } from "../src/rithubAdmin.mjs";
+import { lookupStoredGithubToken } from "../src/githubToken.mjs";
+import { enableProtectionForUser } from "../src/protect.mjs";
+import { recordRun, getStatus } from "../src/store.mjs";
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const PAGE_HTML = readFileSync(join(__dirname, "..", "src", "protectPage.html"), "utf8");
+
+const PORT = Number(process.env.PORT || 3355);
+const RITHUB_BASE_URL = process.env.RITHUB_BASE_URL || "https://rithub.dev";
+const RITHUB_API_BASE = process.env.RITHUB_API_BASE || "http://127.0.0.1:3350";
+const ADMIN_TOKEN = process.env.RITHUB_ADMIN_TOKEN || "";
+
+const admin = ADMIN_TOKEN ? makeAdminClient({ baseUrl: RITHUB_API_BASE, adminToken: ADMIN_TOKEN }) : null;
+
+function sendJson(res, status, body) {
+  const payload = JSON.stringify(body);
+  res.writeHead(status, { "Content-Type": "application/json; charset=utf-8", "Content-Length": Buffer.byteLength(payload) });
+  res.end(payload);
+}
+
+function sendHtml(res, status, html) {
+  res.writeHead(status, { "Content-Type": "text/html; charset=utf-8" });
+  res.end(html);
+}
+
+function readJsonBody(req) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    let size = 0;
+    req.on("data", (c) => {
+      size += c.length;
+      if (size > 1_000_000) {
+        reject(new Error("body too large"));
+        req.destroy();
+        return;
+      }
+      chunks.push(c);
+    });
+    req.on("end", () => {
+      const raw = Buffer.concat(chunks).toString("utf8");
+      if (!raw) {
+        resolve({});
+        return;
+      }
+      try {
+        resolve(JSON.parse(raw));
+      } catch (err) {
+        reject(err);
+      }
+    });
+    req.on("error", reject);
+  });
+}
+
+async function handlePage(req, res) {
+  const login = await resolveSignedInLogin(req);
+  if (!login) {
+    res.writeHead(302, { Location: `${RITHUB_BASE_URL}/user/login?redirect_to=/protect` });
+    res.end();
+    return;
+  }
+  sendHtml(res, 200, PAGE_HTML);
+}
+
+async function handleEnable(req, res) {
+  const login = await resolveSignedInLogin(req);
+  if (!login) {
+    sendJson(res, 401, { ok: false, error: "not signed in" });
+    return;
+  }
+  if (!admin) {
+    sendJson(res, 503, { ok: false, error: "not configured yet" });
+    return;
+  }
+
+  let body;
+  try {
+    body = await readJsonBody(req);
+  } catch {
+    sendJson(res, 400, { ok: false, error: "invalid request body" });
+    return;
+  }
+
+  const pastedToken = typeof body.githubToken === "string" ? body.githubToken.trim() : "";
+  const githubToken = pastedToken || (await lookupStoredGithubToken(login));
+
+  try {
+    const result = await enableProtectionForUser({ admin, login, githubToken: githubToken || null });
+    recordRun(login, result);
+    sendJson(res, 200, { ok: true, usedStoredToken: !pastedToken && Boolean(githubToken), ...result });
+  } catch (err) {
+    sendJson(res, 502, { ok: false, error: String(err?.message || err) });
+  }
+}
+
+async function handleStatus(req, res) {
+  const login = await resolveSignedInLogin(req);
+  if (!login) {
+    sendJson(res, 401, { ok: false, error: "not signed in" });
+    return;
+  }
+  const status = getStatus(login);
+  sendJson(res, 200, { ok: true, login, lastRun: status || null });
+}
+
+function handleHealth(res) {
+  sendJson(res, 200, { ok: true, configured: Boolean(admin) });
+}
+
+const server = http.createServer(async (req, res) => {
+  try {
+    const url = new URL(req.url, `http://${req.headers.host || "localhost"}`);
+    if (req.method === "GET" && url.pathname === "/protect") {
+      await handlePage(req, res);
+    } else if (req.method === "POST" && url.pathname === "/protect/enable") {
+      await handleEnable(req, res);
+    } else if (req.method === "GET" && url.pathname === "/protect/status") {
+      await handleStatus(req, res);
+    } else if (req.method === "GET" && url.pathname === "/protect/health") {
+      handleHealth(res);
+    } else {
+      sendJson(res, 404, { error: "not found" });
+    }
+  } catch (err) {
+    console.error("unhandled error:", err);
+    sendJson(res, 500, { error: "internal error" });
+  }
+});
+
+server.listen(PORT, "127.0.0.1", () => {
+  console.log(`rithub-outage-protect listening on 127.0.0.1:${PORT}`);
+});

@@ -1,0 +1,14 @@
+{
+  "name": "rithub-outage-protect",
+  "version": "0.1.0",
+  "description": "Rithub GitHub-outage protection (RIT-ACT): one click adds a real push-mirror from every already-imported repo back to its original GitHub location, so a push to Rithub during a GitHub outage or lockout lands on GitHub again once GitHub recovers. GitHub has no equivalent outbound-mirror feature.",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node bin/start.mjs"
+  },
+  "license": "UNLICENSED"
+}
