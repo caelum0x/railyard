@@ -55,7 +55,7 @@ run on, it probably doesn't belong here — see
 | **Faultline** (GlitchTip, box 2) | Sentry-compatible browser/server error tracking for the portfolio. | **live** at `errors.ereboslab.com`, wired into Scribase, Menivor, Bidstage |
 | **Vend** (`apps/vend`) | Resellable metered AI SDK on the rail (Stripe-meets-OpenRouter). Interrupted holds and payouts are replayed by `vend-reconcile`. | **live** at `vend.ereboslab.com`; tenant console at `/console`, operator admin at `/admin` |
 | **Turnstile** (`apps/turnstile`) | Drop-in paywall for paid agent tools (AITP-402 and x402). | **live** at `turnstile.ereboslab.com`; admin at `/admin` |
-| **Rithub** (`apps/gitea`, decided 2026-10-15) | Hosted git forge + CI (the Rithub engine), with the Rago/Mint billing bridge and a registered Actions runner (`act_runner`) so pushed `.gitea/workflows/*.yml` jobs actually execute. The from-scratch Rust forge on `rit` was the earlier effort — kept, not deleted, moved to `archive/rust-forge-not-deployed/rithub` (2026-11-28) and documented as superseded for this slot in `archive/rust-forge-not-deployed/rithub/README.md` and `apps/gitea/README.md`. | **live** at `git.ereboslab.com`; CI runner deployed 2026-10-20 |
+| **Rithub** (git-forge + CI app, decided 2026-10-15) | Hosted git forge + CI, branded as "Rithub," with the Rago/Mint billing bridge and a registered Actions runner so pushed CI workflow files actually execute. An earlier from-scratch Rust forge effort (on `rit`) is kept, not deleted, moved to `archive/rust-forge-not-deployed/rithub` (2026-11-28) and documented as superseded for this slot. | **live** at `git.ereboslab.com`; CI runner deployed 2026-10-20 |
 | **rit** (`archive/rust-forge-not-deployed/rit`) | Library-first Rust implementation of Git's object/authoring model, interop-tested against `git`. Dormant, not deployed; moved from `apps/rit` 2026-11-28. | library |
 | **agent-runtime** | Shared Rig/AITP-402 runtime: policy signing, paid SSE/multipart, cancellation reconciliation, pinned Mint-proof verification. | payment SDK ready |
 | **abacus** | Inline proxy enforcing hard, receipted per-agent spend budgets (kill-switch). | **live** at `abacus.ereboslab.com`; Postgres-backed |
@@ -115,9 +115,10 @@ Railyard targets ≈300K+ LOC of *owned* platform code, and deliberately does
 it" map: `rit` forks on `gitoxide` (saves ~100K LOC vs. a from-scratch Git),
 `relay` forks TensorZero (Apache-2.0, the single largest reuse on the
 platform — Railyard owns only a thin billing/AITP overlay), `rithub` takes
-Gitea's domain model as a reference blueprint (not a Go fork — GPLv3 Forgejo
-is explicitly flagged **avoid** for anything that needs to stay permissively
-licensed), and `context-passport` builds on `c2pa-rs` + `ort` (ONNX) rather
+an existing open-source git forge's domain model as a reference blueprint
+(not a fork of it — GPLv3-licensed forks of that lineage are explicitly
+flagged **avoid** for anything that needs to stay permissively licensed),
+and `context-passport` builds on `c2pa-rs` + `ort` (ONNX) rather
 than hand-rolling provenance signing and cross-provider similarity scoring.
 License discipline is explicit per dependency in that doc — MIT/Apache-2.0
 targeted everywhere reasonably possible, GPL/AGPL and non-commercial model
