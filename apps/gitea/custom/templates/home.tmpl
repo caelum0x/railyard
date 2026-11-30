@@ -51,6 +51,13 @@
   markup exactly -- was linking to /posts/rithub with a typo'd
   utm_souce param instead of /products/rithub?embed=true with
   utm_campaign=badge-rithub. Image src/theme were already correct.
+
+  2026-11-30 (RIT-BRD): the global footer (templates/custom/footer.tmpl)
+  dropped its 10-link SEO/comparison run-on bar for a quiet 4-link
+  essentials row (owner: "wtf is this footbar"). Those moved links
+  (Scribase, Free tools, Move from GitHub, Rithub vs GitHub, For
+  startups) now live in the .rithub-home-more row below, homepage only,
+  so they're not deleted -- just not repeated on every page anymore.
 */}}
 {{/* 2026-11-27: GitHub sign-in removed from the hero. The GitHub OAuth app died with the
   flagged owner account (GitHub token endpoint 404s for its real credentials, 0 callbacks
@@ -79,5 +86,12 @@
 		<img class="rithub-shot rithub-shot-light" src="{{AssetUrlPrefix}}/img/rithub-shot-light.jpg?v=3" alt="A Rithub repository page" width="1280" height="800">
 		<img class="rithub-shot rithub-shot-dark" src="{{AssetUrlPrefix}}/img/rithub-shot-dark.jpg?v=3" alt="A Rithub repository page in dark mode" width="1280" height="800" loading="lazy">
 	</section>
+	<nav class="rithub-home-more" aria-label="More">
+		<a href="https://scribase.com?ref=rithub">Scribase</a>
+		<a href="/caelum0x/git-year-wrapped" title="Free CLI: git-year-wrapped, github-backup-cli">Free tools</a>
+		<a href="/assets/seo/move-from-github-5-minutes.html">Move from GitHub</a>
+		<a href="/assets/seo/rithub-vs-github.html">Rithub vs GitHub</a>
+		<a href="/assets/seo/github-alternative-for-small-teams-and-startups.html">For startups</a>
+	</nav>
 </div>
 {{template "base/footer" .}}

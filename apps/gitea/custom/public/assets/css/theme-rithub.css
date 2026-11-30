@@ -490,19 +490,54 @@ input:focus, textarea:focus, .ui.form input:focus, .ui.form textarea:focus, .ui.
 .rithub-footer-links a {
   color: var(--color-text-light-2);
 }
-/* mobile footer cleanup (2026-11-17, wave5): the 12-link SEO list stays
-   as the desktop footer (unchanged); <=640px shows the short 5-link
-   version instead -- see templates/custom/footer.tmpl. */
-.rithub-footer-links-short {
-  display: none;
+/* ---- 2026-11-30 (RIT-BRD): quiet global footer -- small logo + copyright
+   line, one row of 4 essentials underneath. Replaces the old 10-link
+   run-on bar (owner: "wtf is this footbar" / "looks very childish").
+   See templates/custom/footer.tmpl for the moved SEO/comparison links. ---- */
+.rithub-footer-clean {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
 }
-@media (max-width: 640px) {
-  .rithub-footer-links-full {
-    display: none;
-  }
-  .rithub-footer-links-short {
-    display: block;
-  }
+.rithub-footer-brand {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--color-text-light-3);
+}
+.rithub-footer-brand img { display: block; opacity: .7; }
+.rithub-footer-essentials {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 16px;
+}
+.rithub-footer-essentials a { color: var(--color-text-light-2); }
+
+/* ---- 2026-11-30 (RIT-BRD): homepage-only "more" row -- holds the
+   SEO/comparison links moved out of the now-quiet global footer
+   (Scribase, Free tools, Move from GitHub, Rithub vs GitHub, For
+   startups). Deliberately muted and below the product screenshot so it
+   reads as a footnote, not a second nav bar; sitemap-seo.xml is the
+   real crawler surface for the other ~35 SEO pages. ---- */
+.rithub-home-more {
+  max-width: 640px;
+  margin: 56px auto 0;
+  padding: 20px 24px 0;
+  border-top: 1px solid var(--color-light-border);
+  text-align: center;
+  font-size: 12px;
+  color: var(--color-text-light-3);
+}
+.rithub-home-more a {
+  color: var(--color-text-light-2);
+  margin: 0 8px;
+  white-space: nowrap;
+}
+@media (max-width: 600px) {
+  .rithub-home-more { margin-top: 36px; padding: 16px 16px 0; }
+  .rithub-home-more a { display: inline-block; margin: 4px 6px; }
 }
 
 /* ---- icon-only chrome: visually hide label text still renders for
