@@ -940,3 +940,7 @@ input:focus, textarea:focus, .ui.form input:focus, .ui.form textarea:focus, .ui.
 }
 .rithub-badge-popup img { display: block; margin-bottom: 10px; }
 .rithub-badge-copy-row .js-rithub-badge-md { font-size: 11px; }
+
+/* RIT-BRD 2026-11-30: one footer only. The default engine bar (single-language menu,
+   licenses list that names the engine, API link) duplicated our clean footer below it. */
+.page-footer { display: none !important; }
