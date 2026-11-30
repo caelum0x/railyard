@@ -13,8 +13,16 @@ Pro"), RIT-MON lane, 2026-11-30. Zero npm dependencies, same style as
   the real Dodo signing secret, then records the entitlement.
 - `GET /billing/success` -- plain thank-you page, Dodo's `return_url`.
 - `GET /billing/admin?token=...` -- owner-only JSON view of who currently
-  has an active/revoked/on_hold Pro entitlement. Token in
-  `/etc/products/rithub-billing.env` (`RITHUB_BILLING_ADMIN_TOKEN`).
+  has an active/revoked/on_hold Pro entitlement (`customers`, keyed by Dodo
+  customer/email) and what that resolved to (`pro_users`, keyed by Rithub
+  login, from `rithub-lifecycle`). Token in `/etc/products/rithub-billing.env`
+  (`RITHUB_BILLING_ADMIN_TOKEN`).
+- `GET /billing/status?login=<rithub-login>` -- public, no auth: `{ login,
+  pro: bool, status }` for one Rithub username. Reads
+  `RITHUB_PRO_USERS_FILE`/`pro-users.json` only (never the entitlements
+  store directly -- that file has no login field). Backs the Pro/Free badge
+  on `/user/settings/*`, rendered by
+  `apps/gitea/custom/templates/custom/header.tmpl`.
 - `GET /billing/health` -- `{ ok: true, configured: bool }`, no secrets.
 
 ## Who paid -> account, mails, Pro list (2026-11-30)
@@ -27,8 +35,21 @@ reads that file and:
   status change (active / revoked / on_hold);
 - writes `/var/lib/rithub-lifecycle/pro-users.json` (`{login: status}`).
 
-Free has no repo/storage limits today, so there is no quota to raise.
-Later Pro-only limits or badges read `pro-users.json`, not Dodo directly.
+Free has no repo/storage limits today, so there is no quota to raise -- Pro
+does not and must not paywall anything that is free today.
+
+**Enforcement wired 2026-11-30 (RIT-MON):** what the pricing page actually
+promises Pro today is priority support and a visible Pro state, not a
+quota -- so that is what is enforced. `/billing/status` answers "is this
+login Pro" for `custom/header.tmpl`, which renders a real
+active/free banner at the top of every `/user/settings/*` page (Free
+banner links to `/pricing`, Pro banner states what Pro includes; no new
+copy invented, both lines match the pricing page). The customer-mail copy
+`rithub_pro.py` already sends ("priority support: reply to this email and
+a person answers it first") is the real support-priority mechanism --
+there is no separate ticket queue to gate. The next real Pro-only feature
+(higher storage/repo limits, team seats) reads `pro-users.json` the same
+way once it ships.
 
 Source of truth for this code is this repo dir; the running copy is
 `/home/deploy/apps/rithub-billing` on railyard-box (pm2 `rithub-billing`).
@@ -42,4 +63,5 @@ DODO_WEBHOOK_SECRET=     # secret for webhook endpoint ep_3MpCw0JeRqWxuKpTiWbm4s
 DODO_PRODUCT_ID_PRO_MONTH=   # pdt_0Nt4BZupcvdjUkspreaGW -- Rithub Pro, $9/mo
 DODO_PRODUCT_ID_PRO_YEAR=    # pdt_0Nt4BbVQtlx065dnL55Qd -- Rithub Pro yearly, $90/yr
 RITHUB_BILLING_ADMIN_TOKEN=
+RITHUB_PRO_USERS_FILE=       # optional, defaults to /var/lib/rithub-lifecycle/pro-users.json
 ```

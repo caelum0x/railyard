@@ -14,6 +14,7 @@ import {
   upsertEntitlement,
   listEntitlements,
 } from "../src/store.mjs";
+import { getProStatus, listProUsers } from "../src/proStatus.mjs";
 
 const PORT = Number(process.env.PORT || 3353);
 const PUBLIC_BASE = process.env.RITHUB_BILLING_PUBLIC_BASE || "https://rithub.dev";
@@ -147,7 +148,25 @@ function handleAdmin(req, res, url) {
     sendJson(res, 401, { error: "unauthorized" });
     return;
   }
-  sendJson(res, 200, { plan_products: PLAN_PRODUCTS, customers: listEntitlements() });
+  // customers = who paid (Dodo's view, keyed by customer/email).
+  // pro_users = who that resolved to (rithub-lifecycle's view, keyed by
+  // Rithub login) -- the owner needs both to spot an unlinked payment
+  // (paid but no login match yet).
+  sendJson(res, 200, { plan_products: PLAN_PRODUCTS, customers: listEntitlements(), pro_users: listProUsers() });
+}
+
+// Real enforcement surface (RIT-MON): the settings-page Pro badge
+// (apps/gitea/custom/templates/custom/header.tmpl) calls this for the
+// signed-in login. No auth needed -- it answers the same public fact the
+// pricing page already states ("is this one specific username Pro"), never
+// email, payment or billing detail.
+function handleStatus(req, res, url) {
+  const login = (url.searchParams.get("login") || "").trim();
+  if (!login) {
+    sendJson(res, 400, { error: "login required" });
+    return;
+  }
+  sendJson(res, 200, getProStatus(login));
 }
 
 const server = http.createServer(async (req, res) => {
@@ -161,6 +180,8 @@ const server = http.createServer(async (req, res) => {
       await handleWebhook(req, res);
     } else if (req.method === "GET" && url.pathname === "/billing/admin") {
       handleAdmin(req, res, url);
+    } else if (req.method === "GET" && url.pathname === "/billing/status") {
+      handleStatus(req, res, url);
     } else if (req.method === "GET" && url.pathname === "/billing/health") {
       sendJson(res, 200, { ok: true, configured: Boolean(DODO_API_KEY && DODO_WEBHOOK_SECRET) });
     } else {
