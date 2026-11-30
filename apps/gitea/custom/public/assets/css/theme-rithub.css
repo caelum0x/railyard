@@ -873,6 +873,12 @@ input:focus, textarea:focus, .ui.form input:focus, .ui.form textarea:focus, .ui.
 .rithub-bring-code-sub { font-size: 15px; color: var(--color-text-light-2); margin: 0 0 32px; }
 .rithub-bring-code-primary { margin-bottom: 28px; }
 .rithub-bring-code-primary .rithub-cta-btn { width: 100%; max-width: 360px; }
+.rithub-bring-code-cli { font-size: 13px; color: var(--color-text-light-2); margin: 12px 0 0; }
+.rithub-bring-code-cli code {
+  font-size: 12px; padding: 2px 6px; border-radius: 6px;
+  background: var(--color-input-background); border: 1px solid var(--color-light-border);
+  word-break: break-all;
+}
 .rithub-bring-code-url-form { margin: 0 0 28px; }
 .rithub-bring-code-url-label { display: block; font-size: 13px; color: var(--color-text-light-2); margin-bottom: 8px; }
 .rithub-bring-code-url-row {

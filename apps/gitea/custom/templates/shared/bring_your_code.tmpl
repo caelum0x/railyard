@@ -69,6 +69,18 @@
   real self-service repo-owner action (Settings tab itself only needs
   `.Permission.IsAdmin`, which a repo's own owner always has on their own
   repo) -- not a site-admin-only control.
+
+  2026-11-30 (RIT-ACT/RET first-run review): added a one-line CLI
+  alternative under the primary GitHub button for anyone migrating more
+  than one repo -- the web "Import from GitHub" button is still per-repo
+  (paste one URL + token), so a user with many repos is better served by
+  `github-backup-cli --to rithub` (published npm package, real
+  /api/v1/repos/migrate calls under the hood, see "Free tool
+  (Resend-rule-1)" in plans/railyard.md), which mirrors every repo of a
+  GitHub account in one run. The shipped `rit`/`rithub` CLI
+  (packages/rithub-cli) has no bulk-import subcommand yet (only
+  login/clone/repo create/push/init) -- that is the real next gap, not
+  fixed here, flagged in plans/railyard.md instead of invented.
 */}}
 <section class="rithub-bring-code">
 	<div class="rithub-bring-code-icon">{{svg "octicon-repo" 28}}</div>
@@ -99,6 +111,7 @@
 		<a class="rithub-cta-btn rithub-cta-btn-primary" href="{{AppSubUrl}}/repo/migrate?service_type=2" title="Import from GitHub with issues, releases and private repos">
 			{{svg "octicon-mark-github" 18}}<span>Import from GitHub</span>
 		</a>
+		<p class="rithub-bring-code-cli">Importing more than one? From a terminal: <code>npx github-backup-cli --to rithub --rithub-user you --rithub-token &lt;token&gt;</code></p>
 	</div>
 
 	<form class="rithub-bring-code-url-form" action="{{AppSubUrl}}/repo/migrate" method="post">
