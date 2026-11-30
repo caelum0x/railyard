@@ -45,7 +45,7 @@ func main() {
 
 	client := giteaclient.New(giteaBase, &http.Client{Timeout: 30 * time.Second})
 
-	runner := &migrate.Runner{Store: store, Upstream: client}
+	runner := &migrate.Runner{Store: store, Upstream: client, UpstreamBase: giteaBase}
 
 	handler := &migrate.Handler{
 		Upstream:     client,

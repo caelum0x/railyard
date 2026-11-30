@@ -33,10 +33,24 @@ type gitOps interface {
 // created. One Runner can be shared across jobs; Run is safe to call
 // concurrently for different jobs.
 type Runner struct {
-	Store    JobStore
-	Upstream RepoCreator // used only to clear the "[migrating] " marker on success
-	Ops      gitOps      // nil means realGitOps{}
-	WorkDir  string      // base dir for temp clones; "" means os.TempDir()
+	Store JobStore
+	// Upstream clears the "[migrating] " marker on success. It is NOT
+	// used to build the push target (see UpstreamBase below) -- only to
+	// call UpdateRepoDescription.
+	Upstream RepoCreator
+	// UpstreamBase is the engine's own loopback API base (e.g.
+	// http://127.0.0.1:3350). The mirror push targets this, not
+	// job.HTMLURL -- job.HTMLURL is the engine's *public* ROOT_URL
+	// (https://rithub.dev/...), which the create-repo call returns
+	// regardless of which address was used to reach the engine. Pushing
+	// there round-trips back out through Cloudflare's edge, which is
+	// exactly the timeout this whole service exists to avoid (confirmed
+	// live 2026-11-30: a mirror-push of a tiny repo to the public URL
+	// hung for minutes on an established-but-stalled TLS connection to
+	// Cloudflare, instead of completing in seconds over loopback).
+	UpstreamBase string
+	Ops          gitOps // nil means realGitOps{}
+	WorkDir      string // base dir for temp clones; "" means os.TempDir()
 }
 
 func (r *Runner) ops() gitOps {
@@ -81,7 +95,11 @@ func (r *Runner) Run(ctx context.Context, job jobs.Job, req Request, token strin
 	_ = r.Store.Update(job.ID, func(j *jobs.Job) { j.Status = jobs.StatusPushing })
 
 	pushAuth := basicAuthHeader("token", "", token)
-	target := job.HTMLURL // the placeholder repo's own URL doubles as its git remote base
+	// Build the push target from the engine's own loopback base, never
+	// job.HTMLURL (that is the engine's public ROOT_URL -- see the
+	// UpstreamBase doc comment on Runner for why pushing there defeats
+	// the purpose of this service).
+	target := strings.TrimRight(r.UpstreamBase, "/") + "/" + job.RepoOwner + "/" + job.RepoName
 	if err := r.ops().PushMirror(ctx, srcDir, target+".git", pushAuth); err != nil {
 		fail(fmt.Errorf("pushing to %s: %w", job.RepoOwner+"/"+job.RepoName, err))
 		return

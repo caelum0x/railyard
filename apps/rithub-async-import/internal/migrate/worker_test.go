@@ -11,10 +11,11 @@ import (
 // fakeGitOps lets the orchestration logic in Runner.Run be tested without
 // ever invoking the real git binary or touching the network.
 type fakeGitOps struct {
-	cloneErr  error
-	pushErr   error
-	cloneCall int
-	pushCall  int
+	cloneErr       error
+	pushErr        error
+	cloneCall      int
+	pushCall       int
+	lastPushTarget string
 }
 
 func (f *fakeGitOps) Clone(ctx context.Context, cloneAddr, destDir, authHeader string) error {
@@ -24,6 +25,7 @@ func (f *fakeGitOps) Clone(ctx context.Context, cloneAddr, destDir, authHeader s
 
 func (f *fakeGitOps) PushMirror(ctx context.Context, repoDir, targetURL, authHeader string) error {
 	f.pushCall++
+	f.lastPushTarget = targetURL
 	return f.pushErr
 }
 
@@ -41,12 +43,21 @@ func TestRunner_Run_HappyPath(t *testing.T) {
 	job := seedJob(t, store)
 	ops := &fakeGitOps{}
 	upstream := &fakeUpstream{}
-	r := &Runner{Store: store, Upstream: upstream, Ops: ops}
+	r := &Runner{Store: store, Upstream: upstream, Ops: ops, UpstreamBase: "http://127.0.0.1:3350"}
 
 	r.Run(context.Background(), job, Request{CloneAddr: job.CloneAddr, RepoName: job.RepoName}, "caller-token")
 
 	if ops.cloneCall != 1 || ops.pushCall != 1 {
 		t.Fatalf("clone/push calls = %d/%d, want 1/1", ops.cloneCall, ops.pushCall)
+	}
+	// Regression guard (2026-11-30, live incident): the push target must
+	// be built from UpstreamBase (the engine's loopback address), never
+	// from job.HTMLURL (the engine's public ROOT_URL) -- pushing to the
+	// public URL round-trips through Cloudflare's edge and hangs, which
+	// is exactly what this service exists to avoid.
+	wantTarget := "http://127.0.0.1:3350/caelum0x/hello.git"
+	if ops.lastPushTarget != wantTarget {
+		t.Fatalf("push target = %q, want %q (must not be job.HTMLURL %q)", ops.lastPushTarget, wantTarget, job.HTMLURL)
 	}
 	if !upstream.updateCalled {
 		t.Fatal("expected UpdateRepoDescription to be called to clear the migrating marker")
