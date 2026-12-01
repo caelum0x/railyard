@@ -237,7 +237,7 @@ async function handleStart(req, res) {
     return;
   }
   if (jobStore.hasActiveJob() || jobStore.boxTooBusy()) {
-    sendJson(res, 503, { error: "an export is already running, or the box is busy right now -- try again shortly" });
+    sendJson(res, 503, { error: "an export is already running, or the box is busy right now. Try again shortly" });
     return;
   }
   const job = jobStore.createJob({ login: resolved.login, trigger: "manual" });

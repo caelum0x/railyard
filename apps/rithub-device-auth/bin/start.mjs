@@ -108,6 +108,13 @@ const SCOPE_LIST_HTML = GRANTED_SCOPE.split(" ")
   .map((s) => `<code>${escapeHtml(s)}</code>`)
   .join(" ");
 
+// RIT-BRD 2026-12-01 (owner: "no walls of text or raw scope names"): a
+// one-line plain summary up front, the raw list one click away -- same
+// pattern as apps/rithub-server/custom/templates/user/auth/grant.tmpl's
+// own restyle the same pass.
+const SCOPE_SUMMARY_HTML = `<p class="rithub-device-scopes">Grants the CLI access to read and write your repos, issues and packages.</p>
+  <details class="rithub-grant-detail"><summary>What this includes</summary><p>${SCOPE_LIST_HTML}</p></details>`;
+
 // ---------------------------------------------------------------------------
 // POST /api/rit/device/code -- step 1, called by `rit login` before it has
 // a browser session of any kind.
@@ -185,7 +192,7 @@ async function handleDevicePage(req, res, url) {
 </div>
 <div class="ui segment">
   <div class="rithub-device-code">${escapeHtml(normalized || "")}</div>
-  <p class="rithub-device-scopes">This grants the CLI: ${SCOPE_LIST_HTML}</p>
+  ${SCOPE_SUMMARY_HTML}
   <div class="rithub-device-actions">
     ${
       normalized

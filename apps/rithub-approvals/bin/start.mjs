@@ -85,7 +85,7 @@ function pageBodyNeedsAuthorize() {
   <p>Agent-session pushes that were a force-push, a branch delete, or a push to a protected branch wait here until a named human with push/admin on the repo approves or denies them. Nothing lands until you decide.</p>
 </div>
 <div class="ui segment">
-  <p>One-time step: let this page act with your own Rithub permissions, so Approve/Deny below are a single click -- no token to copy or paste.</p>
+  <p>One-time step: let this page act with your own Rithub permissions.</p>
   <a class="ui primary button" href="/approvals/oauth/start">Authorize</a>
 </div>`;
 }
@@ -93,7 +93,7 @@ function pageBodyNeedsAuthorize() {
 function pageBodyInbox() {
   return `
 <div class="rithub-approvals-intro">
-  <h1>Held pushes -- all repos</h1>
+  <h1>Held pushes, all repos</h1>
   <p>Agent-session pushes that were a force-push, a branch delete, or a push to a protected branch wait here until a named human with push/admin on the repo approves or denies them. Nothing lands until you decide.</p>
 </div>
 <div id="rit-ap-list"><p class="rithub-approval-empty">Loading…</p></div>
@@ -105,7 +105,7 @@ function pageBodyInbox() {
     var badge = '<span class="rithub-approval-badge status-' + esc(a.status) + '">' + esc(a.status) + '</span>';
     var actions = '<div class="rithub-approval-actions"><button class="ui button" data-id="' + esc(a.id) + '" data-decision="approve" title="Approve">✓</button><button class="ui button" data-id="' + esc(a.id) + '" data-decision="deny" title="Deny">✕</button></div>';
     return '<div class="rithub-approval-card">' +
-      '<div class="rithub-approval-head"><span class="rithub-approval-repo">' + esc(a.owner) + '/' + esc(a.repo) + ' -- ' + esc(a.target_ref.replace('refs/heads/', '')) + '</span>' + badge + '</div>' +
+      '<div class="rithub-approval-head"><span class="rithub-approval-repo">' + esc(a.owner) + '/' + esc(a.repo) + ' &middot; ' + esc(a.target_ref.replace('refs/heads/', '')) + '</span>' + badge + '</div>' +
       '<div class="rithub-approval-meta">' + esc(a.action) + (a.forced ? ' (force)' : '') + ' &middot; requested by ' + esc(a.requested_by) + (a.session_id ? ' &middot; session <code>' + esc(a.session_id) + '</code>' : '') + ' &middot; <code>' + esc((a.oldrev || '').slice(0, 10)) + '</code> &rarr; <code>' + esc((a.newrev || '').slice(0, 10)) + '</code></div>' +
       (a.reason ? '<div class="rithub-approval-meta">' + esc(a.reason) + '</div>' : '') +
       actions + '</div>';
@@ -250,7 +250,7 @@ function pageBodyNewAgentToken({ token, login }) {
   return `
 <div class="rithub-approvals-intro">
   <h1>New agent token</h1>
-  <p>This is a real Rithub access token for <strong>${escapeHtml(login)}</strong>, already marked as an agent credential -- a raw <code>git push --force</code> or a push/delete on a protected branch made with it will be held for a human to approve, the same as a <code>rit login</code> device sign-in. It is shown once; copy it now.</p>
+  <p>This is a real Rithub access token for <strong>${escapeHtml(login)}</strong>, already marked as an agent credential. A force-push or a push to a protected branch made with it is held for a human to approve, the same as a <code>rit login</code> device sign-in. Shown once; copy it now.</p>
 </div>
 <div class="ui segment">
   <div class="rithub-token-reveal-wrap">
