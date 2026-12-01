@@ -1,8 +1,8 @@
-// Public landing page for Rithub (apps/gitea), backlog item 4: Rithub is
+// Public landing page for Rithub (apps/rithub-server), backlog item 4: Rithub is
 // live (git.ereboslab.com) with zero discovery/signup surface today. Signed
 // out, the CTA goes through the same Console sign-in as the Insights
 // cross-sell bridge (item 1); signed in, one click provisions a dedicated
-// Gitea org + first repo via RithubProvision -- one sign-in across Console
+// Rithub org + first repo via RithubProvision -- one sign-in across Console
 // and Rithub, closed for real by the OIDC provider (item 5).
 import { currentSession } from "../../lib/current.ts";
 import { deps } from "../../lib/deps.ts";
@@ -22,10 +22,10 @@ export default async function RithubLanding() {
       <p className="muted" style={{ marginBottom: 6 }}>Rithub, by Railyard</p>
       <h1 style={{ fontSize: 32, marginBottom: 10 }}>Git hosting, issues, PRs and CI -- one sign-in, not a second account</h1>
       <p className="muted" style={{ maxWidth: 640 }}>
-        Rithub is Railyard&apos;s code-hosting rail (go-gitea/gitea, MIT): push over HTTPS or SSH, open issues and
+        Rithub is Railyard&apos;s code-hosting rail: push over HTTPS or SSH, open issues and
         pull requests with review and protected branches, run CI on a registered Actions runner, publish npm
         packages, track Git LFS binaries and keep a wiki -- live today at {host}. Sign in with your Railyard
-        account and it provisions your own private org and first repo for you, instead of a separate native Gitea
+        account and it provisions your own private org and first repo for you, instead of a separate native
         signup.
       </p>
       <section className="card">

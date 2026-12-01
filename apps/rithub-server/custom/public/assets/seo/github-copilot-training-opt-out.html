@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How to Opt Out of GitHub Copilot Training on Your Code — Rithub</title>
+<meta name="description" content="The exact GitHub Copilot setting that stops your code being used for AI training, who it applies to, and the hosted alternative that removes the question entirely.">
+<link rel="canonical" href="https://rithub.dev/assets/seo/github-copilot-training-opt-out.html">
+<link rel="stylesheet" href="/assets/css/railyard-brand.css">
+<style>
+  body{max-width:760px;margin:0 auto;padding:32px 20px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;line-height:1.6;color:#1a1a1a}
+  h1{font-size:28px;margin-bottom:8px}
+  h2{font-size:20px;margin-top:40px}
+  .answer{font-size:18px;padding:16px;border-left:3px solid #444;background:#f6f6f6}
+  .cta{display:inline-block;margin-top:16px;margin-right:12px;padding:12px 20px;background:#1a1a1a;color:#fff;text-decoration:none;border-radius:4px}
+  .cta.secondary{background:#fff;color:#1a1a1a;border:1px solid #1a1a1a}
+  table{width:100%;border-collapse:collapse;margin-top:16px}
+  th,td{text-align:left;padding:8px 10px;border-bottom:1px solid #ddd;vertical-align:top;font-size:14px}
+  th{font-size:13px;text-transform:uppercase;letter-spacing:.03em;color:#555}
+  code{background:#f0f0f0;padding:2px 5px;border-radius:3px;font-size:14px}
+  pre{background:#f0f0f0;padding:12px;border-radius:4px;overflow-x:auto}
+  ol li, ul li{margin-bottom:8px}
+  footer{margin-top:60px;font-size:13px;opacity:.7}
+  footer a{margin-right:4px}
+</style>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "dateModified": "2026-11-30",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "How do I stop GitHub from using my code to train Copilot?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "On an individual Copilot plan (Free, Pro, Pro+, or Business/Enterprise where the policy is user-controlled), go to your profile picture (top right) on github.com, open Copilot settings, find \"Allow GitHub to use my data for AI model training,\" and set it to Disabled. This controls whether your interactions with Copilot \u2014 inputs, outputs, code snippets, and context \u2014 can be used for training or improving GitHub's models."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does this setting exist for every GitHub plan?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. GitHub documents this as an individual-subscriber setting for personal Copilot plans. Business and Enterprise org-level subscriptions are covered separately under GitHub's own Data Protection Agreement terms rather than this per-person toggle, so the control an individual developer sees is not identical to what an organization admin sees."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does turning this off apply to code already on GitHub, not just Copilot usage?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "The Copilot training toggle controls Copilot-related data handling specifically. It is a Copilot setting, not a blanket guarantee covering every current and future AI feature GitHub might ship against repository contents \u2014 that distinction is exactly why some teams prefer a host that has no AI-training pipeline to opt out of in the first place."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What's the alternative to toggling a setting and hoping it stays off?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Hosted git removes the question structurally: Rithub ships no built-in Copilot-style AI feature and sends repository contents to no third-party AI provider, and rithub.dev's own robots.txt publishes a machine-readable ai-train=no signal. There is no setting to find because there is no training pipeline reading your code at all."
+      }
+    }
+  ]
+}
+</script>
+<script>
+(function () {
+  try {
+    var ua = navigator.userAgent || '';
+    var isAutomated =
+      navigator.webdriver === true ||
+      /HeadlessChrome|Headless Chrome|Playwright|Puppeteer/i.test(ua);
+    var optedOut = window.localStorage && window.localStorage.getItem('rithub.qa.optout') === '1';
+    window.__rithubInsightsSkip = isAutomated || optedOut;
+  } catch (e) {
+    window.__rithubInsightsSkip = false;
+  }
+  window.rithubInsightsFilter = function (type, payload) {
+    return window.__rithubInsightsSkip ? null : payload;
+  };
+})();
+</script>
+<script defer src="https://insights.ereboslab.com/s.js" data-site="s_FLXojc0pSLRIIJ6ndYp0p-li" data-before-send="rithubInsightsFilter"></script>
+</head>
+<body>
+
+<h1>How to Opt Out of GitHub Copilot Training on Your Code</h1>
+<p class="updated" style="font-size:13px;color:#666;margin:0 0 16px" data-marker="rit-geo-freshness-2026-11-30">Updated 2026-11-30</p>
+<p class="answer">On github.com: profile picture → <strong>Copilot settings</strong> → set <strong>"Allow GitHub to use my data for AI model training"</strong> to <strong>Disabled</strong>. That one toggle is what actually controls it — it is not on by default being "fixed" by a repository or org setting elsewhere.</p>
+
+<h2>Where exactly the setting lives</h2>
+<ol>
+  <li>Click your profile picture in the top-right corner of github.com.</li>
+  <li>Open <strong>Copilot settings</strong> (listed in the account menu, or under Settings → Copilot).</li>
+  <li>Find <strong>"Allow GitHub to use my data for AI model training."</strong></li>
+  <li>Set it to <strong>Disabled</strong>.</li>
+</ol>
+<p>GitHub documents this as governing "your interactions with GitHub features and services — including inputs, outputs, code snippets, and associated context" for AI training and model improvement purposes.</p>
+
+<h2>Who this setting actually covers</h2>
+<p>GitHub's own documentation scopes this to individual Copilot plans — Free, Pro, Pro+ — and notes that it <strong>does not appear the same way for Business and Enterprise subscribers</strong>, who are instead covered by GitHub's Data Protection Agreement terms rather than a personal toggle. If you're on an org-managed seat, check with whoever administers the org's Copilot policy, since an individual toggle you see (or don't see) may not be the whole picture.</p>
+
+<h2>Why some teams skip the toggle entirely</h2>
+<p>A per-account setting is still a setting on someone else's platform: it can apply differently across plan tiers, it only covers Copilot specifically (not every current or future AI feature a hosted platform might add against your repository contents), and it requires trusting that the toggle stays where you left it through policy changes. Rithub removes that dependency structurally — there is no Copilot-style feature in Rithub to opt out of, and no repository content is sent to any outside AI provider at all.</p>
+
+<a class="cta" href="https://rithub.dev/user/sign_up">Sign up free</a><a class="cta secondary" href="https://rithub.dev/repo/migrate?service_type=2">Import from GitHub</a>
+
+<h2>See it in Rithub's own policy</h2>
+<p>Rithub's <code>robots.txt</code> at <a href="https://rithub.dev/robots.txt">rithub.dev/robots.txt</a> publishes an explicit, machine-readable <code>ai-train=no</code> content signal — not just product copy, a file any crawler or AI company can read directly. Nothing about this depends on trusting a second company: your repositories live on the infrastructure Rithub runs, under one published signal.</p>
+
+
+<footer>Rithub — code hosting. More guides:
+<a href="/assets/seo/github-alternative-for-teams.html">GitHub alternative for teams</a> ·
+<a href="/assets/seo/github-account-flagged-move-repos.html">GitHub account flagged? move your repos</a> ·
+<a href="/assets/seo/migrate-from-github-to-hosted-git.html">migrate from GitHub to hosted git</a> ·
+<a href="/assets/seo/github-actions-alternative-hosted.html">GitHub Actions alternative, hosted</a> ·
+<a href="/assets/seo/gitlab-alternative-hosted.html">GitLab alternative, hosted</a> ·
+<a href="/assets/seo/bitbucket-alternative.html">Bitbucket alternative</a> ·
+<a href="/assets/seo/private-git-hosting-free.html">private git hosting, free</a> ·
+<a href="/assets/seo/github-flagged-emergency-checklist.html">GitHub flagged: emergency checklist</a> ·
+<a href="/assets/seo/git-hosting-with-ci-runners.html">git hosting with built-in CI runners</a> ·
+<a href="/assets/seo/github-to-rithub-migration-checklist.html">GitHub to Rithub migration checklist</a> ·
+<a href="/assets/seo/rithub-vs-github.html">Rithub vs GitHub</a> ·
+<a href="/assets/seo/move-from-github-5-minutes.html">move from GitHub in 5 minutes</a> ·
+<a href="/assets/seo/is-github-down.html">is GitHub down right now?</a> ·
+<a href="/assets/seo/code-not-used-for-ai-training.html">git hosting that doesn't train AI on your code</a> ·
+<a href="/assets/seo/github-down-alternative.html">alternative to use when GitHub is down</a> ·
+<a href="/assets/seo/github-per-seat-pricing-alternative.html">alternative to GitHub's per-seat pricing</a> ·
+<a href="/assets/seo/gitlab-alternative-free-private-repos.html">GitLab alternative with free private repos</a> ·
+<a href="/assets/seo/codeberg-alternative.html">Codeberg alternative</a> ·
+<a href="/assets/seo/migrate-github-issues-and-pull-requests.html">migrate GitHub issues and pull requests</a>.
+</footer>
+</body>
+</html>

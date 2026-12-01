@@ -13,7 +13,7 @@ import { RITGRAM_SITE_URL, RITHUB_ENGINE_URL } from '@/lib/site-config'
  * Server-redirects straight into the same "Continue with Rithub" OAuth flow
  * the login page's button already uses (`handleRithubLogin` in
  * app/(auth)/login/page.tsx) — kept here as a stable, memorable, Ritgram-
- * owned URL instead of requiring every caller to reconstruct the Gitea
+ * owned URL instead of requiring every caller to reconstruct the Rithub
  * authorize URL (client_id, redirect_uri, scope) themselves.
  *
  * If the visitor already has a rithub.dev session, one click lands them on
@@ -22,7 +22,7 @@ import { RITGRAM_SITE_URL, RITHUB_ENGINE_URL } from '@/lib/site-config'
  * one extra step in between — unavoidable, that session lives on
  * rithub.dev, not here.
  */
-const RITHUB_OAUTH_CLIENT_ID = process.env.NEXT_PUBLIC_GITEA_CLIENT_ID || ''
+const RITHUB_OAUTH_CLIENT_ID = process.env.NEXT_PUBLIC_RIT_CLIENT_ID || ''
 
 export function GET() {
   if (!RITHUB_OAUTH_CLIENT_ID) {

@@ -20,7 +20,7 @@ function RithubCallbackContent() {
       return
     }
 
-    api.post('/auth/gitea', { code })
+    api.post('/auth/rit', { code })
       .then(({ data }) => {
         // Token is set as httpOnly cookie by the backend
         if (data.user) {

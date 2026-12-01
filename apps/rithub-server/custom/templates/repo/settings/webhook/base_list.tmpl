@@ -1,0 +1,37 @@
+{{/*
+  CUSTOM OVERRIDE (rithub.dev, 2026-11-18) -- byte-for-byte upstream
+  go-gitea/gitea v1.23.8 templates/repo/settings/webhook/base_list.tmpl
+  EXCEPT the {{.Description}} line removed. .Description is pre-rendered
+  server-side (routers/web/repo/setting/webhook.go's Webhooks() calls
+  ctx.Tr("repo.settings.hooks_desc", "https://docs.gitea.com/usage/webhooks"),
+  same pattern for admin default/system hooks pages) -- the URL is baked
+  into the compiled binary, not overridable via locale/template args, so
+  the only template-level fix is to not render that field at all. This
+  also incidentally drops the same docs.gitea.com link from the admin
+  default-hooks/system-hooks pages, which reuse this same partial
+  (PH-launch-day QA sweep). No other line changed from the stock
+  v1.23.8 template.
+*/}}
+<h4 class="ui top attached header">
+	{{.Title}}
+	<div class="ui right">
+		<div class="ui jump dropdown">
+			<div class="ui primary tiny button">{{ctx.Locale.Tr "repo.settings.add_webhook"}}</div>
+			{{template "repo/settings/webhook/link_menu" .}}
+		</div>
+	</div>
+</h4>
+<div class="ui attached segment">
+	<div class="ui list">
+		{{range .Webhooks}}
+			<div class="item truncated-item-container">
+				<span class="text {{if eq .LastStatus 1}}green{{else if eq .LastStatus 2}}red{{else}}grey{{end}} tw-mr-2">{{svg "octicon-dot-fill" 22}}</span>
+				<div class="text truncate tw-flex-1 tw-mr-2">
+					<a title="{{.URL}}" href="{{$.BaseLink}}/{{.ID}}">{{.URL}}</a>
+				</div>
+				<a class="muted tw-p-2" href="{{$.BaseLink}}/{{.ID}}">{{svg "octicon-pencil"}}</a>
+				<a class="delete-button tw-p-2" data-url="{{$.Link}}/delete" data-id="{{.ID}}">{{svg "octicon-trash"}}</a>
+			</div>
+		{{end}}
+	</div>
+</div>

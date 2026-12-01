@@ -120,7 +120,7 @@ export const getUser = asyncHandler(async (req: Request, res: Response) => {
  * profile "Repositories" tab called it and always got nothing/an error,
  * for every user regardless of forge). Returns the union of:
  *   - repos whose `owner` matches one of this user's forge-connection
- *     logins, across *every* forge they've connected (GitHub, Rithub/Gitea,
+ *     logins, across *every* forge they've connected (GitHub, Rithub/the engine,
  *     ...), not just GitHub — a Rithub-only user's own repos show up too.
  *   - repos this user follows.
  */

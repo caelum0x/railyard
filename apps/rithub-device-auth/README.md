@@ -48,7 +48,7 @@ identity system.
 - The resulting token is a real engine OAuth2 access token scoped to
   exactly `read:repository write:repository read:issue write:issue
   read:organization write:organization read:user write:user read:package
-  write:package` (`src/giteaOAuth.mjs`) -- never broader than what `rit`
+  write:package` (`src/ritOAuth.mjs`) -- never broader than what `rit`
   actually uses.
 - This service never has the user's password and never impersonates a
   user server-side (`sudo`/admin-token tricks) -- it only accepts a token

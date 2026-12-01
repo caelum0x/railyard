@@ -1,5 +1,5 @@
-// Console as a minimal OIDC provider (backlog item 5): closes apps/gitea's
-// `TODO(railyard-sso)` so Rithub (Gitea, registered as an `openidConnect`
+// Console as a minimal OIDC provider (backlog item 5): closes apps/rithub-server's
+// `TODO(railyard-sso)` so Rithub (registered as an `openidConnect`
 // auth source) logs in with the same Console session instead of a separate
 // native account. Authorization code grant only (no implicit/hybrid), RS256
 // id_token and a self-contained RS256 access_token (so /oidc/userinfo needs
@@ -48,7 +48,7 @@ export function parseScope(raw: string | null): string {
   return (kept.includes("openid") ? kept : ["openid", ...kept]).join(" ");
 }
 
-/** Gitea's group-claim mapping (`--group-claim-name groups --admin-group railyard-admins`): every signed-in user gets `railyard-users`; org owners also get `railyard-admins`. */
+/** Rithub's group-claim mapping (`--group-claim-name groups --admin-group railyard-admins`): every signed-in user gets `railyard-users`; org owners also get `railyard-admins`. */
 export function groupsFor(org: Pick<Org, "owner_user_id">, session: Pick<Session, "uid">): string[] {
   return session.uid === org.owner_user_id ? ["railyard-users", "railyard-admins"] : ["railyard-users"];
 }

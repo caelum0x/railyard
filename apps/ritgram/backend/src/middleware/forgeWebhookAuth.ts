@@ -46,7 +46,7 @@ function resolveRawBody(req: Request): { raw: Buffer; payload: Json } | { error:
 }
 
 /**
- * Verify an incoming webhook from GitHub OR Gitea and attach the normalized
+ * Verify an incoming webhook from GitHub OR the engine and attach the normalized
  * event. Replaces verifyGitHubWebhook (still exported below as an alias).
  */
 export const verifyForgeWebhook = async (req: WebhookRequest, res: Response, next: NextFunction) => {

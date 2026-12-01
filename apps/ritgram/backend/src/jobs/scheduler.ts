@@ -11,7 +11,7 @@ import {
     cleanupTrendingData,
 } from './trendingRankingJob';
 import { runMediaCleanup, runMediaDeepCleanup } from './mediaCleanup';
-import { runGiteaRepoSync } from './syncGiteaRepos';
+import { runRitRepoSync } from './syncRitRepos';
 import { prisma } from '../utils/prisma';
 import { publishScheduledPosts } from '../controllers/scheduledPostsController';
 
@@ -227,11 +227,11 @@ export function initializeJobs() {
     // RITHUB (GITEA) SYNC
     // =============================================
 
-    // Re-sync our own Gitea (git.ereboslab.com) repos every 6 hours —
+    // Re-sync our own Rithub (rithub.dev) repos every 6 hours —
     // stars, updated_at, description stay fresh (plan §5.4).
     cron.schedule('15 */6 * * *', async () => {
-        logger.info('Running scheduled job: Gitea Repo Sync');
-        await runGiteaRepoSync();
+        logger.info('Running scheduled job: Rithub Repo Sync');
+        await runRitRepoSync();
     });
 
     // =============================================
@@ -352,7 +352,7 @@ export function initializeJobs() {
     logger.info('  - Trending RISING_STARS: Daily at 2:30 AM');
     logger.info('  - Cleanup Trending Data: Weekly (Sunday 4:30 AM)');
     logger.info('  - Refresh Stats: Daily at 2 AM');
-    logger.info('  - Gitea Repo Sync: Every 6 hours');
+    logger.info('  - Rithub Repo Sync: Every 6 hours');
     logger.info('  - Cleanup Stories: Every hour');
     logger.info('  - Cleanup Notifications: Daily at 3 AM');
     logger.info('  - Process Deletions: Daily at 4 AM');
@@ -380,7 +380,7 @@ export async function runAllJobsNow() {
         await refreshRepoStats();
         await updateEngagementMetrics();
         await cleanOldCache();
-        await runGiteaRepoSync();
+        await runRitRepoSync();
 
         logger.info('All jobs completed successfully');
     } catch (error) {

@@ -48,7 +48,7 @@ export const metadata: Metadata = {
     // Real designed OG card (2026-11-17, wave5/8c), uploaded to Cloudflare
     // R2 (bucket social-assets, key cards/ritgram-og-1200x630-1117b.png)
     // and served from the same assets.scribase.com CDN domain the sibling
-    // Rithub/Gitea card already uses -- verified 200 image/png 1200x630,
+    // Rithub card already uses -- verified 200 image/png 1200x630,
     // 34680 bytes. Replaces the earlier `/og-image.png` reference (never a
     // real file) and the dynamic app/opengraph-image.tsx placeholder route
     // (deleted alongside this change) that rendered a plain blue "R" mark.

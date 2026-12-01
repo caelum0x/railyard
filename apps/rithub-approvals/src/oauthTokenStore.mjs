@@ -1,6 +1,6 @@
 // RIT-ACT gap 2 (2026-12-01, "no pasted tokens"): once a signed-in human
 // completes the one-time, one-click real OAuth2 "Authorize" consent (see
-// src/giteaOAuth.mjs + bin/start.mjs's /approvals/oauth/* routes), this
+// src/ritOAuth.mjs + bin/start.mjs's /approvals/oauth/* routes), this
 // stores the resulting real engine access token, encrypted at rest, keyed
 // by login -- so every later visit to /approvals (cookie session only, no
 // pasted token) and every one-click Approve/Deny can use it without asking

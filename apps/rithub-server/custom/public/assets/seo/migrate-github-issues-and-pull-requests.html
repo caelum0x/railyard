@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Migrate GitHub Issues and Pull Requests, Not Just Git History — Rithub</title>
+<meta name="description" content="A git push --mirror only moves commits, branches and tags. Here's how to bring issues, pull request threads, labels and milestones along too when moving off GitHub.">
+<link rel="canonical" href="https://rithub.dev/assets/seo/migrate-github-issues-and-pull-requests.html">
+<link rel="stylesheet" href="/assets/css/railyard-brand.css">
+<style>
+  body{max-width:760px;margin:0 auto;padding:32px 20px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;line-height:1.6;color:#1a1a1a}
+  h1{font-size:28px;margin-bottom:8px}
+  h2{font-size:20px;margin-top:40px}
+  .answer{font-size:18px;padding:16px;border-left:3px solid #444;background:#f6f6f6}
+  .cta{display:inline-block;margin-top:16px;margin-right:12px;padding:12px 20px;background:#1a1a1a;color:#fff;text-decoration:none;border-radius:4px}
+  .cta.secondary{background:#fff;color:#1a1a1a;border:1px solid #1a1a1a}
+  table{width:100%;border-collapse:collapse;margin-top:16px}
+  th,td{text-align:left;padding:8px 10px;border-bottom:1px solid #ddd;vertical-align:top;font-size:14px}
+  th{font-size:13px;text-transform:uppercase;letter-spacing:.03em;color:#555}
+  code{background:#f0f0f0;padding:2px 5px;border-radius:3px;font-size:14px}
+  pre{background:#f0f0f0;padding:12px;border-radius:4px;overflow-x:auto}
+  ol li, ul li{margin-bottom:8px}
+  footer{margin-top:60px;font-size:13px;opacity:.7}
+  footer a{margin-right:4px}
+</style>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "dateModified": "2026-11-30",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Does a normal git mirror push bring issues and pull requests with it?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. git push --mirror only moves git objects \u2014 commits, branches, and tags. Issues, pull request threads, labels, and milestones live in GitHub's own database, not in the git repository itself, so they need a separate migration step regardless of which host you move to."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How do issues and pull requests actually get migrated?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Through a dedicated repository-migration/import tool that talks to GitHub's API directly, rather than a plain git clone. Rithub's built-in migration form accepts a source GitHub repo plus a GitHub username and personal access token, and pulls the repository's history together with its GitHub-hosted metadata through the API \u2014 not through git alone."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Do I need a GitHub token even for a public repository?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "For a plain git clone of public code, no. For pulling in issues, pull requests, and related metadata, Rithub's own migration tool needs at least your username, and a token is what gives it the API access to actually walk through GitHub's issue/PR data on your behalf."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What commonly doesn't carry over even with a metadata-aware migration?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "GitHub Actions run history and most third-party app integrations tied to GitHub-specific infrastructure don't migrate automatically with any tool, including Rithub's \u2014 those need to be rebuilt on the new host's own equivalent (on Rithub, that's a CI runner wired to your repo)."
+      }
+    }
+  ]
+}
+</script>
+<script>
+(function () {
+  try {
+    var ua = navigator.userAgent || '';
+    var isAutomated =
+      navigator.webdriver === true ||
+      /HeadlessChrome|Headless Chrome|Playwright|Puppeteer/i.test(ua);
+    var optedOut = window.localStorage && window.localStorage.getItem('rithub.qa.optout') === '1';
+    window.__rithubInsightsSkip = isAutomated || optedOut;
+  } catch (e) {
+    window.__rithubInsightsSkip = false;
+  }
+  window.rithubInsightsFilter = function (type, payload) {
+    return window.__rithubInsightsSkip ? null : payload;
+  };
+})();
+</script>
+<script defer src="https://insights.ereboslab.com/s.js" data-site="s_FLXojc0pSLRIIJ6ndYp0p-li" data-before-send="rithubInsightsFilter"></script>
+</head>
+<body>
+
+<h1>Migrate GitHub Issues and Pull Requests, Not Just Git History</h1>
+<p class="updated" style="font-size:13px;color:#666;margin:0 0 16px" data-marker="rit-geo-freshness-2026-11-30">Updated 2026-11-30</p>
+<p class="answer">A plain <code>git push --mirror</code> only moves commits, branches, and tags — issues and pull requests live in GitHub's database, not in git itself. Bringing them over needs a migration tool that talks to GitHub's API, not just git.</p>
+
+<h2>Why git history alone isn't the whole repo</h2>
+<pre>Moves with git push --mirror:   commits, branches, tags, git objects
+Does NOT move:                  issues, PR threads/comments, labels, milestones, Actions run history</pre>
+<p>That's true moving to any host, not just Rithub — issues and pull requests are GitHub-side metadata, separate from the git repository they're attached to.</p>
+
+<h2>How a metadata-aware migration actually works</h2>
+<p>Instead of (or alongside) a plain clone, a migration tool authenticates to GitHub's API directly and pulls the repository's issues, pull requests, and related records along with the git history. Rithub ships exactly this as a built-in migration form: point it at a GitHub repo, supply your GitHub username and a personal access token, and it imports history together with the metadata that a plain git clone would leave behind. Pulling in "issues, pull requests, etc." requires at least that username/token, not just a repo URL.</p>
+
+<h2>The practical steps</h2>
+<ol>
+  <li>Generate a GitHub personal access token with read access to the repository you're moving (needed for the metadata pull, not for a plain clone).</li>
+  <li>Use the destination host's migration/import form — on Rithub, that's <a href="https://rithub.dev/repo/migrate?service_type=2">Import from GitHub</a> — and supply the GitHub repo URL, your username, and the token.</li>
+  <li>Select issues, pull requests, labels, and milestones in the import options if the tool presents them as separate toggles, so you don't end up with git history only.</li>
+  <li>Re-check counts after the import: open issue count and merged/open PR count on the new host should match what GitHub showed before you started.</li>
+  <li>Expect to rebuild CI (Actions run history doesn't migrate with any tool) — see <a href="/assets/seo/github-actions-alternative-hosted.html">GitHub Actions alternative, hosted</a>.</li>
+</ol>
+
+<h2>If you only need git history right now</h2>
+<p>A fast mirror push still gets you working again immediately — see the <a href="/assets/seo/github-flagged-emergency-checklist.html">emergency checklist</a> — with the full issues/PR import done as a follow-up once things have calmed down.</p>
+
+<a class="cta" href="https://rithub.dev/user/sign_up">Sign up free</a><a class="cta secondary" href="https://rithub.dev/repo/migrate?service_type=2">Import from GitHub</a>
+
+
+<footer>Rithub — code hosting. More guides:
+<a href="/assets/seo/github-alternative-for-teams.html">GitHub alternative for teams</a> ·
+<a href="/assets/seo/github-account-flagged-move-repos.html">GitHub account flagged? move your repos</a> ·
+<a href="/assets/seo/migrate-from-github-to-hosted-git.html">migrate from GitHub to hosted git</a> ·
+<a href="/assets/seo/github-actions-alternative-hosted.html">GitHub Actions alternative, hosted</a> ·
+<a href="/assets/seo/gitlab-alternative-hosted.html">GitLab alternative, hosted</a> ·
+<a href="/assets/seo/bitbucket-alternative.html">Bitbucket alternative</a> ·
+<a href="/assets/seo/private-git-hosting-free.html">private git hosting, free</a> ·
+<a href="/assets/seo/github-flagged-emergency-checklist.html">GitHub flagged: emergency checklist</a> ·
+<a href="/assets/seo/git-hosting-with-ci-runners.html">git hosting with built-in CI runners</a> ·
+<a href="/assets/seo/github-to-rithub-migration-checklist.html">GitHub to Rithub migration checklist</a> ·
+<a href="/assets/seo/rithub-vs-github.html">Rithub vs GitHub</a> ·
+<a href="/assets/seo/move-from-github-5-minutes.html">move from GitHub in 5 minutes</a> ·
+<a href="/assets/seo/is-github-down.html">is GitHub down right now?</a> ·
+<a href="/assets/seo/code-not-used-for-ai-training.html">git hosting that doesn't train AI on your code</a> ·
+<a href="/assets/seo/github-copilot-training-opt-out.html">opt out of GitHub Copilot training</a> ·
+<a href="/assets/seo/github-down-alternative.html">alternative to use when GitHub is down</a> ·
+<a href="/assets/seo/github-per-seat-pricing-alternative.html">alternative to GitHub's per-seat pricing</a> ·
+<a href="/assets/seo/gitlab-alternative-free-private-repos.html">GitLab alternative with free private repos</a> ·
+<a href="/assets/seo/codeberg-alternative.html">Codeberg alternative</a>.
+</footer>
+</body>
+</html>

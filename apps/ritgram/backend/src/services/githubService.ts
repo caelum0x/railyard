@@ -72,7 +72,7 @@ function toServiceRepo(r: ForgeRepo, withOpenIssues: boolean): ServiceRepo {
  *
  * Default construction (`new GitHubService(token?)`) is GitHub-backed and keeps
  * the historical behavior, cache keys and error strings. Pass an adapter (or use
- * `forgeService()`) to get the same API against Gitea.
+ * `forgeService()`) to get the same API against the engine.
  */
 export class GitHubService {
     private readonly adapter: ForgeAdapter;
@@ -122,7 +122,7 @@ export class GitHubService {
             // Calculate date range for trending
             const since = this.getTrendingDate(period);
 
-            // GitHub understands the created:> qualifier; Gitea has no such grammar,
+            // GitHub understands the created:> qualifier; the engine has no such grammar,
             // so there we rank the most recently updated repos by stars instead.
             const results =
                 this.adapter.forge === 'github'

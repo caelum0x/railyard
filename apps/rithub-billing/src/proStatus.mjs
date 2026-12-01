@@ -39,7 +39,7 @@ function readProUsers(filePath) {
 }
 
 /**
- * @param {string} login Rithub username (Gitea logins are case-sensitive on
+ * @param {string} login Rithub username (the engine logins are case-sensitive on
  *   this box; match rithub_pro.py's key exactly, no normalization here).
  * @param {string} [filePath] override, for local tests.
  * @returns {{ login: string, pro: boolean, status: string }}

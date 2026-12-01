@@ -1,13 +1,13 @@
 /**
  * Forge abstraction — one interface for every git host Ritgram talks to.
  *
- * "Forge" = a code-hosting backend (GitHub.com, our own Gitea at
- * git.ereboslab.com, later the Rust forge). Everything above this layer works
+ * "Forge" = a code-hosting backend (GitHub.com, our own Rithub at
+ * rithub.dev, later the Rust forge). Everything above this layer works
  * with the normalized shapes below and never sees Octokit or raw REST payloads.
  *
  * Verified against:
  *  - GitHub REST v3 via @octokit/rest (behavior kept identical to the pre-adapter code)
- *  - Gitea 1.23.8 /api/v1 (swagger.v1.json pulled from the live instance 2026-11-13)
+ *  - the underlying engine, 1.23.8 /api/v1 (swagger.v1.json pulled from the live instance 2026-11-13)
  */
 
 export type ForgeKind = 'github' | 'gitea';
@@ -21,7 +21,7 @@ export function isForgeKind(value: unknown): value is ForgeKind {
 /** Default public base URL per forge (used for links and the REST root). */
 export const FORGE_DEFAULT_BASE_URL: Record<ForgeKind, string> = {
   github: 'https://github.com',
-  gitea: process.env.GITEA_BASE_URL || 'https://git.ereboslab.com',
+  gitea: process.env.RIT_BASE_URL || 'https://rithub.dev',
 };
 
 // ---------------------------------------------------------------------------
@@ -30,7 +30,7 @@ export const FORGE_DEFAULT_BASE_URL: Record<ForgeKind, string> = {
 
 export interface ForgeUser {
   forge: ForgeKind;
-  /** Stable id on the forge (numeric on both GitHub and Gitea, kept as string). */
+  /** Stable id on the forge (numeric on both GitHub and Rithub, kept as string). */
   id: string;
   login: string;
   name: string | null;
@@ -112,7 +112,7 @@ export interface ForgeRelease {
   author: { login: string | undefined; avatarUrl: string | undefined };
 }
 
-/** Activity item kinds shared by the GitHub Events API and Gitea activity feeds. */
+/** Activity item kinds shared by the GitHub Events API and Rithub activity feeds. */
 export type ForgeActivityType =
   | 'push'
   | 'pull_request'
@@ -242,7 +242,7 @@ export interface ForgeAdapterOptions {
   forge: ForgeKind;
   /** Per-user OAuth / personal access token. Omit for anonymous / app-level access. */
   token?: string;
-  /** Override the forge base URL (Gitea only; GitHub.com is fixed). */
+  /** Override the forge base URL (Rithub only; GitHub.com is fixed). */
   baseUrl?: string;
 }
 

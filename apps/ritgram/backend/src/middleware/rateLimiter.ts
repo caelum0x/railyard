@@ -214,7 +214,7 @@ export const githubImportPreviewLimiter = rateLimit({
 
 /**
  * "Move from GitHub" migration-start rate limiter
- * Each call can trigger several real Gitea migrate requests, so this is
+ * Each call can trigger several real the engine migrate requests, so this is
  * strict and keyed by user+IP (requires Ritgram auth already).
  */
 export const githubImportStartLimiter = rateLimit({

@@ -30,7 +30,7 @@ module.exports = {
         // Same GRANTED_SCOPE as apps/rithub-device-auth on purpose -- a
         // different scope list on the same app/user hit a real, live
         // "a grant exists with different scope" error while building this
-        // (see apps/rithub-approvals/src/giteaOAuth.mjs's header comment).
+        // (see apps/rithub-approvals/src/ritOAuth.mjs's header comment).
         RITHUB_EXPORT_OAUTH_CLIENT_ID: "a7e89e94-f193-4c2a-b24c-3f5322e639b0",
         // Retention for the opt-in nightly copy kept on our own side
         // (decided from plans/rithub-docs/architecture/00-overview.md,

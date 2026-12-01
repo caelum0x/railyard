@@ -1,7 +1,7 @@
 // POST /oidc/token (backlog item 5): exchanges a code from /oidc/authorize
 // for an id_token + access_token. Client auth accepts either HTTP Basic
 // (`client_secret_basic`) or `client_id`/`client_secret` in the form body
-// (`client_secret_post`) -- Gitea's OAuth2 client supports both.
+// (`client_secret_post`) -- Rithub's OAuth2 client supports both.
 
 import { deps } from "../../../lib/deps.ts";
 import { exchangeCode } from "../../../lib/oidc.ts";

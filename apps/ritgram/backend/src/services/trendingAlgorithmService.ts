@@ -305,7 +305,7 @@ export async function getTrendingRepositories(
 
   // Build a map keyed by `forge:fullName` (lower-cased) to merge both sources.
   // Repository.fullName is only unique *per forge* (plan §5.4) — a GitHub repo
-  // and a Gitea repo can legitimately share the same owner/name, so the key
+  // and a the engine repo can legitimately share the same owner/name, so the key
   // must include the forge or they'd wrongly merge into one trending entry.
   const resultMap = new Map<string, TrendingRepositoryResult>();
 

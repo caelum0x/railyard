@@ -43,13 +43,13 @@ interface DetailedRepoActivity {
   releases: ForgeRelease[];
 }
 
-const FORGE_LABEL: Record<ForgeKind, string> = { github: 'GitHub', gitea: 'Gitea' };
+const FORGE_LABEL: Record<ForgeKind, string> = { github: 'GitHub', gitea: 'Rithub' };
 
 /**
  * Polled activity feed over a ForgeAdapter.
  *
  * `new GitHubActivityFeedService(token?)` is GitHub-backed with the historical
- * cache keys and error strings; pass an adapter to point the same API at Gitea.
+ * cache keys and error strings; pass an adapter to point the same API at the engine.
  */
 export class GitHubActivityFeedService {
   private readonly adapter: ForgeAdapter;

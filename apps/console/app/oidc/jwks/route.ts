@@ -1,4 +1,4 @@
-// GET /oidc/jwks (backlog item 5): the public key Gitea's auto-discovery
+// GET /oidc/jwks (backlog item 5): the public key the engine's auto-discovery
 // fetches to verify id_token/access_token signatures.
 
 import { deps } from "../../../lib/deps.ts";

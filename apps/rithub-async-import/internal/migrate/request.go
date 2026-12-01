@@ -1,13 +1,13 @@
 // Package migrate implements the async-import HTTP surface: a drop-in
-// POST /api/v1/repos/migrate that behaves exactly like upstream Gitea's
+// POST /api/v1/repos/migrate that behaves exactly like upstream Rithub's
 // own endpoint unless the caller opts into async:true, plus a status
 // endpoint for polling an async job.
 package migrate
 
 import "fmt"
 
-// Request mirrors the fields of Gitea's own api.MigrateRepoOptions that
-// this service reads, plus one field Gitea doesn't have: Async. Any
+// Request mirrors the fields of Rithub's own api.MigrateRepoOptions that
+// this service reads, plus one field Rithub doesn't have: Async. Any
 // request with Async omitted/false is forwarded byte-for-byte to the real
 // endpoint and its response relayed verbatim — existing callers (the rit
 // CLI's own direct calls, any script still hitting this path without the
@@ -31,7 +31,7 @@ type Request struct {
 	Releases     bool   `json:"releases,omitempty"`
 
 	// Async opts into the new 202-and-poll path. It is not part of
-	// Gitea's own request schema, so the zero value (false) always
+	// Rithub's own request schema, so the zero value (false) always
 	// means "behave exactly like before".
 	Async bool `json:"async,omitempty"`
 }

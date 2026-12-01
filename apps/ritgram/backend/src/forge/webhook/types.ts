@@ -1,8 +1,8 @@
 import { ForgeKind } from '../types';
 
 /**
- * Canonical webhook event names. GitHub and Gitea both use these exact strings
- * for the events we care about; Gitea-only review events are folded into
+ * Canonical webhook event names. GitHub and the engine both use these exact strings
+ * for the events we care about; the engine's own review events are folded into
  * `pull_request_review`.
  */
 export type ForgeWebhookEventName =
@@ -101,7 +101,7 @@ export interface ForgeWebhookEvent {
   event: ForgeWebhookEventName;
   /** Event name exactly as the forge sent it (X-GitHub-Event / X-Gitea-Event). */
   rawEvent: string;
-  /** Gitea's finer-grained X-Gitea-Event-Type when present (e.g. pull_request_sync). */
+  /** the engine's finer-grained X-Gitea-Event-Type when present (e.g. pull_request_sync). */
   rawEventType: string | undefined;
   /** Delivery UUID from the forge, globally unique per forge. */
   deliveryId: string;

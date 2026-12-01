@@ -406,7 +406,7 @@ export const searchRepositories = asyncHandler(async (req: AuthRequest, res: Res
   }
 
   // Optional forge filter (e.g. ?forge=gitea) — unfiltered by default so
-  // GitHub- and Gitea-origin repos both show up in search.
+  // GitHub- and Rithub-origin repos both show up in search.
   if (forge === 'github' || forge === 'gitea') {
     where.forge = forge;
   }

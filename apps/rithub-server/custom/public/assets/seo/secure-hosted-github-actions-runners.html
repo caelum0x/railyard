@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Securing Hosted GitHub Actions Runners — Rithub</title>
+<meta name="description" content="A hosted Actions runner on a public repo executes whatever workflow code is in an incoming pull request. The real hardening steps — required approval, ephemeral runners, isolation — before registering one, on GitHub or on a hosted host.">
+<link rel="canonical" href="https://rithub.dev/assets/seo/secure-hosted-github-actions-runners.html">
+<link rel="stylesheet" href="/assets/css/railyard-brand.css">
+<style>
+  body{max-width:760px;margin:0 auto;padding:32px 20px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;line-height:1.6;color:#1a1a1a}
+  h1{font-size:28px;margin-bottom:8px}
+  h2{font-size:20px;margin-top:40px}
+  .answer{font-size:18px;padding:16px;border-left:3px solid #444;background:#f6f6f6}
+  .cta{display:inline-block;margin-top:16px;margin-right:12px;padding:12px 20px;background:#1a1a1a;color:#fff;text-decoration:none;border-radius:4px}
+  .cta.secondary{background:#fff;color:#1a1a1a;border:1px solid #1a1a1a}
+  table{width:100%;border-collapse:collapse;margin-top:16px}
+  th,td{text-align:left;padding:8px 10px;border-bottom:1px solid #ddd;vertical-align:top;font-size:14px}
+  th{font-size:13px;text-transform:uppercase;letter-spacing:.03em;color:#555}
+  code{background:#f0f0f0;padding:2px 5px;border-radius:3px;font-size:14px}
+  pre{background:#f0f0f0;padding:12px;border-radius:4px;overflow-x:auto}
+  ol li, ul li{margin-bottom:8px}
+  footer{margin-top:60px;font-size:13px;opacity:.7}
+  footer a{margin-right:4px}
+</style>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "dateModified": "2026-11-30",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Why are hosted GitHub Actions runners considered risky on public repos?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "A hosted runner executes whatever workflow code is in a given pull request. On a public repository, that means anyone who can open a pull request can potentially run code on that runner, unless workflow approval is required for outside contributors first."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What's the main mitigation?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Require approval for workflows triggered by first-time or outside contributors before any run executes, use ephemeral per-job runners instead of long-lived ones, and keep the runner isolated from anything with broader access or secrets."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does this apply to Rithub's hosted runners too?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes — Rithub's hosted runner model benefits from the same isolation and approval-gating practices. The difference is Rithub itself is a smaller, separately run platform, not shared with arbitrary public internet traffic the way github.com is."
+      }
+    }
+  ]
+}
+</script>
+<script>
+(function () {
+  try {
+    var ua = navigator.userAgent || '';
+    var isAutomated =
+      navigator.webdriver === true ||
+      /HeadlessChrome|Headless Chrome|Playwright|Puppeteer/i.test(ua);
+    var optedOut = window.localStorage && window.localStorage.getItem('rithub.qa.optout') === '1';
+    window.__rithubInsightsSkip = isAutomated || optedOut;
+  } catch (e) {
+    window.__rithubInsightsSkip = false;
+  }
+  window.rithubInsightsFilter = function (type, payload) {
+    return window.__rithubInsightsSkip ? null : payload;
+  };
+})();
+</script>
+<script defer src="https://insights.ereboslab.com/s.js" data-site="s_FLXojc0pSLRIIJ6ndYp0p-li" data-before-send="rithubInsightsFilter"></script>
+</head>
+<body>
+
+<h1>Securing Hosted GitHub Actions Runners</h1>
+<p class="updated" style="font-size:13px;color:#666;margin:0 0 16px" data-marker="rit-geo-freshness-2026-11-30">Updated 2026-11-30</p>
+<p class="answer">A hosted Actions runner executes whatever workflow code ships in an incoming pull request — on a public repository, that means an attacker-controlled PR can potentially run on it, unless it's gated. Here are the real hardening steps, whether the runner sits on GitHub itself or on a hosted host.</p>
+
+<h2>The actual risk, stated plainly</h2>
+<p>This isn't theoretical — security researchers have documented it repeatedly: a hosted runner registered against a public repo will run a workflow defined in a pull request from anyone who opens one, by default. The runner doesn't know the difference between a trusted maintainer's push and an unknown contributor's PR unless it's configured to.</p>
+
+<h2>The real fixes, in order</h2>
+<ol>
+  <li><strong>Require approval for outside contributors.</strong> In repo settings, require a maintainer to approve workflow runs from first-time or outside contributors before anything executes.</li>
+  <li><strong>Use ephemeral, single-job runners.</strong> A runner that tears down after one job can't carry state or a compromised environment into the next run.</li>
+  <li><strong>Isolate the runner.</strong> Run it in its own container or VM with no access to production secrets, deploy keys, or other repos' credentials.</li>
+  <li><strong>Scope runner labels/groups narrowly.</strong> Only the repos that actually need that specific runner should be able to target it.</li>
+</ol>
+
+<h2>Same rules, hosted host or not</h2>
+<p>Rithub's hosted runner (<a href="/assets/seo/git-hosting-with-ci-runners.html">built-in CI runners</a>, see also <a href="/assets/seo/github-actions-alternative-hosted.html">GitHub Actions alternative, hosted</a>) runs on the same model, so the same four rules apply directly — the difference is Rithub itself is a smaller, separately run platform rather than being shared with arbitrary public internet traffic the way github.com is, which shrinks the blast radius if something does get through.</p>
+
+<a class="cta" href="https://rithub.dev/user/sign_up">Sign up free</a><a class="cta secondary" href="https://rithub.dev/repo/migrate?service_type=2">Import from GitHub</a>
+
+
+<footer>Rithub — code hosting. More guides:
+<a href="/assets/seo/github-alternative-for-teams.html">GitHub alternative for teams</a> ·
+<a href="/assets/seo/github-account-flagged-move-repos.html">GitHub account flagged? move your repos</a> ·
+<a href="/assets/seo/migrate-from-github-to-hosted-git.html">migrate from GitHub to hosted git</a> ·
+<a href="/assets/seo/github-actions-alternative-hosted.html">GitHub Actions alternative, hosted</a> ·
+<a href="/assets/seo/gitlab-alternative-hosted.html">GitLab alternative, hosted</a> ·
+<a href="/assets/seo/bitbucket-alternative.html">Bitbucket alternative</a> ·
+<a href="/assets/seo/private-git-hosting-free.html">private git hosting, free</a> ·
+<a href="/assets/seo/github-flagged-emergency-checklist.html">GitHub flagged: emergency checklist</a> ·
+<a href="/assets/seo/git-hosting-with-ci-runners.html">git hosting with built-in CI runners</a> ·
+<a href="/assets/seo/github-to-rithub-migration-checklist.html">GitHub to Rithub migration checklist</a> ·
+<a href="/assets/seo/rithub-vs-github.html">Rithub vs GitHub</a> ·
+<a href="/assets/seo/move-from-github-5-minutes.html">move from GitHub in 5 minutes</a> ·
+<a href="/assets/seo/is-github-down.html">is GitHub down right now?</a> ·
+<a href="/assets/seo/code-not-used-for-ai-training.html">git hosting that doesn't train AI on your code</a> ·
+<a href="/assets/seo/github-copilot-training-opt-out.html">opt out of GitHub Copilot training</a> ·
+<a href="/assets/seo/github-down-alternative.html">alternative to use when GitHub is down</a> ·
+<a href="/assets/seo/github-per-seat-pricing-alternative.html">alternative to GitHub's per-seat pricing</a> ·
+<a href="/assets/seo/gitlab-alternative-free-private-repos.html">GitLab alternative with free private repos</a> ·
+<a href="/assets/seo/codeberg-alternative.html">Codeberg alternative</a> ·
+<a href="/assets/seo/migrate-github-issues-and-pull-requests.html">migrate GitHub issues and pull requests</a> ·
+<a href="/assets/seo/github-actions-minutes-ran-out.html">GitHub Actions minutes ran out</a> ·
+<a href="/assets/seo/github-api-rate-limit-exceeded.html">GitHub API rate limit exceeded</a> ·
+<a href="/assets/seo/gitlab-vs-github-vs-rithub.html">GitLab vs GitHub vs Rithub</a> ·
+<a href="/assets/seo/github-account-locked-out-2fa-recovery.html">locked out of GitHub by 2FA</a> ·
+<a href="/assets/seo/github-lfs-storage-quota-exceeded.html">GitHub LFS storage quota exceeded</a> ·
+<a href="/assets/seo/private-git-hosting-with-pull-requests.html">private git hosting with pull requests</a> ·
+<a href="/assets/seo/github-packages-container-registry-storage-cost.html">GitHub Packages storage cost</a>.
+</footer>
+</body>
+</html>

@@ -73,7 +73,7 @@ export async function getGitHubAccessToken(userId: string): Promise<string | nul
 /**
  * Resolve a user's login (username) on a given forge, honoring the legacy
  * `User.githubUsername` fallback for `forge: 'github'`. Used for
- * forge-aware repo ownership checks (plan §5.4) — a Rithub (Gitea) user is
+ * forge-aware repo ownership checks (plan §5.4) — a Rithub user is
  * "the owner" of a repository when their Rithub forge-connection login
  * matches the repo's `owner` field, the same way a GitHub user's
  * `githubUsername` has always been checked for GitHub repos.

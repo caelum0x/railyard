@@ -9,7 +9,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { resolveSignedInLogin, resolveSignedInSession } from "../src/giteaSession.mjs";
+import { resolveSignedInLogin, resolveSignedInSession } from "../src/ritSession.mjs";
 import { makeAdminClient } from "../src/rithubAdmin.mjs";
 import { lookupStoredGithubToken } from "../src/githubToken.mjs";
 import { enableProtectionForUser } from "../src/protect.mjs";

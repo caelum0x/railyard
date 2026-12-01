@@ -190,8 +190,8 @@ app.use('/api/v1/webhooks/polar', express.raw({ type: 'application/json' }), pol
 // Creem settles the talent-graph recruiter placement / candidate-unlock fees.
 app.use('/api/v1/webhooks/creem', express.raw({ type: 'application/json' }), creemWebhookRoutes);
 
-// Forge webhooks (GitHub + Gitea) are HMAC-signed over the exact request bytes.
-// Gitea pretty-prints its JSON, so the body must be kept raw for verification.
+// Forge webhooks (GitHub + the engine) are HMAC-signed over the exact request bytes.
+// the engine pretty-prints its JSON, so the body must be kept raw for verification.
 app.use(
   ['/api/v1/github/webhooks/incoming', '/api/v1/forge/webhooks/incoming'],
   express.raw({ type: () => true, limit: '10mb' })
@@ -322,14 +322,14 @@ app.use('/api/v1/muted-words', mutedWordsRoutes);
 // Push notifications routes
 app.use('/api/v1/push-notifications', pushNotificationRoutes);
 
-// Forge webhooks routes — GitHub keeps its historical path, Gitea/Rithub uses /forge
+// Forge webhooks routes — GitHub keeps its historical path, the engine/Rithub uses /forge
 app.use('/api/v1/github/webhooks', githubWebhookRoutes);
 app.use('/api/v1/forge/webhooks', githubWebhookRoutes);
-// Per-user forge connections (GitHub OAuth + Gitea/Rithub tokens)
+// Per-user forge connections (GitHub OAuth + the engine/Rithub tokens)
 app.use('/api/v1/forges', forgeRoutes);
 // "Move from GitHub" — username/token preview + migrate-to-Rithub with live progress
 app.use('/api/v1/github-import', githubImportRoutes);
-// Forge-agnostic activity feed (GitHub polled + Gitea webhook-pushed, merged)
+// Forge-agnostic activity feed (GitHub polled + the engine webhook-pushed, merged)
 app.use('/api/v1/forge-activity', forgeActivityRoutes);
 
 // Comment actions routes (like, edit, delete)

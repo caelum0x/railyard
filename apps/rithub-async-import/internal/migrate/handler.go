@@ -11,16 +11,16 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/caelum0x/railyard/apps/rithub-async-import/internal/giteaclient"
+	"github.com/caelum0x/railyard/apps/rithub-async-import/internal/ritclient"
 	"github.com/caelum0x/railyard/apps/rithub-async-import/internal/jobs"
 )
 
-// RepoCreator is the subset of giteaclient.Client the async path needs.
+// RepoCreator is the subset of ritclient.Client the async path needs.
 // Kept as a small interface at the point of use so tests can supply a
 // fake without touching the real network.
 type RepoCreator interface {
-	AuthenticatedUser(ctx context.Context, token string) (*giteaclient.User, error)
-	CreateEmptyRepo(ctx context.Context, token, owner string, opts giteaclient.CreateRepoOptions, isOrg bool) (*giteaclient.Repo, error)
+	AuthenticatedUser(ctx context.Context, token string) (*ritclient.User, error)
+	CreateEmptyRepo(ctx context.Context, token, owner string, opts ritclient.CreateRepoOptions, isOrg bool) (*ritclient.Repo, error)
 	UpdateRepoDescription(ctx context.Context, token, owner, name, description string) error
 }
 
@@ -112,7 +112,7 @@ func (h *Handler) ServeMigrate(w http.ResponseWriter, r *http.Request) {
 
 	description := req.Description
 	marked := "[migrating] " + description
-	repo, err := h.Upstream.CreateEmptyRepo(ctx, token, owner, giteaclient.CreateRepoOptions{
+	repo, err := h.Upstream.CreateEmptyRepo(ctx, token, owner, ritclient.CreateRepoOptions{
 		Name:        req.RepoName,
 		Description: marked,
 		Private:     req.Private,
@@ -201,7 +201,7 @@ func (h *Handler) proxySync(w http.ResponseWriter, r *http.Request, body []byte)
 }
 
 func relayUpstreamError(w http.ResponseWriter, err error) {
-	var apiErr *giteaclient.APIError
+	var apiErr *ritclient.APIError
 	if errors.As(err, &apiErr) {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(apiErr.Status)

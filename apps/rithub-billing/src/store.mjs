@@ -1,5 +1,5 @@
 // Admin-visible entitlement record. Real quota/rate-limit enforcement on
-// Gitea/MCP isn't wired yet (RIT-MON ships checkout + webhook + this record
+// the engine integration/MCP isn't wired yet (RIT-MON ships checkout + webhook + this record
 // honestly, per the lane's own fallback instruction) -- this file is the
 // source of truth for "who has paid" until that lands.
 

@@ -28,7 +28,7 @@ interface RepositorySocialCardProps {
   topics?: string[];
   isFollowed?: boolean;
   followersCount?: number;
-  /** Which forge this repo lives on — 'github' (default) or 'gitea' (Rithub). */
+  /** Which forge this repo lives on — 'github' (default) or 'gitea' (Rithub; the literal value stays 'gitea' — see ritgram backend ARCHITECTURE.md). */
   forge?: string;
 }
 

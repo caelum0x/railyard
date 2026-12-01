@@ -35,7 +35,7 @@ import http from "node:http";
 import { tryParseReceivePackHeader, encodePktLine, FLUSH_PKT, isAllZero, buildReceivePackResult } from "../src/pktLine.mjs";
 import { agentMarkFor } from "../src/agentLedger.mjs";
 import { createPendingApproval, confirmPendingPush } from "../src/approvalsClient.mjs";
-import { repoDefaultBranch, protectedBranches } from "../src/giteaInfo.mjs";
+import { repoDefaultBranch, protectedBranches } from "../src/ritInfo.mjs";
 
 const PORT = Number(process.env.PORT || 3363);
 const UPSTREAM_HOST = process.env.RITHUB_UPSTREAM_HOST || "127.0.0.1";

@@ -46,7 +46,7 @@ interface ActivityData {
 
 /**
  * Process incoming GitHub webhook event (raw GitHub payload). Unchanged entry
- * point for GitHub deliveries; Gitea deliveries come in via processForgeEvent.
+ * point for GitHub deliveries; the engine deliveries come in via processForgeEvent.
  */
 export async function processGitHubEvent(
   event: string,
@@ -58,8 +58,8 @@ export async function processGitHubEvent(
 }
 
 /**
- * Process one normalized forge event (GitHub or Gitea). GitHub keeps its raw
- * payload so behavior is byte-identical to processGitHubEvent; Gitea payloads
+ * Process one normalized forge event (GitHub or the engine). GitHub keeps its raw
+ * payload so behavior is byte-identical to processGitHubEvent; the engine payloads
  * are bridged into the same shape by toGitHubCompatPayload.
  */
 export async function processForgeEvent(normalized: ForgeWebhookEvent, repositoryId: string): Promise<void> {
@@ -370,7 +370,7 @@ async function notifyFollowers(
   }
 }
 
-const FORGE_LABEL: Record<ForgeKind, string> = { github: 'GitHub', gitea: 'Gitea' };
+const FORGE_LABEL: Record<ForgeKind, string> = { github: 'GitHub', gitea: 'Rithub' };
 
 /** Public URL the forge should deliver to. GitHub keeps its historical path. */
 function incomingWebhookUrl(forge: ForgeKind): string {
@@ -381,7 +381,7 @@ function incomingWebhookUrl(forge: ForgeKind): string {
 }
 
 /**
- * Register a webhook on the repository's forge (GitHub or Gitea).
+ * Register a webhook on the repository's forge (GitHub or the engine).
  * The forge defaults to whatever the stored Repository row says.
  */
 export async function registerWebhook(

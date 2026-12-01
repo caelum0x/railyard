@@ -1,8 +1,8 @@
 "use client";
 // Rithub self-serve provisioning (backlog item 4): one button on the public
-// /rithub landing page creates a dedicated Gitea org + first repo for the
+// /rithub landing page creates a dedicated Rithub org + first repo for the
 // signed-in Console session, then shows the clone command -- no separate
-// native Gitea signup.
+// native signup.
 
 import { useState } from "react";
 import { CopyIcon, GitRepoIcon } from "./Icons.tsx";

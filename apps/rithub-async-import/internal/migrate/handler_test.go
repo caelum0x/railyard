@@ -10,23 +10,23 @@ import (
 	"testing"
 	"time"
 
-	"github.com/caelum0x/railyard/apps/rithub-async-import/internal/giteaclient"
+	"github.com/caelum0x/railyard/apps/rithub-async-import/internal/ritclient"
 	"github.com/caelum0x/railyard/apps/rithub-async-import/internal/jobs"
 )
 
 // fakeUpstream is a RepoCreator test double — no network, fully scripted.
 type fakeUpstream struct {
-	authUser     func(ctx context.Context, token string) (*giteaclient.User, error)
-	createRepo   func(ctx context.Context, token, owner string, opts giteaclient.CreateRepoOptions, isOrg bool) (*giteaclient.Repo, error)
+	authUser     func(ctx context.Context, token string) (*ritclient.User, error)
+	createRepo   func(ctx context.Context, token, owner string, opts ritclient.CreateRepoOptions, isOrg bool) (*ritclient.Repo, error)
 	updateDesc   func(ctx context.Context, token, owner, name, description string) error
 	updateCalled bool
 }
 
-func (f *fakeUpstream) AuthenticatedUser(ctx context.Context, token string) (*giteaclient.User, error) {
+func (f *fakeUpstream) AuthenticatedUser(ctx context.Context, token string) (*ritclient.User, error) {
 	return f.authUser(ctx, token)
 }
 
-func (f *fakeUpstream) CreateEmptyRepo(ctx context.Context, token, owner string, opts giteaclient.CreateRepoOptions, isOrg bool) (*giteaclient.Repo, error) {
+func (f *fakeUpstream) CreateEmptyRepo(ctx context.Context, token, owner string, opts ritclient.CreateRepoOptions, isOrg bool) (*ritclient.Repo, error) {
 	return f.createRepo(ctx, token, owner, opts, isOrg)
 }
 
@@ -84,13 +84,13 @@ func TestServeMigrate_SyncPassthrough_DefaultsForwardUnchanged(t *testing.T) {
 func TestServeMigrate_Async_HappyPath(t *testing.T) {
 	store := newTestStore(t)
 	upstream := &fakeUpstream{
-		authUser: func(ctx context.Context, token string) (*giteaclient.User, error) {
+		authUser: func(ctx context.Context, token string) (*ritclient.User, error) {
 			if token != "caller-token" {
 				t.Fatalf("AuthenticatedUser got token %q", token)
 			}
-			return &giteaclient.User{Login: "caelum0x"}, nil
+			return &ritclient.User{Login: "caelum0x"}, nil
 		},
-		createRepo: func(ctx context.Context, token, owner string, opts giteaclient.CreateRepoOptions, isOrg bool) (*giteaclient.Repo, error) {
+		createRepo: func(ctx context.Context, token, owner string, opts ritclient.CreateRepoOptions, isOrg bool) (*ritclient.Repo, error) {
 			if isOrg {
 				t.Fatalf("expected a user repo, not org")
 			}
@@ -100,7 +100,7 @@ func TestServeMigrate_Async_HappyPath(t *testing.T) {
 			if opts.Description != "[migrating] " {
 				t.Fatalf("description marker = %q", opts.Description)
 			}
-			return &giteaclient.Repo{FullName: owner + "/" + opts.Name, HTMLURL: "https://rithub.dev/" + owner + "/" + opts.Name}, nil
+			return &ritclient.Repo{FullName: owner + "/" + opts.Name, HTMLURL: "https://rithub.dev/" + owner + "/" + opts.Name}, nil
 		},
 	}
 
@@ -193,8 +193,8 @@ func TestServeMigrate_Async_RelaysUpstreamAuthFailure(t *testing.T) {
 	h := &Handler{
 		Store: newTestStore(t),
 		Upstream: &fakeUpstream{
-			authUser: func(ctx context.Context, token string) (*giteaclient.User, error) {
-				return nil, &giteaclient.APIError{Status: http.StatusUnauthorized, Body: []byte(`{"message":"bad credentials"}`)}
+			authUser: func(ctx context.Context, token string) (*ritclient.User, error) {
+				return nil, &ritclient.APIError{Status: http.StatusUnauthorized, Body: []byte(`{"message":"bad credentials"}`)}
 			},
 		},
 	}

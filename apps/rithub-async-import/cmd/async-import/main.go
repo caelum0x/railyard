@@ -1,5 +1,5 @@
 // Command async-import runs the Rithub async-import sidecar: a drop-in
-// POST /api/v1/repos/migrate that behaves exactly like upstream Gitea's
+// POST /api/v1/repos/migrate that behaves exactly like upstream Rithub's
 // own endpoint unless a caller opts into async:true, in which case it
 // creates the destination repo immediately, returns 202 with a status
 // URL, and runs the actual clone+push in the background — so a caller
@@ -22,7 +22,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/caelum0x/railyard/apps/rithub-async-import/internal/giteaclient"
+	"github.com/caelum0x/railyard/apps/rithub-async-import/internal/ritclient"
 	"github.com/caelum0x/railyard/apps/rithub-async-import/internal/jobs"
 	"github.com/caelum0x/railyard/apps/rithub-async-import/internal/migrate"
 )
@@ -31,11 +31,13 @@ func main() {
 	logger := log.New(os.Stderr, "async-import: ", log.LstdFlags)
 
 	listenAddr := envOr("ASYNC_IMPORT_LISTEN_ADDR", ":3360")
-	// GITEA_API_BASE must be the engine's own loopback address (e.g.
+	// RIT_API_BASE must be the engine's own loopback address (e.g.
 	// http://127.0.0.1:3350 on railyard-box), never rithub.dev — the
 	// whole point of this service is to keep Cloudflare's edge off the
-	// request path for the slow part of a migration.
-	giteaBase := envOr("GITEA_API_BASE", "http://127.0.0.1:3350")
+	// request path for the slow part of a migration. GITEA_API_BASE is
+	// read as a fallback only, so an unrotated systemd/pm2 env file keeps
+	// working until it's renamed on the box.
+	ritBase := envOr("RIT_API_BASE", envOr("GITEA_API_BASE", "http://127.0.0.1:3350"))
 	jobsPath := envOr("ASYNC_IMPORT_JOBS_FILE", filepath.Join(os.TempDir(), "rithub-async-import-jobs.json"))
 
 	store, err := jobs.NewStore(jobsPath)
@@ -43,14 +45,14 @@ func main() {
 		logger.Fatalf("opening job store: %v", err)
 	}
 
-	client := giteaclient.New(giteaBase, &http.Client{Timeout: 30 * time.Second})
+	client := ritclient.New(ritBase, &http.Client{Timeout: 30 * time.Second})
 
-	runner := &migrate.Runner{Store: store, Upstream: client, UpstreamBase: giteaBase}
+	runner := &migrate.Runner{Store: store, Upstream: client, UpstreamBase: ritBase}
 
 	handler := &migrate.Handler{
 		Upstream:     client,
 		Store:        store,
-		UpstreamBase: giteaBase,
+		UpstreamBase: ritBase,
 		HTTPClient:   &http.Client{Timeout: 10 * time.Minute}, // sync-passthrough path only
 		Worker:       runner.Run,
 		Logger:       logger,
@@ -71,7 +73,7 @@ func main() {
 	}
 
 	go func() {
-		logger.Printf("listening on %s, upstream gitea at %s, jobs file %s", listenAddr, giteaBase, jobsPath)
+		logger.Printf("listening on %s, upstream Rithub at %s, jobs file %s", listenAddr, ritBase, jobsPath)
 		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 			logger.Fatalf("serve: %v", err)
 		}

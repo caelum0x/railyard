@@ -1,5 +1,5 @@
 // Thin admin client over Rithub's own REST API (the engine behind
-// rithub.dev), using one shared admin-scope token plus Gitea's documented
+// rithub.dev), using one shared admin-scope token plus the engine's documented
 // `sudo` query parameter to act as the signed-in user whose request this
 // service is handling. `sudo` is the same impersonation mechanism
 // apps/rithub-mcp already relies on (see its own RITHUB_ADMIN_TOKEN
@@ -8,7 +8,7 @@
 // caelum0x's own identity, not the admin's.
 //
 // This service never asks a user for a Rithub token -- only their own
-// signed-in browser session (via giteaSession.mjs) and, separately, a
+// signed-in browser session (via ritSession.mjs) and, separately, a
 // GitHub token for the one external system being mirrored to.
 
 export class RithubAdminError extends Error {

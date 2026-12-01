@@ -21,7 +21,7 @@ interface TrendingRepository {
    * than crashing the row (pre-existing contract gap, not forge-related).
    */
   starsToday?: number;
-  /** Which forge this repo lives on — 'github' (default) or 'gitea' (Rithub). */
+  /** Which forge this repo lives on — 'github' (default) or 'gitea' (Rithub; the literal value stays 'gitea' — see ritgram backend ARCHITECTURE.md). */
   forge?: string;
 }
 

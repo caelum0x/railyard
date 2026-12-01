@@ -17,18 +17,18 @@
   (same-origin, same cache-busted versions) and reuse the real nav/footer
   markup byte-for-byte (captured from a live signed-in session this pass),
   so header, fonts, colours, spacing and buttons are identical to the rest
-  of the site. No Gitea template/route change needed -- this page is
+  of the site. No engine template/route change needed -- this page is
   still served by the standalone rithub-outage-protect pm2 service behind
   Caddy's /protect* handle, it just now shares the engine's own CSS/asset
   files instead of inventing its own.
   This standalone page intentionally does NOT load /assets/js/index.js
-  (Gitea's full frontend bundle expects a page-specific inline config
+  (the engine's full frontend bundle expects a page-specific inline config
   object this page doesn't have). The two ".ui.dropdown" menus below (New.../
   avatar) use a tiny inline script + the same CSS hover-fallback rule
-  Gitea's own <noscript> block already ships, so they open on hover/tap
+  the engine's own <noscript> block already ships, so they open on hover/tap
   without that bundle. Sign out is a real <form method=post> with a CSRF
-  token forwarded from the user's live session (see giteaSession.mjs
-  resolveSignedInSession) instead of Gitea's JS-driven link-action, so it
+  token forwarded from the user's live session (see ritSession.mjs
+  resolveSignedInSession) instead of the engine's JS-driven link-action, so it
   works with zero extra JS.
 -->
 <link rel="stylesheet" href="/assets/css/index.css?v=1.23.8">

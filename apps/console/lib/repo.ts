@@ -62,8 +62,8 @@ export interface Repo {
   /** Marks a live token used; returns it, or null when unknown, used or expired. */
   consumeConnectToken(hash: string, at: string): Promise<ConnectToken | null>;
   // Rithub self-serve provisioning (backlog item 4, migration 0014).
-  /** Records the Gitea user/org/repo provisioned for this org; idempotent, last write wins. */
-  setOrgGitea(orgId: string, input: { username: string; orgSlug: string; repoUrl: string }): Promise<Org | null>;
+  /** Records the Rithub user/org/repo provisioned for this org; idempotent, last write wins. */
+  setOrgRit(orgId: string, input: { username: string; orgSlug: string; repoUrl: string }): Promise<Org | null>;
   // OIDC provider (backlog item 5, migration 0013).
   createOidcCode(code: Omit<OidcCode, "created_at" | "consumed_at">): Promise<void>;
   /** Marks a live code consumed once; returns it, or null when unknown, already consumed or expired. */
@@ -282,7 +282,7 @@ export class MemoryRepo implements Repo {
     this.connectTokens = this.connectTokens.map((x) => (x === t ? used : x));
     return clone(used);
   }
-  async setOrgGitea(orgId: string, input: { username: string; orgSlug: string; repoUrl: string }) {
+  async setOrgRit(orgId: string, input: { username: string; orgSlug: string; repoUrl: string }) {
     const org = this.orgs.get(orgId);
     if (!org) return null;
     const next: Org = { ...org, gitea_username: input.username, gitea_org_slug: input.orgSlug, gitea_repo_url: input.repoUrl };

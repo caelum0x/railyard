@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Rithub Pro checkout + Dodo Payments webhook (RIT-MON).
 // Served behind Caddy at https://rithub.dev/billing/* (handled before the
-// Gitea catch-all reverse_proxy, same pattern as /mcp* and /agent-tokens*).
+// the engine catch-all reverse_proxy, same pattern as /mcp* and /agent-tokens*).
 // Zero npm dependencies -- plain node:http, matching the rithub-mcp style
 // already deployed on this box.
 
@@ -15,7 +15,7 @@ import {
   listEntitlements,
 } from "../src/store.mjs";
 import { getProStatus, listProUsers } from "../src/proStatus.mjs";
-import { resolveSignedInLogin } from "../src/giteaSession.mjs";
+import { resolveSignedInLogin } from "../src/ritSession.mjs";
 
 const PORT = Number(process.env.PORT || 3353);
 const PUBLIC_BASE = process.env.RITHUB_BILLING_PUBLIC_BASE || "https://rithub.dev";

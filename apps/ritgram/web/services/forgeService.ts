@@ -30,7 +30,7 @@ export interface ForgeListResult {
   available: ForgeAvailability[]
 }
 
-export interface GiteaProfile {
+export interface RitProfile {
   id: string
   login: string
   avatarUrl?: string
@@ -53,28 +53,28 @@ export interface ForgeRepo {
 }
 
 export const forgeService = {
-  /** All of the current user's forge connections (GitHub + Gitea/Rithub). */
+  /** All of the current user's forge connections (GitHub + Rithub). */
   list: async (): Promise<ForgeListResult> => {
     const { data } = await api.get('/forges')
     return data.data
   },
 
   /**
-   * Connect a Rithub (Gitea) account with a personal access token. The server
+   * Connect a Rithub account with a personal access token. The server
    * verifies the token against the instance's `/api/v1/user` before storing it.
    */
-  connectGitea: async (
+  connectRit: async (
     token: string,
     baseUrl?: string,
-  ): Promise<{ connection: ForgeConnection; profile: GiteaProfile }> => {
-    const { data } = await api.post('/forges/gitea/connect', {
+  ): Promise<{ connection: ForgeConnection; profile: RitProfile }> => {
+    const { data } = await api.post('/forges/rit/connect', {
       token,
       ...(baseUrl ? { baseUrl } : {}),
     })
     return data.data
   },
 
-  /** Disconnect a forge (GitHub or Rithub/Gitea) for the current user. */
+  /** Disconnect a forge (GitHub or Rithub) for the current user. */
   disconnect: async (forge: ForgeKind): Promise<void> => {
     await api.delete(`/forges/${forge}`)
   },

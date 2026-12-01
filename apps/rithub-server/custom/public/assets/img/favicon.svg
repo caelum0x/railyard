@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Rithub mark — 2026-11-17 redesign, revision 3.
+
+  Revision 1 ("bold white R in a flat blue rounded square") read as a
+  letter-only lettermark and, with Apple-blue + centered-white-glyph, as a
+  reskin of Facebook's icon.
+
+  Revision 2 (three-node branch graph / fork-and-merge "Y") fixed the
+  letterform problem on paper but failed in practice on three counts: at
+  true 16px the three circles + two thin limbs lost their gaps and fused
+  into a soft indistinct blob (no shape survived, not even a bad one); the
+  remaining silhouette still read as a blocky letter "Y" at a glance; and
+  "colored rounded square + one centered white glyph that reads as a
+  single capital letter" is exactly Yammer's old icon formula in the same
+  blue family, plus the three-node branch/fork glyph itself is an overused
+  generic shape already used by many other dev tools (Sourcetree,
+  GitKraken, etc.) — not something Rithub can own.
+
+  Revision 3: two offset filled rounded blocks, one large, one smaller,
+  overlapping so they read as ONE fused silhouette — a repo (the big
+  block) handing off into Rithub (the smaller block stepping out of it).
+  This is deliberately NOT figurative (no branch nodes, no letterform, no
+  arrow, no checkmark, no chat bubble, no phone/receiver silhouette — all
+  tested and rejected as either cliché or accidentally representational)
+  and deliberately NOT a thin-stroke construction: it is built from two
+  large convex rounded rectangles with a generous fused overlap and no
+  internal holes or sub-pixel gaps, so there is nothing fine to lose when
+  it is rendered small. At 16/32/60px it renders as the same two-block
+  silhouette as at 1024px — never a blur, never a different shape. One
+  accent (#1D1D1F), flat fill, no gradient, no emoji, no letterform, no
+  octocat, no Google "G", no chat-bubble, no WhatsApp/Omegle silhouette.
+
+  Exported directly from this vector at each target pixel size via
+  export_icons.sh (rsvg-convert -w <N> -h <N>), never by downscaling a
+  larger bitmap. Grid: 48x48.
+-->
+<svg width="48" height="48" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Rithub">
+  <title>Rithub</title>
+  <rect width="48" height="48" rx="11" fill="#1D1D1F"/>
+  <g fill="#FFFFFF">
+    <rect x="9" y="9" width="19" height="19" rx="6"/>
+    <rect x="22" y="22" width="15" height="15" rx="4.5"/>
+  </g>
+</svg>

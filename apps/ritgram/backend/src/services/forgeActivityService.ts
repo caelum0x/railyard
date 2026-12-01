@@ -15,7 +15,7 @@ import { GitHubEventType } from '@prisma/client';
  * Forge-agnostic activity feed.
  *
  *   GitHub  → polled through the user's GitHub credential (Events API)
- *   Gitea   → pushed by webhooks into RepositoryActivity (forge = 'gitea'),
+ *   the engine   → pushed by webhooks into RepositoryActivity (forge = 'gitea'),
  *             plus polled through /activities/feeds when the user connected Rithub
  *
  * Everything is merged into ForgeActivityItem[] sorted newest-first, de-duplicated
@@ -219,7 +219,7 @@ export async function getMergedForgeFeed(userId: string, options: MergedForgeFee
   const jobs: Promise<{ items: ForgeActivityItem[]; report: FeedSourceReport } | null>[] = [];
   for (const forge of forges) {
     // GitHub: polled only (its webhook rows would duplicate the Events API).
-    // Gitea: webhook rows always; polled too when the user connected Rithub.
+    // the engine: webhook rows always; polled too when the user connected Rithub.
     jobs.push(polledSource(userId, forge, Math.max(perPage, 30)));
     if (forge !== 'github') jobs.push(webhookSource(userId, forge));
   }
@@ -308,7 +308,7 @@ export async function getUserForgeActivity(
 
 // ---------------------------------------------------------------------------
 // Public, sitewide activity — real new repos + real repo events from public
-// Rithub (Gitea) repos, with no viewer, no auth, no follow graph required.
+// Rithub repos, with no viewer, no auth, no follow graph required.
 // Built 2026-11-30 (RIT-RET) to fill the main feed for a brand-new signup who
 // follows no one yet: every other source in this file (`getMergedForgeFeed`,
 // `webhookSource`) returns nothing for that user, so the feed was empty on

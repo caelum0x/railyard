@@ -17,7 +17,7 @@ function resolveForge(req: AuthRequest): ForgeKind {
 /**
  * Forge-aware "does this user own this repository" check (plan §5.4).
  * Previously every ownership gate here only checked `User.githubUsername`,
- * so a user connected only to Rithub (Gitea) could never own/manage their
+ * so a user connected only to Rithub could never own/manage their
  * own Rithub repos through these endpoints. An explicit claim
  * (`Repository.claimedBy`) always wins; otherwise the check compares the
  * repo's `owner` against the user's login on *that repo's own forge* —

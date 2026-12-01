@@ -19,10 +19,10 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { resolveSignedInSession } from "../src/giteaSession.mjs";
+import { resolveSignedInSession } from "../src/ritSession.mjs";
 import { normalizeUserCode } from "../src/userCode.mjs";
 import { newVerifier, challengeFor } from "../src/pkce.mjs";
-import { buildAuthorizeUrl, exchangeCode, isConfigured, GRANTED_SCOPE } from "../src/giteaOAuth.mjs";
+import { buildAuthorizeUrl, exchangeCode, isConfigured, GRANTED_SCOPE } from "../src/ritOAuth.mjs";
 import * as store from "../src/store.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));

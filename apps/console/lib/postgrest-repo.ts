@@ -54,7 +54,7 @@ export class PostgrestRepo implements Repo {
   async getOrg(orgId: string) {
     return this.one<Org>(`orgs?id=eq.${encodeURIComponent(orgId)}`);
   }
-  async setOrgGitea(orgId: string, input: { username: string; orgSlug: string; repoUrl: string }) {
+  async setOrgRit(orgId: string, input: { username: string; orgSlug: string; repoUrl: string }) {
     const { rows } = await this.req<Org>(
       "PATCH",
       `orgs?id=eq.${encodeURIComponent(orgId)}`,

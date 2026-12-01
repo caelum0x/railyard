@@ -64,7 +64,7 @@ export default function RegisterPage() {
   }
 
   const githubClientId = process.env.NEXT_PUBLIC_GITHUB_CLIENT_ID
-  const rithubClientId = process.env.NEXT_PUBLIC_GITEA_CLIENT_ID
+  const rithubClientId = process.env.NEXT_PUBLIC_RIT_CLIENT_ID
   const rithubBaseUrl = RITHUB_ENGINE_URL
 
   const handleGitHubLogin = () => {

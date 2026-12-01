@@ -1,12 +1,12 @@
 import { GitHubForgeAdapter } from './GitHubForgeAdapter';
-import { GiteaForgeAdapter } from './GiteaForgeAdapter';
+import { RitForgeAdapter } from './RitForgeAdapter';
 import { ForgeAdapter, ForgeAdapterOptions, ForgeKind } from './types';
 import { getForgeCredential } from '../services/forgeConnectionService';
 
 export * from './types';
 export { GitHubForgeAdapter } from './GitHubForgeAdapter';
-export { GiteaForgeAdapter } from './GiteaForgeAdapter';
-export type { GiteaMigrateOptions, GiteaMigrateResult } from './GiteaForgeAdapter';
+export { RitForgeAdapter } from './RitForgeAdapter';
+export type { RitMigrateOptions, RitMigrateResult } from './RitForgeAdapter';
 
 /** Build an adapter for a forge, optionally bound to a per-user token. */
 export function createForgeAdapter(options: ForgeAdapterOptions): ForgeAdapter {
@@ -14,7 +14,7 @@ export function createForgeAdapter(options: ForgeAdapterOptions): ForgeAdapter {
     case 'github':
       return new GitHubForgeAdapter(options.token);
     case 'gitea':
-      return new GiteaForgeAdapter(options.token, options.baseUrl);
+      return new RitForgeAdapter(options.token, options.baseUrl);
     default: {
       const never: never = options.forge;
       throw new Error(`Unsupported forge: ${String(never)}`);

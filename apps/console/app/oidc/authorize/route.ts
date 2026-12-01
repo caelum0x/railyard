@@ -1,4 +1,4 @@
-// GET /oidc/authorize (backlog item 5): the authorization endpoint Gitea's
+// GET /oidc/authorize (backlog item 5): the authorization endpoint the engine's
 // `openidConnect` auth source redirects a user to. Requires an active
 // Console session; if there is none, detours through sign-in and comes
 // straight back here (lib/session.ts OIDC_RETURN_COOKIE) before issuing the

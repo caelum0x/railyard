@@ -8,14 +8,14 @@ import { ForgeWebhookEnvelope } from './types';
  *
  * GitHub  — X-GitHub-Event, X-GitHub-Delivery, X-Hub-Signature-256: "sha256=<hex>"
  *
- * Gitea 1.23 (services/webhook/deliver.go, release/v1.23 branch):
+ * the engine 1.23 (services/webhook/deliver.go, release/v1.23 branch):
  *   X-Gitea-Delivery, X-Gitea-Event, X-Gitea-Event-Type,
  *   X-Gitea-Signature: "<hex>"            <- raw hex, NO "sha256=" prefix
  *   plus compat copies: X-Gogs-*, X-Hub-Signature ("sha1=<hex>"),
  *   X-Hub-Signature-256 ("sha256=<hex>"), X-GitHub-Delivery/Event/Event-Type.
  *
- * Because Gitea ALSO sends X-GitHub-* headers, Gitea must be detected first.
- * The HMAC is over the exact request bytes; Gitea pretty-prints its JSON
+ * Because the engine ALSO sends X-GitHub-* headers, the engine must be detected first.
+ * The HMAC is over the exact request bytes; the engine pretty-prints its JSON
  * (json.MarshalIndent) so re-serialising req.body would never match — callers
  * must hand us the raw body buffer.
  */
@@ -45,13 +45,13 @@ export function readEnvelope(headers: IncomingHttpHeaders): ForgeWebhookEnvelope
     const event = header(headers, 'x-gitea-event') ?? header(headers, 'x-gogs-event');
     const deliveryId = header(headers, 'x-gitea-delivery') ?? header(headers, 'x-gogs-delivery');
     const eventType = header(headers, 'x-gitea-event-type') ?? header(headers, 'x-gogs-event-type');
-    // Prefer Gitea's own header; fall back to the GitHub-compat one it also sends.
-    const giteaSig = header(headers, 'x-gitea-signature') ?? header(headers, 'x-gogs-signature');
+    // Prefer the engine's own header; fall back to the GitHub-compat one it also sends.
+    const ritSig = header(headers, 'x-gitea-signature') ?? header(headers, 'x-gogs-signature');
     const compatSig = header(headers, 'x-hub-signature-256');
-    const signatureHeader = giteaSig ? 'x-gitea-signature' : compatSig ? 'x-hub-signature-256' : '';
-    const rawSig = giteaSig ?? compatSig;
+    const signatureHeader = ritSig ? 'x-gitea-signature' : compatSig ? 'x-hub-signature-256' : '';
+    const rawSig = ritSig ?? compatSig;
     if (!event || !deliveryId || !rawSig) {
-      return { error: 'Missing required Gitea webhook headers (X-Gitea-Event, X-Gitea-Delivery, X-Gitea-Signature)' };
+      return { error: 'Missing required the engine webhook headers (X-Gitea-Event, X-Gitea-Delivery, X-Gitea-Signature)' };
     }
     return { forge, event, eventType, deliveryId, signatureHex: stripPrefix(rawSig), signatureHeader };
   }

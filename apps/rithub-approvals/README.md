@@ -52,7 +52,7 @@ approving human's token.
   owner/repo fields, no token field, anywhere on the page.
 - `GET /approvals/oauth/start` / `GET /approvals/oauth/callback` -- the
   one-time OAuth2 (PKCE, same real "Rit CLI" app `rit login` uses) round
-  trip behind the page above (`src/giteaOAuth.mjs`, `src/pkce.mjs`). The
+  trip behind the page above (`src/ritOAuth.mjs`, `src/pkce.mjs`). The
   resulting token is stored encrypted at rest, keyed by login
   (`src/oauthTokenStore.mjs`) -- never sent to or stored in the browser.
 - `GET /approvals/api/mine` / `POST /approvals/api/mine/:id/approve|deny`

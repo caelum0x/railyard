@@ -121,7 +121,7 @@ func (r *Runner) Run(ctx context.Context, job jobs.Job, req Request, token strin
 }
 
 // basicAuthHeader builds a "Basic <base64>" Authorization header value.
-// Gitea (and GitHub/GitLab) all accept a personal-access-token-as-
+// Rithub (and GitHub/GitLab) all accept a personal-access-token-as-
 // password Basic auth for git-over-HTTP, so a bare token (username/
 // password both empty, token set) is handled by using token as the
 // password with a placeholder username — exactly how `git clone
@@ -216,15 +216,15 @@ func (g realGitOps) Clone(ctx context.Context, cloneAddr, destDir, authHeader st
 // `git push --mirror`. Live-verified 2026-11-30: a real GitHub repo's
 // mirror clone (`git clone --mirror`) also fetches GitHub's own
 // `refs/pull/N/head` and `refs/pull/N/merge` refs (every repo that has
-// ever had a pull request carries these), and Gitea's own receive-pack
+// ever had a pull request carries these), and Rithub's own receive-pack
 // hook unconditionally rejects external pushes to `refs/pull/*` (it is a
-// namespace Gitea's own code generates and protects internally) --
+// namespace Rithub's own code generates and protects internally) --
 // `--mirror` tries to push every fetched ref including those, so it
 // exits non-zero ("hook declined") even when every real branch and tag
 // landed successfully, which made the job wrongly report `failed` for
 // what is, for a real end user, a fully successful import. Scoping the
 // refspec to heads/tags only means git never even attempts the refs
-// Gitea would reject, so a repo with PR history (the common case, not
+// Rithub would reject, so a repo with PR history (the common case, not
 // the exception) imports cleanly.
 func (g realGitOps) PushMirror(ctx context.Context, repoDir, targetURL, authHeader string) error {
 	return g.run(ctx, authHeader, "-C", repoDir, "push", "--prune", targetURL,

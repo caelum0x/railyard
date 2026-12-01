@@ -12,7 +12,7 @@ import { registerWebhookValidator, ownerRepoParamsValidator } from '../validator
 
 const router = Router();
 
-// Incoming webhook from GitHub or Gitea (HMAC signature verification, no user auth).
+// Incoming webhook from GitHub or the engine (HMAC signature verification, no user auth).
 // Mounted at both /api/v1/github/webhooks and /api/v1/forge/webhooks; index.ts keeps
 // the body raw on the /incoming paths so the signature covers the exact bytes.
 router.post('/incoming', verifyForgeWebhook, handleWebhook);

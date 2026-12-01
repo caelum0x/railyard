@@ -1,0 +1,47 @@
+{{/*
+  Rithub override of Gitea's templates/repo/migrate/migrate.tmpl (upstream
+  v1.23.8, verified byte-identical to the pinned image before this edit).
+  Upstream renders each migrate-source card's header as `{{.Title}}`, which
+  calls structs.GitServiceType.Title() — a hardcoded Go string ("Gitea" for
+  the gitea.com-compatible source) that cannot be changed via locale
+  overrides (see custom/options/locale/locale_en-US.ini, which fixes the
+  adjacent description text but not this literal). Only change: the
+  "gitea" service card's visible header text is swapped for a neutral
+  label so no "Gitea" string reaches a logged-in Rithub page
+  (plans/railyard.md, 2026-11-18 PH-visitor QA finding #1). Every other
+  card (GitHub/GitLab/Gogs/OneDev/GitBucket/Codebase/CodeCommit/Git) is
+  untouched — those are real third-party product names, not our own
+  underlying engine.
+*/}}
+{{template "base/head" .}}
+<div role="main" aria-label="{{.Title}}" class="page-content repository new migrate">
+	<div class="ui middle very relaxed page grid">
+		<div class="column">
+			{{template "repo/migrate/helper" .}}
+			<div class="ui cards migrate-entries">
+				{{range .Services}}
+					<a class="ui card migrate-entry tw-flex tw-items-center" href="{{AppSubUrl}}/repo/migrate?service_type={{.}}&org={{$.Org}}&mirror={{$.Mirror}}">
+						{{if eq .Name "github"}}
+							{{svg "octicon-mark-github" 184 "tw-p-4"}}
+						{{else if eq .Name "gitlab"}}
+							{{svg "gitea-gitlab" 184 "tw-p-4"}}
+						{{else if eq .Name "gitbucket"}}
+							{{svg "gitea-gitbucket" 184 "tw-p-4"}}
+						{{else}}
+							{{svg (printf "gitea-%s" .Name) 184}}
+						{{end}}
+						<div class="content">
+							<div class="header tw-text-center">
+								{{if eq .Name "gitea"}}Other Git Instance{{else}}{{.Title}}{{end}}
+							</div>
+							<div class="description tw-text-center">
+								{{ctx.Locale.Tr (printf "repo.migrate.%s.description" .Name)}}
+							</div>
+						</div>
+					</a>
+				{{end}}
+			</div>
+		</div>
+	</div>
+</div>
+{{template "base/footer" .}}

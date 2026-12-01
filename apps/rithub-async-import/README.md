@@ -49,7 +49,7 @@ and adds one optional field, `async: true`, to the same
   which this service deliberately is not — see "Why not a real engine
   fork" below).
 - **`mirror: true` (continuous sync) is rejected under `async`** for the
-  same reason: Gitea's mirror repos are a real repo *type*
+  same reason: the engine's mirror repos are a real repo *type*
   (`repo.IsMirror`, its own sync scheduler) that a plain
   `git push --mirror` into a normal repo does not set up. Use the sync
   endpoint for mirrors.
@@ -104,7 +104,7 @@ metadata, missing auth, upstream auth failure), and the background
 `go test`).
 
 A full local run against the **real** `git` binary (no mocks for the git
-calls) was also done by hand: a throwaway fake-Gitea HTTP stand-in
+calls) was also done by hand: a throwaway fake-engine HTTP stand-in
 (`git init --bare`s a real local repo instead of calling the real engine,
 since no `railyard-box` engine is reachable from this sandbox) plus the
 real compiled `async-import` binary, driven over real HTTP with `curl`.
@@ -120,7 +120,7 @@ relayed verbatim.
 ## Running it
 
 ```sh
-GITEA_API_BASE=http://127.0.0.1:3350 \   # the real engine's own loopback port — never rithub.dev
+RIT_API_BASE=http://127.0.0.1:3350 \   # the real engine's own loopback port — never rithub.dev (GITEA_API_BASE still read as a fallback)
 ASYNC_IMPORT_LISTEN_ADDR=:3360 \
 ASYNC_IMPORT_JOBS_FILE=/var/lib/rithub-async-import/jobs.json \
   go run ./cmd/async-import
@@ -134,7 +134,7 @@ To actually take over `/api/v1/repos/migrate` for public traffic:
    every other Go/Rust binary already built directly on the box for this
    repo — no new CI).
 2. Run it as its own `pm2`/systemd service listening on a free loopback
-   port (e.g. `:3360`), with `GITEA_API_BASE` pointing at the engine's own
+   port (e.g. `:3360`), with `RIT_API_BASE` pointing at the engine's own
    loopback API port (`http://127.0.0.1:3350`, the same one
    `apps/gitea/scripts/lib/bulk-migrate.sh` already uses to avoid the
    Cloudflare round trip).

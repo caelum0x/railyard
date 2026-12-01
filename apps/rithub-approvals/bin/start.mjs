@@ -19,7 +19,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { resolveSignedInSession } from "../src/giteaSession.mjs";
+import { resolveSignedInSession } from "../src/ritSession.mjs";
 import {
   ApprovalError,
   createPendingApproval,
@@ -34,7 +34,7 @@ import {
 import { markAgentToken, listMarksForLogin, revokeMarkForLogin, ISSUANCE_MARK_TTL_MS } from "../src/agentSessionTokens.mjs";
 import { resolveCallerLogin } from "../src/rithubClient.mjs";
 import { newVerifier, challengeFor } from "../src/pkce.mjs";
-import { buildAuthorizeUrl, exchangeCode, isConfigured as oauthConfigured } from "../src/giteaOAuth.mjs";
+import { buildAuthorizeUrl, exchangeCode, isConfigured as oauthConfigured } from "../src/ritOAuth.mjs";
 import { saveTokenForLogin, tokenForLogin } from "../src/oauthTokenStore.mjs";
 
 const RITHUB_BASE_URL = (process.env.RITHUB_BASE_URL || "https://rithub.dev").replace(/\/$/, "");
@@ -204,7 +204,7 @@ async function handlePage(req, res, url) {
 // service a real, scoped engine access token for the signed-in human
 // without ever asking them to copy/paste one. Same real "Rit CLI" OAuth2
 // application + PKCE flow as rithub-device-auth's `rit login`, a separate
-// redirect_uri (see src/giteaOAuth.mjs).
+// redirect_uri (see src/ritOAuth.mjs).
 // ---------------------------------------------------------------------------
 async function handleOAuthStart(req, res, url) {
   const session = await resolveSignedInSession(req);

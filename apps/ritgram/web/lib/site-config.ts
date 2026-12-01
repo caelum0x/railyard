@@ -9,7 +9,7 @@
  *
  * Before this module existed, three different places answered "what's our
  * URL": NEXT_PUBLIC_SITE_URL (used in layout.tsx/sitemap.ts/robots.ts),
- * NEXT_PUBLIC_GITEA_BASE_URL (used on the login/register OAuth buttons),
+ * NEXT_PUBLIC_RIT_BASE_URL (used on the login/register OAuth buttons),
  * and a bare hardcoded 'https://rithub.dev' / 'https://ritgram.rithub.dev'
  * literal repeated across ~20 more files, plus one dead subdomain
  * (app.ritgram.rithub.dev — confirmed not live by curl) in the install
@@ -23,7 +23,7 @@ export const RITGRAM_SITE_URL =
 
 /** The Rithub code-hosting engine's own site (OAuth, "View on Rithub" links). */
 export const RITHUB_ENGINE_URL =
-  process.env.NEXT_PUBLIC_GITEA_BASE_URL || 'https://rithub.dev'
+  process.env.NEXT_PUBLIC_RIT_BASE_URL || 'https://rithub.dev'
 
 function hostOf(url: string): string {
   try {

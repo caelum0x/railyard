@@ -8,7 +8,7 @@
  * page is the real next-best thing: paste a GitHub username to see public
  * repos (no token needed), or an optional fine-grained *read* token to also
  * see private ones, tick the repos to move, and Rithub mirrors them via
- * Gitea's own migration API with a live per-repo progress list. On success
+ * Rithub's own migration API with a live per-repo progress list. On success
  * it lands on the new Ritgram profile.
  *
  * The token (if any) is sent once to our server for this request and is
@@ -47,17 +47,17 @@ export default function ImportFromGitHubPage() {
   const [statuses, setStatuses] = useState<Record<string, RepoStatus>>({})
   const [importing, setImporting] = useState(false)
   const [importDone, setImportDone] = useState<{ migrated: number; skipped: number; failed: number; profileUrl: string } | null>(null)
-  const [giteaConnected, setGiteaConnected] = useState<boolean | null>(null)
+  const [ritConnected, setRitConnected] = useState<boolean | null>(null)
 
   const selectedCount = useMemo(() => Object.values(selected).filter(Boolean).length, [selected])
 
-  const checkGiteaConnection = useCallback(async () => {
+  const checkRitConnection = useCallback(async () => {
     if (!isAuthenticated) return
     try {
       const { available } = await forgeService.list()
-      setGiteaConnected(available.some((f) => f.forge === 'gitea' && f.connected))
+      setRitConnected(available.some((f) => f.forge === 'gitea' && f.connected))
     } catch {
-      setGiteaConnected(null)
+      setRitConnected(null)
     }
   }, [isAuthenticated])
 
@@ -78,7 +78,7 @@ export default function ImportFromGitHubPage() {
       if (result.repos.length === 0) {
         setPreviewError('No repos found for that account.')
       }
-      await checkGiteaConnection()
+      await checkRitConnection()
     } catch (error: unknown) {
       setPreviewError(getErrorMessage(error))
       setRepos([])
@@ -100,7 +100,7 @@ export default function ImportFromGitHubPage() {
       router.push(`/register?next=/import-from-github`)
       return
     }
-    if (giteaConnected === false) {
+    if (ritConnected === false) {
       showToast('Connect Rithub in Settings → Account first.', 'error')
       router.push('/settings/account')
       return

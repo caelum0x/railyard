@@ -3,7 +3,7 @@ import prisma from '../utils/prisma';
 import logger from '../utils/logger';
 import { AuthRequest } from '../middleware/auth';
 import { asyncHandler, Errors } from '../middleware/errorHandler';
-import { FORGE_DEFAULT_BASE_URL, FORGE_KINDS, ForgeKind, GiteaForgeAdapter, forgeAdapterForUser, isForgeKind } from '../forge';
+import { FORGE_DEFAULT_BASE_URL, FORGE_KINDS, ForgeKind, RitForgeAdapter, forgeAdapterForUser, isForgeKind } from '../forge';
 import {
   listForgeConnections,
   removeForgeConnection,
@@ -17,7 +17,7 @@ function parseForgeParam(value: string): ForgeKind {
   return value;
 }
 
-/** Only allow https (or http on localhost) Gitea instances. */
+/** Only allow https (or http on localhost) Rithub instances. */
 function parseBaseUrl(raw: unknown): string | undefined {
   if (raw === undefined || raw === null || raw === '') return undefined;
   if (typeof raw !== 'string') throw Errors.badRequest('baseUrl must be a string');
@@ -52,28 +52,28 @@ export const forgeController = {
   }),
 
   /**
-   * POST /api/v1/forges/gitea/connect  { token, baseUrl? }
+   * POST /api/v1/forges/rit/connect (alias: /forges/gitea/connect)  { token, baseUrl? }
    * Verifies the token against GET /api/v1/user on the instance before storing it.
    */
-  connectGitea: asyncHandler(async (req: AuthRequest, res: Response) => {
+  connectRit: asyncHandler(async (req: AuthRequest, res: Response) => {
     const userId = req.userId!;
     const token = typeof req.body?.token === 'string' ? req.body.token.trim() : '';
     if (token.length < 20 || token.length > 256) {
-      throw Errors.badRequest('A Gitea access token (20-256 characters) is required', 'token');
+      throw Errors.badRequest('A Rithub access token (20-256 characters) is required', 'token');
     }
     const baseUrl = parseBaseUrl(req.body?.baseUrl);
 
-    const adapter = new GiteaForgeAdapter(token, baseUrl);
+    const adapter = new RitForgeAdapter(token, baseUrl);
     let me;
     try {
       me = await adapter.getAuthenticatedUser();
     } catch (error: unknown) {
       const status = (error as { status?: number }).status;
       if (status === 401 || status === 403) {
-        throw Errors.unauthorized('Gitea rejected this token');
+        throw Errors.unauthorized('Rithub rejected this token');
       }
-      logger.error('Gitea connect: token verification failed', error);
-      throw Errors.badRequest('Could not reach the Gitea instance to verify the token');
+      logger.error('Rithub connect: token verification failed', error);
+      throw Errors.badRequest('Could not reach Rithub to verify the token');
     }
 
     const info = await upsertForgeConnection({

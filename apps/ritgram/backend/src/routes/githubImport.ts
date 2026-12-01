@@ -9,7 +9,7 @@ const router = Router();
 // limited by IP only (no account exists yet at this point).
 router.post('/preview', githubImportPreviewLimiter, githubImportController.preview);
 
-// Requires a Ritgram session + an already-connected Rithub (Gitea) account —
+// Requires a Ritgram session + an already-connected Rithub account —
 // the migrated repos land under that account's own login.
 router.post('/start', authenticate, githubImportStartLimiter, githubImportController.start);
 

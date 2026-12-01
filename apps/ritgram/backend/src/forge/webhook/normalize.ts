@@ -10,15 +10,15 @@ import {
 type Json = Record<string, any>;
 
 /**
- * Normalize a GitHub or Gitea webhook payload into one ForgeWebhookEvent.
+ * Normalize a GitHub or the engine webhook payload into one ForgeWebhookEvent.
  *
- * Payload field differences (Gitea modules/structs/hook.go vs GitHub docs):
+ * Payload field differences (the engine modules/structs/hook.go vs GitHub docs):
  *   repository.stars_count   (GitHub: stargazers_count)
  *   push.compare_url         (GitHub: compare)
  *   push.total_commits       (GitHub: n/a — commits.length)
  *   push.head_commit         (same name on both)
- *   pull_request.merged      (both; Gitea omits additions/deletions/changed_files)
- *   no `star` / `watch` events on Gitea (stars come from polling)
+ *   pull_request.merged      (both; the engine omits additions/deletions/changed_files)
+ *   no `star` / `watch` events on the engine (stars come from polling)
  *   X-Gitea-Event for review events: pull_request_approved / _rejected / _comment
  */
 export function normalizeWebhook(
@@ -149,7 +149,7 @@ export function canonicalEventName(forge: ForgeKind, rawEvent: string): ForgeWeb
       break;
   }
   if (forge === 'gitea') {
-    // Gitea's HookEventType.Event() collapses review hooks to these names.
+    // the engine's HookEventType.Event() collapses review hooks to these names.
     if (
       rawEvent === 'pull_request_approved' ||
       rawEvent === 'pull_request_rejected' ||
@@ -172,7 +172,7 @@ function normalizeRepository(forge: ForgeKind, repo: Json): ForgeWebhookReposito
     name: repo.name ?? nameFromName ?? '',
     fullName,
     htmlUrl: repo.html_url ?? '',
-    // GitHub: stargazers_count; Gitea: stars_count
+    // GitHub: stargazers_count; the engine: stars_count
     stars: numOrUndefined(forge === 'gitea' ? repo.stars_count ?? repo.stargazers_count : repo.stargazers_count ?? repo.stars_count),
     forks: numOrUndefined(repo.forks_count),
     defaultBranch: repo.default_branch ?? repo.master_branch,
@@ -188,7 +188,7 @@ function normalizePush(forge: ForgeKind, payload: Json, repository: ForgeWebhook
     branch: ref.replace('refs/heads/', '') || 'unknown',
     before: payload.before,
     after: payload.after,
-    // GitHub: compare; Gitea: compare_url
+    // GitHub: compare; the engine: compare_url
     compareUrl: payload.compare ?? payload.compare_url,
     forced: Boolean(payload.forced),
     commits: commits.map((c): ForgeWebhookCommit => ({
@@ -211,7 +211,7 @@ function numOrUndefined(value: unknown): number | undefined {
 /**
  * Bridge back to the GitHub payload shape the pre-existing activity extractor
  * and auto-post pipeline (webhookProcessor.ts) consume. For GitHub deliveries
- * callers pass the raw payload through untouched; this is only used for Gitea.
+ * callers pass the raw payload through untouched; this is only used for the engine.
  */
 export function toGitHubCompatPayload(event: ForgeWebhookEvent): Json {
   const repository = {

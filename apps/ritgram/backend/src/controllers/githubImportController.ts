@@ -2,9 +2,9 @@ import { Response } from 'express';
 import logger from '../utils/logger';
 import { AuthRequest } from '../middleware/auth';
 import { asyncHandler, Errors } from '../middleware/errorHandler';
-import { GitHubForgeAdapter, GiteaForgeAdapter } from '../forge';
+import { GitHubForgeAdapter, RitForgeAdapter } from '../forge';
 import { getForgeCredential } from '../services/forgeConnectionService';
-import { syncGiteaRepos } from '../services/giteaSyncService';
+import { syncRitRepos } from '../services/ritSyncService';
 
 /** GitHub usernames: 1-39 chars, alphanumeric or single hyphens, no leading/trailing hyphen. */
 const GITHUB_USERNAME_RE = /^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,37}[a-zA-Z0-9])?$/;
@@ -99,8 +99,8 @@ export const githubImportController = {
 
   /**
    * POST /api/v1/github-import/start  { username, token?, repos: string[] }
-   * Requires Ritgram login + an existing Rithub (Gitea) connection — the new
-   * repos land under that account's own Gitea login, which is also the
+   * Requires Ritgram login + an existing Rithub connection — the new
+   * repos land under that account's own Rithub login, which is also the
    * Ritgram profile the client redirects to when this finishes. Streams
    * progress as Server-Sent Events, one per repo, so the frontend can show a
    * live checklist instead of one big spinner.
@@ -126,7 +126,7 @@ export const githubImportController = {
       );
     }
 
-    const gitea = new GiteaForgeAdapter(cred.accessToken, cred.baseUrl ?? undefined);
+    const rit = new RitForgeAdapter(cred.accessToken, cred.baseUrl ?? undefined);
 
     res.writeHead(200, {
       'Content-Type': 'text/event-stream',
@@ -135,7 +135,7 @@ export const githubImportController = {
       'X-Accel-Buffering': 'no',
     });
     // The client may navigate away or lose its connection mid-import; keep
-    // migrating in the background (each repo is already Gitea's problem once
+    // migrating in the background (each repo is already the engine's problem once
     // requested) but stop wasting writes on a dead socket.
     let clientGone = false;
     req.on('close', () => {
@@ -161,7 +161,7 @@ export const githubImportController = {
       const repoName = fullName.split('/')[1];
       send({ type: 'migrating', repo: fullName });
       try {
-        const result = await gitea.migrateRepo({
+        const result = await rit.migrateRepo({
           cloneAddr: `https://github.com/${fullName}.git`,
           repoName,
           repoOwner: cred.login,
@@ -182,9 +182,9 @@ export const githubImportController = {
     }
 
     try {
-      await syncGiteaRepos(cred.login);
+      await syncRitRepos(cred.login);
     } catch (error: unknown) {
-      logger.error('github-import: post-migration syncGiteaRepos failed', error);
+      logger.error('github-import: post-migration syncRitRepos failed', error);
     }
 
     send({ type: 'done', migrated, skipped, failed, profileUrl: `/${cred.login}` });

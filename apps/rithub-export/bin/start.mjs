@@ -14,10 +14,10 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { resolveSignedInSession } from "../src/giteaSession.mjs";
+import { resolveSignedInSession } from "../src/ritSession.mjs";
 import { resolveCallerLogin } from "../src/rithubClient.mjs";
 import { newVerifier, challengeFor } from "../src/pkce.mjs";
-import { buildAuthorizeUrl, exchangeCode, isConfigured as oauthConfigured } from "../src/giteaOAuth.mjs";
+import { buildAuthorizeUrl, exchangeCode, isConfigured as oauthConfigured } from "../src/ritOAuth.mjs";
 import { saveTokenForLogin, tokenForLogin } from "../src/oauthTokenStore.mjs";
 import * as jobStore from "../src/jobStore.mjs";
 import * as runner from "../src/runner.mjs";

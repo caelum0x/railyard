@@ -52,7 +52,7 @@ export function isAllZero(sha) {
 }
 
 /** Builds a synthetic `git-receive-pack` result the server itself decided
- * on (never a byte of Gitea's own real response) -- used only for the
+ * on (never a byte of the engine's own real response) -- used only for the
  * held-ref branch, where the real target ref was never actually touched.
  *
  * The report-status payload ("unpack ok\n", "ok/ng <ref> ...\n", flush) is

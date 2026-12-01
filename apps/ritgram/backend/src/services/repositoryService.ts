@@ -9,7 +9,7 @@ const octokit = new Octokit({
 });
 
 export const repositoryService = {
-  // Fetch and cache repository data from GitHub or Gitea
+  // Fetch and cache repository data from GitHub or the engine
   async fetchRepository(owner: string, name: string, forge: ForgeKind = 'github') {
     try {
       if (forge === 'gitea') {
@@ -105,13 +105,13 @@ export const repositoryService = {
     return this.fetchRepository(owner, name, forge);
   },
 
-  // Search repositories — merges our own DB (any forge, including Gitea) with
-  // a live GitHub search AND a live Rithub/Gitea search, so a Rithub repo
+  // Search repositories — merges our own DB (any forge, including the engine) with
+  // a live GitHub search AND a live Rithub/the engine search, so a Rithub repo
   // that was never cached into our DB (e.g. just imported, never viewed via
   // Ritgram's own repo page) still shows up instead of only GitHub-origin
   // repos being discoverable live (plan §5.4).
   async searchRepositories(query: string, limit = 20) {
-    const [dbResult, githubResult, giteaResult] = await Promise.allSettled([
+    const [dbResult, githubResult, ritResult] = await Promise.allSettled([
       prisma.repository.findMany({
         where: {
           OR: [
@@ -168,9 +168,9 @@ export const repositoryService = {
             }))
         : [];
 
-    const giteaRepos =
-      giteaResult.status === 'fulfilled'
-        ? giteaResult.value
+    const ritRepos =
+      ritResult.status === 'fulfilled'
+        ? ritResult.value
             .filter((repo) => !seen.has(`gitea:${repo.fullName.toLowerCase()}`))
             .map((repo) => ({
               owner: repo.owner,
@@ -184,13 +184,13 @@ export const repositoryService = {
             }))
         : [];
 
-    return [...dbRepos, ...giteaRepos, ...githubRepos]
+    return [...dbRepos, ...ritRepos, ...githubRepos]
       .sort((a, b) => b.stars - a.stars)
       .slice(0, limit);
   },
 
   // Get trending repositories — merges our own DB (any forge: GitHub rows
-  // and Rithub/Gitea rows) with GitHub's live trending search (plan §5.4:
+  // and Rithub/the engine rows) with GitHub's live trending search (plan §5.4:
   // this endpoint was GitHub-only before). Our own repos are listed first —
   // a brand-new Rithub repo legitimately has 0 GitHub-scale stars, so a pure
   // star-count sort would always bury every Rithub row under global GitHub

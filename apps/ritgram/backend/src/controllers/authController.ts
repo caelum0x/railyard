@@ -638,7 +638,7 @@ export const authController = {
     }
   }),
 
-  giteaAuth: asyncHandler(async (req: Request, res: Response) => {
+  ritAuth: asyncHandler(async (req: Request, res: Response) => {
     const { code } = req.body;
 
     if (!code) {
@@ -646,7 +646,7 @@ export const authController = {
     }
 
     try {
-      const result = await oauthService.authenticateWithGitea(code);
+      const result = await oauthService.authenticateWithRit(code);
 
       logger.info(`Rithub auth successful for user ${result.user.id}`);
 

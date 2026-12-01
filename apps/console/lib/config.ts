@@ -20,6 +20,7 @@ export const SECRET_ENV = [
   "CLOUDFLARE_OAUTH_CLIENT_SECRET",
   "MINT_API_KEY",
   "GITEA_ADMIN_TOKEN",
+  "RIT_ADMIN_TOKEN",
   "RAILYARD_OIDC_SIGNING_KEY",
   "RAILYARD_OIDC_CLIENTS",
 ] as const;
@@ -42,10 +43,11 @@ export interface Config {
   insightsUrl: string;
   /**
    * Railyard's code-hosting link, shown in the Nav as "Code". The product
-   * (name "Rithub", apps/gitea — go-gitea/gitea, MIT) was proven locally on
-   * 2026-10-15 (see apps/gitea/README.md "Local proof") and shipped to
-   * railyard-box on 2026-10-19 (apps/gitea/deploy/RUNBOOK.md): Caddy site
-   * `gitea` fronting 127.0.0.1:3350, DNS A record git.ereboslab.com ->
+   * (name "Rithub", apps/rithub-server — underlying engine, MIT) was proven
+   * locally on 2026-10-15 (see apps/rithub-server/README.md "Local proof")
+   * and shipped to railyard-box on 2026-10-19
+   * (apps/rithub-server/deploy/RUNBOOK.md): Caddy site
+   * `rithub-server` fronting 127.0.0.1:3350, DNS A record git.ereboslab.com ->
    * 130.61.113.116 (proxied), Let's Encrypt cert issued — live, verified
    * 200 with the "Rithub (by Railyard)" branding. (Note: the real hostname
    * is git.ereboslab.com, not git.railyard.ereboslab.com as earlier drafts
@@ -119,18 +121,20 @@ export interface Config {
    */
   mint: { url: string; apiKey: string } | null;
   /**
-   * Rithub self-serve provisioning (backlog item 4): `GITEA_API_URL` (the
-   * Gitea instance's own API, e.g. https://git.ereboslab.com/api/v1 -- note
+   * Rithub self-serve provisioning (backlog item 4): `RIT_API_URL` (the
+   * engine's own API, e.g. https://rithub.dev/api/v1 -- note
    * the `/api/v1` suffix, unlike `gitUrl` above which is the plain site
-   * root) and `GITEA_ADMIN_TOKEN` (a site-admin personal access token used
-   * only with Gitea's `sudo=` impersonation, never to act as the admin
-   * account directly). Null keeps `/rithub`'s "Create your repo" button a
+   * root) and `RIT_ADMIN_TOKEN` (a site-admin personal access token used
+   * only with the engine's `sudo=` impersonation, never to act as the admin
+   * account directly). Reads the legacy `GITEA_API_URL`/`GITEA_ADMIN_TOKEN`
+   * names as a fallback so an unrotated Cloudflare secret keeps working.
+   * Null keeps `/rithub`'s "Create your repo" button a
    * documented 503 instead of failing partway through provisioning.
    */
-  gitea: { apiUrl: string; adminToken: string } | null;
+  rithub: { apiUrl: string; adminToken: string } | null;
   /**
-   * Console as an OIDC provider (backlog item 5): closes apps/gitea's
-   * `TODO(railyard-sso)` so Rithub (Gitea) logs in with the Console session
+   * Console as an OIDC provider (backlog item 5): closes apps/rithub-server's
+   * `TODO(railyard-sso)` so Rithub logs in with the Console session
    * instead of a separate native account. `RAILYARD_OIDC_SIGNING_KEY` is a
    * private RSA JWK (generate with `scripts/gen-oidc-key.mjs`, see
    * apps/console/app/oidc/README or the repo's inline comment);
@@ -167,6 +171,18 @@ function need(env: Env, name: string): string {
   const v = env[name];
   if (!v || !v.trim()) throw new Error(`${name} is not set`);
   return v.trim();
+}
+
+/**
+ * RIT_API_URL/RIT_ADMIN_TOKEN are the current names; GITEA_API_URL/
+ * GITEA_ADMIN_TOKEN are read as a fallback only so an unrotated Cloudflare
+ * Worker secret (set under the old name) keeps Rithub self-serve
+ * provisioning working until it's rotated.
+ */
+function ritConfig(env: Env): Config["rithub"] {
+  const apiUrl = env.RIT_API_URL?.trim() || env.GITEA_API_URL?.trim();
+  const adminToken = env.RIT_ADMIN_TOKEN?.trim() || env.GITEA_ADMIN_TOKEN?.trim();
+  return apiUrl && adminToken ? { apiUrl: apiUrl.replace(/\/$/, ""), adminToken } : null;
 }
 
 export function readConfig(env: Env = process.env): Config {
@@ -224,7 +240,7 @@ export function readConfig(env: Env = process.env): Config {
         ? { relayUrl: env.RELAY_URL.trim(), relayKey: env.RELAY_TENANT_KEY.trim(), credentialsKey: env.RAILYARD_CREDENTIALS_KEY.trim() }
         : null,
     mint: env.MINT_URL?.trim() && env.MINT_API_KEY?.trim() ? { url: env.MINT_URL.trim().replace(/\/$/, ""), apiKey: env.MINT_API_KEY.trim() } : null,
-    gitea: env.GITEA_API_URL?.trim() && env.GITEA_ADMIN_TOKEN?.trim() ? { apiUrl: env.GITEA_API_URL.trim().replace(/\/$/, ""), adminToken: env.GITEA_ADMIN_TOKEN.trim() } : null,
+    rithub: ritConfig(env),
     oidc: readOidc(env),
     railStatus: {
       mint: env.MINT_HEALTH_URL?.trim() || null,

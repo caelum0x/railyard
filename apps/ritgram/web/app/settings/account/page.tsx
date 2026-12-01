@@ -176,13 +176,13 @@ export default function AccountProfileEditPage() {
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const originalUsername = useRef<string>(user?.username ?? '')
 
-  // Rithub (Gitea) connection
-  const [giteaConnection, setGiteaConnection] = useState<ForgeConnection | null>(null)
-  const [giteaToken, setGiteaToken] = useState('')
-  const [giteaBaseUrl, setGiteaBaseUrl] = useState('')
-  const [giteaConnecting, setGiteaConnecting] = useState(false)
-  const [giteaDisconnecting, setGiteaDisconnecting] = useState(false)
-  const [giteaError, setGiteaError] = useState('')
+  // Rithub connection
+  const [ritConnection, setRitConnection] = useState<ForgeConnection | null>(null)
+  const [ritToken, setRitToken] = useState('')
+  const [ritBaseUrl, setRitBaseUrl] = useState('')
+  const [ritConnecting, setRitConnecting] = useState(false)
+  const [ritDisconnecting, setRitDisconnecting] = useState(false)
+  const [ritError, setRitError] = useState('')
 
   // -------------------------------------------------------------------------
   // Auth guard
@@ -193,7 +193,7 @@ export default function AccountProfileEditPage() {
   }, [isAuthenticated, router])
 
   // -------------------------------------------------------------------------
-  // Rithub (Gitea) connection status
+  // Rithub connection status
   // -------------------------------------------------------------------------
 
   useEffect(() => {
@@ -203,7 +203,7 @@ export default function AccountProfileEditPage() {
       .list()
       .then(({ connections }) => {
         if (cancelled) return
-        setGiteaConnection(connections.find((c) => c.forge === 'gitea') ?? null)
+        setRitConnection(connections.find((c) => c.forge === 'gitea') ?? null)
       })
       .catch(() => {
         // Non-fatal — the connection card just shows the "not connected" state.
@@ -391,41 +391,41 @@ export default function AccountProfileEditPage() {
   }, [])
 
   // -------------------------------------------------------------------------
-  // Rithub (Gitea) connect / disconnect
+  // Rithub connect / disconnect
   // -------------------------------------------------------------------------
 
-  const handleConnectGitea = useCallback(async () => {
-    if (!giteaToken.trim()) {
-      setGiteaError('Enter a Rithub access token')
+  const handleConnectRit = useCallback(async () => {
+    if (!ritToken.trim()) {
+      setRitError('Enter a Rithub access token')
       return
     }
-    setGiteaError('')
-    setGiteaConnecting(true)
+    setRitError('')
+    setRitConnecting(true)
     try {
-      const { connection } = await forgeService.connectGitea(
-        giteaToken.trim(),
-        giteaBaseUrl.trim() || undefined,
+      const { connection } = await forgeService.connectRit(
+        ritToken.trim(),
+        ritBaseUrl.trim() || undefined,
       )
-      setGiteaConnection(connection)
-      setGiteaToken('')
+      setRitConnection(connection)
+      setRitToken('')
       showToast('Rithub connected!', 'success')
     } catch (err) {
-      setGiteaError(getErrorMessage(err))
+      setRitError(getErrorMessage(err))
     } finally {
-      setGiteaConnecting(false)
+      setRitConnecting(false)
     }
-  }, [giteaToken, giteaBaseUrl, showToast])
+  }, [ritToken, ritBaseUrl, showToast])
 
-  const handleDisconnectGitea = useCallback(async () => {
-    setGiteaDisconnecting(true)
+  const handleDisconnectRit = useCallback(async () => {
+    setRitDisconnecting(true)
     try {
       await forgeService.disconnect('gitea')
-      setGiteaConnection(null)
+      setRitConnection(null)
       showToast('Rithub disconnected', 'success')
     } catch (err) {
       showToast(getErrorMessage(err), 'error')
     } finally {
-      setGiteaDisconnecting(false)
+      setRitDisconnecting(false)
     }
   }, [showToast])
 
@@ -754,15 +754,15 @@ export default function AccountProfileEditPage() {
 
         <FieldGroup
           label="Rithub"
-          htmlFor="giteaToken"
+          htmlFor="ritToken"
           hint={
-            giteaConnection
+            ritConnection
               ? undefined
               : 'Personal access token from your Rithub instance (Settings > Applications).'
           }
-          error={giteaError}
+          error={ritError}
         >
-          {giteaConnection ? (
+          {ritConnection ? (
             /* Connected — show login + disconnect */
             <div className="flex items-center gap-3 px-4 py-3 bg-[var(--accent)]/10 border border-[var(--accent)]/30 rounded-lg">
               <svg
@@ -777,17 +777,17 @@ export default function AccountProfileEditPage() {
                   Rithub Connected
                 </p>
                 <p className="text-xs text-[var(--foreground-secondary)] truncate">
-                  @{giteaConnection.login ?? 'unknown'}
-                  {giteaConnection.baseUrl ? ` · ${giteaConnection.baseUrl}` : ''}
+                  @{ritConnection.login ?? 'unknown'}
+                  {ritConnection.baseUrl ? ` · ${ritConnection.baseUrl}` : ''}
                 </p>
               </div>
               <button
                 type="button"
-                onClick={handleDisconnectGitea}
-                disabled={giteaDisconnecting}
+                onClick={handleDisconnectRit}
+                disabled={ritDisconnecting}
                 className="px-3 py-1.5 bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] rounded text-xs font-medium hover:bg-[var(--surface-secondary)] transition-colors disabled:opacity-50 whitespace-nowrap"
               >
-                {giteaDisconnecting ? 'Disconnecting…' : 'Disconnect'}
+                {ritDisconnecting ? 'Disconnecting…' : 'Disconnect'}
               </button>
             </div>
           ) : (
@@ -795,31 +795,31 @@ export default function AccountProfileEditPage() {
             <div className="space-y-2">
               <div className="flex gap-2">
                 <input
-                  id="giteaToken"
+                  id="ritToken"
                   type="password"
-                  value={giteaToken}
+                  value={ritToken}
                   onChange={(e: ChangeEvent<HTMLInputElement>) => {
-                    setGiteaToken(e.target.value)
-                    setGiteaError('')
+                    setRitToken(e.target.value)
+                    setRitError('')
                   }}
                   placeholder="Rithub access token"
-                  className={`${giteaError ? inputErrCls : inputCls} flex-1`}
+                  className={`${ritError ? inputErrCls : inputCls} flex-1`}
                   autoComplete="off"
                 />
                 <button
                   type="button"
-                  onClick={handleConnectGitea}
-                  disabled={giteaConnecting}
+                  onClick={handleConnectRit}
+                  disabled={ritConnecting}
                   className="px-4 py-2 bg-[var(--foreground)] text-[var(--background)] rounded-lg text-sm font-medium hover:bg-[var(--foreground)]/90 transition-colors disabled:opacity-50 whitespace-nowrap"
                 >
-                  {giteaConnecting ? 'Connecting…' : 'Connect Rithub'}
+                  {ritConnecting ? 'Connecting…' : 'Connect Rithub'}
                 </button>
               </div>
               <input
-                id="giteaBaseUrl"
+                id="ritBaseUrl"
                 type="url"
-                value={giteaBaseUrl}
-                onChange={(e: ChangeEvent<HTMLInputElement>) => setGiteaBaseUrl(e.target.value)}
+                value={ritBaseUrl}
+                onChange={(e: ChangeEvent<HTMLInputElement>) => setRitBaseUrl(e.target.value)}
                 placeholder={RITHUB_DEFAULT_BASE_URL}
                 className={`${inputCls} text-xs`}
               />

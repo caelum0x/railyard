@@ -449,9 +449,9 @@ router.post('/google',
 
 /**
  * @swagger
- * /api/v1/auth/gitea:
+ * /api/v1/auth/rit:
  *   post:
- *     summary: Sign in with Rithub (our own Gitea instance) OAuth2
+ *     summary: Sign in with Rithub OAuth2
  *     tags: [Authentication]
  *     requestBody:
  *       required: true
@@ -471,9 +471,16 @@ router.post('/google',
  *       401:
  *         description: Invalid authorization code
  */
+router.post('/rit',
+  validate([body('code').notEmpty().withMessage('Authorization code is required')]),
+  authController.ritAuth
+);
+
+// Back-compat alias for the old route name — same handler, kept so no existing
+// caller (web build not yet redeployed, any external script) breaks.
 router.post('/gitea',
   validate([body('code').notEmpty().withMessage('Authorization code is required')]),
-  authController.giteaAuth
+  authController.ritAuth
 );
 
 export default router;

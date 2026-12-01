@@ -101,7 +101,7 @@ function persist(job) {
 // `gitAuthEnv` -- the token never reaches argv/an error message in the
 // first place now): scrub anything that still looks like a bearer/PAT
 // value before it is ever written into a log line this service persists
-// to disk and serves back through `/export/api/jobs`. Matches Gitea's
+// to disk and serves back through `/export/api/jobs`. Matches the engine's
 // `token <...>`/`Authorization: token <...>` header shape and the
 // engine's own raw access-token/PAT character set (alnum, `_`, `-`, `.`),
 // 20+ chars -- long enough to never catch a real word, short enough to

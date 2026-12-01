@@ -1,6 +1,6 @@
 // Rithub self-serve provisioning (backlog item 4): one click from a signed-in
-// Console session creates a dedicated Gitea user, a private org and a first
-// repo -- instead of a separate native Gitea signup form. Idempotent at this
+// Console session creates a dedicated Rithub user, a private org and a first
+// repo -- instead of a separate native signup form. Idempotent at this
 // route's level: once an org has gitea_repo_url set, calling again just
 // returns the same result (never re-provisions, never leaks another org's
 // account into a new one).
@@ -12,7 +12,7 @@ import { json, sameOrigin } from "../../../../../lib/http.ts";
 const FIRST_REPO_NAME = "first-repo";
 
 export async function POST(req: Request) {
-  const { cfg, repo, gitea } = deps();
+  const { cfg, repo, rithub } = deps();
   const s = await sessionFromRequest(req);
   if (!s) return json({ error: "Sign in again." }, 401);
   if (!sameOrigin(req, cfg.consoleUrl)) return json({ error: "Forbidden" }, 403);
@@ -21,10 +21,10 @@ export async function POST(req: Request) {
   if (org.gitea_repo_url) {
     return json({ username: org.gitea_username, org_slug: org.gitea_org_slug, repo_url: org.gitea_repo_url });
   }
-  if (!gitea) return json({ error: "Rithub provisioning is not configured yet. Set GITEA_API_URL and GITEA_ADMIN_TOKEN." }, 503);
+  if (!rithub) return json({ error: "Rithub provisioning is not configured yet. Set RIT_API_URL and RIT_ADMIN_TOKEN." }, 503);
   try {
-    const result = await gitea.provision({ seed: org.name || s.email, email: s.email, repoName: FIRST_REPO_NAME });
-    const saved = await repo.setOrgGitea(org.id, { username: result.username, orgSlug: result.orgSlug, repoUrl: result.htmlUrl });
+    const result = await rithub.provision({ seed: org.name || s.email, email: s.email, repoName: FIRST_REPO_NAME });
+    const saved = await repo.setOrgRit(org.id, { username: result.username, orgSlug: result.orgSlug, repoUrl: result.htmlUrl });
     return json(
       {
         username: saved?.gitea_username ?? result.username,

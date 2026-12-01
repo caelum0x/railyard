@@ -8,7 +8,9 @@ const router = Router();
 router.use(authenticate);
 
 router.get('/', forgeController.list);
-router.post('/gitea/connect', forgeController.connectGitea);
+router.post('/rit/connect', forgeController.connectRit);
+// Back-compat alias for the old route name — same handler.
+router.post('/gitea/connect', forgeController.connectRit);
 router.get('/:forge/me', forgeController.me);
 router.get('/:forge/repos', forgeController.myRepos);
 router.delete('/:forge', forgeController.disconnect);

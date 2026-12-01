@@ -12,7 +12,7 @@ export interface Org {
   created_at: string;
   /** First-touch signup attribution slug (e.g. "insights"), or null (db/migrations/0011). */
   signup_source: string | null;
-  /** Rithub (apps/gitea) provisioned account/org/repo (backlog item 4, db/migrations/0014), or null until provisioned. */
+  /** Rithub provisioned account/org/repo (backlog item 4, db/migrations/0014), or null until provisioned. */
   gitea_username: string | null;
   gitea_org_slug: string | null;
   gitea_repo_url: string | null;
@@ -173,8 +173,8 @@ export interface ConnectToken {
 
 /**
  * A single-use OIDC authorization code (db/migrations/0013), item 5: closes
- * `apps/gitea`'s `TODO(railyard-sso)` by making Console an OIDC provider so
- * Rithub (Gitea) can register it as an `openidConnect` source and log in
+ * `apps/rithub-server`'s `TODO(railyard-sso)` by making Console an OIDC provider so
+ * Rithub can register it as an `openidConnect` source and log in
  * with the same Console session.
  */
 export interface OidcCode {

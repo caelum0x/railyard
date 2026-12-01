@@ -21,7 +21,7 @@ Checkout + webhook for Rithub's self-serve paid plans, RIT-MON lane,
   (`RITHUB_BILLING_ADMIN_TOKEN`).
 - `GET /billing/status` -- `{ login, pro: bool, status }` for whichever
   user the *request's own session cookie* resolves to (forwarded to
-  Rithub's `GET /api/v1/user` via `src/giteaSession.mjs` -- never taken
+  Rithub's `GET /api/v1/user` via `src/ritSession.mjs` -- never taken
   from a query param, so it can't be used to probe any other username's
   Pro/revoked/on_hold state). 401 if not signed in. Reads
   `RITHUB_PRO_USERS_FILE`/`pro-users.json` only (never the entitlements
@@ -86,6 +86,6 @@ RITHUB_PRO_USERS_FILE=       # optional, defaults to /var/lib/rithub-lifecycle/p
 RITHUB_BASE_URL=             # optional, defaults to https://rithub.dev; set to
                               # http://127.0.0.1:3350 on railyard-box (same
                               # internal address rithub-mcp already uses) so
-                              # /billing/status's session check hits Gitea
+                              # /billing/status's session check hits the engine
                               # directly instead of round-tripping Caddy.
 ```

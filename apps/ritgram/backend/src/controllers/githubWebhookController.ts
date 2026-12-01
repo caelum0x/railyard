@@ -54,14 +54,14 @@ async function dispatchWebhookProcessor(
 }
 
 /**
- * Handle incoming webhook from GitHub or Gitea
+ * Handle incoming webhook from GitHub or the engine
  * POST /api/v1/github/webhooks/incoming
  * POST /api/v1/forge/webhooks/incoming
  */
 export const handleWebhook = asyncHandler(async (req: WebhookRequest, res: Response) => {
   const { event, deliveryId, repositoryId, payload, forge, normalized } = req.webhookData!;
 
-  // Respond immediately (GitHub expects < 10s; Gitea records the status too)
+  // Respond immediately (GitHub expects < 10s; the engine records the status too)
   res.status(200).json({ received: true, forge });
 
   if (forge === 'github') {
@@ -75,7 +75,7 @@ export const handleWebhook = asyncHandler(async (req: WebhookRequest, res: Respo
     return;
   }
 
-  // Gitea (and any future forge): one normalized event drives both pipelines
+  // the engine (and any future forge): one normalized event drives both pipelines
   processForgeEvent(normalized, repositoryId).catch(error => {
     logger.error(`Async ${forge} webhook processing error:`, error);
   });

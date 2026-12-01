@@ -49,7 +49,7 @@ export default function RepoLinker({ onSelect, onClose }: RepoLinkerProps) {
 
   const loadMyProjects = async () => {
     try {
-      // Pull from every forge the user actually connected, Rithub/Gitea
+      // Pull from every forge the user actually connected, Rithub
       // first (this product's own identity) then GitHub, instead of the old
       // GitHub-only call that left "My Repos" empty for Rithub-only users.
       const { available } = await forgeService.list()

@@ -3,7 +3,7 @@ import api from './api'
 // ---------------------------------------------------------------------------
 // "Move from GitHub" — paste a username (public repos, no token) or an
 // optional fine-grained read token (private repos), tick repos, Rithub
-// mirrors them via Gitea's built-in migration API with live progress.
+// mirrors them via Rithub's built-in migration API with live progress.
 // Mirrors apps/ritgram/backend/src/controllers/githubImportController.ts.
 // ---------------------------------------------------------------------------
 
@@ -44,7 +44,7 @@ export const githubImportService = {
   },
 
   /**
-   * Requires Ritgram login + a connected Rithub (Gitea) account. Streams
+   * Requires Ritgram login + a connected Rithub account. Streams
    * Server-Sent Events over a fetch() POST (EventSource has no POST body
    * support) and invokes `onEvent` for each one as it arrives.
    */

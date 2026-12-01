@@ -1,17 +1,17 @@
 // The actual feature: for every one of a signed-in user's own Rithub
 // repos that was imported from GitHub (has a recorded `original_url`),
-// add a real Gitea push-mirror pointing back at that same GitHub repo --
+// add a real engine-side push-mirror pointing back at that same GitHub repo --
 // a native engine feature (confirmed live against this build's own
 // swagger, 2026-11-30: POST /repos/{owner}/{repo}/push_mirrors), just
 // never wired into a one-click product flow before.
 //
 // Every repo already imported through Rithub's existing bulk-import path
-// is already a Gitea *pull* mirror (bulk-migrate.sh's migrate call sets
+// is already an engine-side *pull* mirror (bulk-migrate.sh's migrate call sets
 // `mirror: true, mirror_interval: '8h'`), so GitHub -> Rithub sync already
 // exists. What's missing -- what this adds -- is the other direction:
 // Rithub -> GitHub, so a push made straight to Rithub during a GitHub
 // outage or account lockout lands back on GitHub once GitHub is reachable
-// again. Gitea syncs a push mirror on every push to the local repo (when
+// again. the engine syncs a push mirror on every push to the local repo (when
 // sync_on_commit is set) and retries on its own interval on failure, so a
 // push made while GitHub is down is not lost -- it is retried until it
 // lands, with no further action from the user.

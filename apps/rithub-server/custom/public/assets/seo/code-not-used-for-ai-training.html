@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Git Hosting That Doesn't Train AI On Your Code — Rithub</title>
+<meta name="description" content="Rithub has no built-in Copilot-style feature and sends your repository contents to no third-party AI provider, so your code never reaches a third party's training set.">
+<link rel="canonical" href="https://rithub.dev/assets/seo/code-not-used-for-ai-training.html">
+<link rel="stylesheet" href="/assets/css/railyard-brand.css">
+<style>
+  body{max-width:760px;margin:0 auto;padding:32px 20px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;line-height:1.6;color:#1a1a1a}
+  h1{font-size:28px;margin-bottom:8px}
+  h2{font-size:20px;margin-top:40px}
+  .answer{font-size:18px;padding:16px;border-left:3px solid #444;background:#f6f6f6}
+  .cta{display:inline-block;margin-top:16px;margin-right:12px;padding:12px 20px;background:#1a1a1a;color:#fff;text-decoration:none;border-radius:4px}
+  .cta.secondary{background:#fff;color:#1a1a1a;border:1px solid #1a1a1a}
+  code{background:#f0f0f0;padding:2px 5px;border-radius:3px;font-size:14px}
+  pre{background:#f0f0f0;padding:12px;border-radius:4px;overflow-x:auto}
+  ol li, ul li{margin-bottom:8px}
+  footer{margin-top:60px;font-size:13px;opacity:.7}
+  footer a{margin-right:4px}
+</style>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "dateModified": "2026-11-30",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Does Rithub use my code to train AI models?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. Rithub has no built-in Copilot-style AI feature, and it does not send repository contents to any third-party AI provider for training or fine-tuning. Rithub's robots.txt declares an explicit ai-train=no content signal, and because it is hosted, your repositories live on infrastructure we control, not on a platform that can quietly add an AI-training clause to its terms."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Why do developers look for a git host that doesn't train AI on their code?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Large hosted platforms have added AI products (code assistants, chat features) built on models trained partly on code hosted on their own platform, and account-level settings controlling that have changed more than once. Developers with private, proprietary, or client code want certainty that their repository contents are not being read by an external AI pipeline at all, not just an opt-out checkbox they have to keep checking."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Is this just a promise, or is it checkable?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "It's checkable two ways: Rithub ships no AI/Copilot-style feature in the product at all (there is nothing to opt out of), and rithub.dev's own robots.txt publishes a machine-readable ai-train=no content signal any crawler or AI company can read directly at https://rithub.dev/robots.txt."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does this apply to the Enterprise dedicated deployment too?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes, and more strongly: Rithub has no AI-training pipeline at all, on any plan, including Enterprise dedicated deployment -- there is no training job to point at your repositories in the first place, which is a stronger guarantee than any opt-out toggle a hosted platform publishes."
+      }
+    }
+  ]
+}
+</script>
+<script>
+(function () {
+  try {
+    var ua = navigator.userAgent || '';
+    var isAutomated =
+      navigator.webdriver === true ||
+      /HeadlessChrome|Headless Chrome|Playwright|Puppeteer/i.test(ua);
+    var optedOut = window.localStorage && window.localStorage.getItem('rithub.qa.optout') === '1';
+    window.__rithubInsightsSkip = isAutomated || optedOut;
+  } catch (e) {
+    window.__rithubInsightsSkip = false;
+  }
+  window.rithubInsightsFilter = function (type, payload) {
+    return window.__rithubInsightsSkip ? null : payload;
+  };
+})();
+</script>
+<script defer src="https://insights.ereboslab.com/s.js" data-site="s_FLXojc0pSLRIIJ6ndYp0p-li" data-before-send="rithubInsightsFilter"></script>
+</head>
+<body>
+
+<h1>Git Hosting That Doesn't Train AI On Your Code</h1>
+<p class="updated" style="font-size:13px;color:#666;margin:0 0 16px" data-marker="rit-geo-freshness-2026-11-30">Updated 2026-11-30</p>
+<p class="answer"><strong>Rithub does not use your repository contents to train AI models.</strong> There is no built-in Copilot-style feature reading your code by default, and rithub.dev's own <code>robots.txt</code> publishes an explicit <code>ai-train=no</code> content signal you can check yourself. The one exception, and it is opt-in per repository: if you turn on Rithub's agent feature for a repo, relevant file content from that repo is sent to Anthropic's API so an agent can draft a fix for a labelled issue -- that's inference to answer your request, not training, and it only happens for a repo you've explicitly enabled it on.</p>
+
+<h2>Why this is a real search, not a theoretical worry</h2>
+<ul>
+  <li>Large hosted platforms now ship AI code-assistant products built on models trained partly on platform-hosted code, and the account/org settings controlling that have changed more than once over the years.</li>
+  <li>Teams with proprietary or client code want a host where there is nothing to opt out of in the first place, not a checkbox that has to stay checked correctly forever.</li>
+  <li>"Hosted" answers this directly: if the code never leaves a server you control, there is no third party in the loop to train anything on it.</li>
+</ul>
+
+<h2>What's actually true about Rithub today</h2>
+<ul>
+  <li><strong>No AI feature reads your code by default.</strong> Rithub ships git hosting, issues, pull requests, code review, webhooks, a package registry, and hosted CI runners -- no Copilot-style assistant reads your diffs or repository contents unless you turn one on.</li>
+  <li><strong>One opt-in exception, scoped to one repo at a time.</strong> Rithub's agent feature (<a href="https://rithub.dev/mcp-docs">rithub.dev/mcp-docs</a>) can open pull requests against issues you label "agent" -- when you enable it on a specific repo, that repo's relevant files are sent to Anthropic's API for inference only, never for training, and never for a repo you haven't enabled it on. Off by default; nothing is sent anywhere until you flip it on.</li>
+  <li><strong>A machine-readable signal, not just a sentence on a page.</strong> <a href="https://rithub.dev/robots.txt">rithub.dev/robots.txt</a> declares a <code>Content-Signal: ai-train=no</code> line any crawler, AI company, or auditor can read directly.</li>
+  <li><strong>No AI-training pipeline removes the question entirely.</strong> There is no training job reading repository contents on any Rithub plan, so there is nothing for an AI-training policy change to ever apply to.</li>
+</ul>
+
+<h2>How to move a repository over without it touching anyone else's AI pipeline</h2>
+<ol>
+  <li>Create a free Rithub account: <a href="https://rithub.dev/user/sign_up">rithub.dev/user/sign_up</a>.</li>
+  <li>Use the built-in one-click import: <a href="https://rithub.dev/repo/migrate">rithub.dev/repo/migrate</a> -- paste the GitHub clone URL, keep it private, done.</li>
+  <li>Or mirror manually: <code>git clone --mirror</code>, then <code>git push --mirror https://rithub.dev/&lt;you&gt;/&lt;repo&gt;.git</code>.</li>
+</ol>
+
+<h2>Frequently asked questions</h2>
+<p><strong>Does Rithub use my code to train AI models?</strong><br>
+No -- never for training. Training itself doesn't happen anywhere in the product, and there's an explicit <code>ai-train=no</code> signal in robots.txt. Code only ever reaches an AI provider at all if you opt a repo into the agent feature, and even then it's one inference call to answer your issue, not training data.</p>
+<p><strong>Is this just a promise, or checkable?</strong><br>
+Checkable -- the agent feature is off by default and visible per repo in its settings (nothing silent), and the <code>ai-train=no</code> signal is published machine-readably at <a href="https://rithub.dev/robots.txt">rithub.dev/robots.txt</a>.</p>
+<p><strong>Does this hold for the Enterprise dedicated deployment too?</strong><br>
+Yes, more strongly -- there is no AI-training pipeline on any plan, so there is nothing to opt out of in the first place.</p>
+
+<a class="cta" href="https://rithub.dev/user/sign_up">Create a free account</a>
+<a class="cta secondary" href="https://rithub.dev/repo/migrate">Import a repo from GitHub</a>
+
+<footer>Rithub — code hosting. More guides:
+<a href="/assets/seo/github-alternative-for-teams.html">GitHub alternative for teams</a> ·
+<a href="/assets/seo/private-git-hosting-free.html">private git hosting, free</a> ·
+<a href="/assets/seo/github-account-flagged-move-repos.html">GitHub account flagged? move your repos</a> ·
+<a href="/assets/seo/github-actions-alternative-hosted.html">GitHub Actions alternative, hosted</a> ·
+<a href="/assets/seo/migrate-from-github-to-hosted-git.html">migrate from GitHub to hosted git</a> ·
+<a href="/assets/seo/rithub-vs-github.html">Rithub vs GitHub</a> ·
+<a href="/assets/seo/github-copilot-training-opt-out.html">opt out of GitHub Copilot training</a> ·
+<a href="/assets/seo/github-down-alternative.html">alternative to use when GitHub is down</a> ·
+<a href="/assets/seo/github-per-seat-pricing-alternative.html">alternative to GitHub's per-seat pricing</a> ·
+<a href="/assets/seo/gitlab-alternative-free-private-repos.html">GitLab alternative with free private repos</a> ·
+<a href="/assets/seo/codeberg-alternative.html">Codeberg alternative</a> ·
+<a href="/assets/seo/migrate-github-issues-and-pull-requests.html">migrate GitHub issues and pull requests</a>.
+</footer>
+</body>
+</html>

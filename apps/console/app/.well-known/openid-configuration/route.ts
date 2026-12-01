@@ -1,5 +1,5 @@
 // GET /.well-known/openid-configuration (backlog item 5): OIDC discovery
-// document. This is exactly the URL `apps/gitea/docker-compose.yml`'s
+// document. This is exactly the URL `apps/rithub-server/docker-compose.yml`'s
 // `TODO(railyard-sso)` comment names as `--auto-discover-url`.
 
 import { deps } from "../../../lib/deps.ts";

@@ -35,7 +35,7 @@ export const parseRepositoryInput = (input: string): ParsedRepositoryRef | null 
 
   const directUrlCandidate = /^[a-z]+:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`
 
-  // github.com is GitHub; rithub.dev is this platform's own Rithub (Gitea)
+  // github.com is GitHub; rithub.dev is this platform's own Rithub
   // host — both get parsed the same way, so pasting a Rithub repo URL works
   // just as well as a GitHub one instead of always falling through to the
   // GitHub-only live search.
