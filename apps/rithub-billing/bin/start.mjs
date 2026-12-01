@@ -106,6 +106,7 @@ async function handleCheckout(req, res, url) {
       apiKey: DODO_API_KEY,
       productId,
       returnUrl: `${PUBLIC_BASE}/billing/success?plan=${encodeURIComponent(plan)}`,
+      cancelUrl: `${PUBLIC_BASE}/pricing`,
       metadata: { plan, source: "pricing_page" },
     });
     res.writeHead(302, { Location: session.checkoutUrl });
@@ -116,28 +117,68 @@ async function handleCheckout(req, res, url) {
   }
 }
 
+// The lifecycle pass that turns a payment into a login-keyed grant runs on a
+// 15-minute timer, so "within a minute" would be a lie for an account that
+// didn't exist at payment time.
 const SUCCESS_COPY = {
-  pro: "Your Rithub Pro access is applied once we confirm the payment (usually within a minute).",
-  "pro-year": "Your Rithub Pro access is applied once we confirm the payment (usually within a minute).",
-  team: "Your Rithub Team plan is applied once we confirm the payment (usually within a minute).",
+  pro: "Payment is confirmed. Pro turns on for the account below within 15 minutes.",
+  "pro-year": "Payment is confirmed. Pro turns on for the account below within 15 minutes.",
+  team: "Payment is confirmed. The team plan turns on for the account below within 15 minutes.",
   concierge: "We have your payment. We'll reply by email with next steps for moving your repos, usually within a day.",
 };
 
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+}
+
+// The checkout is anonymous-first by design: a stranger pays before having an
+// account, and rithub-lifecycle links the payment to the login whose email
+// matches. That only completes if the person actually creates the account, so
+// this page hands over the signup link carrying the address Dodo returns on
+// the redirect. The engine's form doesn't read ?email= either -- the fill
+// happens on the signup page's own script block
+// (apps/rithub-server/custom/templates/custom/header.tmpl).
+function successNextStep(plan, email) {
+  const who = email ? `<strong>${escapeHtml(email)}</strong>` : "the email you paid with";
+  const signup = email ? `/user/sign_up?email=${encodeURIComponent(email)}` : "/user/sign_up";
+  const unsignedCopy =
+    plan === "concierge"
+      ? "Your account is what we use to hand the repos over."
+      : "Pro is applied to a Rithub account automatically once that account exists with this address.";
+  return `<div class="step">
+<h2>One step left: create your account</h2>
+<p>Use ${who} so the plan links to you. ${unsignedCopy}</p>
+<p><a class="btn" href="${signup}">Create account</a></p>
+<p class="muted">Already have one? <a href="/user/login">Sign in</a>.</p>
+</div>`;
+}
+
 function handleSuccess(res, url) {
   const plan = url.searchParams.get("plan") || "pro";
+  const email = (url.searchParams.get("email") || "").trim();
+  if (url.searchParams.get("status") === "cancelled" || plan === "cancelled") {
+    sendHtml(res, 200, page("Checkout cancelled", "<p>Nothing was charged. Your card and account are unchanged.</p><p><a class=\"btn\" href=\"/pricing\">Back to plans</a></p>"));
+    return;
+  }
   const copy = SUCCESS_COPY[plan] || SUCCESS_COPY.pro;
-  sendHtml(
-    res,
-    200,
-    `<!doctype html><meta name=viewport content="width=device-width">
-<title>Thanks - Rithub</title>
-<body style="font-family:-apple-system,system-ui,sans-serif;display:grid;place-items:center;height:90vh;margin:0">
-<div style="text-align:center;max-width:420px">
-<h1 style="font-size:20px">Payment received</h1>
-<p>${copy} You can close this tab.</p>
-<p><a href="/" style="color:#2f6fed">Back to Rithub</a></p>
-</div></body>`,
-  );
+  sendHtml(res, 200, page("Payment received", `<p>${copy}</p>${successNextStep(plan, email)}<p class="muted"><a href="/">Back to Rithub</a> · <a href="/terms">Billing and refunds</a></p>`));
+}
+
+function page(title, body, tail = "") {
+  return `<!doctype html><meta name=viewport content="width=device-width">
+<title>${escapeHtml(title)} - Rithub</title>
+<style>
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;background:#fff;color:#111;display:grid;place-items:center;min-height:90vh;margin:0;padding:24px;line-height:1.5}
+  .card{max-width:460px;text-align:left}
+  h1{font-size:22px;letter-spacing:-.01em;margin:0 0 8px}
+  h2{font-size:15px;margin:24px 0 6px}
+  p{margin:0 0 10px;font-size:15px}
+  .step{border-top:1px solid #e5e5e5;margin-top:20px;padding-top:4px}
+  .btn{display:inline-block;background:#111;color:#fff;text-decoration:none;padding:9px 16px;border-radius:6px;font-size:14px;margin:4px 0}
+  a{color:#111}
+  .muted{color:#666;font-size:13.5px}
+</style>
+<body><div class="card"><h1>${escapeHtml(title)}</h1>${body}</div>${tail}</body>`;
 }
 
 async function handleWebhook(req, res) {

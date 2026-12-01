@@ -121,3 +121,39 @@
 })();
 </script>
 {{end}}
+{{/*
+  2026-12-01 (money path): the paid checkout is anonymous-first — a stranger
+  pays on Dodo before having an account, and rithub-lifecycle links the
+  payment to whichever login shares the payer's email. /billing/success
+  therefore hands over `/user/sign_up?email=...`, but the engine's own signup
+  form never reads that param. Fills both fields from it so the address the
+  customer paid with is the address the account gets, which is the only thing
+  that makes the grant land. Only when the field is still empty, so a
+  re-rendered form (validation error) keeps whatever the user typed.
+*/}}
+<script>
+(function () {
+  try {
+    if (location.pathname !== '/user/sign_up') return;
+    var email = new URLSearchParams(location.search).get('email');
+    if (!email) return;
+    function fill() {
+      var e = document.getElementById('email');
+      if (e && !e.value) e.value = email;
+      var u = document.querySelector('input[name=user_name]');
+      if (u && !u.value) {
+        var base = email.split('@')[0].toLowerCase().replace(/[^a-z0-9_-]/g, '-').replace(/^-+|-+$/g, '').slice(0, 20);
+        if (base.length < 3) base = (base + '-user').slice(0, 20);
+        u.value = base;
+        u.focus();
+        u.select();
+      }
+    }
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', fill);
+    } else {
+      fill();
+    }
+  } catch (e) {}
+})();
+</script>

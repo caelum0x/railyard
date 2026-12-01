@@ -49,11 +49,14 @@ function postJson(path, apiKey, body) {
  * when unknown -- Dodo's hosted checkout page collects it itself; we never
  * grant access from this call, only from a verified webhook later.
  */
-export async function createCheckoutSession({ apiKey, productId, email, name, returnUrl, metadata }) {
+export async function createCheckoutSession({ apiKey, productId, email, name, returnUrl, cancelUrl, metadata }) {
   const body = {
     product_cart: [{ product_id: productId, quantity: 1 }],
     return_url: returnUrl,
   };
+  if (cancelUrl) {
+    body.cancel_url = cancelUrl;
+  }
   if (email) {
     body.customer = name ? { email, name } : { email };
   }
