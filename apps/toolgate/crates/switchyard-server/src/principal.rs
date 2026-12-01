@@ -6,8 +6,10 @@ use chrono::Utc;
 use secrecy::SecretString;
 use switchyard_auth::scopes;
 use switchyard_core::ApiError;
+use switchyard_meter::{truncate_ip, ua_family_hash, SpreadDetector};
 use switchyard_store::{ApiKey, Org, Project};
 
+use crate::http_util::client_ip;
 use crate::state::AppState;
 
 #[derive(Clone, Debug)]
@@ -69,6 +71,17 @@ pub async fn authenticate(st: &AppState, headers: &HeaderMap, audiences: &[&str]
         if key.revoked_at.is_some() {
             return Err(ApiError::unauthorized("this key was revoked for tools"));
         }
+        // Copied-key detection: every surface that authenticates with a
+        // stored Relay key passes through here, so this is the one place
+        // that sees a key no matter whether it's called from tool calls,
+        // MCP, the CLI or the dashboard API.
+        let ip_bucket = truncate_ip(&client_ip(headers));
+        let ua_hash = ua_family_hash(headers.get("user-agent").and_then(|v| v.to_str().ok()));
+        let spread = SpreadDetector::record_and_check(st.store.as_ref(), &key, &ip_bucket, &ua_hash, Utc::now()).await?;
+        if spread.paused {
+            return Err(ApiError::new(429, "key_paused_spread", "this key was paused: it is suddenly being called from far more sources than its own normal, a sign it may have been copied into other agents. Clear it from `POST /v1/keys/:id/clear-spread` (or `sy keys clear-spread <id>`) once you've checked it.")
+                .with_details(serde_json::json!({ "sources_today": spread.sources_today, "sources_7d_median": spread.sources_7d_median })));
+        }
         let project_id = match headers.get("x-project").and_then(|v| v.to_str().ok()) {
             Some(p) if p != key.project_id => {
                 if !key.extra_projects.iter().any(|x| x == p) {
@@ -106,6 +119,8 @@ pub async fn authenticate(st: &AppState, headers: &HeaderMap, audiences: &[&str]
         per_key_daily_cap_micros: None,
         extra_projects: vec![],
         revoked_at: None,
+        auto_pause_on_spread: false,
+        spread_paused_at: None,
         created_at: Utc::now(),
     };
     Ok(Principal {

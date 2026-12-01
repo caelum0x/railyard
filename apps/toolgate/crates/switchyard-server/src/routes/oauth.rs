@@ -15,6 +15,7 @@ use switchyard_auth::oauth::{AuthorizeParams, OAuthError, TokenRequest};
 use switchyard_auth::{hash_token, scopes, User};
 use switchyard_store::{OAuthClient, Project};
 
+use crate::http_util::client_ip;
 use crate::http_util::html_escape as esc;
 use crate::state::AppState;
 
@@ -58,16 +59,6 @@ fn normalize_code(raw: &str) -> Option<String> {
 
 /// The caller's address as Caddy reports it (`X-Forwarded-For` is rewritten
 /// to the real client IP there; Cloudflare's header is the fallback).
-fn client_ip(headers: &HeaderMap) -> String {
-    ["x-forwarded-for", "cf-connecting-ip"]
-        .iter()
-        .filter_map(|n| headers.get(*n).and_then(|v| v.to_str().ok()))
-        .filter_map(|v| v.split(',').next().map(str::trim).filter(|s| !s.is_empty()))
-        .next()
-        .unwrap_or("unknown")
-        .to_string()
-}
-
 fn oauth_error(e: OAuthError) -> Response {
     let status = StatusCode::from_u16(e.status).unwrap_or(StatusCode::BAD_REQUEST);
     (

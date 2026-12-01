@@ -114,6 +114,8 @@ pub enum KeysCmd {
         daily_cap: Option<String>,
     },
     Revoke { id: String },
+    /// Lift an auto-pause set by copied-key (source spread) detection.
+    ClearSpread { id: String },
 }
 
 #[derive(Subcommand, Debug)]
@@ -432,8 +434,19 @@ pub async fn run(cli: Cli, io: &mut Io) -> anyhow::Result<i32> {
             KeysCmd::Ls => {
                 let r = c.get("/v1/keys").await?;
                 for key in check(&r)?["data"].as_array().into_iter().flatten() {
-                    let state = if key["revoked_at"].is_null() { "active" } else { "revoked" };
-                    writeln!(io.out, "{}  {:<8} {}  {}", key["id"].as_str().unwrap_or(""), state, key["scopes"], key["description"].as_str().unwrap_or(""))?;
+                    let state = if !key["revoked_at"].is_null() {
+                        "revoked"
+                    } else if !key["spread_paused_at"].is_null() {
+                        "paused(spread)"
+                    } else {
+                        "active"
+                    };
+                    let spread = if key["spread_flagged"].as_bool().unwrap_or(false) {
+                        format!(" spread:{}/{}med", key["sources_today"], key["sources_7d_median"])
+                    } else {
+                        String::new()
+                    };
+                    writeln!(io.out, "{}  {:<14} {}  {}{}", key["id"].as_str().unwrap_or(""), state, key["scopes"], key["description"].as_str().unwrap_or(""), spread)?;
                 }
             }
             KeysCmd::Create { scopes, tools, description, daily_cap } => {
@@ -451,6 +464,10 @@ pub async fn run(cli: Cli, io: &mut Io) -> anyhow::Result<i32> {
             KeysCmd::Revoke { id } => {
                 check(&c.post(&format!("/v1/keys/{id}/revoke"), &json!({})).await?)?;
                 writeln!(io.out, "Revoked {id}")?;
+            }
+            KeysCmd::ClearSpread { id } => {
+                check(&c.post(&format!("/v1/keys/{id}/clear-spread"), &json!({})).await?)?;
+                writeln!(io.out, "Cleared the spread pause on {id}")?;
             }
         },
         Cmd::Cred(cmd) => match cmd {

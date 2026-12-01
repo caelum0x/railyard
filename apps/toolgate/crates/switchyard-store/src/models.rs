@@ -58,6 +58,15 @@ pub struct ApiKey {
     /// Extra projects this key may address with `X-Project`.
     pub extra_projects: Vec<String>,
     pub revoked_at: Option<DateTime<Utc>>,
+    /// When set, a day on which this key's distinct call sources (see
+    /// `Store::record_key_source`) blow past its own 7-day normal gets a
+    /// `429` refusal instead of just a `spread_flagged` dashboard mark.
+    #[serde(default)]
+    pub auto_pause_on_spread: bool,
+    /// Set the moment `auto_pause_on_spread` first pauses this key; cleared
+    /// only by `Store::clear_spread_pause` (an explicit owner action).
+    #[serde(default)]
+    pub spread_paused_at: Option<DateTime<Utc>>,
     pub created_at: DateTime<Utc>,
 }
 

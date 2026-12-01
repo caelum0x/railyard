@@ -96,6 +96,8 @@ async fn start() -> Env {
             per_key_daily_cap_micros: None,
             extra_projects: vec![],
             revoked_at: None,
+            auto_pause_on_spread: false,
+            spread_paused_at: None,
             created_at: Utc::now(),
         })
         .await

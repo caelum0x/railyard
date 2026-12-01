@@ -10,9 +10,13 @@ use switchyard_store::Store;
 use crate::mint::{MintError, MintTransport};
 use crate::rago::RagoTransport;
 
-/// Delivers `rago_event`, `mint_capture` and `mint_release` rows. Mint rows
-/// exist only when a settlement could not reach Mint during the call; they
-/// replay with the same idempotency key, so a retry can never double-charge.
+/// Delivers `rago_event`, `mint_capture`, `mint_release` and
+/// `key_spread_alert` rows. Mint rows exist only when a settlement could not
+/// reach Mint during the call; they replay with the same idempotency key, so
+/// a retry can never double-charge. `key_spread_alert` rows (queued by
+/// [`crate::sources::SpreadDetector`]) have no real transport configured --
+/// Toolgate has no generic owner-notification mail path -- so "delivering"
+/// one means logging it loudly; it is never dropped silently.
 pub struct OutboxWorker {
     pub store: Arc<dyn Store>,
     pub rago: Option<Arc<dyn RagoTransport>>,
@@ -74,6 +78,14 @@ impl OutboxWorker {
                     report.skipped += 1;
                     let _ = self.store.mark_outbox(&item.id, false, Some("rago not configured".into()), Utc::now() + chrono::Duration::hours(1)).await;
                     continue;
+                }
+                ("key_spread_alert", _) => {
+                    // No mail transport to send this to the project owner
+                    // through: a loud, structured log line is the fallback
+                    // event/audit trail (grep/alert on it until a real
+                    // notification-mail path exists).
+                    tracing::warn!(alert = %item.payload, "copied-key alert: a key's call sources blew past its own 7-day normal");
+                    Ok(())
                 }
                 (other, _) => Err(format!("unknown outbox kind {other}")),
             };

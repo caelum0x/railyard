@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 
 use async_trait::async_trait;
-use chrono::{DateTime, Utc};
+use chrono::{DateTime, NaiveDate, Utc};
 use serde_json::Value;
 use sqlx::postgres::{PgPool, PgPoolOptions, PgRow};
 use sqlx::Row;
@@ -139,6 +139,8 @@ fn api_key(r: &PgRow) -> ApiKey {
         per_key_daily_cap_micros: r.get("per_key_daily_cap_micros"),
         extra_projects: r.get("extra_projects"),
         revoked_at: r.get("revoked_at"),
+        auto_pause_on_spread: r.get("auto_pause_on_spread"),
+        spread_paused_at: r.get("spread_paused_at"),
         created_at: r.get("created_at"),
     }
 }
@@ -411,8 +413,8 @@ impl Store for PgStore {
 
     async fn insert_api_key(&self, k: ApiKey) -> StoreResult<ApiKey> {
         sqlx::query(
-            "INSERT INTO api_keys (public_id, project_id, description, scopes, tool_allow, per_key_daily_cap_micros, extra_projects, revoked_at, created_at)
-             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)",
+            "INSERT INTO api_keys (public_id, project_id, description, scopes, tool_allow, per_key_daily_cap_micros, extra_projects, revoked_at, auto_pause_on_spread, spread_paused_at, created_at)
+             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)",
         )
         .bind(&k.public_id)
         .bind(&k.project_id)
@@ -422,6 +424,8 @@ impl Store for PgStore {
         .bind(k.per_key_daily_cap_micros)
         .bind(&k.extra_projects)
         .bind(k.revoked_at)
+        .bind(k.auto_pause_on_spread)
+        .bind(k.spread_paused_at)
         .bind(k.created_at)
         .execute(&self.pool)
         .await?;
@@ -447,7 +451,7 @@ impl Store for PgStore {
     }
     async fn update_api_key(&self, k: ApiKey) -> StoreResult<ApiKey> {
         let n = sqlx::query(
-            "UPDATE api_keys SET description=$2, scopes=$3, tool_allow=$4, per_key_daily_cap_micros=$5, extra_projects=$6, revoked_at=$7 WHERE public_id=$1",
+            "UPDATE api_keys SET description=$2, scopes=$3, tool_allow=$4, per_key_daily_cap_micros=$5, extra_projects=$6, revoked_at=$7, auto_pause_on_spread=$8, spread_paused_at=$9 WHERE public_id=$1",
         )
         .bind(&k.public_id)
         .bind(&k.description)
@@ -456,6 +460,8 @@ impl Store for PgStore {
         .bind(k.per_key_daily_cap_micros)
         .bind(&k.extra_projects)
         .bind(k.revoked_at)
+        .bind(k.auto_pause_on_spread)
+        .bind(k.spread_paused_at)
         .execute(&self.pool)
         .await?
         .rows_affected();
@@ -1139,6 +1145,61 @@ impl Store for PgStore {
             .bind(&d.org_id)
             .bind(&d.project_id)
             .bind(d.last_poll_at)
+            .execute(&self.pool)
+            .await?;
+        Ok(())
+    }
+
+    async fn record_key_source(&self, key_public_id: &str, day: NaiveDate, ip_bucket: &str, ua_hash: &str, now: DateTime<Utc>) -> StoreResult<()> {
+        sqlx::query(
+            "INSERT INTO key_sources (key_public_id, day, ip_bucket, ua_hash, first_seen_at) VALUES ($1,$2,$3,$4,$5)
+             ON CONFLICT (key_public_id, day, ip_bucket, ua_hash) DO NOTHING",
+        )
+        .bind(key_public_id)
+        .bind(day)
+        .bind(ip_bucket)
+        .bind(ua_hash)
+        .bind(now)
+        .execute(&self.pool)
+        .await?;
+        Ok(())
+    }
+    async fn key_source_counts(&self, key_public_id: &str, from_day: NaiveDate, to_day: NaiveDate) -> StoreResult<BTreeMap<NaiveDate, i64>> {
+        Ok(
+            sqlx::query("SELECT day, COUNT(*) AS n FROM key_sources WHERE key_public_id=$1 AND day BETWEEN $2 AND $3 GROUP BY day")
+                .bind(key_public_id)
+                .bind(from_day)
+                .bind(to_day)
+                .fetch_all(&self.pool)
+                .await?
+                .iter()
+                .map(|r| (r.get::<NaiveDate, _>("day"), r.get::<i64, _>("n")))
+                .collect(),
+        )
+    }
+    async fn mark_spread_flag_once(&self, key_public_id: &str, day: NaiveDate, now: DateTime<Utc>) -> StoreResult<bool> {
+        Ok(sqlx::query(
+            "INSERT INTO key_spread_flags (key_public_id, last_flagged_day, updated_at) VALUES ($1,$2,$3)
+             ON CONFLICT (key_public_id) DO UPDATE SET last_flagged_day=EXCLUDED.last_flagged_day, updated_at=EXCLUDED.updated_at
+             WHERE key_spread_flags.last_flagged_day IS DISTINCT FROM EXCLUDED.last_flagged_day
+             RETURNING 1",
+        )
+        .bind(key_public_id)
+        .bind(day)
+        .bind(now)
+        .fetch_optional(&self.pool)
+        .await?
+        .is_some())
+    }
+    async fn prune_key_sources(&self, before: NaiveDate) -> StoreResult<u64> {
+        Ok(sqlx::query("DELETE FROM key_sources WHERE day < $1").bind(before).execute(&self.pool).await?.rows_affected())
+    }
+    async fn enqueue_outbox(&self, item: OutboxItem) -> StoreResult<()> {
+        sqlx::query("INSERT INTO outbox (id, kind, payload, attempts, next_attempt_at) VALUES ($1,$2,$3,0,$4)")
+            .bind(&item.id)
+            .bind(&item.kind)
+            .bind(&item.payload)
+            .bind(item.next_attempt_at)
             .execute(&self.pool)
             .await?;
         Ok(())

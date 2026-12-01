@@ -12,8 +12,10 @@ pub mod mem;
 pub mod models;
 pub mod pg;
 
+use std::collections::BTreeMap;
+
 use async_trait::async_trait;
-use chrono::{DateTime, Utc};
+use chrono::{DateTime, NaiveDate, Utc};
 
 pub use mem::MemStore;
 pub use models::*;
@@ -172,4 +174,41 @@ pub trait Store: Send + Sync {
     async fn get_device_by_user_code(&self, user_code: &str) -> StoreResult<Option<DeviceCode>>;
     async fn get_device(&self, device_hash: &str) -> StoreResult<Option<DeviceCode>>;
     async fn update_device(&self, d: DeviceCode) -> StoreResult<()>;
+
+    // ---- copied-key detection: distinct (truncated-IP, UA-family-hash)
+    // sources a key is seen from per UTC day ----
+    /// Record one source for `key_public_id` on `day` (a no-op if that exact
+    /// `(ip_bucket, ua_hash)` pair was already recorded today -- distinctness
+    /// is what's being counted, not request volume).
+    async fn record_key_source(
+        &self,
+        key_public_id: &str,
+        day: NaiveDate,
+        ip_bucket: &str,
+        ua_hash: &str,
+        now: DateTime<Utc>,
+    ) -> StoreResult<()>;
+    /// Distinct source count per day for `key_public_id`, `from_day` and
+    /// `to_day` inclusive. Days with no recorded source are simply absent.
+    async fn key_source_counts(
+        &self,
+        key_public_id: &str,
+        from_day: NaiveDate,
+        to_day: NaiveDate,
+    ) -> StoreResult<BTreeMap<NaiveDate, i64>>;
+    /// Flip this key's "last flagged day" to `day` and return whether that
+    /// changed anything -- `true` exactly once per key per day, on the call
+    /// that first flags it, so callers know to fire the one daily alert.
+    async fn mark_spread_flag_once(
+        &self,
+        key_public_id: &str,
+        day: NaiveDate,
+        now: DateTime<Utc>,
+    ) -> StoreResult<bool>;
+    /// 30-day retention: drop recorded sources older than `before`.
+    async fn prune_key_sources(&self, before: NaiveDate) -> StoreResult<u64>;
+    /// Insert a durable event row (drained and logged by `OutboxWorker`,
+    /// never a billing/Rago event) -- used for the copied-key alert when no
+    /// generic notification-mail path exists to send it to the owner instead.
+    async fn enqueue_outbox(&self, item: OutboxItem) -> StoreResult<()>;
 }

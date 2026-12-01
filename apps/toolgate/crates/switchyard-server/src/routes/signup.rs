@@ -112,7 +112,7 @@ pub async fn signup(State(st): State<AppState>, body: Bytes) -> ApiResult {
     // One full-scope key for the org's own first user: self-serve means no
     // separate operator step to grant admin before the team can manage its
     // own keys, credentials and caps.
-    let key_body = CreateKey { description: "signup default key".into(), scopes: vec![switchyard_auth::scopes::ADMIN.to_string()], tool_allow: None, per_key_daily_cap_micros: None };
+    let key_body = CreateKey { description: "signup default key".into(), scopes: vec![switchyard_auth::scopes::ADMIN.to_string()], tool_allow: None, per_key_daily_cap_micros: None, auto_pause_on_spread: false };
     let (raw_key, key) = create_key_for(&st, &org.slug, &project.id, key_body).await?;
 
     tracing::info!(org = %org.slug, project = %project.id, "self-serve signup");

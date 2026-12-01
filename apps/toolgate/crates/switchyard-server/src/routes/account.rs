@@ -13,6 +13,7 @@ use switchyard_auth::scopes;
 use switchyard_core::hash::verify_chain;
 use switchyard_core::{ApiError, CredentialKind};
 use switchyard_meter::caps::{start_of_day, start_of_month};
+use switchyard_meter::SpreadDetector;
 use switchyard_store::{ApiKey, BundleRow, GroupBy, SpendFilter};
 
 use super::tools::principal;
@@ -33,8 +34,23 @@ fn key_view(k: &ApiKey) -> Value {
         "tool_allow": k.tool_allow,
         "per_key_daily_cap_micros": k.per_key_daily_cap_micros,
         "revoked_at": k.revoked_at,
+        "auto_pause_on_spread": k.auto_pause_on_spread,
+        "spread_paused_at": k.spread_paused_at,
         "created_at": k.created_at,
     })
+}
+
+/// [`key_view`] plus the copied-key detector's current read of this key --
+/// a `peek` (never records a source, so listing keys never itself counts as
+/// one). Used wherever a human looks at a key: `GET /v1/keys`, create,
+/// revoke, patch and clear-spread all return it.
+async fn key_view_with_status(st: &AppState, k: &ApiKey) -> Result<Value, ApiError> {
+    let status = SpreadDetector::peek(st.store.as_ref(), k, Utc::now()).await?;
+    let mut v = key_view(k);
+    v["sources_today"] = json!(status.sources_today);
+    v["sources_7d_median"] = json!(status.sources_7d_median);
+    v["spread_flagged"] = json!(status.spread_flagged);
+    Ok(v)
 }
 
 // ------------------------------------------------------------------ keys
@@ -43,7 +59,11 @@ pub async fn list_keys(State(st): State<AppState>, headers: HeaderMap) -> ApiRes
     let p = principal(&st, &headers).await?;
     p.require(scopes::ADMIN)?;
     let keys = st.store.list_api_keys(&p.project.id).await?;
-    Ok(ok(json!(keys.iter().map(key_view).collect::<Vec<_>>())))
+    let mut out = Vec::with_capacity(keys.len());
+    for k in &keys {
+        out.push(key_view_with_status(&st, k).await?);
+    }
+    Ok(ok(json!(out)))
 }
 
 #[derive(Deserialize)]
@@ -55,6 +75,10 @@ pub struct CreateKey {
     pub tool_allow: Option<Vec<String>>,
     #[serde(default)]
     pub per_key_daily_cap_micros: Option<i64>,
+    /// Pause this key with a 429 the moment it is flagged for coming from
+    /// far more sources than its own normal (see `switchyard_meter::sources`).
+    #[serde(default)]
+    pub auto_pause_on_spread: bool,
 }
 
 fn check_scopes(requested: &[String]) -> Result<Vec<String>, ApiError> {
@@ -88,6 +112,8 @@ pub async fn create_key_for(st: &AppState, org_slug: &str, project_id: &str, bod
         per_key_daily_cap_micros: body.per_key_daily_cap_micros,
         extra_projects: vec![],
         revoked_at: None,
+        auto_pause_on_spread: body.auto_pause_on_spread,
+        spread_paused_at: None,
         created_at: Utc::now(),
     };
     st.store.insert_api_key(key.clone()).await.map_err(|e| ApiError::internal(e.to_string()))?;
@@ -98,7 +124,7 @@ pub async fn create_key(State(st): State<AppState>, headers: HeaderMap, body: By
     let p = principal(&st, &headers).await?;
     p.require(scopes::ADMIN)?;
     let (raw, key) = create_key_for(&st, &p.org.slug, &p.project.id, parse(&body)?).await?;
-    let mut v = key_view(&key);
+    let mut v = key_view_with_status(&st, &key).await?;
     v["key"] = json!(raw);
     v["note"] = json!("Shown once. The same key works on Relay (/openai/v1) and Toolgate (/v1/tools).");
     Ok((axum::http::StatusCode::CREATED, axum::Json(json!({ "ok": true, "data": v }))).into_response())
@@ -120,7 +146,20 @@ pub async fn revoke_key(State(st): State<AppState>, headers: HeaderMap, Path(id)
     st.keys.disable(&id).await?;
     k.revoked_at = Some(Utc::now());
     let k = st.store.update_api_key(k).await?;
-    Ok(ok(key_view(&k)))
+    Ok(ok(key_view_with_status(&st, &k).await?))
+}
+
+/// `POST /v1/keys/:id/clear-spread`: lift an `auto_pause_on_spread` pause
+/// once the owner has checked the key -- the key re-arms (pauses again) the
+/// next time it is flagged, so this is a conscious "I looked, it's fine for
+/// now", not a permanent opt-out.
+pub async fn clear_key_spread(State(st): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> ApiResult {
+    let p = principal(&st, &headers).await?;
+    p.require(scopes::ADMIN)?;
+    let mut k = own_key(&st, &p, &id).await?;
+    k.spread_paused_at = None;
+    let k = st.store.update_api_key(k).await?;
+    Ok(ok(key_view_with_status(&st, &k).await?))
 }
 
 #[derive(Deserialize)]
@@ -129,6 +168,7 @@ pub struct PatchKey {
     pub scopes: Option<Vec<String>>,
     pub tool_allow: Option<Option<Vec<String>>>,
     pub per_key_daily_cap_micros: Option<Option<i64>>,
+    pub auto_pause_on_spread: Option<bool>,
 }
 
 pub async fn patch_key(State(st): State<AppState>, headers: HeaderMap, Path(id): Path<String>, body: Bytes) -> ApiResult {
@@ -149,8 +189,11 @@ pub async fn patch_key(State(st): State<AppState>, headers: HeaderMap, Path(id):
     if let Some(c) = body.per_key_daily_cap_micros {
         k.per_key_daily_cap_micros = c;
     }
+    if let Some(a) = body.auto_pause_on_spread {
+        k.auto_pause_on_spread = a;
+    }
     let k = st.store.update_api_key(k).await?;
-    Ok(ok(key_view(&k)))
+    Ok(ok(key_view_with_status(&st, &k).await?))
 }
 
 // ------------------------------------------------------------ credentials

@@ -189,6 +189,22 @@ async fn main() -> anyhow::Result<()> {
     });
     tokio::spawn(worker.run(Duration::from_secs(5)));
 
+    // Copied-key detection keeps only 30 days of recorded (truncated-IP,
+    // UA-hash) sources per key. Runs at start and every 6 hours.
+    let sources_store = store.clone();
+    tokio::spawn(async move {
+        let mut tick = tokio::time::interval(Duration::from_secs(6 * 3600));
+        loop {
+            tick.tick().await;
+            let cutoff = (chrono::Utc::now() - chrono::Duration::days(30)).date_naive();
+            match sources_store.prune_key_sources(cutoff).await {
+                Ok(n) if n > 0 => tracing::info!(pruned = n, "dropped recorded key sources older than 30 days"),
+                Ok(_) => {}
+                Err(e) => tracing::warn!(error = %e, "key source prune failed"),
+            }
+        }
+    });
+
     // Self-registered OAuth clients that never completed a consent within 7
     // days, or whose last grant is older than any refresh token can live
     // (60 days), are dropped. Runs at start and every 6 hours.

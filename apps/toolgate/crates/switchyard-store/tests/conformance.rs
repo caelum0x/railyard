@@ -79,6 +79,8 @@ async fn exercise(s: &dyn Store) {
         per_key_daily_cap_micros: Some(5),
         extra_projects: vec![],
         revoked_at: None,
+        auto_pause_on_spread: false,
+        spread_paused_at: None,
         created_at: now,
     };
     s.insert_api_key(key.clone()).await.unwrap();

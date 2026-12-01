@@ -54,6 +54,21 @@ pub fn with_headers(mut resp: Response, headers: &[(&'static str, String)]) -> R
     resp
 }
 
+/// The caller's address as Caddy forwards it: the first address in
+/// `X-Forwarded-For`/`CF-Connecting-IP`, or `"unknown"` behind neither.
+/// Shared by OAuth client registration rate limiting (`routes::oauth`) and
+/// copied-key source detection (`principal::authenticate`) so both agree on
+/// what "the client's IP" means.
+pub fn client_ip(headers: &HeaderMap) -> String {
+    ["x-forwarded-for", "cf-connecting-ip"]
+        .iter()
+        .filter_map(|n| headers.get(*n).and_then(|v| v.to_str().ok()))
+        .filter_map(|v| v.split(',').next().map(str::trim).filter(|s| !s.is_empty()))
+        .next()
+        .unwrap_or("unknown")
+        .to_string()
+}
+
 pub fn html_escape(s: &str) -> String {
     s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;").replace('\'', "&#39;")
 }

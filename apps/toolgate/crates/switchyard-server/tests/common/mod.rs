@@ -183,6 +183,8 @@ pub async fn mint_key(keys: &MemRelayKeys, store: &dyn Store, org: &Org, project
             per_key_daily_cap_micros: None,
             extra_projects: vec![],
             revoked_at: None,
+            auto_pause_on_spread: false,
+            spread_paused_at: None,
             created_at: Utc::now(),
         })
         .await

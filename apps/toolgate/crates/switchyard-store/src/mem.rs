@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::Mutex;
 
 use async_trait::async_trait;
-use chrono::{DateTime, Utc};
+use chrono::{DateTime, NaiveDate, Utc};
 use switchyard_core::hash::{chain_hash, GENESIS_HASH};
 
 use crate::models::*;
@@ -30,6 +30,11 @@ struct State {
     revoked_families: HashSet<String>,
     consents: HashSet<(String, String)>,
     devices: HashMap<String, DeviceCode>,
+    /// `(key_public_id, day, ip_bucket, ua_hash)` -- membership alone is the
+    /// distinct-source record; no separate count is kept.
+    key_sources: HashSet<(String, NaiveDate, String, String)>,
+    /// Last day each key was flagged, so a day is only ever flagged once.
+    spread_flags: HashMap<String, NaiveDate>,
 }
 
 #[derive(Default)]
@@ -573,6 +578,38 @@ impl Store for MemStore {
     }
     async fn update_device(&self, d: DeviceCode) -> StoreResult<()> {
         self.lock().devices.insert(d.device_hash.clone(), d);
+        Ok(())
+    }
+
+    async fn record_key_source(&self, key_public_id: &str, day: NaiveDate, ip_bucket: &str, ua_hash: &str, _now: DateTime<Utc>) -> StoreResult<()> {
+        self.lock().key_sources.insert((key_public_id.to_string(), day, ip_bucket.to_string(), ua_hash.to_string()));
+        Ok(())
+    }
+    async fn key_source_counts(&self, key_public_id: &str, from_day: NaiveDate, to_day: NaiveDate) -> StoreResult<BTreeMap<NaiveDate, i64>> {
+        let mut out = BTreeMap::new();
+        for (k, day, _, _) in self.lock().key_sources.iter() {
+            if k == key_public_id && *day >= from_day && *day <= to_day {
+                *out.entry(*day).or_insert(0) += 1;
+            }
+        }
+        Ok(out)
+    }
+    async fn mark_spread_flag_once(&self, key_public_id: &str, day: NaiveDate, _now: DateTime<Utc>) -> StoreResult<bool> {
+        let mut s = self.lock();
+        let changed = s.spread_flags.get(key_public_id) != Some(&day);
+        if changed {
+            s.spread_flags.insert(key_public_id.to_string(), day);
+        }
+        Ok(changed)
+    }
+    async fn prune_key_sources(&self, before: NaiveDate) -> StoreResult<u64> {
+        let mut s = self.lock();
+        let before_len = s.key_sources.len();
+        s.key_sources.retain(|(_, day, _, _)| *day >= before);
+        Ok((before_len - s.key_sources.len()) as u64)
+    }
+    async fn enqueue_outbox(&self, item: OutboxItem) -> StoreResult<()> {
+        self.lock().outbox.push(item);
         Ok(())
     }
 }

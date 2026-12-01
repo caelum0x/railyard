@@ -87,6 +87,7 @@ pub fn router(st: AppState) -> Router {
         )
         .route("/v1/keys/:id", axum::routing::patch(account::patch_key))
         .route("/v1/keys/:id/revoke", post(account::revoke_key))
+        .route("/v1/keys/:id/clear-spread", post(account::clear_key_spread))
         .route(
             "/v1/credentials",
             get(account::list_credentials).post(account::create_credential),
