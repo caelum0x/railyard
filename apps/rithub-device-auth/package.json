@@ -1,0 +1,14 @@
+{
+  "name": "rithub-device-auth",
+  "version": "0.1.0",
+  "description": "Rithub real browser sign-in for `rit login`: an RFC-8628-shaped device-authorization flow (POST /api/rit/device/code, GET /device, POST /api/rit/device/token) served at rithub.dev, wrapping the engine's own real OAuth2 \"Rit CLI\" application (PKCE, no client secret) so the minted token is a real Rithub access token tied to the signed-in browser session -- never a second, parallel identity system.",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node bin/start.mjs"
+  },
+  "license": "UNLICENSED"
+}

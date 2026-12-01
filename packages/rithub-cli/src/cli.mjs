@@ -10,10 +10,12 @@ const USAGE = `rit <command> [options]   (alias: rithub)
                                       this directory's git remote at it
   claim --email <you@example.com>    hands a human ownership of the account
                                       \`init\` created in this directory
-  login [--token <token>]            sign in: opens a browser to paste a
-                                      token from ${DEFAULT_API_URL}/user/settings/applications
+  login [--token <token>]            sign in: opens a browser for a real
+                                      device-code sign-in at ${DEFAULT_API_URL}/device
                                       (or pass --token / set RITHUB_TOKEN --
-                                      required on a non-interactive session)
+                                      required on a non-interactive session;
+                                      --paste-token falls back to pasting a
+                                      token from /user/settings/applications)
   logout                             forget the saved token
   whoami                             print the account the saved/env token belongs to
   clone <owner/repo|repo> [dir]      clone a repo (bare name = your own account)
@@ -112,8 +114,8 @@ export async function main(argv, io) {
     }
 
     if (command === "login") {
-      const args = parseFlags(rest, { valueFlags: ["--token", "--api-url"], boolFlags: ["--json"] });
-      const result = await runLogin({ token: args.token, apiUrl: args.apiUrl }, io);
+      const args = parseFlags(rest, { valueFlags: ["--token", "--api-url"], boolFlags: ["--json", "--paste-token"] });
+      const result = await runLogin({ token: args.token, apiUrl: args.apiUrl, pasteToken: args.pasteToken }, io);
       io.out(args.json ? JSON.stringify(result) : `Logged in as ${result.username} on ${result.apiUrl}.`);
       return 0;
     }

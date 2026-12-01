@@ -33,10 +33,17 @@ export async function apiCall(io, apiUrl, path, init, token) {
  * parsing attempt -- for endpoints that answer with a diff/patch, not JSON
  * (`rit change diff`). */
 export async function apiCallRaw(io, apiUrl, path, init, token) {
+  // Bug found + fixed 2026-12-01: `init.headers` (e.g. runApi's
+  // `content-type: application/json` for a PATCH/POST body) was built by
+  // the caller but never actually merged in here, so `rit api` with
+  // `--method PATCH`/`--input` sent no Content-Type at all -- confirmed
+  // live against rithub.dev: the server answered a 422 "Unsupported
+  // Content-Type" instead of applying the PATCH.
   const headers = {
     accept: init?.accept ?? "*/*",
     "user-agent": "rithub-cli",
     ...(token ? { authorization: `token ${token}` } : {}),
+    ...(init?.headers ?? {}),
   };
   const res = await io.fetchImpl(`${apiUrl}${path}`, { ...init, headers });
   const text = await res.text();

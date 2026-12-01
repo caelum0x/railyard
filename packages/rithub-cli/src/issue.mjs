@@ -43,7 +43,12 @@ async function setIssueState(options, io, state) {
   const r = resolveRepoArg(io, options);
   requireSession(r);
   const { status, body } = await apiCall(io, r.apiUrl, issuesPath(r, `/${options.number}`), { method: "PATCH", body: JSON.stringify({ state }) }, r.session.token);
-  if (status !== 200) throw new CliError(`could not ${state === "closed" ? "close" : "reopen"} issue #${options.number} (HTTP ${status}): ${body?.message ?? "unknown error"}`, { code: "update_failed" });
+  // Confirmed live 2026-12-01 against this engine build: a state-only PATCH
+  // on /issues/{number} answers 201, not the 200 every other issue PATCH
+  // (e.g. runIssueEdit below) returns -- the state change itself lands
+  // correctly either way (re-verified by re-fetching the issue), the status
+  // code was just the wrong thing to gate on.
+  if (status !== 200 && status !== 201) throw new CliError(`could not ${state === "closed" ? "close" : "reopen"} issue #${options.number} (HTTP ${status}): ${body?.message ?? "unknown error"}`, { code: "update_failed" });
   return { owner: r.owner, repo: r.repo, number: options.number, state: body.state };
 }
 

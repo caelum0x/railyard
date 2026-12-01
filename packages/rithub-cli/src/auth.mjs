@@ -1,12 +1,13 @@
-// `rit login` / `rit logout` / `rit whoami`. Rithub has
-// no OAuth2 device-code flow -- confirmed live, 2026-11-30:
-// `https://rithub.dev/login/device/code` answers a plain 404 -- so this is
-// the token-paste flow the task spec calls for as the fallback: open the
-// applications settings page, paste a personal access token, we validate it
-// against the real account before saving anything.
+// `rit login` / `rit logout` / `rit whoami`. 2026-12-01: Rithub now has a
+// real device-authorization sign-in (apps/rithub-device-auth, see that
+// app's README) -- a TTY with no `--token`/`RITHUB_TOKEN` runs the device
+// flow (deviceLogin.mjs) instead of the old "paste a token" fallback.
+// `--token`/`RITHUB_TOKEN` keep working unchanged (still the only path for
+// a non-interactive caller -- an agent/CI session).
 import { CliError, DEFAULT_API_URL } from "./init.mjs";
 import { loadConfig, saveConfig, clearConfig, resolveSession } from "./config.mjs";
 import { openUrl } from "./open-browser.mjs";
+import { runDeviceLogin } from "./deviceLogin.mjs";
 
 async function fetchUser(io, apiUrl, token) {
   const res = await io.fetchImpl(`${apiUrl}/api/v1/user`, {
@@ -43,21 +44,24 @@ export async function runLogin(options, io) {
   let token = options.token ?? io.env.RITHUB_TOKEN;
   if (!token) {
     const settingsUrl = `${apiUrl}/user/settings/applications`;
-    // write:user is not a typo for write:repository: Rithub's own
-    // POST /api/v1/user/repos (used by `rit repo create` and `rit push`'s
-    // auto-create) is gated on write:user, not write:repository -- confirmed
-    // live, 2026-11-30, from the server's own 403 scope error. A token
-    // missing it still works for `rit clone`/`rit push` to an existing repo.
-    const howTo = `Open ${settingsUrl}, generate a token (needs "read:user" and "write:repository" to clone/push; add "write:user" too if you want \`rit repo create\`/\`rit push\` to create repos), then paste it below.`;
     if (!io.isTTY) {
       throw new CliError(
-        `not an interactive terminal -- pass a token instead of pasting one: \`rit login --token <token>\` or \`RITHUB_TOKEN=<token> rit login\`. Get one at ${settingsUrl}.`,
+        `not an interactive terminal -- pass a token instead of signing in: \`rit login --token <token>\` or \`RITHUB_TOKEN=<token> rit login\`. Get one at ${settingsUrl}.`,
         { code: "no_tty" }
       );
     }
-    io.out(howTo);
-    io.openUrl?.(settingsUrl); // best-effort: opens the real browser for a human at a real terminal, never blocks if there's no display
-    token = (await io.promptHidden("Token: ")).trim();
+    if (options.pasteToken) {
+      // Explicit escape hatch (`rit login --paste-token`) back to the old
+      // paste-a-PAT flow, kept for a box with no outbound access to the
+      // device-flow endpoints or a locked-down headless display.
+      const howTo = `Open ${settingsUrl}, generate a token (needs "read:user" and "write:repository" to clone/push; add "write:user" too if you want \`rit repo create\`/\`rit push\` to create repos), then paste it below.`;
+      io.out(howTo);
+      io.openUrl?.(settingsUrl);
+      token = (await io.promptHidden("Token: ")).trim();
+    } else {
+      const device = await runDeviceLogin(io, apiUrl);
+      token = device.token;
+    }
   }
   token = token.trim();
   if (!token) throw new CliError("no token given", { code: "invalid_argument" });
