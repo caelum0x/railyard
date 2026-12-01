@@ -203,6 +203,56 @@
       });
     });
   } catch (e) {}
+  // 2026-12-01 (RIT-OPS, "large HTTPS pushes/clones fail", plans/railyard.md):
+  // git.rithub.dev is a second, grey-cloud (Cloudflare DNS-only, not
+  // proxied) ingress to this exact same engine -- see
+  // /etc/caddy/sites-enabled/git-rithub-dev.caddy on railyard-box -- added
+  // because Cloudflare's reverse proxy in front of rithub.dev enforces a
+  // fixed ~100s edge timeout that a real ~77MB/30,736-object push hit 4/4
+  // times (524). The engine has no config split between "web UI domain"
+  // and "git clone domain" (ROOT_URL drives both), so the clone box here
+  // always renders the proxied rithub.dev URL server-side; this rewrites
+  // just the HTTPS clone value (and the button's own data-link, so the
+  // upstream HTTPS<->SSH toggle in repo-clone.ts keeps using the corrected
+  // value after a toggle) to the grey-cloud host before the user ever
+  // copies it. SSH's clone value is untouched -- SSH already has its own
+  // real config split (SSH_DOMAIN=git-ssh.rithub.dev) and was never routed
+  // through Cloudflare's HTTP proxy to begin with. A plain prefix swap on
+  // a known literal origin, not a general string replace -- nothing else
+  // on the page is touched, so this can't affect any other rendered link.
+  try {
+    var RITHUB_WEB_ORIGIN = 'https://rithub.dev/';
+    var RITHUB_GIT_ORIGIN = 'https://git.rithub.dev/';
+    var rithubRewriteCloneHost = function (val) {
+      return (val && val.indexOf(RITHUB_WEB_ORIGIN) === 0)
+        ? RITHUB_GIT_ORIGIN + val.slice(RITHUB_WEB_ORIGIN.length)
+        : val;
+    };
+    var rithubApplyCloneRewrite = function () {
+      var httpsBtn = document.querySelector('.repo-clone-https[data-link]');
+      if (httpsBtn) httpsBtn.setAttribute('data-link', rithubRewriteCloneHost(httpsBtn.getAttribute('data-link')));
+      var input = document.querySelector('.js-clone-url');
+      // Only when HTTPS is the one currently shown (clone_panel.tmpl's
+      // default, and whichever tab the engine's own JS last selected) --
+      // guards against ever double-rewriting, and never touches an
+      // SSH value (SSH already has its own real SSH_DOMAIN config split
+      // and was never behind Cloudflare's HTTP proxy to begin with).
+      if (input && input.value.indexOf(RITHUB_WEB_ORIGIN) === 0) input.value = rithubRewriteCloneHost(input.value);
+    };
+    // Runs once synchronously now (covers a page with no clone-panel JS
+    // at all, e.g. JS partially blocked), AND once more on a macrotask
+    // (setTimeout 0) so it applies *after* the engine's own bundled
+    // repo-clone.ts has finished its own on-load init of this exact
+    // input (confirmed live, 2026-12-01: that init runs after this
+    // inline script and was overwriting a same-tick-only version of this
+    // fix), AND again every time the clone dropdown is opened, since
+    // that button is present on every repo page whether or not the
+    // popup has been opened yet.
+    rithubApplyCloneRewrite();
+    setTimeout(rithubApplyCloneRewrite, 0);
+    var rithubCloneToggle = document.querySelector('.js-btn-clone-panel');
+    if (rithubCloneToggle) rithubCloneToggle.addEventListener('click', function () { setTimeout(rithubApplyCloneRewrite, 0); });
+  } catch (e) {}
   // 2026-12-01 (RIT-ACT, "import shows failed even though it succeeded",
   // plans/railyard.md queue item 1): root-caused by reading the real
   // underlying engine's 1.23.8 source (go-gitea/gitea, stock image here -- not a

@@ -331,6 +331,17 @@ services:
       - ./custom/options:/data/gitea/options:ro
       - /etc/timezone:/etc/timezone:ro
       - /etc/localtime:/etc/localtime:ro
+      # RIT-OPS 2026-12-01: replaces the stock image's own
+      # /usr/local/bin/gitea entrypoint wrapper 1:1 for every subcommand
+      # except `serv` (the SSH git command), where it text-substitutes
+      # "Gitea" -> "Rithub" on stderr only -- the engine's `serv` errors
+      # ("Gitea: Internal Server Error (no message for end users)",
+      # "Gitea: Too few arguments") are a hardcoded literal in cmd/serv.go,
+      # not driven by APP_NAME/any ini key, and were leaking the underlying
+      # engine's name to every SSH git user. See deploy/entrypoint-wrapper.sh
+      # for the full why/how; stdout (the git pack-protocol bytes) is passed
+      # through a separate fd, untouched.
+      - ./deploy/entrypoint-wrapper.sh:/usr/local/bin/gitea:ro
     ports:
       - "${RIT_HTTP_HOST_PORT:-3300}:3000"
       - "${RIT_SSH_HOST_PORT:-2222}:22"
