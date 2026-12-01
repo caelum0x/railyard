@@ -38,6 +38,23 @@
 .rithub-approval-actions { display: flex; gap: 10px; margin-top: 12px; }
 .rithub-approval-actions form { display: contents; }
 .rithub-approval-empty { color: var(--color-text-light-2); padding: 24px 0; text-align: center; }
+/* RIT-BRD 2026-12-01: "New agent token" result page -- the raw ~700-char
+   token used to sit fully exposed in a plain box with a text "Copy" button
+   below it. Masked by default (icon-only show/hide + copy, same eye-icon
+   pair already used for rithub-pw-toggle on the sign-in/sign-up cards) --
+   see pageBodyNewAgentToken in bin/start.mjs for the JS. */
+.rithub-token-reveal-wrap { display: flex; align-items: center; gap: 6px; }
+.rithub-token-reveal-wrap code { flex: 1 1 auto; background: var(--color-input-background); padding: 6px 10px; border-radius: 6px; }
+.rithub-token-icon-btn {
+  flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center;
+  width: 30px; height: 30px; padding: 0; border: 1px solid var(--color-secondary); border-radius: 6px;
+  background: var(--color-box-body); color: var(--color-text-light-2); cursor: pointer;
+}
+.rithub-token-icon-btn:hover { color: var(--color-text); border-color: var(--color-text-light-3); }
+.rithub-token-icon-eye-closed { display: none; }
+#rit-reveal-token.is-revealed .rithub-token-icon-eye { display: none; }
+#rit-reveal-token.is-revealed .rithub-token-icon-eye-closed { display: inline-block; }
+#rit-copy-token.is-copied { color: var(--color-green); border-color: var(--color-green); }
 </style>
 </head>
 <body data-theme="auto">

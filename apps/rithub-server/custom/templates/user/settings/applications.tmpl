@@ -31,12 +31,8 @@
 			Agent tokens
 		</h4>
 		<div class="ui attached segment">
-			<div class="flex-list">
-				<div class="flex-item">
-					A device sign-in (<code>rit login</code>) or a token minted below defaults to an agent credential: a force-push, a branch delete, or a push to a protected branch made with it is held for a human to approve, even with plain <code>git</code>. Revoking one here stops it from pushing anything at all.
-				</div>
-			</div>
-			<div id="rit-agent-tokens-list"><p class="tw-my-2">Loading…</p></div>
+			<p class="tw-mt-0">A device sign-in (<code>rit login</code>) or a token minted below defaults to an agent credential: a force-push, a branch delete, or a push to a protected branch made with it is held for a human to approve, even with plain <code>git</code>. Revoking one here stops it from pushing anything at all.</p>
+			<div id="rit-agent-tokens-list" class="flex-list"><p class="tw-my-2">Loading…</p></div>
 		</div>
 		<div class="ui bottom attached segment">
 			<a class="ui primary button" href="/approvals/agent-tokens/new">New agent token</a>
