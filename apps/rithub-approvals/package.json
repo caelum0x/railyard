@@ -1,0 +1,14 @@
+{
+  "name": "rithub-approvals",
+  "version": "0.1.0",
+  "description": "Rithub agent push approval (RIT-ACT): an agent-session force-push, branch delete, or push to a protected branch is held until a named human with push/admin on the repo approves it (with their own token) or denies it. No approval can ever do more than the approving human's own Rithub permissions already allow.",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node bin/start.mjs"
+  },
+  "license": "UNLICENSED"
+}

@@ -2,6 +2,7 @@ import { runInit, runClaim, CliError, DEFAULT_API_URL } from "./init.mjs";
 import { runLogin, runLogout, runWhoami } from "./auth.mjs";
 import { runClone, runRepoCreate, runPush } from "./repo.mjs";
 import { runWorkCommand, runRepoWorkCommand } from "./cli-work.mjs";
+import { runPushApprove, runPushDeny, runPushStatus, runPushList } from "./push-approval.mjs";
 
 const USAGE = `rit <command> [options]   (alias: rithub)
 
@@ -20,8 +21,19 @@ const USAGE = `rit <command> [options]   (alias: rithub)
   whoami                             print the account the saved/env token belongs to
   clone <owner/repo|repo> [dir]      clone a repo (bare name = your own account)
   push [--private] [--name <name>]   create the repo if missing (needs
-                                      "write:user" for that), add a \`rithub\`
-                                      remote, push the current branch
+      [--to <branch>] [--force]      "write:user" for that), add a \`rithub\`
+      [--reason <text>]              remote, push the current branch (or
+                                      \`--to\` another one). With
+                                      RITHUB_AGENT_SESSION_ID set, pushes
+                                      land on agent/<sessionId> automatically
+                                      -- parallel agent sessions never
+                                      collide. A \`--force\` push, or one to a
+                                      protected branch (the repo default, or
+                                      main/master, or RITHUB_PROTECTED_BRANCHES),
+                                      made with a session id set, is held for
+                                      a human to approve instead of landing.
+  push approve|deny|status <id>      act on a held push/branch-delete
+  push list --owner <o> --repo <r>   [--status pending|approved|denied]
 
   repo <cmd>       create|list|view|fork|delete|rename|edit|archive|sync|sync-now|import
   issue <cmd>      list|create|view|close|reopen|edit|comment
@@ -160,14 +172,46 @@ export async function main(argv, io) {
       throw new CliError(`unknown \`rit repo\` subcommand "${subcommand}"`, { code: "invalid_argument" });
     }
 
+    if (command === "push" && ["approve", "deny", "status", "list"].includes(rest[0])) {
+      const [subcommand, ...pushRest] = rest;
+      if (subcommand === "list") {
+        const args = parseFlags(pushRest, { valueFlags: ["--owner", "--repo", "--status", "--api-url"], boolFlags: ["--json"] });
+        const approvals = await runPushList({ owner: args.owner, repo: args.repo, status: args.status, apiUrl: args.apiUrl }, io);
+        if (args.json) io.out(JSON.stringify(approvals));
+        else if (!approvals.length) io.out("No held pushes.");
+        else for (const a of approvals) io.out(`${a.id}  ${a.status.padEnd(9)} ${a.owner}/${a.repo} ${a.action}${a.forced ? "(force)" : ""} -> ${a.target_ref.replace("refs/heads/", "")}  by ${a.requested_by}`);
+        return 0;
+      }
+      const args = parseFlags(pushRest, { valueFlags: ["--api-url"], boolFlags: ["--json"] });
+      const [id] = args._;
+      if (!id) throw new CliError(`\`rit push ${subcommand}\` needs an id: \`rit push ${subcommand} <id>\``, { code: "invalid_argument" });
+      const runner = { approve: runPushApprove, deny: runPushDeny, status: runPushStatus }[subcommand];
+      const result = await runner({ id, apiUrl: args.apiUrl }, io);
+      if (args.json) {
+        io.out(JSON.stringify(result));
+      } else if (subcommand === "approve") {
+        io.out(`Approved -- landed on ${result.owner}/${result.repo} ${result.target_ref.replace("refs/heads/", "")}.`);
+      } else if (subcommand === "deny") {
+        io.out(`Denied -- ${result.owner}/${result.repo} ${result.target_ref.replace("refs/heads/", "")} was never touched.`);
+      } else {
+        io.out(`${result.id}  ${result.status}  ${result.owner}/${result.repo} ${result.action} -> ${result.target_ref.replace("refs/heads/", "")}  requested by ${result.requested_by}${result.decided_by ? ` -- decided by ${result.decided_by}` : ""}`);
+      }
+      return 0;
+    }
+
     if (command === "push") {
-      const args = parseFlags(rest, { valueFlags: ["--name", "--api-url"], boolFlags: ["--private", "--json"] });
-      const result = await runPush({ name: args.name, private: args.private, apiUrl: args.apiUrl, cwd: io.cwd }, io);
+      const args = parseFlags(rest, { valueFlags: ["--name", "--to", "--reason", "--api-url"], boolFlags: ["--private", "--force", "--json"] });
+      const result = await runPush({ name: args.name, private: args.private, to: args.to, force: args.force, reason: args.reason, apiUrl: args.apiUrl, cwd: io.cwd }, io);
       if (args.json) {
         io.out(JSON.stringify(result));
       } else {
         if (result.created) io.out(`Created ${result.owner}/${result.repo} on Rithub.`);
-        io.out(`Pushed ${result.branch} -> ${result.html_url}`);
+        if (result.held) {
+          io.out(`Held for human approval: ${result.approval.html_url}`);
+          io.out(`Approve with \`rit push approve ${result.approval.id}\`, deny with \`rit push deny ${result.approval.id}\`.`);
+        } else {
+          io.out(`Pushed ${result.branch} -> ${result.html_url}`);
+        }
       }
       return 0;
     }

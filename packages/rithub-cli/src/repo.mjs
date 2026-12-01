@@ -4,6 +4,11 @@
 // rather than re-implementing them.
 import { CliError, setGitRemote, currentBranch } from "./init.mjs";
 import { resolveSession } from "./config.mjs";
+// push-approval.mjs also imports gitAuthedArgs from this file -- a
+// circular import, but a safe one: both sides only reference the other's
+// export from inside a function body, never at module-evaluation time, so
+// Node's ESM loader resolves it with no ordering issue.
+import { stageHeldPush, protectedBranches } from "./push-approval.mjs";
 
 const NAME_RE = /^[A-Za-z0-9._-]{1,100}$/;
 
@@ -123,7 +128,18 @@ export async function runRepoCreate(options, io) {
  * the current directory's name), points a `rithub` remote at it (a
  * separate remote from `origin` on purpose -- a checkout that already has
  * a GitHub `origin` must not lose it), and pushes the current branch with
- * `-u`. */
+ * `-u`.
+ *
+ * Agent-session isolation + push approval (RIT-ACT, no change for a human
+ * push -- i.e. `RITHUB_AGENT_SESSION_ID` unset -- which still does exactly
+ * what it always did): when `RITHUB_AGENT_SESSION_ID` is set, the push
+ * target is automatically `agent/<sessionId>` instead of the local branch
+ * name, so two agent sessions pushing from the same token can never
+ * collide on the same ref -- unless `--to <branch>` explicitly overrides
+ * it. A push that is `--force`, or whose resolved target is a protected
+ * branch (the repo's default branch, or `main`/`master`, or
+ * `RITHUB_PROTECTED_BRANCHES`), is held for a human to approve instead of
+ * landing directly -- see push-approval.mjs. */
 export async function runPush(options, io) {
   const cwd = options.cwd ?? io.cwd;
   const session = resolveSession(io, { apiUrl: options.apiUrl });
@@ -152,12 +168,34 @@ export async function runPush(options, io) {
   }
 
   setGitRemote(io, cwd, repoInfo.clone_url, "rithub");
-  const branch = currentBranch(io, cwd);
-  if (!branch) throw new CliError("no commits yet -- commit something first", { code: "no_commits" });
+  const localBranch = currentBranch(io, cwd);
+  if (!localBranch) throw new CliError("no commits yet -- commit something first", { code: "no_commits" });
 
-  const pushArgs = gitAuthedArgs(session.token, ["push", "-u", "rithub", branch]);
+  const sessionId = io.env.RITHUB_AGENT_SESSION_ID || null;
+  const targetBranch = options.to || (sessionId ? `agent/${sessionId}` : localBranch);
+  const needsApproval = Boolean(sessionId) && (Boolean(options.force) || protectedBranches(io, repoInfo.default_branch).has(targetBranch));
+
+  if (needsApproval) {
+    const approval = await stageHeldPush(io, {
+      session,
+      cwd,
+      owner: session.username,
+      repo: name,
+      cloneUrl: repoInfo.clone_url,
+      branch: targetBranch,
+      forced: !!options.force,
+      reason: options.reason,
+      sessionId,
+    });
+    return { owner: session.username, repo: name, branch: targetBranch, created: lookup.status === 404, html_url: repoInfo.html_url, held: true, approval };
+  }
+
+  const pushArgs = gitAuthedArgs(
+    session.token,
+    ["push", ...(options.force ? ["--force"] : []), "-u", "rithub", targetBranch === localBranch ? localBranch : `${localBranch}:${targetBranch}`]
+  );
   const result = io.run("git", pushArgs, cwd);
   if (!result.ok) throw new CliError(`git push failed: ${result.output.slice(-500)}`, { code: "git_failed" });
 
-  return { owner: session.username, repo: name, branch, created: lookup.status === 404, html_url: repoInfo.html_url };
+  return { owner: session.username, repo: name, branch: targetBranch, created: lookup.status === 404, html_url: repoInfo.html_url, held: false };
 }

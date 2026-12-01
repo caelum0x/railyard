@@ -192,10 +192,12 @@ async function runBranchCommand(rest, io) {
     return printResult(io, a, await runBranchList({ ...a, cwd: io.cwd }, io), (r) => r.branches.map((b) => `${b.name}${b.protected ? " (protected)" : ""}`).join("\n"));
   }
   if (sub === "delete") {
-    const a = parseFlags(args, withRepoFlags());
+    const a = parseFlags(args, withRepoFlags({ valueFlags: ["--reason"] }));
     const name = a._[0];
     if (!name) throw new CliError("`rit branch delete` needs a name: `rit branch delete <name>`", { code: "invalid_argument" });
-    return printResult(io, a, await runBranchDelete({ ...a, name, cwd: io.cwd }, io), (r) => `Deleted branch ${r.branch}.`);
+    return printResult(io, a, await runBranchDelete({ ...a, name, cwd: io.cwd }, io), (r) =>
+      r.held ? `Held for human approval: ${r.approval.html_url} (approve with \`rit push approve ${r.approval.id}\`, deny with \`rit push deny ${r.approval.id}\`).` : `Deleted branch ${r.branch}.`
+    );
   }
   if (sub === "protect") {
     const a = parseFlags(args, withRepoFlags({ valueFlags: ["--required-approvals"], boolFlags: ["--allow-push", "--allow-force-push"] }));
