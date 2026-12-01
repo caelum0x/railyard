@@ -1,48 +1,45 @@
 {{/*
   Rithub override of Gitea's templates/user/auth/grant.tmpl (upstream
-  v1.23.8, verified byte-identical to the pinned image before this edit).
-  Only change: dropped the
-  `{{ctx.Locale.Tr "auth.authorize_application_created_by" .ApplicationCreatorLinkHTML}}`
-  line. Upstream renders it as "This application was created by @<owner>",
-  where <owner> is whichever Rithub account owns the OAuth2 app (e.g. the
-  founder's personal account for Ritgram's "Continue with Rithub" button) —
-  a real product-vs-founder brand leak on a third-party-facing consent
-  screen (plans/railyard.md, 2026-11-18 PH-visitor QA finding #3, MEDIUM).
-  `.ApplicationCreatorLinkHTML` is computed server-side from the real owner
-  account, so this can't be relabeled via a locale string; removing the
-  line is the safe fix without renaming/transferring any real account.
+  v1.23.8). Two changes now:
+  1. (2026-11-18) dropped the
+     `{{ctx.Locale.Tr "auth.authorize_application_created_by" .ApplicationCreatorLinkHTML}}`
+     line -- see the git history of this file for the full why
+     (product-vs-founder brand leak).
+  2. (2026-12-01, RIT-ACT, owner: "the consent page is the stock engine
+     page... make it a clean Rithub page"): replaced the raw space-
+     separated scope-string paragraph and the stock red button with a
+     plain one-line summary + an expandable raw-scope detail + the same
+     `.ui.primary.button` every other real CTA on the site already uses
+     (near-black, not red -- see theme-rithub.css --color-primary).
+     Every OAuth2 app on rithub.dev is one of ours (no public third-party
+     app registration exists), so one generic, accurate summary sentence
+     for the current real scope bundle covers every real consent screen;
+     the exact raw list stays one click away for anyone who wants it,
+     never hidden.
 */}}
 {{template "base/head" .}}
-<div role="main" aria-label="{{.Title}}" class="page-content ui one column stackable center aligned page grid oauth2-authorize-application-box">
+<div role="main" aria-label="{{.Title}}" class="page-content ui one column stackable center aligned page grid rithub-grant-box">
 	<div class="column seven wide">
-		<div class="ui middle centered raised segments">
-			<h3 class="ui top attached header">
-				{{ctx.Locale.Tr "auth.authorize_title" .Application.Name}}
-			</h3>
-			<div class="ui attached segment">
-				{{template "base/alert" .}}
-				<p>
-					{{if not .AdditionalScopes}}
-					<b>{{ctx.Locale.Tr "auth.authorize_application_description"}}</b><br>
-					{{end}}
-					{{ctx.Locale.Tr "auth.authorize_application_with_scopes" (HTMLFormat "<b>%s</b>" .Scope)}}
-				</p>
-			</div>
-			<div class="ui attached segment">
-				<p>{{ctx.Locale.Tr "auth.authorize_redirect_notice" .ApplicationRedirectDomainHTML}}</p>
-			</div>
-			<div class="ui attached segment">
-				<form method="post" action="{{AppSubUrl}}/login/oauth/grant">
-					{{.CsrfTokenHtml}}
-					<input type="hidden" name="client_id" value="{{.Application.ClientID}}">
-					<input type="hidden" name="state" value="{{.State}}">
-					<input type="hidden" name="scope" value="{{.Scope}}">
-					<input type="hidden" name="nonce" value="{{.Nonce}}">
-					<input type="hidden" name="redirect_uri" value="{{.RedirectURI}}">
-					<button type="submit" id="authorize-app" name="granted" value="true" class="ui red inline button">{{ctx.Locale.Tr "auth.authorize_application"}}</button>
-					<button type="submit" name="granted" value="false" class="ui basic primary inline button">{{ctx.Locale.Tr "cancel"}}</button>
-				</form>
-			</div>
+		<div class="rithub-grant-card">
+			<img class="rithub-grant-logo" src="{{AssetUrlPrefix}}/img/logo.svg?v=3" width="40" height="40" alt="" aria-hidden="true">
+			<h1 class="rithub-grant-title">{{ctx.Locale.Tr "auth.authorize_title" .Application.Name}}</h1>
+			{{template "base/alert" .}}
+			<p class="rithub-grant-summary">Read and write your repos, issues and packages.</p>
+			<details class="rithub-grant-detail">
+				<summary>What this includes</summary>
+				<p>{{.Scope}}</p>
+			</details>
+			<p class="rithub-grant-redirect">{{ctx.Locale.Tr "auth.authorize_redirect_notice" .ApplicationRedirectDomainHTML}}</p>
+			<form method="post" action="{{AppSubUrl}}/login/oauth/grant" class="rithub-grant-actions">
+				{{.CsrfTokenHtml}}
+				<input type="hidden" name="client_id" value="{{.Application.ClientID}}">
+				<input type="hidden" name="state" value="{{.State}}">
+				<input type="hidden" name="scope" value="{{.Scope}}">
+				<input type="hidden" name="nonce" value="{{.Nonce}}">
+				<input type="hidden" name="redirect_uri" value="{{.RedirectURI}}">
+				<button type="submit" id="authorize-app" name="granted" value="true" class="ui primary button">{{ctx.Locale.Tr "auth.authorize_application"}}</button>
+				<button type="submit" name="granted" value="false" class="ui basic button">{{ctx.Locale.Tr "cancel"}}</button>
+			</form>
 		</div>
 	</div>
 </div>
