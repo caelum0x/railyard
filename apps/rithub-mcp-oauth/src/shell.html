@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="auto">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>__RITHUB_PAGE_TITLE__ - Rithub</title>
+<link rel="icon" href="/assets/img/favicon.svg?v=3" type="image/svg+xml">
+<link rel="alternate icon" href="/assets/img/favicon.png?v=3" type="image/png">
+<link rel="apple-touch-icon" sizes="180x180" href="/assets/img/apple-touch-icon-180.png?v=3">
+<!--
+  Same approach as apps/rithub-approvals/apps/rithub-export/apps/rithub-
+  device-auth's shell.html (RIT-ACT, 2026-12-01): load the engine's own
+  stylesheets same-origin so this standalone page is pixel-identical to
+  the rest of rithub.dev. No nav bar here on purpose -- unlike those
+  services, this one has no human-facing "signed in as X" session of its
+  own to show (it only ever mediates a redirect between a real MCP client
+  and the engine's own OAuth2 flow); a bare centered card is all a
+  success/error interstitial needs.
+-->
+<link rel="stylesheet" href="/assets/css/index.css?v=1.23.8">
+<link rel="stylesheet" href="/assets/css/theme-rithub-auto.css?v=1.23.8">
+<link rel="stylesheet" href="/assets/css/theme-rithub.css?v=10">
+<style>
+.rithub-mcpoauth-wrap { max-width: 440px; margin: 64px auto; padding: 0 20px; }
+.rithub-mcpoauth-card {
+  background: var(--color-box-body); border: 1px solid var(--color-secondary);
+  border-radius: 18px; padding: 32px 28px; text-align: center;
+}
+.rithub-mcpoauth-logo { display: block; margin: 0 auto 16px; }
+.rithub-mcpoauth-title { font-size: 20px; font-weight: 600; margin: 0 0 10px; }
+.rithub-mcpoauth-body { font-size: 15px; color: var(--color-text-light-2); margin: 0 0 20px; line-height: 1.5; }
+.rithub-mcpoauth-icon { margin: 0 auto 16px; display: block; }
+.rithub-mcpoauth-icon.is-success { color: var(--color-green); }
+.rithub-mcpoauth-icon.is-error { color: var(--color-red); }
+</style>
+</head>
+<body data-theme="auto">
+<div class="full height">
+<div role="main" aria-label="__RITHUB_PAGE_TITLE__" class="page-content">
+<div class="rithub-mcpoauth-wrap">
+__RITHUB_CONTENT__
+</div>
+</div>
+<div class="rithub-footer-links rithub-footer-clean">
+  <div class="rithub-footer-brand">
+    <img src="/assets/img/logo.svg?v=3" width="16" height="16" alt="" aria-hidden="true">
+    <span>&copy; 2026 Rithub</span>
+  </div>
+  <nav class="rithub-footer-essentials" aria-label="Footer">
+    <a href="/mcp-docs">Docs</a>
+    <a href="/pricing">Pricing</a>
+    <a href="/terms">Terms</a>
+    <a href="/privacy">Privacy</a>
+  </nav>
+</div>
+</div>
+</body>
+</html>

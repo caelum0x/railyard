@@ -1,0 +1,14 @@
+{
+  "name": "rithub-mcp-oauth",
+  "version": "0.1.0",
+  "description": "OAuth 2.1 + PKCE + Dynamic Client Registration front door for rithub.dev/mcp, so a remote MCP client (Claude Code, Cursor, VS Code, Codex, Gemini CLI...) can connect with just a URL and a browser sign-in -- no pasted token. Wraps the engine's own real OAuth2 \"Rit CLI\" application, same pattern as apps/rithub-device-auth/apps/rithub-approvals/apps/rithub-export.",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node bin/start.mjs"
+  },
+  "license": "UNLICENSED"
+}

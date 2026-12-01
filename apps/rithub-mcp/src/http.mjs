@@ -108,10 +108,28 @@ function bearerToken(req) {
   return match ? match[1].trim() : null;
 }
 
-function sendJson(res, status, body) {
-  res.writeHead(status, { "content-type": "application/json" });
+function sendJson(res, status, body, extraHeaders) {
+  res.writeHead(status, { "content-type": "application/json", ...extraHeaders });
   res.end(JSON.stringify(body));
 }
+
+// RIT-ACT 2026-12-01: per the MCP Authorization spec (2025-06-18
+// revision), a 401 on the protected resource (/mcp) must point a
+// compliant client at its Protected Resource Metadata (RFC 9728) so it
+// can discover the authorization server and connect without ever being
+// handed a token out of band. apps/rithub-mcp-oauth serves that document
+// (and the authorization server metadata, registration/authorize/token
+// endpoints it points to); this is the one line that ties /mcp to it.
+// Deliberately PUBLIC_BASE_URL, not RITHUB_BASE_URL -- this service's
+// RITHUB_BASE_URL is the internal loopback address it calls the real API
+// on (http://127.0.0.1:3350, see ecosystem.config.cjs), which a remote
+// MCP client obviously can't resolve. Same env var + fallback
+// apps/rithub-mcp's own src/agentSignup.mjs already uses for this exact
+// "need the real public hostname" need.
+const PUBLIC_BASE_URL = (process.env.RITHUB_PUBLIC_BASE_URL || "https://rithub.dev").replace(/\/+$/, "");
+const RESOURCE_METADATA_HEADER = {
+  "www-authenticate": `Bearer resource_metadata="${PUBLIC_BASE_URL}/.well-known/oauth-protected-resource"`,
+};
 
 async function readJsonBody(req) {
   const chunks = [];
@@ -206,17 +224,22 @@ export function createHttpServer({ baseUrl = RITHUB_BASE_URL } = {}) {
 
     const token = bearerToken(req);
     if (!token) {
-      sendJson(res, 401, {
-        jsonrpc: "2.0",
-        error: { code: -32001, message: "Missing Authorization: Bearer <rithub-access-token> header." },
-        id: null,
-      });
+      sendJson(
+        res,
+        401,
+        {
+          jsonrpc: "2.0",
+          error: { code: -32001, message: "Missing Authorization: Bearer <rithub-access-token> header." },
+          id: null,
+        },
+        RESOURCE_METADATA_HEADER,
+      );
       return;
     }
 
     const built = await buildApiAndCtx(token, baseUrl);
     if (built.error) {
-      sendJson(res, 401, { jsonrpc: "2.0", error: { code: -32001, message: built.error }, id: null });
+      sendJson(res, 401, { jsonrpc: "2.0", error: { code: -32001, message: built.error }, id: null }, RESOURCE_METADATA_HEADER);
       return;
     }
 
