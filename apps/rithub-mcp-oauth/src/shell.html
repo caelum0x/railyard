@@ -13,36 +13,61 @@
   Same approach as apps/rithub-approvals/apps/rithub-export/apps/rithub-
   device-auth's shell.html (RIT-ACT, 2026-12-01): load the engine's own
   stylesheets same-origin so this standalone page is pixel-identical to
-  the rest of rithub.dev. No nav bar here on purpose -- unlike those
-  services, this one has no human-facing "signed in as X" session of its
-  own to show (it only ever mediates a redirect between a real MCP client
-  and the engine's own OAuth2 flow); a bare centered card is all a
-  success/error interstitial needs.
+  the rest of rithub.dev.
+  2026-12-01 (lead review, "no site header on success/error while consent
+  has one"): now carries the same real anonymous nav + footer every other
+  rithub.dev page uses (byte-identical fragment, lifted from an actual
+  engine-rendered anonymous page -- this service never has a signed-in
+  session of its own to show, so always the signed-out nav), and the
+  content column is vertically centered in the space below it/above the
+  footer, the same on every one of this service's pages (consent,
+  success, error).
 -->
 <link rel="stylesheet" href="/assets/css/index.css?v=1.23.8">
 <link rel="stylesheet" href="/assets/css/theme-rithub-auto.css?v=1.23.8">
 <link rel="stylesheet" href="/assets/css/theme-rithub.css?v=10">
 <style>
-.rithub-mcpoauth-wrap { max-width: 440px; margin: 64px auto; padding: 0 20px; }
+.rithub-mcpoauth-page { display: flex; flex-direction: column; min-height: 100vh; }
+.rithub-mcpoauth-main { flex: 1 0 auto; display: flex; align-items: center; justify-content: center; padding: 32px 20px; }
+.rithub-mcpoauth-wrap { max-width: 440px; width: 100%; }
 .rithub-mcpoauth-card {
   background: var(--color-box-body); border: 1px solid var(--color-secondary);
   border-radius: 18px; padding: 32px 28px; text-align: center;
 }
-.rithub-mcpoauth-logo { display: block; margin: 0 auto 16px; }
 .rithub-mcpoauth-title { font-size: 20px; font-weight: 600; margin: 0 0 10px; }
 .rithub-mcpoauth-body { font-size: 15px; color: var(--color-text-light-2); margin: 0 0 20px; line-height: 1.5; }
-.rithub-mcpoauth-icon { margin: 0 auto 16px; display: block; }
+.rithub-mcpoauth-icon { margin: 0 auto 16px; display: block; color: var(--color-text-light-2); }
 .rithub-mcpoauth-icon.is-success { color: var(--color-green); }
-.rithub-mcpoauth-icon.is-error { color: var(--color-red); }
+.rithub-mcpoauth-summary { font-size: 15px; color: var(--color-text-light-2); margin: 0 0 14px; }
+.rithub-mcpoauth-detail { margin: 0 0 20px; text-align: left; }
+.rithub-mcpoauth-detail summary { cursor: pointer; font-size: 13px; color: var(--color-text-light-2); text-align: center; list-style: none; }
+.rithub-mcpoauth-detail summary::-webkit-details-marker { display: none; }
+.rithub-mcpoauth-detail p { margin: 10px 0 0; font-size: 13px; color: var(--color-text-light-2); text-align: center; }
+.rithub-mcpoauth-actions { display: flex; gap: 10px; justify-content: center; margin-top: 4px; }
+.rithub-mcpoauth-actions .button { display: inline-flex; align-items: center; gap: 6px; }
 </style>
 </head>
 <body data-theme="auto">
-<div class="full height">
-<div role="main" aria-label="__RITHUB_PAGE_TITLE__" class="page-content">
+<div class="rithub-mcpoauth-page">
+
+<nav id="navbar" aria-label="Navigation Bar">
+	<div class="navbar-left">
+		<a class="item" id="navbar-logo" href="/" aria-label="Home" title="Rithub">
+			<img width="30" height="30" src="/assets/img/logo.svg?v=3" alt="Logo" aria-hidden="true">
+		</a>
+		<a class="item" href="/explore/repos" aria-label="Explore" title="Explore"><svg viewBox="0 0 16 16" class="svg octicon-telescope" aria-hidden="true" width="16" height="16"><path d="M14.184 1.143zl1.422 2.464a1.75 1.75 0 0 1-.757 2.451L3.104 11.713a1.75 1.75 0 0 1-2.275-.702l-.447-.775a1.75 1.75 0 0 1 .53-2.32L11.682.573a1.75 1.75 0 0 1 2.502.57m-4.709 9.32zl2.644 3.863a.75.75 0 1 1-1.238.848l-1.881-2.75v2.826a.75.75 0 0 1-1.5 0v-2.826l-1.881 2.75a.75.75 0 1 1-1.238-.848l2.049-2.992a.75.75 0 0 1 .293-.253l1.809-.87a.75.75 0 0 1 .944.252M9.436 3.92zl-4.97 3.39.942 1.63 5.42-2.61Zm3.091-2.108h.001l-1.85 1.26 1.505 2.605 2.016-.97a.25.25 0 0 0 .13-.151.25.25 0 0 0-.022-.199l-1.422-2.464a.25.25 0 0 0-.161-.119.25.25 0 0 0-.197.038M1.756 9.157a.25.25 0 0 0-.075.33l.447.775a.25.25 0 0 0 .325.1l1.598-.769-.83-1.436z"/></svg></a>
+	</div>
+	<div class="navbar-right">
+		<a class="item rithub-navbar-signin" rel="nofollow" href="/user/login" title="Sign in"><svg viewBox="0 0 16 16" class="svg octicon-sign-in" aria-hidden="true" width="16" height="16"><path d="M2 2.75C2 1.784 2.784 1 3.75 1h2.5a.75.75 0 0 1 0 1.5h-2.5a.25.25 0 0 0-.25.25v10.5c0 .138.112.25.25.25h2.5a.75.75 0 0 1 0 1.5h-2.5A1.75 1.75 0 0 1 2 13.25Zm6.56 4.5h5.69a.75.75 0 0 1 0 1.5H8.56l1.97 1.97a.749.749 0 0 1-.326 1.275.75.75 0 0 1-.734-.215L6.22 8.53a.75.75 0 0 1 0-1.06l3.25-3.25a.749.749 0 0 1 1.275.326.75.75 0 0 1-.215.734Z"/></svg><span class="rithub-navbar-cta-text">Sign in</span></a>
+	</div>
+</nav>
+
+<div role="main" aria-label="__RITHUB_PAGE_TITLE__" class="rithub-mcpoauth-main">
 <div class="rithub-mcpoauth-wrap">
 __RITHUB_CONTENT__
 </div>
 </div>
+
 <div class="rithub-footer-links rithub-footer-clean">
   <div class="rithub-footer-brand">
     <img src="/assets/img/logo.svg?v=3" width="16" height="16" alt="" aria-hidden="true">
@@ -55,6 +80,7 @@ __RITHUB_CONTENT__
     <a href="/privacy">Privacy</a>
   </nav>
 </div>
+
 </div>
 </body>
 </html>

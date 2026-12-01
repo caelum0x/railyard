@@ -394,20 +394,26 @@ input:focus, textarea:focus, .ui.form input:focus, .ui.form textarea:focus, .ui.
    scope-string wall, the raw list one click away in <details>, the same
    near-black primary button every other real CTA on the site uses
    (never red). */
-.rithub-grant-box { padding: 48px 20px; }
+/* 2026-12-01 (lead review): vertically centered the same way the
+   rithub-mcp-oauth success/error cards are -- this page, those two and
+   the new rithub-mcp-oauth consent interstitial all read as one
+   consistent flow now, not three different layouts. Dropped the second,
+   redundant logo under the title (the real nav above already has one)
+   and the raw-URL redirect-notice line (nobody needs their own
+   callback URL quoted at them -- `auth.authorize_redirect_notice`'s
+   whole purpose). */
+.rithub-grant-box { min-height: 60vh; display: flex; align-items: center; justify-content: center; padding: 48px 20px; }
 .rithub-grant-card {
   max-width: 420px; margin: 0 auto; background: var(--color-box-body);
-  border: 1px solid var(--color-secondary); border-radius: 18px; padding: 32px 28px; text-align: left;
+  border: 1px solid var(--color-secondary); border-radius: 18px; padding: 32px 28px; text-align: center;
 }
-.rithub-grant-logo { display: block; margin: 0 auto 16px; }
 .rithub-grant-title { font-size: 20px; font-weight: 600; text-align: center; margin: 0 0 20px; }
-.rithub-grant-summary { font-size: 15px; color: var(--color-text); margin: 0 0 12px; }
-.rithub-grant-detail { margin: 0 0 16px; }
-.rithub-grant-detail summary { font-size: 13px; color: var(--color-text-light-2); cursor: pointer; }
-.rithub-grant-detail p { font-size: 13px; color: var(--color-text-light-2); margin: 8px 0 0; font-family: var(--fonts-monospace); }
-.rithub-grant-redirect { font-size: 13px; color: var(--color-text-light-2); margin: 0 0 20px; }
-.rithub-grant-actions { display: flex; gap: 10px; }
-.rithub-grant-actions .button { flex: 1 1 auto; }
+.rithub-grant-summary { font-size: 15px; color: var(--color-text-light-2); margin: 0 0 12px; }
+.rithub-grant-detail { margin: 0 0 20px; text-align: left; }
+.rithub-grant-detail summary { font-size: 13px; color: var(--color-text-light-2); cursor: pointer; text-align: center; }
+.rithub-grant-detail p { font-size: 13px; color: var(--color-text-light-2); margin: 8px 0 0; font-family: var(--fonts-monospace); text-align: center; }
+.rithub-grant-actions { display: flex; gap: 10px; justify-content: center; }
+.rithub-grant-actions .button { display: inline-flex; align-items: center; gap: 6px; flex: 0 0 auto; }
 /* no red asterisks: the shared "required" Fomantic class (and its
    generated ::after asterisk) was dropped from these field divs in the
    templates themselves; inputs keep the native `required` attribute. */

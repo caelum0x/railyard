@@ -55,6 +55,14 @@ const SELF_BASE_URL = `${RITHUB_BASE_URL}/mcp-oauth`;
 // ---------------------------------------------------------------------------
 const PENDING_TTL_MS = 10 * 60_000;
 const CODE_TTL_MS = 2 * 60_000;
+const PRE_AUTH_TTL_MS = 10 * 60_000;
+// preAuthorize: our OWN "Connect X to Rithub?" interstitial's pending state,
+// keyed by a one-time preAuthId -- GET /authorize renders the page and
+// stores one of these; POST /authorize/confirm reads+deletes it (RIT-BRD
+// 2026-12-01, lead review: "name the real client from registration,
+// Allow/Cancel, no stock-page detour" -- see handleAuthorize below for why
+// this has to be a page of OUR OWN rather than the engine's).
+const preAuthorize = new Map(); // preAuthId -> { mcpClientId, mcpRedirectUri, mcpState, mcpCodeChallenge, mcpCodeChallengeMethod, clientName, createdAt }
 const pendingAuthorize = new Map(); // relayState -> { mcpClientId, mcpRedirectUri, mcpState, mcpCodeChallenge, mcpCodeChallengeMethod, ourCodeVerifier, createdAt }
 const issuedCodes = new Map(); // ourCode -> { accessToken, refreshToken, expiresIn, mcpClientId, mcpCodeChallenge, createdAt }
 
@@ -77,29 +85,79 @@ function sendPage(res, status, title, content) {
   res.end(renderShell(title, content));
 }
 
+// RIT-BRD 2026-12-01 (lead review): neither icon reads as a destructive/
+// red error now -- "alert" uses the same neutral secondary-text color as
+// everything else on the card (an outline triangle, not a filled red
+// one), "check"/"allow" are the one spot of real accent color (green for
+// a completed connection, the site's own near-black primary for the
+// consent "Allow" button -- see .rithub-mcpoauth-actions .ui.primary
+// button in theme-rithub.css, not a one-off color here).
 const ICON_ALERT =
-  '<svg class="rithub-mcpoauth-icon is-error" viewBox="0 0 16 16" width="32" height="32" aria-hidden="true"><path fill="currentColor" d="M6.457 1.047c.659-1.234 2.427-1.234 3.086 0l6.082 11.378A1.75 1.75 0 0 1 14.082 15H1.918a1.75 1.75 0 0 1-1.543-2.575Zm1.763.707a.25.25 0 0 0-.44 0L1.698 13.132a.25.25 0 0 0 .22.368h12.164a.25.25 0 0 0 .22-.368Zm.53 3.996v2.5a.75.75 0 0 1-1.5 0v-2.5a.75.75 0 0 1 1.5 0M9 11a1 1 0 1 1-2 0 1 1 0 0 1 2 0"/></svg>';
+  '<svg class="rithub-mcpoauth-icon" viewBox="0 0 16 16" width="32" height="32" aria-hidden="true"><path fill="currentColor" d="M6.457 1.047c.659-1.234 2.427-1.234 3.086 0l6.082 11.378A1.75 1.75 0 0 1 14.082 15H1.918a1.75 1.75 0 0 1-1.543-2.575Zm1.763.707a.25.25 0 0 0-.44 0L1.698 13.132a.25.25 0 0 0 .22.368h12.164a.25.25 0 0 0 .22-.368Zm.53 3.996v2.5a.75.75 0 0 1-1.5 0v-2.5a.75.75 0 0 1 1.5 0M9 11a1 1 0 1 1-2 0 1 1 0 0 1 2 0"/></svg>';
 const ICON_CHECK =
   '<svg class="rithub-mcpoauth-icon is-success" viewBox="0 0 16 16" width="32" height="32" aria-hidden="true"><path fill="currentColor" d="M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8m1.5 0a6.5 6.5 0 1 0 13 0 6.5 6.5 0 0 0-13 0m10.28-1.72-4.5 4.5a.75.75 0 0 1-1.06 0l-2-2a.75.75 0 0 1 .018-1.042.75.75 0 0 1 1.042-.018l1.47 1.47 3.97-3.97a.75.75 0 0 1 1.042.018.75.75 0 0 1 .018 1.042"/></svg>';
+const ICON_CHECK_SMALL =
+  '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8m1.5 0a6.5 6.5 0 1 0 13 0 6.5 6.5 0 0 0-13 0m10.28-1.72-4.5 4.5a.75.75 0 0 1-1.06 0l-2-2a.75.75 0 0 1 .018-1.042.75.75 0 0 1 1.042-.018l1.47 1.47 3.97-3.97a.75.75 0 0 1 1.042.018.75.75 0 0 1 .018 1.042"/></svg>';
 
-function errorPage(title, message) {
+// RIT-BRD 2026-12-01 (lead review, "make the error button Try again and
+// restart the authorize flow" / "not a dead-end telling users to go
+// revoke things"): when retryUrl is given, the error is something a plain
+// retry of the SAME connect attempt can plausibly get past (an expired
+// one-time code, an engine hiccup) -- "Try again" re-runs
+// /mcp-oauth/authorize from scratch with the exact same MCP-client
+// params. When it's null (the original relay state is gone -- nothing
+// left to rebuild a retry from) the only honest option is back to the
+// docs.
+function errorPage(title, message, retryUrl) {
+  const action = retryUrl
+    ? `<a class="ui primary button" href="${escapeHtml(retryUrl)}">Try again</a>`
+    : `<a class="ui primary button" href="/mcp-docs">Back to connect instructions</a>`;
   return `<div class="rithub-mcpoauth-card">
   ${ICON_ALERT}
   <h1 class="rithub-mcpoauth-title">${escapeHtml(title)}</h1>
   <p class="rithub-mcpoauth-body">${message}</p>
-  <a class="ui primary button" href="/mcp-docs">Back to connect instructions</a>
+  <div class="rithub-mcpoauth-actions">${action}</div>
 </div>`;
 }
 
+// RIT-BRD 2026-12-01 (lead review, "the success Continue button is
+// pointless"): the real redirect back to the MCP client's own
+// redirect_uri already fires on its own (meta-refresh + a short JS
+// timer, both still present) -- there is nothing left for a button to
+// do, so this is plain text, not a dead click.
 function successPage(clientName, redirectTo) {
   return `<meta http-equiv="refresh" content="1;url=${escapeHtml(redirectTo)}">
 <div class="rithub-mcpoauth-card">
   ${ICON_CHECK}
   <h1 class="rithub-mcpoauth-title">Connected</h1>
   <p class="rithub-mcpoauth-body">${escapeHtml(clientName)} can now work with your Rithub account. You can close this tab.</p>
-  <a class="ui primary button" href="${escapeHtml(redirectTo)}">Continue</a>
 </div>
 <script>setTimeout(function () { window.location.replace(${JSON.stringify(redirectTo)}); }, 300);</script>`;
+}
+
+// RIT-BRD 2026-12-01 (lead review, "name the real client, not 'Rithub for
+// Agents'; one plain summary line + folded details; Allow/Cancel"): our
+// OWN consent interstitial, shown before the engine ever sees the
+// request. The engine's OAuth2 app backing every MCP connection is
+// always the same one ("Rithub for Agents"), so its own grant.tmpl page
+// can only ever show that app's name -- it has no notion of the MCP
+// client (Claude Code, Cursor, ...) sitting in front of it. This page is
+// what makes the real client name show up at all, and -- since the
+// engine silently skips its own consent screen once a matching-scope
+// grant already exists for the account (stock behavior, confirmed) -- is
+// the ONLY screen a user sees for every MCP connection after their
+// account's first ever one.
+function consentPage(clientName, preAuthId) {
+  return `<div class="rithub-mcpoauth-card">
+  <h1 class="rithub-mcpoauth-title">Connect ${escapeHtml(clientName)} to Rithub?</h1>
+  <p class="rithub-mcpoauth-summary">Lets it read and write your repos, issues and packages.</p>
+  <details class="rithub-mcpoauth-detail"><summary>What this includes</summary><p>${GRANTED_SCOPE.split(" ").map((s) => `<code>${escapeHtml(s)}</code>`).join(" ")}</p></details>
+  <form method="post" action="/mcp-oauth/authorize/confirm" class="rithub-mcpoauth-actions">
+    <input type="hidden" name="pre_auth_id" value="${escapeHtml(preAuthId)}">
+    <button type="submit" name="decision" value="allow" class="ui primary button">${ICON_CHECK_SMALL} Allow</button>
+    <button type="submit" name="decision" value="deny" class="ui basic button">Cancel</button>
+  </form>
+</div>`;
 }
 
 async function readJsonBody(req) {
@@ -188,7 +246,10 @@ async function handleRegister(req, res) {
 // ---------------------------------------------------------------------------
 // GET /mcp-oauth/authorize -- the MCP client sends its own PKCE challenge
 // and redirect_uri here. We validate both against the DCR record, then
-// start a SEPARATE engine-facing OAuth2 leg with our OWN fresh PKCE pair.
+// show OUR OWN "Connect {client} to Rithub?" page (see consentPage above
+// for why this can't just be the engine's own template). Allow/Cancel on
+// that page is what actually starts the engine-facing OAuth2 leg, in
+// handleAuthorizeConfirm below.
 // ---------------------------------------------------------------------------
 async function handleAuthorize(req, res, url) {
   const clientId = url.searchParams.get("client_id") || "";
@@ -224,20 +285,137 @@ async function handleAuthorize(req, res, url) {
     return;
   }
 
-  sweep(pendingAuthorize, PENDING_TTL_MS);
-  const relayState = crypto.randomBytes(24).toString("base64url");
-  const ourCodeVerifier = newVerifier();
-  pendingAuthorize.set(relayState, {
+  sweep(preAuthorize, PRE_AUTH_TTL_MS);
+  const preAuthId = crypto.randomBytes(24).toString("base64url");
+  preAuthorize.set(preAuthId, {
     mcpClientId: clientId,
     mcpRedirectUri: redirectUri,
     mcpState,
     mcpCodeChallenge: codeChallenge,
+    clientName: client.client_name || "This app",
+    createdAt: Date.now(),
+  });
+
+  sendPage(res, 200, `Connect ${client.client_name || "this app"}`, consentPage(client.client_name || "this app", preAuthId));
+}
+
+// ---------------------------------------------------------------------------
+// POST /mcp-oauth/authorize/confirm -- Allow/Cancel from our own consent
+// page above. Cancel needs no engine round trip at all (the user never
+// told US to touch their Rithub account, so there is nothing to undo);
+// Allow is the exact redirect-to-engine step /mcp-oauth/authorize used to
+// do immediately, now gated on the real click.
+// ---------------------------------------------------------------------------
+async function handleAuthorizeConfirm(req, res) {
+  let body;
+  try {
+    body = await readJsonBody(req);
+  } catch {
+    sendPage(res, 400, "Couldn't connect", errorPage("Couldn't connect", "That connect link is no longer valid. Ask the MCP client to connect again.", null));
+    return;
+  }
+  const preAuthId = body.pre_auth_id || "";
+  const pre = preAuthId ? preAuthorize.get(preAuthId) : null;
+  if (pre) preAuthorize.delete(preAuthId); // single-use
+  if (!pre) {
+    sendPage(res, 400, "Couldn't connect", errorPage("Couldn't connect", "That connect link is no longer valid. Ask the MCP client to connect again.", null));
+    return;
+  }
+
+  if (body.decision !== "allow") {
+    const redirect = new URL(pre.mcpRedirectUri);
+    redirect.searchParams.set("error", "access_denied");
+    if (pre.mcpState) redirect.searchParams.set("state", pre.mcpState);
+    res.writeHead(302, { Location: redirect.toString() });
+    res.end();
+    return;
+  }
+
+  sweep(pendingAuthorize, PENDING_TTL_MS);
+  const relayState = crypto.randomBytes(24).toString("base64url");
+  const ourCodeVerifier = newVerifier();
+  pendingAuthorize.set(relayState, {
+    mcpClientId: pre.mcpClientId,
+    mcpRedirectUri: pre.mcpRedirectUri,
+    mcpState: pre.mcpState,
+    mcpCodeChallenge: pre.mcpCodeChallenge,
     ourCodeVerifier,
     createdAt: Date.now(),
   });
 
-  res.writeHead(302, { Location: buildAuthorizeUrl({ state: relayState, codeChallenge: challengeFor(ourCodeVerifier) }) });
-  res.end();
+  const engineAuthorizeUrl = buildAuthorizeUrl({ state: relayState, codeChallenge: challengeFor(ourCodeVerifier) });
+  sendPage(res, 200, "Connecting", bridgePage(engineAuthorizeUrl));
+}
+
+// RIT-BRD 2026-12-01 (lead review, "no duplicate consent screen"): the
+// engine's OWN OAuth2 app behind every MCP connection is one we own
+// ("Rithub for Agents", fixed scope, never a third party) -- its own
+// "Authorize ... to access your account?" page asks the exact same
+// question our own consentPage() above just got a real human click on,
+// in confusing generic engine language ("Rithub for Agents" instead of
+// the real MCP client name). Rather than show it a second time, the
+// browser itself (which holds the real session cookie this service
+// never touches) fetches it, lifts its CSRF token, and submits the same
+// "granted=true" a visible click would have, same-origin, same cookie,
+// same real POST /login/oauth/grant the engine always required --
+// nothing here skips a real authorization step, it just stops asking the
+// human about it a second time in the wrong words. Any failure at any
+// step (CSRF not found, non-OK response, network error) falls back to a
+// full navigation to the engine's own real page -- worse UX, never a
+// dead end.
+function bridgePage(engineAuthorizeUrl) {
+  return `<div class="rithub-mcpoauth-card">
+  <h1 class="rithub-mcpoauth-title">Connecting&hellip;</h1>
+  <p class="rithub-mcpoauth-body">One moment.</p>
+</div>
+<script>
+(function () {
+  var engineUrl = ${JSON.stringify(engineAuthorizeUrl)};
+  function fallback() { window.location.replace(engineUrl); }
+  fetch(engineUrl, { credentials: "same-origin" })
+    .then(function (r) { if (!r.ok) throw new Error("engine authorize page: " + r.status); return r.text(); })
+    .then(function (html) {
+      var m = html.match(/name="_csrf" value="([^"]+)"/);
+      var clientId = html.match(/name="client_id" value="([^"]+)"/);
+      var state = html.match(/name="state" value="([^"]+)"/);
+      var scope = html.match(/name="scope" value="([^"]+)"/);
+      var redirectUri = html.match(/name="redirect_uri" value="([^"]+)"/);
+      if (!m || !clientId || !state || !scope || !redirectUri) throw new Error("engine consent form not found");
+      var form = new URLSearchParams();
+      form.set("_csrf", m[1]);
+      form.set("client_id", clientId[1]);
+      form.set("state", state[1]);
+      form.set("scope", scope[1]);
+      form.set("nonce", "");
+      form.set("redirect_uri", redirectUri[1]);
+      form.set("granted", "true");
+      return fetch("/login/oauth/grant", { method: "POST", credentials: "same-origin", redirect: "follow", headers: { "content-type": "application/x-www-form-urlencoded" }, body: form.toString() });
+    })
+    .then(function (r) { if (!r.ok) throw new Error("grant: " + r.status); return r.text(); })
+    .then(function (html) {
+      document.open();
+      document.write(html);
+      document.close();
+    })
+    .catch(fallback);
+})();
+</script>`;
+}
+
+// Rebuilds the exact /mcp-oauth/authorize URL a "Try again" button needs
+// to restart the flow from scratch for the same MCP client -- same
+// params it originally sent us, nothing remembered server-side beyond
+// what's already in `pending`.
+function retryAuthorizeUrl(pending) {
+  if (!pending) return null;
+  const retry = new URL(`${SELF_BASE_URL}/authorize`);
+  retry.searchParams.set("response_type", "code");
+  retry.searchParams.set("client_id", pending.mcpClientId);
+  retry.searchParams.set("redirect_uri", pending.mcpRedirectUri);
+  if (pending.mcpState) retry.searchParams.set("state", pending.mcpState);
+  retry.searchParams.set("code_challenge", pending.mcpCodeChallenge);
+  retry.searchParams.set("code_challenge_method", "S256");
+  return retry.toString();
 }
 
 // ---------------------------------------------------------------------------
@@ -258,15 +436,19 @@ async function handleAuthorizeCallback(req, res, url) {
   // bare word "server_error" on screen, exactly as useless as the stock
   // unstyled page it replaced.
   const oauthErrorDescription = url.searchParams.get("error_description");
+  // Not deleted here on purpose (RIT-BRD 2026-12-01, "Try again restarts
+  // the authorize flow"): a failed leg still has everything needed to
+  // rebuild a fresh /mcp-oauth/authorize call for the SAME MCP client,
+  // so it stays in the map (natural TTL sweep cleans it up either way)
+  // until the one path that actually finishes using it, below.
   const pending = relayState ? pendingAuthorize.get(relayState) : null;
-  if (pending) pendingAuthorize.delete(relayState); // single-use
 
   if (oauthError || !code || !pending) {
     sendPage(
       res,
       400,
-      "Authorize failed",
-      errorPage("Couldn't connect", friendlyOAuthError(oauthErrorDescription || oauthError) || "That connect link is no longer valid. Ask the MCP client to connect again."),
+      "Couldn't connect",
+      errorPage("Couldn't connect", friendlyOAuthError(oauthErrorDescription || oauthError), retryAuthorizeUrl(pending)),
     );
     return;
   }
@@ -275,9 +457,12 @@ async function handleAuthorizeCallback(req, res, url) {
   try {
     exchanged = await exchangeCode({ code, codeVerifier: pending.ourCodeVerifier });
   } catch (err) {
-    sendPage(res, 502, "Authorize failed", errorPage("Couldn't connect", escapeHtml(String(err?.message || err))));
+    // eslint-disable-next-line no-console
+    console.error("rithub-mcp-oauth: engine code exchange failed:", err?.message || err);
+    sendPage(res, 502, "Couldn't connect", errorPage("Couldn't connect", "Something went wrong finishing the connection.", retryAuthorizeUrl(pending)));
     return;
   }
+  pendingAuthorize.delete(relayState); // single-use, now that it's actually spent
 
   sweep(issuedCodes, CODE_TTL_MS);
   const ourCode = crypto.randomBytes(24).toString("base64url");
@@ -316,12 +501,31 @@ async function handleAuthorizeCallback(req, res, url) {
 // app exists to prevent, live-reproduced 2026-12-01) into plain words, and
 // fall back to the raw text (escaped) for anything else so nothing is ever
 // silently swallowed.
+// RIT-BRD 2026-12-01 (lead review, "must not tell users to go revoke
+// things in Settings: make the scope-mismatch case impossible or recover
+// automatically"): the scope string this service ever requests from the
+// engine is the single hardcoded GRANTED_SCOPE constant -- never user-
+// supplied, never varies by MCP client or request -- so every authorize
+// call this service makes for its one dedicated engine app ("Rithub for
+// Agents") asks for the exact same scope, every time, by construction.
+// That's what makes a same-app "a grant exists with different scope"
+// 400 structurally unreachable now (it's exactly the bug class the
+// dedicated-app fix retired, confirmed live 2026-12-01): the only way
+// back here is if GRANTED_SCOPE itself is ever widened in code, a change
+// under our own control, not the user's -- so there is nothing
+// actionable to tell a real user, and "Try again" (a fresh connect
+// attempt) is the honest, generic recovery for any engine-side error
+// that reaches this page at all.
 function friendlyOAuthError(raw) {
-  if (!raw) return null;
+  if (!raw) return "That connect link is no longer valid.";
   if (/different scope/i.test(raw)) {
-    return "Your Rithub account already has a connection with a different permission set for this app. Revoke it in Settings &rarr; Applications, then try connecting again.";
+    // eslint-disable-next-line no-console
+    console.error("rithub-mcp-oauth: unexpected same-app scope mismatch (should be unreachable):", raw);
+    return "Something changed about this connection on our end.";
   }
-  return escapeHtml(raw);
+  // eslint-disable-next-line no-console
+  console.error("rithub-mcp-oauth: engine returned an OAuth error:", raw);
+  return "Something went wrong finishing the connection.";
 }
 
 function escapeHtml(s) {
@@ -425,6 +629,10 @@ export function createHttpServer() {
       }
       if (req.method === "GET" && url.pathname === "/mcp-oauth/authorize") {
         await handleAuthorize(req, res, url);
+        return;
+      }
+      if (req.method === "POST" && url.pathname === "/mcp-oauth/authorize/confirm") {
+        await handleAuthorizeConfirm(req, res);
         return;
       }
       if (req.method === "GET" && url.pathname === "/mcp-oauth/authorize/callback") {

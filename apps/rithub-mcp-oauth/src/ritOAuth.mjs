@@ -1,11 +1,17 @@
-// Wraps the engine's own real OAuth2 "Rit CLI" application -- the SAME
-// shared app apps/rithub-device-auth, apps/rithub-approvals and
-// apps/rithub-export already use (client_id a7e89e94-f193-4c2a-b24c-
-// 3f5322e639b0, registered 2026-11-18, non-confidential/public client,
-// PKCE instead of a client_secret). This service added a 4th redirect_uri
-// to that one app (https://rithub.dev/mcp-oauth/authorize/callback,
-// 2026-12-01) rather than registering a new one -- same "one real OAuth2
-// app, one redirect_uri per service" pattern already established.
+// Wraps the engine's own real OAuth2 app -- a DEDICATED one, "Rithub for
+// Agents" (client_id 6717d838-d138-47a0-ba2e-b34fd482bdea), not the
+// shared "Rit CLI" app apps/rithub-device-auth/rithub-approvals/rithub-
+// export use. Deliberately its own app (RIT-ACT P0 fix, 2026-12-01, live-
+// reproduced against the owner's own account): a real user who already
+// had a `rit login` grant against "Rit CLI" hit the engine's hard "a
+// grant exists with different scope" error the moment this service tried
+// to authorize that SAME client_id with a different scope string. A
+// dedicated app means this service's grants can never collide with `rit
+// login`'s, for any user, ever -- see plans/railyard.md's RIT-ACT section
+// for the full incident writeup. (This comment used to say "the SAME
+// shared app"; that was true only in this service's first few hours of
+// existence, before the P0 -- fixed here since it's exactly the kind of
+// stale claim that could get a future change to reintroduce the bug.)
 const RITHUB_BASE_URL = (process.env.RITHUB_BASE_URL || "https://rithub.dev").replace(/\/+$/, "");
 const CLIENT_ID = process.env.RITHUB_MCP_OAUTH_CLIENT_ID || "";
 export const REDIRECT_URI = `${RITHUB_BASE_URL}/mcp-oauth/authorize/callback`;
