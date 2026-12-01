@@ -38,6 +38,27 @@
 .rithub-approval-actions { display: flex; gap: 10px; margin-top: 12px; }
 .rithub-approval-actions form { display: contents; }
 .rithub-approval-empty { color: var(--color-text-light-2); padding: 24px 0; text-align: center; }
+/* RIT-BRD 2026-12-01: "Keep a nightly copy" was a native checkbox; same
+   icon-only/no-native-control look as the rest of the Apple design pass
+   (rithub-pw-toggle, clone-panel buttons). Checkbox stays in the DOM for
+   real keyboard/screen-reader semantics, just visually replaced by the
+   track+thumb; existing #rit-export-nightly id/change-listener JS in
+   bin/start.mjs is untouched. */
+.rithub-switch { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; user-select: none; }
+.rithub-switch input[type="checkbox"] { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.rithub-switch-track {
+  position: relative; display: inline-block; width: 36px; height: 22px; border-radius: 999px;
+  background: var(--color-secondary); transition: background-color 120ms ease; flex: 0 0 auto;
+}
+.rithub-switch-thumb {
+  position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%;
+  background: var(--color-box-body); box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: transform 120ms ease;
+}
+.rithub-switch input:checked + .rithub-switch-track { background: var(--color-primary); }
+.rithub-switch input:checked + .rithub-switch-track .rithub-switch-thumb { transform: translateX(14px); }
+.rithub-switch input:focus-visible + .rithub-switch-track { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.rithub-switch-label { color: var(--color-text-light-2); }
+.rithub-icon-text-button { display: inline-flex; align-items: center; gap: 6px; }
 </style>
 </head>
 <body data-theme="auto">

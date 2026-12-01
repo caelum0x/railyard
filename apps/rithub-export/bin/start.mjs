@@ -116,10 +116,10 @@ function pageBodyNeedsAuthorize() {
   return `
 <div class="rithub-approvals-intro">
   <h1>Export your account</h1>
-  <p>One click builds a downloadable archive of every repo you own -- real <code>git</code> bundles (every ref, reproduces the exact commits), wikis, and documented JSON for issues, pull requests, releases and their assets. Nothing you own ever stays only on Rithub.</p>
+  <p>One click downloads everything you own: real <code>git</code> bundles, wikis, issues, pull requests, and releases.</p>
 </div>
 <div class="ui segment">
-  <p>One-time step: let this page act with your own Rithub permissions, so Export below is a single click -- no token to copy or paste.</p>
+  <p>One-time step: let this page act with your own Rithub permissions.</p>
   <a class="ui primary button" href="/export/oauth/start">Authorize</a>
 </div>`;
 }
@@ -128,12 +128,14 @@ function pageBodyExport() {
   return `
 <div class="rithub-approvals-intro">
   <h1>Export your account</h1>
-  <p>One click builds a downloadable archive of every repo you own -- real <code>git</code> bundles (every ref, reproduces the exact commits), wikis, and documented JSON for issues, pull requests, releases and their assets. Also available as <code>rit export</code> from the CLI.</p>
+  <p>One click downloads everything you own: real <code>git</code> bundles, wikis, issues, pull requests, and releases. Also <code>rit export</code> from the CLI.</p>
 </div>
 <div class="ui segment">
   <button class="ui primary button" id="rit-export-start" type="button">Export now</button>
-  <label style="margin-left:16px;">
-    <input type="checkbox" id="rit-export-nightly"> Keep a nightly copy here for 7 days
+  <label class="rithub-switch" style="margin-left:16px;">
+    <input type="checkbox" id="rit-export-nightly">
+    <span class="rithub-switch-track" aria-hidden="true"><span class="rithub-switch-thumb"></span></span>
+    <span class="rithub-switch-label">Keep a nightly copy here for 7 days</span>
   </label>
 </div>
 <div id="rit-export-jobs"><p class="tw-my-2">Loading…</p></div>
@@ -143,7 +145,7 @@ function pageBodyExport() {
   function fmtBytes(n) { if (n == null) return ""; var u = ["B","KB","MB","GB"]; var i = 0; while (n >= 1024 && i < u.length - 1) { n /= 1024; i++; } return n.toFixed(1) + " " + u[i]; }
   function row(j) {
     var line = esc(j.trigger) + " &middot; " + esc(j.status) + (j.created_at ? " &middot; " + new Date(j.created_at).toLocaleString() : "");
-    var action = j.status === "done" ? '<a class="ui button" href="/export/download/' + esc(j.id) + '">Download (' + fmtBytes(j.size_bytes) + ')</a>' : (j.status === "failed" ? '<span>' + esc(j.error || "failed") + '</span>' : '<span>in progress…</span>');
+    var action = j.status === "done" ? '<a class="ui button rithub-icon-text-button" href="/export/download/' + esc(j.id) + '"><svg viewBox="0 0 16 16" aria-hidden="true" width="14" height="14"><path d="M2.75 14A1.75 1.75 0 0 1 1 12.25v-2.5a.75.75 0 0 1 1.5 0v2.5c0 .138.112.25.25.25h10.5a.25.25 0 0 0 .25-.25v-2.5a.75.75 0 0 1 1.5 0v2.5A1.75 1.75 0 0 1 13.25 14Z"/><path d="M7.25 7.689V2a.75.75 0 0 1 1.5 0v5.689l1.97-1.969a.749.749 0 1 1 1.06 1.06l-3.25 3.25a.75.75 0 0 1-1.06 0L4.22 6.78a.749.749 0 1 1 1.06-1.06z"/></svg>' + esc(fmtBytes(j.size_bytes)) + '</a>' : (j.status === "failed" ? '<span>' + esc(j.error || "failed") + '</span>' : '<span>in progress…</span>');
     return '<div class="flex-item"><div class="flex-item-main"><span class="flex-item-title">' + line + '</span></div><div class="flex-item-trailing">' + action + '</div></div>';
   }
   function load() {
