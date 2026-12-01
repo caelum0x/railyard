@@ -25,7 +25,7 @@ use switchyard_catalog::Catalog;
 pub use config::Settings;
 pub use state::{AppState, Deps};
 
-use routes::{account, admin, catalog_page, mcp, meta, oauth, signup, site, tools};
+use routes::{account, admin, agentic_web, catalog_page, mcp, meta, oauth, signup, site, tools};
 
 pub fn router(st: AppState) -> Router {
     Router::new()
@@ -66,6 +66,14 @@ pub fn router(st: AppState) -> Router {
         .route("/catalog", get(catalog_page::html))
         .route("/catalog.md", get(catalog_page::markdown))
         .route("/v1/catalog", get(catalog_page::as_json))
+        // Open Agentic Web (Cognizant/MIT Media Lab/Mozilla/AWS MVP Profile
+        // 0.3): Toolgate as a conforming agent site. Manifest and network
+        // definition are CORS-enabled public artifacts; `/mcp` below gets
+        // the same treatment so a peer site's runtime can call it.
+        .route("/agentic-web", get(agentic_web::page))
+        .route("/agentic-web/agent-manifest.json", get(agentic_web::manifest))
+        .route("/agentic-web/toolgate.network.json", get(agentic_web::network))
+        .route("/agentic-web/runtime.js", get(agentic_web::runtime_js))
         // Tools
         .route("/v1/tools/search", get(tools::search))
         .route("/v1/tools/batch", post(tools::batch))
@@ -111,7 +119,11 @@ pub fn router(st: AppState) -> Router {
             "/mcp",
             post(mcp::post)
                 .get(mcp::not_streaming)
-                .delete(mcp::not_streaming),
+                .delete(mcp::not_streaming)
+                // Preflight for a cross-origin agentic-web runtime calling
+                // this MCP endpoint directly (Authorization + Content-Type
+                // both force a preflight).
+                .options(http_util::cors_preflight),
         )
         // OAuth 2.1
         .route(

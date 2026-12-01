@@ -202,18 +202,27 @@ pub async fn post(State(st): State<AppState>, headers: HeaderMap, body: Bytes) -
                     r.headers_mut().insert("www-authenticate", h);
                 }
             }
-            return r;
+            return crate::http_util::with_cors(r);
         }
     };
     let msg: Value = match serde_json::from_slice(&body) {
         Ok(v) => v,
-        Err(e) => return (StatusCode::BAD_REQUEST, Json(json!({ "jsonrpc": "2.0", "id": null, "error": { "code": -32700, "message": format!("parse error: {e}") } }))).into_response(),
+        Err(e) => {
+            let r = (StatusCode::BAD_REQUEST, Json(json!({ "jsonrpc": "2.0", "id": null, "error": { "code": -32700, "message": format!("parse error: {e}") } }))).into_response();
+            return crate::http_util::with_cors(r);
+        }
     };
     let ctx = McpCtx { st, p };
-    match switchyard_mcp::handle_http_body(&ctx, &msg).await {
+    // CORS: a caller agent site's browser runtime may run this network
+    // itself and call this MCP endpoint cross-origin (open-agentic-web
+    // spec s3.4). The bearer token travels in an explicit header the
+    // visiting page sent on purpose, never a cookie, so this is safe to
+    // read cross-origin.
+    let resp = match switchyard_mcp::handle_http_body(&ctx, &msg).await {
         Some(v) => Json(v).into_response(),
         None => StatusCode::ACCEPTED.into_response(),
-    }
+    };
+    crate::http_util::with_cors(resp)
 }
 
 pub async fn not_streaming() -> Response {

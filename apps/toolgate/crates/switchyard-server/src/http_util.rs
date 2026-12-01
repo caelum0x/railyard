@@ -57,3 +57,25 @@ pub fn with_headers(mut resp: Response, headers: &[(&'static str, String)]) -> R
 pub fn html_escape(s: &str) -> String {
     s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;").replace('\'', "&#39;")
 }
+
+/// `Access-Control-Allow-Origin: *` on a response. Used only for the public,
+/// bearer-token-gated (never cookie-gated) agentic-web artifacts and `/mcp`:
+/// the open-agentic-web profile requires these be fetchable cross-origin by a
+/// peer agent site's browser runtime (spec s3.3/3.4 -- "CORS-enabled hosting
+/// allows browsers on other origins to fetch these public artifacts").
+pub fn with_cors(resp: Response) -> Response {
+    with_headers(resp, &[("access-control-allow-origin", "*".to_string())])
+}
+
+/// Generic CORS preflight (`OPTIONS`) answer for the same routes `with_cors`
+/// covers -- `Authorization` and `Content-Type` are both non-"simple"
+/// request headers, so a browser preflights `POST /mcp` before the real call.
+pub async fn cors_preflight() -> Response {
+    let mut resp = StatusCode::NO_CONTENT.into_response();
+    let h = resp.headers_mut();
+    h.insert("access-control-allow-origin", HeaderValue::from_static("*"));
+    h.insert("access-control-allow-methods", HeaderValue::from_static("GET, POST, OPTIONS"));
+    h.insert("access-control-allow-headers", HeaderValue::from_static("authorization, content-type"));
+    h.insert("access-control-max-age", HeaderValue::from_static("86400"));
+    resp
+}
