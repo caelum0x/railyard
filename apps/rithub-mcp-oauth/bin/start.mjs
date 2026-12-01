@@ -76,13 +76,33 @@ function sendJson(res, status, body, extraHeaders = {}) {
   res.end(JSON.stringify(body));
 }
 
-function renderShell(title, content) {
-  return SHELL_HTML.replaceAll("__RITHUB_PAGE_TITLE__", escapeHtml(title)).replace("__RITHUB_CONTENT__", content);
+const NAV_SIGNED_OUT = `<a class="item rithub-navbar-signup" href="/user/sign_up" title="Sign up"><svg viewBox="0 0 16 16" class="svg octicon-person" aria-hidden="true" width="16" height="16"><path d="M10.561 8.073a6 6 0 0 1 3.432 5.142.75.75 0 1 1-1.498.07 4.5 4.5 0 0 0-8.99 0 .75.75 0 0 1-1.498-.07 6 6 0 0 1 3.431-5.142 3.999 3.999 0 1 1 5.123 0M10.5 5a2.5 2.5 0 1 0-5 0 2.5 2.5 0 0 0 5 0"/></svg><span class="rithub-navbar-cta-text">Sign up</span></a>
+		<a class="item rithub-navbar-signin" rel="nofollow" href="/user/login" title="Sign in"><svg viewBox="0 0 16 16" class="svg octicon-sign-in" aria-hidden="true" width="16" height="16"><path d="M2 2.75C2 1.784 2.784 1 3.75 1h2.5a.75.75 0 0 1 0 1.5h-2.5a.25.25 0 0 0-.25.25v10.5c0 .138.112.25.25.25h2.5a.75.75 0 0 1 0 1.5h-2.5A1.75 1.75 0 0 1 2 13.25Zm6.56 4.5h5.69a.75.75 0 0 1 0 1.5H8.56l1.97 1.97a.749.749 0 0 1-.326 1.275.75.75 0 0 1-.734-.215L6.22 8.53a.75.75 0 0 1 0-1.06l3.25-3.25a.749.749 0 0 1 1.275.326.75.75 0 0 1-.215.734Z"/></svg><span class="rithub-navbar-cta-text">Sign in</span></a>`;
+const NAV_SIGNED_IN = `<a class="item" href="/user/settings/applications" title="Account"><svg viewBox="0 0 16 16" class="svg octicon-person" aria-hidden="true" width="16" height="16"><path d="M10.561 8.073a6 6 0 0 1 3.432 5.142.75.75 0 1 1-1.498.07 4.5 4.5 0 0 0-8.99 0 .75.75 0 0 1-1.498-.07 6 6 0 0 1 3.431-5.142 3.999 3.999 0 1 1 5.123 0M10.5 5a2.5 2.5 0 1 0-5 0 2.5 2.5 0 0 0 5 0"/></svg><span class="rithub-navbar-cta-text">Account</span></a>`;
+
+// RIT-BRD 2026-12-01 (lead review: "the consent screenshot shows 'Sign
+// in' in the header, odd on a page that needs an account"): this service
+// never reads or validates the real session cookie (by design -- it only
+// ever mediates a redirect, see the top-of-file note on why) but checking
+// whether ONE IS PRESENT AT ALL is a cheap, purely cosmetic heuristic for
+// which nav state to render, not a security decision -- nothing here
+// acts on the cookie's value, and a wrong guess (an expired/invalid
+// cookie that's still present) only ever shows the wrong nav link, never
+// a wrong authorization outcome.
+function looksSignedIn(req) {
+  const cookie = req?.headers?.cookie || "";
+  return /(?:^|;\s*)rithub_session=[^;]+/.test(cookie);
 }
 
-function sendPage(res, status, title, content) {
+function renderShell(title, content, req) {
+  return SHELL_HTML.replaceAll("__RITHUB_PAGE_TITLE__", escapeHtml(title))
+    .replace("__RITHUB_CONTENT__", content)
+    .replace("__RITHUB_NAV_RIGHT__", looksSignedIn(req) ? NAV_SIGNED_IN : NAV_SIGNED_OUT);
+}
+
+function sendPage(res, status, title, content, req) {
   res.writeHead(status, { "content-type": "text/html; charset=utf-8" });
-  res.end(renderShell(title, content));
+  res.end(renderShell(title, content, req));
 }
 
 // RIT-BRD 2026-12-01 (lead review): neither icon reads as a destructive/
@@ -108,10 +128,16 @@ const ICON_CHECK_SMALL =
 // params. When it's null (the original relay state is gone -- nothing
 // left to rebuild a retry from) the only honest option is back to the
 // docs.
+// RIT-BRD 2026-12-01 (lead review: "the button still says Back to connect
+// instructions; it should be Try again and restart authorize"): always
+// labeled Try again now, whether or not we have enough left over to
+// rebuild the exact same MCP-client request (retryUrl) -- when we don't
+// (an already-spent or unrecognized link, nothing to restart with), the
+// next best "try again" is /mcp-docs, where every client's connect
+// action lives one click away; that's still "try again", just a level
+// up, not a dead end with different words.
 function errorPage(title, message, retryUrl) {
-  const action = retryUrl
-    ? `<a class="ui primary button" href="${escapeHtml(retryUrl)}">Try again</a>`
-    : `<a class="ui primary button" href="/mcp-docs">Back to connect instructions</a>`;
+  const action = `<a class="ui primary button" href="${escapeHtml(retryUrl || "/mcp-docs")}">Try again</a>`;
   return `<div class="rithub-mcpoauth-card">
   ${ICON_ALERT}
   <h1 class="rithub-mcpoauth-title">${escapeHtml(title)}</h1>
@@ -260,11 +286,11 @@ async function handleAuthorize(req, res, url) {
   const responseType = url.searchParams.get("response_type") || "";
 
   if (!isConfigured()) {
-    sendPage(res, 503, "Not configured", errorPage("Not configured", "The MCP OAuth bridge has no RITHUB_MCP_OAUTH_CLIENT_ID set yet."));
+    sendPage(res, 503, "Not configured", errorPage("Not configured", "The MCP OAuth bridge has no RITHUB_MCP_OAUTH_CLIENT_ID set yet."), req);
     return;
   }
   if (responseType !== "code") {
-    sendPage(res, 400, "Unsupported request", errorPage("Unsupported request", "Only <code>response_type=code</code> is supported."));
+    sendPage(res, 400, "Unsupported request", errorPage("Unsupported request", "Only <code>response_type=code</code> is supported."), req);
     return;
   }
   // OAuth 2.1 makes PKCE mandatory for every client, public or
@@ -272,16 +298,16 @@ async function handleAuthorize(req, res, url) {
   // no-PKCE request (the old OAuth2 behavior this spec deliberately
   // dropped).
   if (!codeChallenge || codeChallengeMethod !== "S256") {
-    sendPage(res, 400, "PKCE required", errorPage("PKCE required", "A <code>code_challenge</code> with <code>code_challenge_method=S256</code> is required."));
+    sendPage(res, 400, "PKCE required", errorPage("PKCE required", "A <code>code_challenge</code> with <code>code_challenge_method=S256</code> is required."), req);
     return;
   }
   const client = await getClient(clientId);
   if (!client) {
-    sendPage(res, 400, "Unknown client", errorPage("Unknown client", `No client is registered with id <code>${clientId}</code>. Register first at <code>/mcp-oauth/register</code>.`));
+    sendPage(res, 400, "Unknown client", errorPage("Unknown client", `No client is registered with id <code>${clientId}</code>. Register first at <code>/mcp-oauth/register</code>.`), req);
     return;
   }
   if (!client.redirect_uris.includes(redirectUri)) {
-    sendPage(res, 400, "Redirect mismatch", errorPage("Redirect mismatch", "This redirect_uri was not one given at registration time."));
+    sendPage(res, 400, "Redirect mismatch", errorPage("Redirect mismatch", "This redirect_uri was not one given at registration time."), req);
     return;
   }
 
@@ -296,7 +322,7 @@ async function handleAuthorize(req, res, url) {
     createdAt: Date.now(),
   });
 
-  sendPage(res, 200, `Connect ${client.client_name || "this app"}`, consentPage(client.client_name || "this app", preAuthId));
+  sendPage(res, 200, `Connect ${client.client_name || "this app"}`, consentPage(client.client_name || "this app", preAuthId), req);
 }
 
 // ---------------------------------------------------------------------------
@@ -311,14 +337,14 @@ async function handleAuthorizeConfirm(req, res) {
   try {
     body = await readJsonBody(req);
   } catch {
-    sendPage(res, 400, "Couldn't connect", errorPage("Couldn't connect", "That connect link is no longer valid. Ask the MCP client to connect again.", null));
+    sendPage(res, 400, "Couldn't connect", errorPage("Couldn't connect", "That connect link is no longer valid. Ask the MCP client to connect again.", null), req);
     return;
   }
   const preAuthId = body.pre_auth_id || "";
   const pre = preAuthId ? preAuthorize.get(preAuthId) : null;
   if (pre) preAuthorize.delete(preAuthId); // single-use
   if (!pre) {
-    sendPage(res, 400, "Couldn't connect", errorPage("Couldn't connect", "That connect link is no longer valid. Ask the MCP client to connect again.", null));
+    sendPage(res, 400, "Couldn't connect", errorPage("Couldn't connect", "That connect link is no longer valid. Ask the MCP client to connect again.", null), req);
     return;
   }
 
@@ -344,7 +370,7 @@ async function handleAuthorizeConfirm(req, res) {
   });
 
   const engineAuthorizeUrl = buildAuthorizeUrl({ state: relayState, codeChallenge: challengeFor(ourCodeVerifier) });
-  sendPage(res, 200, "Connecting", bridgePage(engineAuthorizeUrl));
+  sendPage(res, 200, "Connecting", bridgePage(engineAuthorizeUrl), req);
 }
 
 // RIT-BRD 2026-12-01 (lead review, "no duplicate consent screen"): the
@@ -459,7 +485,7 @@ async function handleAuthorizeCallback(req, res, url) {
   } catch (err) {
     // eslint-disable-next-line no-console
     console.error("rithub-mcp-oauth: engine code exchange failed:", err?.message || err);
-    sendPage(res, 502, "Couldn't connect", errorPage("Couldn't connect", "Something went wrong finishing the connection.", retryAuthorizeUrl(pending)));
+    sendPage(res, 502, "Couldn't connect", errorPage("Couldn't connect", "Something went wrong finishing the connection.", retryAuthorizeUrl(pending)), req);
     return;
   }
   pendingAuthorize.delete(relayState); // single-use, now that it's actually spent
