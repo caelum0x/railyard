@@ -45,13 +45,33 @@ approving human's token.
 
 ## Routes
 
-- `GET /approvals` -- web page (cookie session for chrome; paste a token to
-  list/act on one repo's held pushes).
-- `GET /approvals/api/list?owner=&repo=&status=` -- Bearer token required.
+- `GET /approvals` -- web page, cookie session only (RIT-ACT gap 2, "no
+  pasted tokens", 2026-12-01): shows a cross-repo "my pending approvals"
+  inbox with one-click Approve/Deny, or a one-time "Authorize" link if
+  this browser/account hasn't completed the real OAuth2 consent yet. No
+  owner/repo fields, no token field, anywhere on the page.
+- `GET /approvals/oauth/start` / `GET /approvals/oauth/callback` -- the
+  one-time OAuth2 (PKCE, same real "Rit CLI" app `rit login` uses) round
+  trip behind the page above (`src/giteaOAuth.mjs`, `src/pkce.mjs`). The
+  resulting token is stored encrypted at rest, keyed by login
+  (`src/oauthTokenStore.mjs`) -- never sent to or stored in the browser.
+- `GET /approvals/api/mine` / `POST /approvals/api/mine/:id/approve|deny`
+  -- cookie-session-only equivalents of `list`/`approve`/`deny` below,
+  used by the page above; `mine` has no owner/repo filter (every repo the
+  signed-in human can push/admin, across the whole ledger).
+- `POST /approvals/api/agent-session/mark` -- RIT-ACT gap 1 (server-side
+  enforcement): `{session_id}`, Bearer token required. Called by every
+  `rit` command when `RITHUB_AGENT_SESSION_ID` is set
+  (`packages/rithub-cli/src/cli.mjs`) -- records that this exact token
+  (hash only, `src/agentSessionTokens.mjs`) belongs to an agent session,
+  so `apps/rithub-agent-gateway` can hold a RAW `git push` made with the
+  same credential later, even one that never goes through `rit` at all.
+- `GET /approvals/api/list?owner=&repo=&status=` -- Bearer token required
+  (unchanged, still what `rit push list` calls).
 - `POST /approvals/api/create` -- `{owner, repo, action: "push"|"delete", branch, forced, reason, session_id, newrev}`.
 - `POST /approvals/api/:id/confirm` -- `{newrev}` (action="push" only).
 - `POST /approvals/api/:id/cancel` -- requester-only, `awaiting_push` only.
-- `POST /approvals/api/:id/approve` / `.../deny` -- push/admin on the repo required.
+- `POST /approvals/api/:id/approve` / `.../deny` -- Bearer token, push/admin on the repo required (unchanged, still what `rit push approve|deny` calls).
 - `GET /approvals/api/:id` -- detail.
 - `GET /approvals/health`.
 

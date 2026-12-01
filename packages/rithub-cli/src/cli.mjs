@@ -2,7 +2,7 @@ import { runInit, runClaim, CliError, DEFAULT_API_URL } from "./init.mjs";
 import { runLogin, runLogout, runWhoami } from "./auth.mjs";
 import { runClone, runRepoCreate, runPush } from "./repo.mjs";
 import { runWorkCommand, runRepoWorkCommand } from "./cli-work.mjs";
-import { runPushApprove, runPushDeny, runPushStatus, runPushList } from "./push-approval.mjs";
+import { runPushApprove, runPushDeny, runPushStatus, runPushList, markAgentSessionIfNeeded } from "./push-approval.mjs";
 
 const USAGE = `rit <command> [options]   (alias: rithub)
 
@@ -93,6 +93,15 @@ export function parseFlags(argv, { valueFlags = [], boolFlags = [], repeatableFl
 
 export async function main(argv, io) {
   const [command, ...rest] = argv;
+  // RIT-ACT gap 1 (server-side enforcement, 2026-12-01): mark this
+  // session's token as agent-attributed before running ANY command, not
+  // just `push`/`branch delete` -- so even a session's first action marks
+  // the token before a later raw `git push` with the same credential
+  // could reach the server unheld. No-op (not even a network call) unless
+  // RITHUB_AGENT_SESSION_ID is set. See push-approval.mjs's header comment.
+  if (command !== "--version" && command !== "-v" && command !== "help" && command !== "--help" && command !== "-h") {
+    await markAgentSessionIfNeeded(io);
+  }
   try {
     if (command === "--version" || command === "-v") {
       io.out(io.version ?? "unknown");

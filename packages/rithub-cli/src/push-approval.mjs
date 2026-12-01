@@ -82,6 +82,32 @@ export async function runPushStatus(options, io) {
   return body;
 }
 
+/** RIT-ACT gap 1 (server-side enforcement, 2026-12-01): a raw `git push`
+ * made outside `rit` entirely (bypassing stageHeldPush above completely)
+ * is only ever held server-side if the server already knows this exact
+ * bearer token belongs to an agent session -- it has no other way to tell
+ * an agent-session token apart from a human's own PAT, since both are
+ * ordinary Rithub access tokens. So every `rit` command, when
+ * `RITHUB_AGENT_SESSION_ID` is set, marks its own token here (idempotent,
+ * cheap, best-effort -- see apps/rithub-approvals/src/agentSessionTokens.mjs
+ * and apps/rithub-agent-gateway, which reads the mark this writes). Called
+ * from cli.mjs's `main()` before any subcommand runs, so even a session's
+ * very first action (e.g. `rit clone`) marks the token before any later
+ * raw `git push` with the same credential could land unheld. Never throws
+ * -- a network hiccup here must not block the command the human/agent
+ * actually asked for. */
+export async function markAgentSessionIfNeeded(io, options = {}) {
+  const sessionId = io.env.RITHUB_AGENT_SESSION_ID;
+  if (!sessionId) return;
+  const session = resolveSession(io, { apiUrl: options.apiUrl });
+  if (!session) return;
+  try {
+    await approvalsCall(io, session.apiUrl, "/agent-session/mark", { method: "POST", body: JSON.stringify({ session_id: sessionId }), signal: AbortSignal.timeout(5000) }, session.token);
+  } catch {
+    // best-effort -- see header comment
+  }
+}
+
 export async function runPushList(options, io) {
   const session = requireLoggedIn(options, io);
   if (!options.owner || !options.repo) throw new CliError("`rit push list` needs --owner and --repo", { code: "invalid_argument" });

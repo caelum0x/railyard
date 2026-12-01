@@ -14,6 +14,7 @@
 // (`rit push deny <id>`). This service stores no credential of its own --
 // see src/gitOps.mjs's header comment.
 import http from "node:http";
+import crypto from "node:crypto";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -28,7 +29,27 @@ import {
   denyPendingApproval,
   getApprovalView,
   listApprovalsFor,
+  listPendingAcrossRepos,
 } from "../src/approvals.mjs";
+import { markAgentToken } from "../src/agentSessionTokens.mjs";
+import { resolveCallerLogin } from "../src/rithubClient.mjs";
+import { newVerifier, challengeFor } from "../src/pkce.mjs";
+import { buildAuthorizeUrl, exchangeCode, isConfigured as oauthConfigured } from "../src/giteaOAuth.mjs";
+import { saveTokenForLogin, tokenForLogin } from "../src/oauthTokenStore.mjs";
+
+const RITHUB_BASE_URL = (process.env.RITHUB_BASE_URL || "https://rithub.dev").replace(/\/$/, "");
+
+// RIT-ACT gap 2 OAuth round trip: `state` -> {codeVerifier, createdAt}.
+// In-memory, short-lived (10 min) -- a restart mid-authorize just fails
+// that one in-flight attempt, same stance as rithub-device-auth's device
+// records (not a security property, just UX).
+const pendingOAuth = new Map();
+const OAUTH_STATE_TTL_MS = 10 * 60_000;
+function newOAuthState() {
+  for (const [state, rec] of pendingOAuth) if (Date.now() - rec.createdAt > OAUTH_STATE_TTL_MS) pendingOAuth.delete(state);
+  const state = crypto.randomUUID();
+  return state;
+}
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const SHELL_HTML = readFileSync(join(__dirname, "..", "src", "shell.html"), "utf8");
@@ -47,56 +68,67 @@ function renderShell({ title, session, content }) {
     .replace("__RITHUB_CONTENT__", content);
 }
 
-function pageBody(prefillOwner, prefillRepo) {
+// RIT-ACT gap 2 (2026-12-01): no owner/repo fields, no pasted token. The
+// page itself carries nothing but the real rithub.dev session cookie --
+// every list/approve/deny call below is same-origin `fetch` with no body,
+// authenticated server-side by that cookie (see /approvals/api/mine*
+// below). The one-time "Authorize" link is the engine's own real OAuth2
+// consent screen (not a form this page renders), needed exactly once per
+// browser/account so this service can later act with that human's own
+// permissions -- same non-negotiable safety property the Bearer-token
+// path already had ("an approval can never do more than the approving
+// human could already do by hand").
+function pageBodyNeedsAuthorize() {
   return `
 <div class="rithub-approvals-intro">
   <h1>Held pushes</h1>
   <p>Agent-session pushes that were a force-push, a branch delete, or a push to a protected branch wait here until a named human with push/admin on the repo approves or denies them. Nothing lands until you decide.</p>
 </div>
-<div class="ui form" style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-bottom:18px">
-  <div class="field"><label>Owner</label><input id="rit-ap-owner" type="text" value="${escapeHtml(prefillOwner)}" placeholder="owner" style="width:140px"></div>
-  <div class="field"><label>Repo</label><input id="rit-ap-repo" type="text" value="${escapeHtml(prefillRepo)}" placeholder="repo" style="width:160px"></div>
-  <div class="field" style="flex:1;min-width:220px"><label>Your Rithub token (push/admin on this repo)</label><input id="rit-ap-token" type="password" placeholder="paste a token -- never stored, used only for this page's requests" style="width:100%"></div>
-  <button id="rit-ap-load" class="ui primary button">Load</button>
+<div class="ui segment">
+  <p>One-time step: let this page act with your own Rithub permissions, so Approve/Deny below are a single click -- no token to copy or paste.</p>
+  <a class="ui primary button" href="/approvals/oauth/start">Authorize</a>
+</div>`;
+}
+
+function pageBodyInbox() {
+  return `
+<div class="rithub-approvals-intro">
+  <h1>Held pushes -- all repos</h1>
+  <p>Agent-session pushes that were a force-push, a branch delete, or a push to a protected branch wait here until a named human with push/admin on the repo approves or denies them. Nothing lands until you decide.</p>
 </div>
-<div id="rit-ap-list"><p class="rithub-approval-empty">Enter owner, repo and a token above, then Load.</p></div>
+<div id="rit-ap-list"><p class="rithub-approval-empty">Loading…</p></div>
 <script>
 (function () {
   function qs(id) { return document.getElementById(id); }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
-  function card(a, ctx) {
+  function card(a) {
     var badge = '<span class="rithub-approval-badge status-' + esc(a.status) + '">' + esc(a.status) + '</span>';
-    var actions = a.status === 'pending'
-      ? '<div class="rithub-approval-actions"><button class="ui button" data-id="' + esc(a.id) + '" data-decision="approve">Approve</button><button class="ui button" data-id="' + esc(a.id) + '" data-decision="deny">Deny</button></div>'
-      : (a.decided_by ? '<div class="rithub-approval-meta">decided by ' + esc(a.decided_by) + ' at ' + esc(a.decided_at) + '</div>' : '');
+    var actions = '<div class="rithub-approval-actions"><button class="ui button" data-id="' + esc(a.id) + '" data-decision="approve" title="Approve">✓</button><button class="ui button" data-id="' + esc(a.id) + '" data-decision="deny" title="Deny">✕</button></div>';
     return '<div class="rithub-approval-card">' +
       '<div class="rithub-approval-head"><span class="rithub-approval-repo">' + esc(a.owner) + '/' + esc(a.repo) + ' -- ' + esc(a.target_ref.replace('refs/heads/', '')) + '</span>' + badge + '</div>' +
       '<div class="rithub-approval-meta">' + esc(a.action) + (a.forced ? ' (force)' : '') + ' &middot; requested by ' + esc(a.requested_by) + (a.session_id ? ' &middot; session <code>' + esc(a.session_id) + '</code>' : '') + ' &middot; <code>' + esc((a.oldrev || '').slice(0, 10)) + '</code> &rarr; <code>' + esc((a.newrev || '').slice(0, 10)) + '</code></div>' +
       (a.reason ? '<div class="rithub-approval-meta">' + esc(a.reason) + '</div>' : '') +
-      (a.error ? '<div class="rithub-approval-meta" style="color:var(--color-red)">' + esc(a.error) + '</div>' : '') +
       actions + '</div>';
   }
   async function load() {
-    var owner = qs('rit-ap-owner').value.trim(), repo = qs('rit-ap-repo').value.trim(), token = qs('rit-ap-token').value.trim();
     var list = qs('rit-ap-list');
-    if (!owner || !repo || !token) { list.innerHTML = '<p class="rithub-approval-empty">Owner, repo and a token are all required.</p>'; return; }
-    list.innerHTML = '<p class="rithub-approval-empty">Loading…</p>';
     try {
-      var res = await fetch('/approvals/api/list?owner=' + encodeURIComponent(owner) + '&repo=' + encodeURIComponent(repo), { headers: { Authorization: 'Bearer ' + token } });
+      var res = await fetch('/approvals/api/mine', { headers: { accept: 'application/json' } });
       var body = await res.json();
+      if (res.status === 401 && body.authorize_url) { window.location.href = body.authorize_url; return; }
       if (!res.ok) { list.innerHTML = '<p class="rithub-approval-empty">' + esc(body.error || ('HTTP ' + res.status)) + '</p>'; return; }
-      if (!body.approvals.length) { list.innerHTML = '<p class="rithub-approval-empty">No held pushes for ' + esc(owner) + '/' + esc(repo) + '.</p>'; return; }
-      list.innerHTML = body.approvals.map(function (a) { return card(a); }).join('');
+      if (!body.approvals.length) { list.innerHTML = '<p class="rithub-approval-empty">No held pushes across your repos.</p>'; return; }
+      list.innerHTML = body.approvals.map(card).join('');
       Array.prototype.forEach.call(list.querySelectorAll('button[data-decision]'), function (btn) {
-        btn.addEventListener('click', function () { decide(btn.getAttribute('data-id'), btn.getAttribute('data-decision'), token); });
+        btn.addEventListener('click', function () { decide(btn.getAttribute('data-id'), btn.getAttribute('data-decision')); });
       });
     } catch (err) {
       list.innerHTML = '<p class="rithub-approval-empty">' + esc(String(err)) + '</p>';
     }
   }
-  async function decide(id, decision, token) {
+  async function decide(id, decision) {
     try {
-      var res = await fetch('/approvals/api/' + encodeURIComponent(id) + '/' + decision, { method: 'POST', headers: { Authorization: 'Bearer ' + token } });
+      var res = await fetch('/approvals/api/mine/' + encodeURIComponent(id) + '/' + decision, { method: 'POST' });
       var body = await res.json();
       if (!res.ok) { alert(body.error || ('HTTP ' + res.status)); }
       load();
@@ -104,10 +136,7 @@ function pageBody(prefillOwner, prefillRepo) {
       alert(String(err));
     }
   }
-  qs('rit-ap-load').addEventListener('click', load);
-  if (qs('rit-ap-owner').value && qs('rit-ap-repo').value) {
-    qs('rit-ap-token').addEventListener('keydown', function (e) { if (e.key === 'Enter') load(); });
-  }
+  load();
 })();
 </script>`;
 }
@@ -161,13 +190,72 @@ function bearerToken(req) {
 async function handlePage(req, res, url) {
   const session = await resolveSignedInSession(req);
   if (!session) {
-    res.writeHead(302, { Location: `https://rithub.dev/user/login?redirect_to=${encodeURIComponent(url.pathname + url.search)}` });
+    res.writeHead(302, { Location: `${RITHUB_BASE_URL}/user/login?redirect_to=${encodeURIComponent(url.pathname + url.search)}` });
     res.end();
     return;
   }
-  const owner = url.searchParams.get("owner") || "";
-  const repo = url.searchParams.get("repo") || "";
-  sendHtml(res, 200, renderShell({ title: "Held pushes", session, content: pageBody(owner, repo) }));
+  const hasToken = Boolean(tokenForLogin(session.login));
+  const content = hasToken ? pageBodyInbox() : pageBodyNeedsAuthorize();
+  sendHtml(res, 200, renderShell({ title: "Held pushes", session, content }));
+}
+
+// ---------------------------------------------------------------------------
+// RIT-ACT gap 2 ("no pasted tokens") -- OAuth round trip that gets this
+// service a real, scoped engine access token for the signed-in human
+// without ever asking them to copy/paste one. Same real "Rit CLI" OAuth2
+// application + PKCE flow as rithub-device-auth's `rit login`, a separate
+// redirect_uri (see src/giteaOAuth.mjs).
+// ---------------------------------------------------------------------------
+async function handleOAuthStart(req, res, url) {
+  const session = await resolveSignedInSession(req);
+  if (!session) {
+    res.writeHead(302, { Location: `${RITHUB_BASE_URL}/user/login?redirect_to=${encodeURIComponent(url.pathname)}` });
+    res.end();
+    return;
+  }
+  if (!oauthConfigured()) {
+    sendHtml(res, 503, renderShell({ title: "Not configured", session, content: "<p>Authorize is not configured yet.</p>" }));
+    return;
+  }
+  const codeVerifier = newVerifier();
+  const codeChallenge = challengeFor(codeVerifier);
+  const state = newOAuthState();
+  pendingOAuth.set(state, { codeVerifier, login: session.login, createdAt: Date.now() });
+  res.writeHead(302, { Location: buildAuthorizeUrl({ state, codeChallenge }) });
+  res.end();
+}
+
+async function handleOAuthCallback(req, res, url) {
+  const code = url.searchParams.get("code");
+  const state = url.searchParams.get("state");
+  const oauthError = url.searchParams.get("error");
+  const record = state ? pendingOAuth.get(state) : null;
+  if (record) pendingOAuth.delete(state); // single-use
+
+  if (oauthError || !code || !record) {
+    sendHtml(res, 400, renderShell({ title: "Authorize failed", session: null, content: `<p>${escapeHtml(oauthError || "That authorize link is no longer valid.")} <a href="/approvals/oauth/start">Try again</a>.</p>` }));
+    return;
+  }
+  try {
+    const { accessToken, scope } = await exchangeCode({ code, codeVerifier: record.codeVerifier });
+    await saveTokenForLogin(record.login, { accessToken, scope });
+  } catch (err) {
+    sendHtml(res, 502, renderShell({ title: "Authorize failed", session: null, content: `<p>${escapeHtml(String(err?.message || err))} <a href="/approvals/oauth/start">Try again</a>.</p>` }));
+    return;
+  }
+  res.writeHead(302, { Location: "/approvals" });
+  res.end();
+}
+
+/** Resolves a token for a mutating `/approvals/api/mine*` route purely
+ * from the signed-in cookie session -- never from a header/body the
+ * browser sends, so there is no form field anywhere on this page. */
+async function requireOwnToken(req) {
+  const session = await resolveSignedInSession(req);
+  if (!session) return { error: 401, body: { error: "not signed in" } };
+  const token = tokenForLogin(session.login);
+  if (!token) return { error: 401, body: { error: "not authorized yet", authorize_url: "/approvals/oauth/start" } };
+  return { token, login: session.login };
 }
 
 async function withErrors(res, fn) {
@@ -193,6 +281,61 @@ const server = http.createServer(async (req, res) => {
   }
   if (req.method === "GET" && url.pathname === "/approvals") {
     await handlePage(req, res, url);
+    return;
+  }
+  if (req.method === "GET" && url.pathname === "/approvals/oauth/start") {
+    await handleOAuthStart(req, res, url);
+    return;
+  }
+  if (req.method === "GET" && url.pathname === "/approvals/oauth/callback") {
+    await handleOAuthCallback(req, res, url);
+    return;
+  }
+  // RIT-ACT gap 1 (server-side enforcement): `rit` marks its own bearer
+  // token as agent-session-attributed the first time any command runs
+  // with RITHUB_AGENT_SESSION_ID set (packages/rithub-cli/src/cli.mjs).
+  // apps/rithub-agent-gateway reads this same mark (shared
+  // RITHUB_APPROVALS_DATA_DIR) to hold a RAW git push/delete made with
+  // that same token, even when `rit push`'s own client-side staging is
+  // bypassed entirely.
+  if (req.method === "POST" && url.pathname === "/approvals/api/agent-session/mark") {
+    await withErrors(res, async () => {
+      if (!token) throw new ApprovalError("a bearer token is required.", 401);
+      const body = await readJsonBody(req);
+      if (!body.session_id) throw new ApprovalError("session_id is required.", 400);
+      const login = await resolveCallerLogin({ baseUrl: RITHUB_BASE_URL, token });
+      if (!login) throw new ApprovalError("could not resolve the calling token (not signed in?).", 401);
+      const result = await markAgentToken({ token, sessionId: body.session_id, login });
+      sendJson(res, 201, result);
+    });
+    return;
+  }
+  // RIT-ACT gap 2 ("no pasted tokens") -- cross-repo inbox + one-click
+  // decide, cookie-session only (see requireOwnToken above).
+  if (req.method === "GET" && url.pathname === "/approvals/api/mine") {
+    const resolved = await requireOwnToken(req);
+    if (resolved.error) {
+      sendJson(res, resolved.error, resolved.body);
+      return;
+    }
+    await withErrors(res, async () => {
+      const approvals = await listPendingAcrossRepos({ token: resolved.token });
+      sendJson(res, 200, { approvals });
+    });
+    return;
+  }
+  const mineIdMatch = /^\/approvals\/api\/mine\/([^/]+)\/(approve|deny)$/.exec(url.pathname);
+  if (req.method === "POST" && mineIdMatch) {
+    const resolved = await requireOwnToken(req);
+    if (resolved.error) {
+      sendJson(res, resolved.error, resolved.body);
+      return;
+    }
+    await withErrors(res, async () => {
+      const [, id, verb] = mineIdMatch;
+      const result = verb === "approve" ? await approvePendingApproval({ token: resolved.token, id }) : await denyPendingApproval({ token: resolved.token, id });
+      sendJson(res, 200, result);
+    });
     return;
   }
   if (req.method === "GET" && url.pathname === "/approvals/api/list") {

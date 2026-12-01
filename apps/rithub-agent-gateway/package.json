@@ -1,0 +1,14 @@
+{
+  "name": "rithub-agent-gateway",
+  "version": "0.1.0",
+  "description": "Server-side enforcement for RIT-ACT (RIT-ACT gap 1, 2026-12-01): a raw `git push`/`git push --force`/branch-delete made with an agent-session token, bypassing `rit` entirely, is held the same as rit push already holds it client-side -- never left to the client to decide. Human tokens and every other push pass through byte-for-byte unchanged.",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node bin/start.mjs"
+  },
+  "license": "UNLICENSED"
+}

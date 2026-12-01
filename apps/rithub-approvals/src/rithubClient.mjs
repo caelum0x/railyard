@@ -47,3 +47,12 @@ export async function resolveCallerAndRepoPerms({ baseUrl, token, owner, repo })
   const canPush = Boolean(repoInfo?.permissions?.push || repoInfo?.permissions?.admin);
   return { login: me.login, canPush, repoInfo };
 }
+
+/** Just "who is this" -- no repo in scope yet (used by the RIT-ACT gap-1
+ * agent-session mark route, which is per-token, not per-repo). */
+export async function resolveCallerLogin({ baseUrl, token }) {
+  if (!token) return null;
+  const api = makeClient({ baseUrl, token });
+  const me = await api.get("/user").catch(() => null);
+  return me?.login || null;
+}

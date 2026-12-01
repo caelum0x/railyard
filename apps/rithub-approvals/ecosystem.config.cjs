@@ -17,6 +17,11 @@ module.exports = {
         PORT: "3361",
         RITHUB_BASE_URL: "https://rithub.dev",
         RITHUB_APPROVALS_DATA_DIR: "/var/lib/rithub-approvals/",
+        // Same real engine OAuth2 "Rit CLI" application rithub-device-auth
+        // uses for `rit login` (client_id confirmed live, non-confidential/
+        // PKCE, now carrying a 3rd redirect_uri for /approvals/oauth/callback
+        // -- RIT-ACT gap 2, "no pasted tokens"). Not a secret (public client).
+        RITHUB_APPROVALS_OAUTH_CLIENT_ID: "a7e89e94-f193-4c2a-b24c-3f5322e639b0",
       },
       autorestart: true,
       max_restarts: 10,

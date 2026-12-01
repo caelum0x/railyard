@@ -5,7 +5,7 @@
 // routes (server.mjs) and the `rit push approve|deny|status|list`/
 // `rit branch delete` CLI subcommands.
 import { newId, createApproval, getApproval, updateApproval, listApprovals as listApprovalsStore } from "./store.mjs";
-import { resolveCallerAndRepoPerms } from "./rithubClient.mjs";
+import { resolveCallerAndRepoPerms, makeClient } from "./rithubClient.mjs";
 import { landPendingPush, discardPendingRef, remoteBranchTip, remotePendingTip } from "./gitOps.mjs";
 
 const RITHUB_BASE_URL = (process.env.RITHUB_BASE_URL || "https://rithub.dev").replace(/\/$/, "");
@@ -205,4 +205,31 @@ export async function listApprovalsFor({ token, owner, repo, status }) {
   if (!canPush) throw new ApprovalError(`${login} does not have push/admin access to ${owner}/${repo}.`, 403);
   const rows = await listApprovalsStore({ owner, repo, status });
   return rows.map(publicView);
+}
+
+/** RIT-ACT gap 2 ("no pasted tokens"): the cross-repo "my pending
+ * approvals" inbox behind the signed-in `/approvals` page -- no
+ * owner/repo given, every repo the caller can push/admin is in scope.
+ * `listApprovalsStore` already supports an owner/repo-less query (see
+ * store.mjs); this just adds the per-repo permission filter the Bearer-
+ * token, single-repo `listApprovalsFor` above gets from its caller
+ * already knowing which repo they mean. Permission lookups are cached per
+ * distinct owner/repo so a human with N pending approvals across 2 repos
+ * costs 2 Rithub API calls, not N. */
+export async function listPendingAcrossRepos({ token }) {
+  const api = makeClient({ baseUrl: RITHUB_BASE_URL, token });
+  const me = await api.get("/user").catch(() => null);
+  if (!me?.login) throw new ApprovalError("could not resolve the calling token (not signed in?).", 401);
+  const rows = await listApprovalsStore({ status: "pending" });
+  const canPushCache = new Map();
+  const visible = [];
+  for (const row of rows) {
+    const key = `${row.owner}/${row.repo}`;
+    if (!canPushCache.has(key)) {
+      const repoInfo = await api.get(`/repos/${row.owner}/${row.repo}`).catch(() => null);
+      canPushCache.set(key, Boolean(repoInfo?.permissions?.push || repoInfo?.permissions?.admin));
+    }
+    if (canPushCache.get(key)) visible.push(row);
+  }
+  return visible.map(publicView);
 }
