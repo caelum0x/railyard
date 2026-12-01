@@ -11,11 +11,34 @@ const RITHUB_BASE_URL = (process.env.RITHUB_BASE_URL || "https://rithub.dev").re
 const CLIENT_ID = process.env.RITHUB_APPROVALS_OAUTH_CLIENT_ID || "";
 const REDIRECT_URI = `${RITHUB_BASE_URL}/approvals/oauth/callback`;
 
-// What landing/denying a held push actually needs: read the repo's push
-// permission (read:repository), and perform the real landing push/branch
-// delete with this human's own token (write:repository) -- same scope
-// shape as rithub-device-auth's GRANTED_SCOPE, read:user for "who is this".
-export const GRANTED_SCOPE = ["read:repository", "write:repository", "read:user"].join(" ");
+// Real bug found live, 2026-12-01 ("enforced, not opt-in" pass): this used
+// to be a NARROWER scope list than apps/rithub-device-auth's GRANTED_SCOPE
+// -- both wrap the SAME engine OAuth2 app ("Rit CLI"), and Gitea stores
+// (at most) one grant per app per user. A human who ran `rit login`
+// first (now the common case -- every device sign-in defaults to agent)
+// and then clicked "Authorize" here got a real, reproducible
+// `server_error: a grant exists with different scope` -- confirmed live
+// against rithub.dev with a fresh test account, in this exact order, while
+// building the "New agent token" button below (which goes through this
+// same file). Fix: this app has exactly ONE real scope list across every
+// purpose that uses it -- device sign-in, this "act as me" authorize, and
+// the new "New agent token" button -- so every authorize against it is
+// the same grant, never a conflicting one. If `rit`'s own CLI scope needs
+// (packages/rithub-cli/src/push-approval.mjs etc.) ever drift from what
+// landing/denying a push needs, that is still fine: a wider shared scope
+// never has to equal "only what this one caller uses".
+export const GRANTED_SCOPE = [
+  "read:repository",
+  "write:repository",
+  "read:issue",
+  "write:issue",
+  "read:organization",
+  "write:organization",
+  "read:user",
+  "write:user",
+  "read:package",
+  "write:package",
+].join(" ");
 
 export function isConfigured() {
   return Boolean(CLIENT_ID);

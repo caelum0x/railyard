@@ -30,6 +30,27 @@ const SHELL_HTML = readFileSync(join(__dirname, "..", "src", "shell.html"), "utf
 
 const PORT = Number(process.env.PORT || 3357);
 const RITHUB_BASE_URL = (process.env.RITHUB_BASE_URL || "https://rithub.dev").replace(/\/+$/, "");
+// RIT-ACT "enforced, not opt-in" (2026-12-01): loopback call to
+// apps/rithub-approvals, same box, right after a real token is minted --
+// see handleCallback below. Best-effort: a brief approvals-service outage
+// must never break `rit login` itself, it only means that one token
+// misses getting its issuance mark (it still gets `rit`'s own best-effort
+// runtime mark on first use, same safety net as before this pass).
+const APPROVALS_URL = (process.env.RITHUB_APPROVALS_URL || "http://127.0.0.1:3361").replace(/\/+$/, "");
+
+async function markAgentIdentity({ accessToken, source }) {
+  try {
+    const res = await fetch(`${APPROVALS_URL}/approvals/api/agent-identity/mark`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${accessToken}`, "content-type": "application/json" },
+      body: JSON.stringify({ source }),
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!res.ok) console.error(`rithub-device-auth: agent-identity mark failed (HTTP ${res.status})`);
+  } catch (err) {
+    console.error("rithub-device-auth: agent-identity mark failed:", err.message);
+  }
+}
 
 function escapeHtml(value) {
   return String(value).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -91,12 +112,18 @@ const SCOPE_LIST_HTML = GRANTED_SCOPE.split(" ")
 // POST /api/rit/device/code -- step 1, called by `rit login` before it has
 // a browser session of any kind.
 // ---------------------------------------------------------------------------
-async function handleDeviceCode(res) {
+async function handleDeviceCode(req, res) {
   if (!isConfigured()) {
     sendJson(res, 503, { error: "device_flow_unavailable", message: "not configured yet" });
     return;
   }
-  const { deviceCode, record, expiresIn, interval } = store.createDevice();
+  let body = {};
+  try {
+    body = await readJsonBody(req);
+  } catch {
+    body = {};
+  }
+  const { deviceCode, record, expiresIn, interval } = store.createDevice({ requestedKind: body.kind === "agent" ? "agent" : null });
   const verificationUri = `${RITHUB_BASE_URL}/device`;
   sendJson(res, 200, {
     device_code: deviceCode,
@@ -135,6 +162,19 @@ async function handleDevicePage(req, res, url) {
   <p class="rithub-device-sub">It may have expired or already been used. Run <code>rit login</code> again for a fresh code.</p>
 </div>`;
   } else {
+    // RIT-ACT "enforced, not opt-in" (2026-12-01): every device-flow
+    // token is agent-identity by default -- a held push for a protected
+    // branch/delete, same as `rit`'s own agent-session pushes, whether or
+    // not this ever runs through `rit` again. A human signing in for
+    // themselves has to say so, explicitly, right here; `rit login
+    // --agent` (record.requestedKind) removes even that choice, since the
+    // CLI already told the server this one is for an agent.
+    const kindChoiceHtml = record?.requestedKind === "agent"
+      ? `<p class="rithub-device-scopes">Signing in an agent (requested by <code>rit login --agent</code>). A force-push, branch delete, or push to a protected branch made with this token will be held for a human to approve.</p>`
+      : `<label class="tw-cursor-pointer" style="display:flex;gap:8px;align-items:flex-start;">
+           <input type="checkbox" name="personal" style="margin-top:3px;">
+           <span>This is me signing in — not an agent. (Unchecked: this token is treated as an agent credential, the safe default — a force-push, branch delete, or push to a protected branch made with it will be held for a human to approve.)</span>
+         </label>`;
     content = `
 <div class="rithub-device-intro">
   <div class="rithub-bring-code-icon">
@@ -149,8 +189,14 @@ async function handleDevicePage(req, res, url) {
   <div class="rithub-device-actions">
     ${
       normalized
-        ? `<a class="ui primary button" href="/device/authorize?user_code=${encodeURIComponent(normalized)}">Authorize</a>
-           <a class="ui button" href="/device/deny?user_code=${encodeURIComponent(normalized)}">Cancel</a>`
+        ? `<form method="get" action="/device/authorize" style="display:flex;flex-direction:column;gap:12px;align-items:flex-start;margin-top:12px;">
+             <input type="hidden" name="user_code" value="${escapeHtml(normalized)}">
+             ${kindChoiceHtml}
+             <div style="display:flex;gap:10px;">
+               <button class="ui primary button" type="submit">Authorize</button>
+               <a class="ui button" href="/device/deny?user_code=${encodeURIComponent(normalized)}">Cancel</a>
+             </div>
+           </form>`
         : `<form method="get" action="/device" style="display:flex;gap:10px;align-items:center;">
              <input class="rithub-full-width-field" type="text" name="code" placeholder="XXXX-XXXX" autocapitalize="characters" autocomplete="off" required>
              <button class="ui primary button" type="submit">Continue</button>
@@ -187,6 +233,11 @@ async function handleDeviceAuthorize(req, res, url) {
     res.end();
     return;
   }
+  // "requestedKind: agent" (`rit login --agent`) overrides any checkbox --
+  // the CLI already told the server this one is for an agent, the page
+  // never offered a way to override it (see handleDevicePage above).
+  const personalChecked = url.searchParams.get("personal") === "on";
+  store.setKind(record, record.requestedKind === "agent" ? "agent" : personalChecked ? "human" : "agent");
   const codeVerifier = newVerifier();
   const codeChallenge = challengeFor(codeVerifier);
   store.markAuthorizing(record, codeVerifier);
@@ -241,6 +292,16 @@ async function handleCallback(req, res, url) {
   try {
     const { accessToken, scope } = await exchangeCode({ code, codeVerifier: record.codeVerifier });
     store.markApproved(record, accessToken, scope);
+    // RIT-ACT "enforced, not opt-in" (2026-12-01): mark at ISSUANCE, right
+    // here, before the token is ever handed to the CLI -- not when (or
+    // whether) `rit` later chooses to. `record.kind` was decided on the
+    // /device page (or forced by `rit login --agent`) in
+    // handleDeviceAuthorize above; default is "agent" if somehow unset
+    // (the safe default everywhere else in this pass). A "human"/personal
+    // choice is a pure no-op here -- that token behaves exactly as before.
+    if (record.kind !== "human") {
+      await markAgentIdentity({ accessToken, source: "device-login" });
+    }
   } catch (err) {
     store.markDenied(record);
     sendHtml(res, 502, renderShell({ title: "Sign-in failed", session: null, content: errorContent(String(err?.message || err)) }));
@@ -306,7 +367,7 @@ const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, `http://${req.headers.host || "localhost"}`);
     if (req.method === "POST" && url.pathname === "/api/rit/device/code") {
-      await handleDeviceCode(res);
+      await handleDeviceCode(req, res);
     } else if (req.method === "POST" && url.pathname === "/api/rit/device/token") {
       await handleDeviceToken(req, res);
     } else if (req.method === "GET" && url.pathname === "/api/rit/device/callback") {

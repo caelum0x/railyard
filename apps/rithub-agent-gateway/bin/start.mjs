@@ -178,6 +178,21 @@ async function handleReceivePack(req, res, owner, repo) {
     return;
   }
 
+  if (mark.revoked) {
+    // One-click "Revoke" from the token-settings panel (apps/gitea's
+    // applications.tmpl override, via apps/rithub-approvals's
+    // `revokeMarkForLogin`) -- a revoked agent token can never push
+    // anything through this gateway again, not just protected branches.
+    // No hold is registered (there's nothing a human needs to approve
+    // into existence): every ref update in this push is rejected outright.
+    drainAndDiscard(req);
+    sendReceivePackResult(res, {
+      sideband: hasSideband(commands[0]?.caps),
+      refResults: commands.map((c) => ({ ref: c.ref, ok: false, message: "agent-gateway: this agent token was revoked, sign in again" })),
+    });
+    return;
+  }
+
   const defaultBranch = await repoDefaultBranch({ owner, repo, token });
   const protectedSet = protectedBranches(defaultBranch);
   const decided = commands.map((cmd) => {

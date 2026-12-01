@@ -5,17 +5,35 @@
 // raw `git push`/`git push --force` with the same token completely
 // bypasses the hold logic in packages/rithub-cli/src/push-approval.mjs.
 //
-// Fix: whenever `rit` runs ANY command with an agent session id set (see
-// packages/rithub-cli/src/cli.mjs's best-effort call at the top of
-// `main()`), it tells this service "this bearer token of mine belongs to
-// agent session <id>" (`POST /approvals/api/agent-session/mark`, added in
-// bin/start.mjs). Only a SHA-256 hash of the token is ever stored here --
-// never the raw value -- same stance as apps/rithub-mcp's agent-tokens.json
-// (`id = hashToken(token)`). apps/rithub-agent-gateway (the new git-smart-
-// HTTP proxy in front of `git-receive-pack`, RIT-ACT gap 1) reads this same
-// file read-only (same RITHUB_APPROVALS_DATA_DIR) to decide, for a RAW git
-// push it is relaying, whether the presented token is agent-marked --
-// closing the exact bypass this module exists for.
+// Fix (first pass): whenever `rit` runs ANY command with an agent session
+// id set (see packages/rithub-cli/src/cli.mjs's best-effort call at the
+// top of `main()`), it tells this service "this bearer token of mine
+// belongs to agent session <id>" (`POST /approvals/api/agent-session/mark`,
+// in bin/start.mjs). Only a SHA-256 hash of the token is ever stored here
+// -- never the raw value -- same stance as apps/rithub-mcp's agent-tokens.json
+// (`id = hashToken(token)`). apps/rithub-agent-gateway (the git-smart-HTTP
+// proxy in front of `git-receive-pack`) reads this same file read-only
+// (same RITHUB_APPROVALS_DATA_DIR) to decide, for a RAW git push it is
+// relaying, whether the presented token is agent-marked.
+//
+// Gap found in that first pass, closed here (2026-12-01, third pass,
+// "enforced, not opt-in"): the mark above is entirely VOLUNTARY and
+// happens at first *use* -- a token minted for an agent that is handed
+// straight to a plain `git` (never run through `rit` even once) was never
+// marked at all, so a raw `git push --force` with it sailed straight
+// through the gateway as if it were human. Fix: mark at ISSUANCE instead.
+// `apps/rithub-device-auth` (the `rit login` / `/device` browser sign-in)
+// and `apps/rithub-approvals`'s new "New agent token" button
+// (`/approvals/agent-tokens/new`, bin/start.mjs) both call `markAgentToken`
+// the moment a token is minted -- `source: "device-login"` / `source:
+// "new-agent-token"` below -- before that credential is ever used for
+// anything, `rit` or otherwise. `revokeMarkForLogin` below is the matching
+// one-click "no" for the token-settings panel: it cannot un-mint the real
+// credential (this service holds no admin/delete power over the engine's
+// own tokens -- see apps/rithub-approvals's README "Why no stored admin
+// token"), but it makes apps/rithub-agent-gateway reject every push that
+// credential makes from then on, which is the one enforcement surface
+// this whole feature is about.
 import {
   existsSync,
   mkdirSync,
@@ -37,9 +55,18 @@ const STORE_PATH = join(DATA_DIR, "agent-session-tokens.json");
 const LOCK_PATH = join(DATA_DIR, "agent-session-tokens.lock");
 const LOCK_STALE_MS = 10_000;
 const LOCK_WAIT_MS = 5_000;
-// A mark is good for 30 days -- long enough to outlive any real agent
-// session, short enough that a leaked old mark doesn't linger forever.
+// A `rit`-runtime session mark is good for 30 days -- long enough to
+// outlive any real agent session, short enough that a leaked old mark
+// doesn't linger forever.
 const MARK_TTL_MS = 30 * 24 * 3600_000;
+// An issuance-time mark (device-login / new-agent-token) outlives a
+// session mark on purpose -- it has to cover the real credential's own
+// life, not a CLI invocation's. The engine's own OAuth2 access tokens are
+// currently 30 days (`ACCESS_TOKEN_EXPIRATION_TIME`, bumped 2026-12-01);
+// 90 days gives headroom without being "forever" -- a token re-marks
+// itself with a fresh window every time `rit` runs it anyway (see the
+// merge rule in `markAgentToken` below).
+export const ISSUANCE_MARK_TTL_MS = 90 * 24 * 3600_000;
 
 function sleep(ms) {
   return new Promise((r) => setTimeout(r, ms));
@@ -106,24 +133,44 @@ function writeStore(store) {
   }
 }
 
-/** Marks a token (by hash only) as belonging to an agent session. Called
- * with the caller's OWN bearer token -- there is no way to mark a token
- * you do not already possess, same trust boundary as everything else in
- * this service. Idempotent (re-marking just refreshes markedAt/expiresAt). */
-export async function markAgentToken({ token, sessionId, login }) {
+/** Marks a token (by hash only) as agent-attributed. Called with the
+ * caller's OWN bearer token -- there is no way to mark a token you do not
+ * already possess, same trust boundary as everything else in this
+ * service. Two shapes, both idempotent (re-marking refreshes
+ * markedAt/expiresAt):
+ *   - session mark (existing, `rit`'s own best-effort runtime call):
+ *     `{ token, sessionId, login }` -- `source` defaults `"rit-session"`,
+ *     ttl 30 days.
+ *   - issuance mark (new, 2026-12-01 "enforced, not opt-in" pass):
+ *     `{ token, login, source: "device-login" | "new-agent-token" }`, no
+ *     `sessionId` -- ttl `ISSUANCE_MARK_TTL_MS` (90 days).
+ * A re-mark never shortens an existing mark's expiry, never demotes an
+ * issuance mark back to a plain session mark's `source`, and never
+ * silently un-revokes a mark a human already revoked (see
+ * `revokeMarkForLogin`) -- each of those would weaken a stronger
+ * guarantee that already existed, which this function only ever adds to. */
+export async function markAgentToken({ token, sessionId = null, login, source = "rit-session", ttlMs } = {}) {
   if (!token) throw new Error("token is required.");
-  if (!sessionId) throw new Error("session_id is required.");
+  if (!sessionId && source === "rit-session") throw new Error("session_id is required for a session mark.");
+  const effectiveTtlMs = ttlMs ?? (source === "rit-session" ? MARK_TTL_MS : ISSUANCE_MARK_TTL_MS);
   const id = hashToken(token);
   return withLock(() => {
     const store = readStore();
+    const existing = store.marks[id];
+    const nowIso = new Date().toISOString();
+    const newExpiresAt = new Date(Date.now() + effectiveTtlMs).toISOString();
+    const ISSUANCE_SOURCES = new Set(["device-login", "new-agent-token"]);
     store.marks[id] = {
-      sessionId,
-      login: login || null,
-      markedAt: new Date().toISOString(),
-      expiresAt: new Date(Date.now() + MARK_TTL_MS).toISOString(),
+      sessionId: sessionId ?? existing?.sessionId ?? null,
+      login: login || existing?.login || null,
+      source: existing && ISSUANCE_SOURCES.has(existing.source) ? existing.source : source,
+      markedAt: existing?.markedAt || nowIso,
+      lastSeenAt: nowIso,
+      expiresAt: existing && existing.expiresAt > newExpiresAt ? existing.expiresAt : newExpiresAt,
+      revoked: Boolean(existing?.revoked), // a re-mark can never un-revoke
     };
     writeStore(store);
-    return { marked: true, session_id: sessionId };
+    return { marked: true, session_id: sessionId, source: store.marks[id].source };
   });
 }
 
@@ -139,4 +186,55 @@ export function isAgentToken(token) {
   if (!mark) return null;
   if (new Date(mark.expiresAt).getTime() <= Date.now()) return null;
   return mark;
+}
+
+/** For the token-settings panel (apps/gitea's `applications.tmpl`
+ * override): every live (unexpired) mark belonging to one login, with
+ * only a short, non-reversible id (first 10 hex chars of the mark's own
+ * hash -- never the raw token, never the full hash) so the browser has
+ * something to act on without this service ever handing back anything
+ * that could re-derive the real credential. */
+export function listMarksForLogin(login) {
+  if (!login) return [];
+  const store = readStore();
+  const now = Date.now();
+  const out = [];
+  for (const [id, mark] of Object.entries(store.marks)) {
+    if (mark.login !== login) continue;
+    if (new Date(mark.expiresAt).getTime() <= now) continue;
+    out.push({
+      short_id: id.slice(0, 10),
+      source: mark.source || "rit-session",
+      session_id: mark.sessionId || null,
+      marked_at: mark.markedAt,
+      expires_at: mark.expiresAt,
+      revoked: Boolean(mark.revoked),
+    });
+  }
+  out.sort((a, b) => (a.marked_at < b.marked_at ? 1 : -1));
+  return out;
+}
+
+/** One-click revoke from the token-settings panel. Scoped to `login` --
+ * the short id alone is a 40-bit prefix, cheap to search for, but only
+ * ever matched against marks the caller's own login owns, so there is no
+ * way to revoke a stranger's token by guessing/colliding a prefix. Sets
+ * `revoked: true` (never deletes the row -- apps/rithub-agent-gateway
+ * needs to keep seeing it to keep rejecting that credential's pushes).
+ * Returns `true` if a matching, not-yet-revoked mark was found. */
+export async function revokeMarkForLogin({ login, shortId }) {
+  if (!login || !shortId) return false;
+  return withLock(() => {
+    const store = readStore();
+    let found = false;
+    for (const [id, mark] of Object.entries(store.marks)) {
+      if (mark.login === login && id.startsWith(shortId) && !mark.revoked) {
+        mark.revoked = true;
+        mark.revokedAt = new Date().toISOString();
+        found = true;
+      }
+    }
+    if (found) writeStore(store);
+    return found;
+  });
 }

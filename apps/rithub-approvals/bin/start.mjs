@@ -31,7 +31,7 @@ import {
   listApprovalsFor,
   listPendingAcrossRepos,
 } from "../src/approvals.mjs";
-import { markAgentToken } from "../src/agentSessionTokens.mjs";
+import { markAgentToken, listMarksForLogin, revokeMarkForLogin, ISSUANCE_MARK_TTL_MS } from "../src/agentSessionTokens.mjs";
 import { resolveCallerLogin } from "../src/rithubClient.mjs";
 import { newVerifier, challengeFor } from "../src/pkce.mjs";
 import { buildAuthorizeUrl, exchangeCode, isConfigured as oauthConfigured } from "../src/giteaOAuth.mjs";
@@ -209,7 +209,7 @@ async function handlePage(req, res, url) {
 async function handleOAuthStart(req, res, url) {
   const session = await resolveSignedInSession(req);
   if (!session) {
-    res.writeHead(302, { Location: `${RITHUB_BASE_URL}/user/login?redirect_to=${encodeURIComponent(url.pathname)}` });
+    res.writeHead(302, { Location: `${RITHUB_BASE_URL}/user/login?redirect_to=${encodeURIComponent(url.pathname + url.search)}` });
     res.end();
     return;
   }
@@ -217,12 +217,49 @@ async function handleOAuthStart(req, res, url) {
     sendHtml(res, 503, renderShell({ title: "Not configured", session, content: "<p>Authorize is not configured yet.</p>" }));
     return;
   }
+  // Two purposes share this one real OAuth2 round trip (same "Rit CLI"
+  // app as `rit login`/`/device`): the default, "authorize", gets THIS
+  // service its own acting-as-you token (saved, used for Approve/Deny --
+  // unchanged, gap 2 above). "new-agent-token" (RIT-ACT "enforced, not
+  // opt-in" pass, 2026-12-01) mints a brand-new, separate token that is
+  // immediately marked agent-identity and shown to the human once -- it
+  // is never saved into oauthTokenStore, so it never becomes this
+  // service's own acting identity.
+  const purpose = url.searchParams.get("purpose") === "new-agent-token" ? "new-agent-token" : "authorize";
   const codeVerifier = newVerifier();
   const codeChallenge = challengeFor(codeVerifier);
   const state = newOAuthState();
-  pendingOAuth.set(state, { codeVerifier, login: session.login, createdAt: Date.now() });
+  pendingOAuth.set(state, { codeVerifier, login: session.login, purpose, createdAt: Date.now() });
   res.writeHead(302, { Location: buildAuthorizeUrl({ state, codeChallenge }) });
   res.end();
+}
+
+function pageBodyNewAgentToken({ token, login }) {
+  return `
+<div class="rithub-approvals-intro">
+  <h1>New agent token</h1>
+  <p>This is a real Rithub access token for <strong>${escapeHtml(login)}</strong>, already marked as an agent credential -- a raw <code>git push --force</code> or a push/delete on a protected branch made with it will be held for a human to approve, the same as a <code>rit login</code> device sign-in. It is shown once; copy it now.</p>
+</div>
+<div class="ui segment">
+  <div class="rithub-approval-meta"><code id="rit-new-token" style="user-select:all;word-break:break-all;">${escapeHtml(token)}</code></div>
+  <div class="rithub-approval-actions" style="margin-top:12px;">
+    <button class="ui button" id="rit-copy-token" type="button">Copy</button>
+    <a class="ui button" href="/user/settings/applications">Back to token settings</a>
+  </div>
+</div>
+<script>
+(function () {
+  var btn = document.getElementById('rit-copy-token');
+  var code = document.getElementById('rit-new-token');
+  if (!btn || !code) return;
+  btn.addEventListener('click', function () {
+    navigator.clipboard.writeText(code.textContent || '').then(function () {
+      btn.textContent = 'Copied';
+      setTimeout(function () { btn.textContent = 'Copy'; }, 1500);
+    });
+  });
+})();
+</script>`;
 }
 
 async function handleOAuthCallback(req, res, url) {
@@ -236,11 +273,21 @@ async function handleOAuthCallback(req, res, url) {
     sendHtml(res, 400, renderShell({ title: "Authorize failed", session: null, content: `<p>${escapeHtml(oauthError || "That authorize link is no longer valid.")} <a href="/approvals/oauth/start">Try again</a>.</p>` }));
     return;
   }
+  let accessToken;
   try {
-    const { accessToken, scope } = await exchangeCode({ code, codeVerifier: record.codeVerifier });
-    await saveTokenForLogin(record.login, { accessToken, scope });
+    const exchanged = await exchangeCode({ code, codeVerifier: record.codeVerifier });
+    accessToken = exchanged.accessToken;
+    if (record.purpose === "new-agent-token") {
+      await markAgentToken({ token: accessToken, login: record.login, source: "new-agent-token", ttlMs: ISSUANCE_MARK_TTL_MS });
+    } else {
+      await saveTokenForLogin(record.login, { accessToken, scope: exchanged.scope });
+    }
   } catch (err) {
     sendHtml(res, 502, renderShell({ title: "Authorize failed", session: null, content: `<p>${escapeHtml(String(err?.message || err))} <a href="/approvals/oauth/start">Try again</a>.</p>` }));
+    return;
+  }
+  if (record.purpose === "new-agent-token") {
+    sendHtml(res, 200, renderShell({ title: "New agent token", session: { login: record.login }, content: pageBodyNewAgentToken({ token: accessToken, login: record.login }) }));
     return;
   }
   res.writeHead(302, { Location: "/approvals" });
@@ -289,6 +336,60 @@ const server = http.createServer(async (req, res) => {
   }
   if (req.method === "GET" && url.pathname === "/approvals/oauth/callback") {
     await handleOAuthCallback(req, res, url);
+    return;
+  }
+  // "New agent token" button (token-settings panel, apps/gitea's
+  // applications.tmpl override) -- a plain link to the real OAuth2
+  // consent screen, purpose locked to "new-agent-token" so the callback
+  // above marks (never saves-as-mine) the resulting token.
+  if (req.method === "GET" && url.pathname === "/approvals/agent-tokens/new") {
+    res.writeHead(302, { Location: "/approvals/oauth/start?purpose=new-agent-token" });
+    res.end();
+    return;
+  }
+  // Cookie-session only (same stance as /approvals/api/mine* below) --
+  // lists the signed-in human's own agent-identity marks for the
+  // token-settings panel. No token, hash, or raw credential is ever in
+  // this response, only a 10-hex-char, per-login-scoped short id.
+  if (req.method === "GET" && url.pathname === "/approvals/api/agent-tokens") {
+    const session = await resolveSignedInSession(req);
+    if (!session) {
+      sendJson(res, 401, { error: "not signed in" });
+      return;
+    }
+    sendJson(res, 200, { tokens: listMarksForLogin(session.login) });
+    return;
+  }
+  const revokeMatch = /^\/approvals\/api\/agent-tokens\/([0-9a-f]{4,64})\/revoke$/.exec(url.pathname);
+  if (req.method === "POST" && revokeMatch) {
+    const session = await resolveSignedInSession(req);
+    if (!session) {
+      sendJson(res, 401, { error: "not signed in" });
+      return;
+    }
+    const revoked = await revokeMarkForLogin({ login: session.login, shortId: revokeMatch[1] });
+    if (!revoked) {
+      sendJson(res, 404, { error: "no such (unrevoked) agent token" });
+      return;
+    }
+    sendJson(res, 200, { revoked: true });
+    return;
+  }
+  // Service-to-service issuance mark (RIT-ACT "enforced, not opt-in"
+  // pass): called by apps/rithub-device-auth right after it mints a real
+  // access token via the device/browser sign-in flow, with THAT SAME
+  // token as the bearer -- same trust rule as every mark route here,
+  // "there is no way to mark a token you do not already possess".
+  if (req.method === "POST" && url.pathname === "/approvals/api/agent-identity/mark") {
+    await withErrors(res, async () => {
+      if (!token) throw new ApprovalError("a bearer token is required.", 401);
+      const body = await readJsonBody(req);
+      const source = body.source === "new-agent-token" ? "new-agent-token" : "device-login";
+      const login = await resolveCallerLogin({ baseUrl: RITHUB_BASE_URL, token });
+      if (!login) throw new ApprovalError("could not resolve the calling token (not signed in?).", 401);
+      const result = await markAgentToken({ token, login, source, ttlMs: ISSUANCE_MARK_TTL_MS });
+      sendJson(res, 201, result);
+    });
     return;
   }
   // RIT-ACT gap 1 (server-side enforcement): `rit` marks its own bearer

@@ -33,8 +33,12 @@ function sweepExpired() {
 }
 
 /** Creates a new pending device-flow record. Returns the raw device_code
- * (given to the CLI) and the record (kept server-side, keyed by its hash). */
-export function createDevice() {
+ * (given to the CLI) and the record (kept server-side, keyed by its hash).
+ * `requestedKind`: `"agent"` when the CLI asked explicitly (`rit login
+ * --agent`) -- see bin/start.mjs's `handleDeviceCode` and the /device
+ * page's own header comment for why this locks the page's checkbox
+ * instead of just pre-checking it. */
+export function createDevice({ requestedKind } = {}) {
   sweepExpired();
   const deviceCode = crypto.randomBytes(32).toString("base64url");
   const hash = hashDeviceCode(deviceCode);
@@ -59,10 +63,26 @@ export function createDevice() {
     accessToken: null,
     scope: null,
     consumed: false,
+    requestedKind: requestedKind === "agent" ? "agent" : null,
+    // RIT-ACT "enforced, not opt-in" (2026-12-01): every device-flow
+    // token defaults to "agent" -- a human has to actively opt OUT on the
+    // /device page (tick "this is me") to get the old, unmarked,
+    // behaves-exactly-like-before personal token. Decided for real in
+    // `setKind` once the human has actually seen (or been denied, if
+    // `requestedKind` is already "agent") that choice.
+    kind: "agent",
   };
   byHash.set(hash, record);
   byUserCode.set(userCode, hash);
   return { deviceCode, record, expiresIn: EXPIRES_IN_SECONDS, interval: POLL_INTERVAL_SECONDS };
+}
+
+/** Called from /device/authorize once the human has (or, if
+ * `requestedKind` is "agent", could not have) made the personal/agent
+ * choice. A no-op setter kept in `store.mjs` rather than mutated inline,
+ * matching this file's existing `markApproved`/`markDenied` convention. */
+export function setKind(record, kind) {
+  record.kind = kind === "human" ? "human" : "agent";
 }
 
 export function getByUserCode(userCode) {
