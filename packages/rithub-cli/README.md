@@ -16,7 +16,7 @@ directly. The package stays scoped, but it installs **two** bin names:
 `rit` and `rithub` — same binary, either one works.)
 
 ```
-rit login                      # paste a token from Settings -> Applications
+rit login                      # opens a browser for a real device-code sign-in
 rit whoami
 rit clone homeplan             # bare name = your own account
 rit clone caelum0x/homeplan    # or owner/repo, for any repo you can see
@@ -25,17 +25,31 @@ rit push                       # creates the repo on Rithub if missing, then pus
 rit logout
 ```
 
-Rithub has no OAuth2 device-code flow to log in with (confirmed live:
-`https://rithub.dev/login/device/code` is a plain 404 -- a real device
-flow needs a server-side route that doesn't exist yet; see "Server change
-this would need" below). `rit login` with no `--token` falls back to
-opening `https://rithub.dev/user/settings/applications` in the real
-browser (best-effort -- still prints the URL either way) and reading a
-pasted personal access token back, hidden input, never echoed. The token
-is validated against the real account (`GET /api/v1/user`) before
-anything is saved to `~/.config/rithub/config.json` (written `0600`).
+`rit login` with no `--token` runs a real RFC-8628-shaped device-code sign-in
+(`https://rithub.dev/device`): it prints a short code, opens the browser
+(best-effort -- still prints the URL either way), and polls until you
+confirm there. The token is validated against the real account
+(`GET /api/v1/user`) before anything is saved to
+`~/.config/rithub/config.json` (written `0600`). `--paste-token` falls
+back to the older "copy a token from Settings -> Applications" flow for a
+box with no outbound access to the sign-in endpoints.
 
-That prompt only happens at a real TTY. Run `rit login` with no
+**Agent identity, enforced at sign-in, not opt-in (2026-12-01):** every
+device sign-in defaults to an **agent** credential -- a force-push, a
+branch delete, or a push to a protected branch made with it is held for a
+human to approve at `https://rithub.dev/approvals`, even with plain `git`,
+even if that token never runs through `rit` at all. A human signing in
+for themselves unticks "this is me" on the `/device` page to get the
+old, unmarked, behaves-exactly-like-before personal token. `rit login
+--agent` removes that choice entirely for a scripted/CI caller where no
+human will be looking at the page. A one-click **"New agent token"**
+button at `https://rithub.dev/user/settings/applications` ("Agent tokens"
+panel) mints one without any device flow at all, and the same panel lists
+every agent-identity token for one-click revoke (which stops that
+credential from pushing anything through Rithub's git-smart-HTTP gateway
+from then on).
+
+That device-flow prompt only happens at a real TTY. Run `rit login` with no
 `--token`/`RITHUB_TOKEN` from a non-interactive session -- an agent, CI,
 anything with stdin open but nobody there to answer it -- and it fails
 immediately with a clear message instead of hanging forever (confirmed
@@ -125,14 +139,24 @@ The original surface (unchanged):
 ```
 rit init     [--repo <name>] [--api-url <url>] [--json]
 rit claim    --email <you@example.com> [--json]
-rit login    [--token <token>] [--api-url <url>] [--json]
+rit login    [--token <token>] [--agent] [--paste-token] [--api-url <url>] [--json]
 rit logout   [--json]
 rit whoami   [--json]
 rit clone    <owner/repo|repo> [dir] [--json]
 rit push     [--private] [--name <name>] [--json]
+rit export   [--output <path>] [--nightly on|off] [--json]
 rit help, --help, -h
 rit --version, -v
 ```
+
+**`rit export`** (RIT-RET, 2026-12-01): one archive of every repo you own --
+real `git bundle --all` for each repo (and its wiki, if any; `git clone
+<bundle>` reproduces the exact commits, no history rewriting), plus
+issues/pulls/releases+assets as documented JSON (the engine's own public
+API object shape). Same job as the one-click `https://rithub.dev/export`
+page, just without the browser round trip. `rit export --nightly on`
+opts into a 7-day-retained nightly copy kept server-side instead of
+running an export now.
 
 The full `gh`-parity surface added on top of it, every command taking
 `--repo <owner/name>` to override inferring the repo from the current
@@ -196,13 +220,16 @@ pretending to search and silently returning nothing.
 
 ## Server change this would need
 
-A real browser/device sign-in (poll until approved, no pasted token) --
-what `rit login` falls back from -- needs a device-authorization-grant
-route added server-side (e.g. the standard `POST /login/oauth/device` +
-`POST /login/oauth/token` pair with `device_code`/`user_code` polling).
-That route doesn't exist on rithub.dev today; `rit login`'s browser +
-paste flow is the closest equivalent until it does. Out of scope for
-this package (server/API code is a different agent's lane).
+Done, 2026-12-01: a real RFC-8628-shaped device-authorization flow now
+exists server-side (`apps/rithub-device-auth`, `POST /api/rit/device/code`
++ `GET /device` + `POST /api/rit/device/token`), wrapping the engine's own
+OAuth2 "Rit CLI" application via PKCE -- `rit login`'s browser + poll flow
+above, not the old paste-a-token fallback (`--paste-token` keeps that path
+for a box with no outbound access to the device-flow endpoints). Every
+token it hands out is marked agent-identity server-side at the moment
+it's minted, unless the human opts out on the `/device` page -- see
+`apps/rithub-approvals/src/agentSessionTokens.mjs` for the full
+"enforced, not opt-in" design.
 
 ## Design notes
 

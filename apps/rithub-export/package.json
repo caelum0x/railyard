@@ -1,0 +1,14 @@
+{
+  "name": "rithub-export",
+  "version": "0.1.0",
+  "description": "RIT-RET full account export: one click (or `rit export`) produces a downloadable archive of every repo the signed-in account owns -- git bundles (repo + wiki), issues, pulls, releases and assets, in documented JSON (the engine's own public API shape). Plus an opt-in nightly copy, kept 7 days on our side.",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node bin/start.mjs"
+  },
+  "license": "UNLICENSED"
+}

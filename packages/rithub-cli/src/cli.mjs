@@ -3,6 +3,7 @@ import { runLogin, runLogout, runWhoami } from "./auth.mjs";
 import { runClone, runRepoCreate, runPush } from "./repo.mjs";
 import { runWorkCommand, runRepoWorkCommand } from "./cli-work.mjs";
 import { runPushApprove, runPushDeny, runPushStatus, runPushList, markAgentSessionIfNeeded } from "./push-approval.mjs";
+import { runExport } from "./export.mjs";
 
 const USAGE = `rit <command> [options]   (alias: rithub)
 
@@ -11,8 +12,13 @@ const USAGE = `rit <command> [options]   (alias: rithub)
                                       this directory's git remote at it
   claim --email <you@example.com>    hands a human ownership of the account
                                       \`init\` created in this directory
-  login [--token <token>]            sign in: opens a browser for a real
+  login [--token <token>] [--agent]  sign in: opens a browser for a real
                                       device-code sign-in at ${DEFAULT_API_URL}/device
+                                      (defaults to an agent-identity token --
+                                      a held push for --force/protected/
+                                      delete -- unless the human ticks "this
+                                      is me" on that page; --agent removes
+                                      that choice, for a scripted/CI caller)
                                       (or pass --token / set RITHUB_TOKEN --
                                       required on a non-interactive session;
                                       --paste-token falls back to pasting a
@@ -34,6 +40,12 @@ const USAGE = `rit <command> [options]   (alias: rithub)
                                       a human to approve instead of landing.
   push approve|deny|status <id>      act on a held push/branch-delete
   push list --owner <o> --repo <r>   [--status pending|approved|denied]
+  export [--output <path>]           one archive: every repo you own as a
+                                      real git bundle (+ wiki), issues/
+                                      pulls/releases+assets as documented
+                                      JSON. \`export --nightly on|off\`
+                                      toggles a 7-day-retained nightly copy
+                                      kept server-side instead of exporting.
 
   repo <cmd>       create|list|view|fork|delete|rename|edit|archive|sync|sync-now|import
   issue <cmd>      list|create|view|close|reopen|edit|comment
@@ -135,8 +147,8 @@ export async function main(argv, io) {
     }
 
     if (command === "login") {
-      const args = parseFlags(rest, { valueFlags: ["--token", "--api-url"], boolFlags: ["--json", "--paste-token"] });
-      const result = await runLogin({ token: args.token, apiUrl: args.apiUrl, pasteToken: args.pasteToken }, io);
+      const args = parseFlags(rest, { valueFlags: ["--token", "--api-url"], boolFlags: ["--json", "--paste-token", "--agent"] });
+      const result = await runLogin({ token: args.token, apiUrl: args.apiUrl, pasteToken: args.pasteToken, agent: args.agent }, io);
       io.out(args.json ? JSON.stringify(result) : `Logged in as ${result.username} on ${result.apiUrl}.`);
       return 0;
     }
@@ -152,6 +164,19 @@ export async function main(argv, io) {
       const args = parseFlags(rest, { boolFlags: ["--json"] });
       const result = await runWhoami({}, io);
       io.out(args.json ? JSON.stringify(result) : `${result.username} (${result.apiUrl})`);
+      return 0;
+    }
+
+    if (command === "export") {
+      const args = parseFlags(rest, { valueFlags: ["--output", "--nightly", "--api-url"], boolFlags: ["--json"] });
+      const result = await runExport({ output: args.output, nightly: args.nightly, apiUrl: args.apiUrl }, io);
+      if (args.json) {
+        io.out(JSON.stringify(result));
+      } else if ("nightly" in result) {
+        io.out(`Nightly export copy ${result.nightly ? "enabled" : "disabled"}.`);
+      } else {
+        io.out(`Exported to ${result.output} (${result.size_bytes} bytes): ${result.totals?.repos ?? "?"} repo(s), ${result.totals?.issues ?? "?"} issue(s), ${result.totals?.pulls ?? "?"} pull(s), ${result.totals?.releases ?? "?"} release(s).`);
+      }
       return 0;
     }
 

@@ -39,6 +39,14 @@ async function fetchUser(io, apiUrl, token) {
  * of hanging on a prompt nobody is there to answer -- confirmed live,
  * 2026-11-30, that the old code could hang indefinitely on stdin that is
  * open but never sends data or EOF. */
+// `options.agent` (`rit login --agent`, 2026-12-01): tells the server this
+// device sign-in is for an agent, before any token exists -- the server
+// marks the resulting token agent-identity at the moment it is minted
+// (apps/rithub-device-auth's handleCallback), not only if/when `rit`
+// later happens to run with RITHUB_AGENT_SESSION_ID set. Every device
+// sign-in defaults to agent anyway (the human opts OUT on the /device
+// page) -- this flag just removes that opt-out for a scripted/CI caller
+// where no human will be looking at the page at all.
 export async function runLogin(options, io) {
   const apiUrl = (options.apiUrl ?? io.env.RITHUB_API_URL ?? DEFAULT_API_URL).replace(/\/+$/, "");
   let token = options.token ?? io.env.RITHUB_TOKEN;
@@ -59,7 +67,7 @@ export async function runLogin(options, io) {
       io.openUrl?.(settingsUrl);
       token = (await io.promptHidden("Token: ")).trim();
     } else {
-      const device = await runDeviceLogin(io, apiUrl);
+      const device = await runDeviceLogin(io, apiUrl, { agent: Boolean(options.agent) });
       token = device.token;
     }
   }

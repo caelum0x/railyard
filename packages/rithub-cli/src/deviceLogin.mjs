@@ -37,8 +37,13 @@ async function postJson(io, apiUrl, path, json) {
  * denied). Returns the access token on success; throws CliError otherwise.
  * `io.sleep` is honored if a caller (tests) supplies one, so this never
  * needs a real wall-clock wait under test. */
-export async function runDeviceLogin(io, apiUrl) {
-  const { status, body } = await postJson(io, apiUrl, "/api/rit/device/code", {});
+export async function runDeviceLogin(io, apiUrl, { agent = false } = {}) {
+  // RIT-ACT "enforced, not opt-in" (2026-12-01): `--agent` tells the
+  // server up front this device code is for an agent, so the /device
+  // page locks to that (no "this is me" checkbox to override it) --
+  // the server still defaults every OTHER device code to agent too
+  // (safe default), this flag only removes the human's opt-out.
+  const { status, body } = await postJson(io, apiUrl, "/api/rit/device/code", agent ? { kind: "agent" } : {});
   if (status !== 200 || !body?.device_code || !body?.user_code) {
     throw new CliError(
       `could not start device sign-in against ${apiUrl} (HTTP ${status}): ${body?.message ?? "unknown error"}. Pass a token instead: \`rit login --token <token>\` (get one at ${apiUrl}/user/settings/applications).`,
