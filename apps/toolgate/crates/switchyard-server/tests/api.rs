@@ -497,6 +497,7 @@ async fn copied_key_detection_429s_reports_on_v1_keys_and_clears() {
     let view = list.body["data"].as_array().unwrap().iter().find(|k| k["id"] == id).expect("the spread-tested key is in the list").clone();
     assert_eq!(view["sources_today"], json!(5));
     assert_eq!(view["sources_7d_median"], json!(1));
+    assert_eq!(view["acknowledged_sources_today"], json!(0), "never cleared yet: nothing acknowledged");
     assert_eq!(view["spread_flagged"], json!(true));
     assert_eq!(view["auto_pause_on_spread"], json!(true));
     assert!(view["spread_paused_at"].is_string(), "the pause is persisted on the key: {view}");
@@ -515,9 +516,65 @@ async fn copied_key_detection_429s_reports_on_v1_keys_and_clears() {
     let cleared = send(&h.app, "POST", &format!("/v1/keys/{id}/clear-spread"), Some(&h.key), None, &[]).await;
     assert_eq!(cleared.status, 200, "{}", cleared.text);
     assert!(cleared.body["data"]["spread_paused_at"].is_null());
+    assert_eq!(cleared.body["data"]["acknowledged_sources_today"], json!(5), "all 5 sources seen before the clear are snapshotted as acknowledged");
     let list_after = send(&h.app, "GET", "/v1/keys", Some(&h.key), None, &[]).await;
     let view_after = list_after.body["data"].as_array().unwrap().iter().find(|k| k["id"] == id).unwrap();
     assert!(view_after["spread_paused_at"].is_null(), "cleared key reads back unpaused: {view_after}");
+    assert_eq!(view_after["spread_flagged"], json!(false), "zero new sources right after a clear: not flagged");
+
+    // Real grace, not a blind window: more calls through the key from
+    // sources already seen before the clear must NOT re-pause it today --
+    // recording an already-distinct (ip_bucket, ua_hash) pair is a no-op,
+    // so none of these add a new source.
+    for i in 0..4 {
+        let r = send(
+            &h.app,
+            "POST",
+            "/v1/tools/weather.forecast/call",
+            Some(&raw),
+            Some(json!({"input": {"lat": 1.0, "lon": 2.0}})),
+            &[("x-forwarded-for", &format!("9.9.{i}.1"))],
+        )
+        .await;
+        assert_eq!(r.status, 200, "a repeat call from an already-acknowledged source must not re-pause: {}", r.text);
+    }
+    let still_clear = send(&h.app, "GET", "/v1/keys", Some(&h.key), None, &[]).await;
+    let view_still_clear = still_clear.body["data"].as_array().unwrap().iter().find(|k| k["id"] == id).unwrap();
+    assert!(view_still_clear["spread_paused_at"].is_null(), "unchanged: still not paused: {view_still_clear}");
+    assert_eq!(view_still_clear["sources_today"], json!(5), "no new distinct source was added");
+    assert_eq!(view_still_clear["acknowledged_sources_today"], json!(5));
+
+    // But enough genuinely NEW sources after the clear must re-flag and
+    // re-pause the key -- the threshold (max(3x median, +3) = 4 here)
+    // applies to new, unacknowledged sources, not a grace amnesty.
+    for i in 0..4 {
+        let r = send(
+            &h.app,
+            "POST",
+            "/v1/tools/weather.forecast/call",
+            Some(&raw),
+            Some(json!({"input": {"lat": 1.0, "lon": 2.0}})),
+            &[("x-forwarded-for", &format!("10.10.{i}.1"))],
+        )
+        .await;
+        assert_eq!(r.status, 200, "new source #{} alone should not re-pause yet: {}", i + 1, r.text);
+    }
+    let repaused = send(
+        &h.app,
+        "POST",
+        "/v1/tools/weather.forecast/call",
+        Some(&raw),
+        Some(json!({"input": {"lat": 1.0, "lon": 2.0}})),
+        &[("x-forwarded-for", "10.10.99.1")],
+    )
+    .await;
+    assert_eq!(repaused.status, 429, "enough genuinely new sources must re-pause the key: {}", repaused.text);
+    assert_eq!(repaused.body["error"]["code"], "key_paused_spread");
+    assert_eq!(repaused.body["error"]["details"]["sources_today"], json!(10), "5 acknowledged + 5 new");
+    let list_repaused = send(&h.app, "GET", "/v1/keys", Some(&h.key), None, &[]).await;
+    let view_repaused = list_repaused.body["data"].as_array().unwrap().iter().find(|k| k["id"] == id).unwrap();
+    assert!(view_repaused["spread_paused_at"].is_string(), "re-paused: {view_repaused}");
+    assert_eq!(view_repaused["acknowledged_sources_today"], json!(5), "acknowledgement itself never grows after the original snapshot");
 
     // Only an admin-scoped key may clear another key's pause.
     let plain = mint_key(&h.keys, h.store.as_ref(), &h.org, &h.project.id, &["tools:read", "tools:call"], None).await;

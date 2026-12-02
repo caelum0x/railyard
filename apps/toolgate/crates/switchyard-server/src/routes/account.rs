@@ -49,6 +49,7 @@ async fn key_view_with_status(st: &AppState, k: &ApiKey) -> Result<Value, ApiErr
     let mut v = key_view(k);
     v["sources_today"] = json!(status.sources_today);
     v["sources_7d_median"] = json!(status.sources_7d_median);
+    v["acknowledged_sources_today"] = json!(status.acknowledged_sources_today);
     v["spread_flagged"] = json!(status.spread_flagged);
     Ok(v)
 }
@@ -150,15 +151,20 @@ pub async fn revoke_key(State(st): State<AppState>, headers: HeaderMap, Path(id)
 }
 
 /// `POST /v1/keys/:id/clear-spread`: lift an `auto_pause_on_spread` pause
-/// once the owner has checked the key -- the key re-arms (pauses again) the
-/// next time it is flagged, so this is a conscious "I looked, it's fine for
-/// now", not a permanent opt-out.
+/// once the owner has checked the key. This is real grace, not just a clean
+/// dashboard read: every source already seen for the key today is
+/// snapshotted as acknowledged (`SpreadDetector::acknowledge_today`), so
+/// more calls from those exact sources never re-pause it today -- the key
+/// only re-arms once genuinely *new* sources alone would cross the same
+/// `max(3x 7-day median, +3)` threshold. Acknowledgement resets at the next
+/// UTC day; there is no separate timed grace window.
 pub async fn clear_key_spread(State(st): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> ApiResult {
     let p = principal(&st, &headers).await?;
     p.require(scopes::ADMIN)?;
     let mut k = own_key(&st, &p, &id).await?;
     k.spread_paused_at = None;
     let k = st.store.update_api_key(k).await?;
+    SpreadDetector::acknowledge_today(st.store.as_ref(), &k.public_id, Utc::now()).await?;
     Ok(ok(key_view_with_status(&st, &k).await?))
 }
 

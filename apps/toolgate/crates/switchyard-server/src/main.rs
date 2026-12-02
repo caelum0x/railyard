@@ -202,6 +202,11 @@ async fn main() -> anyhow::Result<()> {
                 Ok(_) => {}
                 Err(e) => tracing::warn!(error = %e, "key source prune failed"),
             }
+            match sources_store.prune_key_source_acks(cutoff).await {
+                Ok(n) if n > 0 => tracing::info!(pruned = n, "dropped acknowledged key sources older than 30 days"),
+                Ok(_) => {}
+                Err(e) => tracing::warn!(error = %e, "key source ack prune failed"),
+            }
         }
     });
 
