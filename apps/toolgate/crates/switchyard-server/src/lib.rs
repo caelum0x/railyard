@@ -170,6 +170,11 @@ pub fn router(st: AppState) -> Router {
         .route("/admin/api/members", post(admin::add_member))
         .route("/admin/api/keys", post(admin::create_key))
         .route("/admin/api/byo-tools", post(admin::create_byo))
+        .route("/admin/api/spread-alerts", get(admin::spread_alerts))
+        .route(
+            "/admin/api/spread-alerts/:id/acknowledge",
+            post(admin::acknowledge_spread_alert),
+        )
         .layer(DefaultBodyLimit::max(2 * 1024 * 1024))
         .with_state(st)
 }

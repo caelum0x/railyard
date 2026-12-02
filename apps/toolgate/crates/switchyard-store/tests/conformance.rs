@@ -183,6 +183,31 @@ async fn exercise(s: &dyn Store) {
     s.mark_outbox("ob_1", true, None, now).await.unwrap();
     assert!(s.due_outbox(now + Duration::hours(1), 10).await.unwrap().is_empty());
 
+    // Human-review queue (RIT-POS/TG-ACT 2026-12-02): list_outbox_by_kind
+    // surfaces a row regardless of delivery state, newest first;
+    // acknowledge_outbox is a one-way, idempotent "a human looked at this".
+    s.record_call(
+        new_call("prj_1", "call_2", 0, "abcdefghijkl", "weather.forecast", "read"),
+        vec![OutboxItem::new("ob_2".into(), "key_spread_alert", json!({"key_public_id": "k1"}), now + Duration::seconds(5))],
+        None,
+    )
+    .await
+    .unwrap();
+    let alerts = s.list_outbox_by_kind("key_spread_alert", 10).await.unwrap();
+    assert_eq!(alerts.len(), 1);
+    assert_eq!(alerts[0].id, "ob_2");
+    assert!(alerts[0].reviewed_at.is_none());
+    assert!(s.list_outbox_by_kind("rago_event", 10).await.unwrap().iter().all(|o| o.id != "ob_2"), "kind filter excludes other kinds");
+    s.acknowledge_outbox("ob_2", "caelum0x", now + Duration::minutes(1)).await.unwrap();
+    let alerts = s.list_outbox_by_kind("key_spread_alert", 10).await.unwrap();
+    assert!(alerts[0].reviewed_at.is_some());
+    assert_eq!(alerts[0].reviewed_by.as_deref(), Some("caelum0x"));
+    // Idempotent: acknowledging again under a different name doesn't steal
+    // the original reviewer's credit.
+    s.acknowledge_outbox("ob_2", "someone-else", now + Duration::minutes(2)).await.unwrap();
+    let alerts = s.list_outbox_by_kind("key_spread_alert", 10).await.unwrap();
+    assert_eq!(alerts[0].reviewed_by.as_deref(), Some("caelum0x"));
+
     s.record_stat("weather.forecast", true, 100, 0).await.unwrap();
     s.record_stat("weather.forecast", false, 300, 0).await.unwrap();
     let st = s.stats().await.unwrap();

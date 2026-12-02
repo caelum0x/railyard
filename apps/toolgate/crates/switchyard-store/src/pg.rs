@@ -237,6 +237,9 @@ fn outbox(r: &PgRow) -> OutboxItem {
         next_attempt_at: r.get("next_attempt_at"),
         delivered_at: r.get("delivered_at"),
         last_error: r.get("last_error"),
+        created_at: r.get("created_at"),
+        reviewed_at: r.get("reviewed_at"),
+        reviewed_by: r.get("reviewed_by"),
     }
 }
 
@@ -737,11 +740,12 @@ impl Store for PgStore {
         .execute(&mut *tx)
         .await?;
         for o in &items {
-            sqlx::query("INSERT INTO outbox (id, kind, payload, attempts, next_attempt_at) VALUES ($1,$2,$3,0,$4)")
+            sqlx::query("INSERT INTO outbox (id, kind, payload, attempts, next_attempt_at, created_at) VALUES ($1,$2,$3,0,$4,$5)")
                 .bind(&o.id)
                 .bind(&o.kind)
                 .bind(&o.payload)
                 .bind(o.next_attempt_at)
+                .bind(o.created_at)
                 .execute(&mut *tx)
                 .await?;
         }
@@ -920,6 +924,25 @@ impl Store for PgStore {
                 .execute(&self.pool)
                 .await?;
         }
+        Ok(())
+    }
+    async fn list_outbox_by_kind(&self, kind: &str, limit: i64) -> StoreResult<Vec<OutboxItem>> {
+        Ok(sqlx::query("SELECT * FROM outbox WHERE kind = $1 ORDER BY created_at DESC LIMIT $2")
+            .bind(kind)
+            .bind(limit)
+            .fetch_all(&self.pool)
+            .await?
+            .iter()
+            .map(outbox)
+            .collect())
+    }
+    async fn acknowledge_outbox(&self, id: &str, reviewed_by: &str, now: DateTime<Utc>) -> StoreResult<()> {
+        sqlx::query("UPDATE outbox SET reviewed_at = $2, reviewed_by = $3 WHERE id = $1 AND reviewed_at IS NULL")
+            .bind(id)
+            .bind(now)
+            .bind(reviewed_by)
+            .execute(&self.pool)
+            .await?;
         Ok(())
     }
     async fn record_stat(
@@ -1254,11 +1277,12 @@ impl Store for PgStore {
         Ok(sqlx::query("DELETE FROM key_source_acks WHERE day < $1").bind(before).execute(&self.pool).await?.rows_affected())
     }
     async fn enqueue_outbox(&self, item: OutboxItem) -> StoreResult<()> {
-        sqlx::query("INSERT INTO outbox (id, kind, payload, attempts, next_attempt_at) VALUES ($1,$2,$3,0,$4)")
+        sqlx::query("INSERT INTO outbox (id, kind, payload, attempts, next_attempt_at, created_at) VALUES ($1,$2,$3,0,$4,$5)")
             .bind(&item.id)
             .bind(&item.kind)
             .bind(&item.payload)
             .bind(item.next_attempt_at)
+            .bind(item.created_at)
             .execute(&self.pool)
             .await?;
         Ok(())

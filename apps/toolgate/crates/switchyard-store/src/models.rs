@@ -209,11 +209,18 @@ pub struct OutboxItem {
     pub next_attempt_at: DateTime<Utc>,
     pub delivered_at: Option<DateTime<Utc>>,
     pub last_error: Option<String>,
+    pub created_at: DateTime<Utc>,
+    /// Human-review queue (RIT-POS/TG-ACT 2026-12-02): set only by an
+    /// operator acknowledging the row through `/admin`'s review-queue
+    /// section, never by any automated code path. `None` means still
+    /// pending review.
+    pub reviewed_at: Option<DateTime<Utc>>,
+    pub reviewed_by: Option<String>,
 }
 
 impl OutboxItem {
     pub fn new(id: String, kind: &str, payload: Value, now: DateTime<Utc>) -> Self {
-        OutboxItem { id, kind: kind.into(), payload, attempts: 0, next_attempt_at: now, delivered_at: None, last_error: None }
+        OutboxItem { id, kind: kind.into(), payload, attempts: 0, next_attempt_at: now, delivered_at: None, last_error: None, created_at: now, reviewed_at: None, reviewed_by: None }
     }
 }
 

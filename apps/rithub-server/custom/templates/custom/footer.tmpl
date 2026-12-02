@@ -510,3 +510,162 @@
   } catch (e) {}
 })();
 </script>
+<style>
+/* RIT-POS/RIT-ACT 2026-12-02: same commit-session grouping as above
+   (#commits-table), extended to the home dashboard's own activity feed --
+   the "Remaining" item from the 2026-12-01 audit entry in plans/railyard.md
+   (session grouping only covered the commits-list page so far). Scoped
+   entirely under #activity-feed so it cannot affect any other list on the
+   site. Same neutral + one-ink-accent language, icon-only chevron, no new
+   colours -- deliberately not a copy-paste of the CSS above because the
+   markup here is a div-based flex list, not a table. */
+#activity-feed .rit-feed-session-summary {
+  cursor: pointer;
+  background: var(--color-primary-light-7, #f5f5f7);
+  border-radius: 6px;
+}
+#activity-feed .rit-feed-session-summary:hover {
+  background: var(--color-primary-light-6, #ececef);
+}
+#activity-feed .rit-feed-session-summary .rit-session-caret {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 10px;
+  border-right: 2px solid var(--color-primary, #1d1d1f);
+  border-bottom: 2px solid var(--color-primary, #1d1d1f);
+  transform: rotate(-45deg);
+  transition: transform 120ms ease;
+  vertical-align: 1px;
+}
+#activity-feed .rit-feed-session-summary.rit-expanded .rit-session-caret {
+  transform: rotate(45deg);
+}
+#activity-feed .rit-feed-session-summary .rit-session-count {
+  color: var(--color-primary-light-1, #6e6e73);
+  font-weight: 400;
+}
+#activity-feed .rit-feed-session-member {
+  display: none;
+}
+/* Member items default to hidden (above); expanding a group sets each
+   member item's own inline display, which (being more specific than this
+   class rule) shows exactly that group and no other -- same fix as the
+   commits-table script above already had to make live on 2026-12-01. */
+</style>
+<script>
+(function () {
+  // RIT-POS/RIT-ACT 2026-12-02: groups a run of same-author, same-repo,
+  // close-in-time pushes on the home dashboard's activity feed into one
+  // collapsible line -- the commits-list page already got this on
+  // 2026-12-01 (see the script above); this is the "extend session
+  // grouping beyond the commits-list page" item still open in
+  // plans/railyard.md. Pure progressive enhancement: reads
+  // data-rit-ts/-author/-repo attributes this repo's
+  // custom/templates/user/dashboard/feeds.tmpl override adds to each
+  // commit_repo/mirror_sync_push action's outer .flex-item (byte-for-byte
+  // copy of the stock template otherwise); never touches the real feed
+  // data, and the page is fully correct with JS disabled (every item just
+  // stays visible, ungrouped). A no-op in ~1ms when #activity-feed isn't
+  // present (repo pages, issues, settings, etc).
+  try {
+    var feed = document.getElementById('activity-feed');
+    if (!feed) return;
+    var items = Array.prototype.slice.call(feed.querySelectorAll(':scope > .flex-item[data-rit-ts]'));
+    if (items.length < 2) return;
+
+    // Same tunables as the commits-list grouping: a run of 3+ pushes to the
+    // SAME repo by the SAME author with no more than 20 minutes between
+    // consecutive ones reads as one work session, not N separate feed rows.
+    // Requiring the same repo (the commits-list grouping doesn't need to --
+    // one commits page is already scoped to one repo) keeps an author's
+    // pushes to two different repos from ever being merged into one group.
+    var SESSION_GAP_SECONDS = 20 * 60;
+    var MIN_GROUP_SIZE = 3;
+
+    var data = items.map(function (el) {
+      return {
+        el: el,
+        ts: parseInt(el.getAttribute('data-rit-ts'), 10) || 0,
+        author: el.getAttribute('data-rit-author') || '',
+        repo: el.getAttribute('data-rit-repo') || ''
+      };
+    });
+
+    function fmtClock(ts) {
+      var d = new Date(ts * 1000);
+      var h = d.getHours();
+      var m = d.getMinutes();
+      return (h < 10 ? '0' + h : h) + ':' + (m < 10 ? '0' + m : m);
+    }
+    function fmtAgo(ts) {
+      var s = Math.max(0, (Date.now() / 1000) - ts);
+      if (s < 3600) return Math.max(1, Math.round(s / 60)) + 'm ago';
+      if (s < 86400) return Math.round(s / 3600) + 'h ago';
+      return Math.round(s / 86400) + 'd ago';
+    }
+
+    var i = 0;
+    while (i < data.length) {
+      var group = [data[i]];
+      var j = i + 1;
+      while (
+        j < data.length &&
+        data[j].author === data[i].author &&
+        data[j].repo === data[i].repo &&
+        (data[j - 1].ts - data[j].ts) <= SESSION_GAP_SECONDS
+      ) {
+        group.push(data[j]);
+        j++;
+      }
+      if (group.length >= MIN_GROUP_SIZE) {
+        // IIFE for a fresh per-group binding -- same real bug class the
+        // commits-list script above already hit and fixed live on
+        // 2026-12-01 (a shared `var` would make every group's click
+        // handler toggle only the last group built).
+        (function (group) {
+        var first = group[0], last = group[group.length - 1];
+        var leading = first.el.querySelector('.flex-item-leading');
+        var summary = document.createElement('div');
+        summary.className = 'flex-item rit-feed-session-summary';
+        var leadingEl = document.createElement('div');
+        leadingEl.className = 'flex-item-leading';
+        if (leading) leadingEl.innerHTML = leading.innerHTML;
+        var mainEl = document.createElement('div');
+        mainEl.className = 'flex-item-main tw-gap-2';
+        var lineEl = document.createElement('div');
+        var caret = document.createElement('span');
+        caret.className = 'rit-session-caret';
+        lineEl.appendChild(caret);
+        var label = document.createElement('span');
+        label.textContent = group.length + ' pushes to ' + first.repo;
+        lineEl.appendChild(label);
+        var countEl = document.createElement('span');
+        countEl.className = 'rit-session-count';
+        countEl.textContent =
+          '  · ' + fmtClock(last.ts) + '–' + fmtClock(first.ts) + ' · ' + fmtAgo(first.ts);
+        lineEl.appendChild(countEl);
+        mainEl.appendChild(lineEl);
+        summary.appendChild(leadingEl);
+        summary.appendChild(mainEl);
+
+        group.forEach(function (item) { item.el.classList.add('rit-feed-session-member'); });
+        first.el.parentNode.insertBefore(summary, first.el);
+
+        summary.addEventListener('click', function () {
+          var expanded = summary.classList.toggle('rit-expanded');
+          group.forEach(function (item) {
+            // Explicit visible value, not '' -- the stylesheet's own
+            // `.rit-feed-session-member{display:none}` rule above would
+            // otherwise still win on an empty inline style, the same gap
+            // already found+fixed live in the commits-table script.
+            item.el.style.display = expanded ? 'flex' : 'none';
+          });
+        });
+        })(group);
+      }
+      i = j;
+    }
+  } catch (e) {}
+})();
+</script>

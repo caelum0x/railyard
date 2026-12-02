@@ -472,6 +472,20 @@ impl Store for MemStore {
         }
         Ok(())
     }
+    async fn list_outbox_by_kind(&self, kind: &str, limit: i64) -> StoreResult<Vec<OutboxItem>> {
+        let mut rows: Vec<OutboxItem> = self.lock().outbox.iter().filter(|o| o.kind == kind).cloned().collect();
+        rows.sort_by_key(|a| std::cmp::Reverse(a.created_at));
+        rows.truncate(limit.max(0) as usize);
+        Ok(rows)
+    }
+    async fn acknowledge_outbox(&self, id: &str, reviewed_by: &str, now: DateTime<Utc>) -> StoreResult<()> {
+        let mut s = self.lock();
+        if let Some(o) = s.outbox.iter_mut().find(|o| o.id == id && o.reviewed_at.is_none()) {
+            o.reviewed_at = Some(now);
+            o.reviewed_by = Some(reviewed_by.to_string());
+        }
+        Ok(())
+    }
     async fn record_stat(
         &self,
         tool_id: &str,

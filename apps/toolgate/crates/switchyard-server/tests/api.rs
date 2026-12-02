@@ -1126,3 +1126,85 @@ async fn a_cache_hit_without_funds_is_refused_and_free_hits_stay_free() {
     assert_eq!((r.body["meta"]["cache"].as_str(), r.body["meta"]["cost_micros"].as_i64()), (Some("hit"), Some(0)));
     assert_eq!(plain.mint.holds().len(), 0);
 }
+
+// ------------------------------------------------------- admin review queue
+
+/// RIT-POS/TG-ACT 2026-12-02: the human-review queue for `key_spread_alert`
+/// rows through the real `/admin/api/*` surface -- gated by the operator
+/// token same as every other admin route, never auto-clearing a flagged
+/// key itself (that stays on `clear-spread`, tested above).
+#[tokio::test]
+async fn spread_alert_review_queue_lists_and_acknowledges_through_admin_api() {
+    // `Settings::for_tests` already sets a fixed admin token
+    // ("admin-test-token") -- same one every other admin-route test in
+    // this file relies on implicitly via the default harness.
+    let h = harness().await;
+
+    // No alerts yet.
+    let none = send(&h.app, "GET", "/admin/api/spread-alerts", Some("admin-test-token"), None, &[]).await;
+    assert_eq!(none.status, 200, "{}", none.text);
+    assert_eq!(none.body["data"].as_array().unwrap().len(), 0);
+
+    // Wrong/missing admin token is refused, same as every other admin route.
+    assert_eq!(send(&h.app, "GET", "/admin/api/spread-alerts", Some("not-the-token"), None, &[]).await.status, 401);
+    assert_eq!(send(&h.app, "GET", "/admin/api/spread-alerts", None, None, &[]).await.status, 401);
+
+    // Produce a real spread alert the same way the copied-key-detection
+    // test above does: a key with auto_pause_on_spread, called from enough
+    // distinct sources to cross its own threshold.
+    let created = send(
+        &h.app,
+        "POST",
+        "/v1/keys",
+        Some(&h.key),
+        Some(json!({"description": "ci-review-queue", "scopes": ["tools:read", "tools:call"], "auto_pause_on_spread": true})),
+        &[],
+    )
+    .await;
+    assert_eq!(created.status, 201, "{}", created.text);
+    let raw_key = created.body["data"]["key"].as_str().unwrap().to_string();
+    for i in 0..5 {
+        send(
+            &h.app,
+            "POST",
+            "/v1/tools/weather.forecast/call",
+            Some(&raw_key),
+            Some(json!({"input": {"lat": 1.0, "lon": 2.0}})),
+            &[("x-forwarded-for", &format!("11.11.{i}.1"))],
+        )
+        .await;
+    }
+
+    let listed = send(&h.app, "GET", "/admin/api/spread-alerts", Some("admin-test-token"), None, &[]).await;
+    assert_eq!(listed.status, 200, "{}", listed.text);
+    let alerts = listed.body["data"].as_array().unwrap();
+    assert_eq!(alerts.len(), 1, "{}", listed.text);
+    let alert = &alerts[0];
+    assert_eq!(alert["key_public_id"], created.body["data"]["id"]);
+    assert!(alert["reviewed_at"].is_null(), "pending review by default: {alert}");
+    assert!(alert["reviewed_by"].is_null());
+    let alert_id = alert["id"].as_str().unwrap().to_string();
+
+    // Reviewing it is a real admin action, gated the same way, never
+    // reachable without the operator token.
+    assert_eq!(
+        send(&h.app, "POST", &format!("/admin/api/spread-alerts/{alert_id}/acknowledge"), Some("not-the-token"), None, &[]).await.status,
+        401
+    );
+    let ack = send(&h.app, "POST", &format!("/admin/api/spread-alerts/{alert_id}/acknowledge"), Some("admin-test-token"), None, &[("accept", "application/json")]).await;
+    assert_eq!(ack.status, 200, "{}", ack.text);
+    assert_eq!(ack.body["data"]["id"], json!(alert_id));
+
+    let after = send(&h.app, "GET", "/admin/api/spread-alerts", Some("admin-test-token"), None, &[]).await;
+    let alert_after = &after.body["data"].as_array().unwrap()[0];
+    assert!(alert_after["reviewed_at"].is_string(), "{alert_after}");
+    assert_eq!(alert_after["reviewed_by"], json!("operator"), "Bearer auth carries no username, defaults to operator");
+
+    // The console page itself renders (Basic auth, same admin token as the
+    // password half) with the review queue section and no server error.
+    let basic = base64::engine::general_purpose::STANDARD.encode(b"reviewer-name:admin-test-token");
+    let req = Request::builder().method("GET").uri("/admin").header("authorization", format!("Basic {basic}")).body(Body::empty()).unwrap();
+    let console = common::raw(&h.app, req).await;
+    assert_eq!(console.status, 200);
+    assert!(console.text.contains("human review queue"), "console should render the new section");
+}

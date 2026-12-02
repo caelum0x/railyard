@@ -164,6 +164,21 @@ pub trait Store: Send + Sync {
         error: Option<String>,
         next_attempt_at: DateTime<Utc>,
     ) -> StoreResult<()>;
+    /// Human-review queue (RIT-POS/TG-ACT 2026-12-02): every outbox row of
+    /// `kind`, newest first, whatever its delivery state -- this is a read
+    /// surface for an operator, not the retry-delivery path `due_outbox`
+    /// serves.
+    async fn list_outbox_by_kind(&self, kind: &str, limit: i64) -> StoreResult<Vec<OutboxItem>>;
+    /// Marks one outbox row reviewed by a human operator. Idempotent: a
+    /// row already reviewed keeps its original `reviewed_at`/`reviewed_by`.
+    /// Never called by any automated code path -- only the `/admin`
+    /// review-queue console action calls this.
+    async fn acknowledge_outbox(
+        &self,
+        id: &str,
+        reviewed_by: &str,
+        now: DateTime<Utc>,
+    ) -> StoreResult<()>;
     async fn record_stat(
         &self,
         tool_id: &str,
