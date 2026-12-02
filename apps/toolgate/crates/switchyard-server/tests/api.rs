@@ -434,6 +434,97 @@ async fn one_key_both_rails_scopes_allowlist_and_revocation() {
     assert!(h.keys.verify(&raw).await.is_err(), "revoked on Relay too");
 }
 
+/// TG-ACT copied-key detection, through the real router and
+/// `principal::authenticate` (not the unit-level `SpreadDetector` tests in
+/// `switchyard-meter`): a key suddenly called from far more distinct
+/// sources than its own normal gets paused with 429 `key_paused_spread`,
+/// `GET /v1/keys` carries the same read the owner would see on the
+/// dashboard, and `POST /v1/keys/:id/clear-spread` lifts the pause.
+#[tokio::test]
+async fn copied_key_detection_429s_reports_on_v1_keys_and_clears() {
+    let h = harness().await;
+    let created = send(
+        &h.app,
+        "POST",
+        "/v1/keys",
+        Some(&h.key),
+        Some(json!({"description": "ci-spread", "scopes": ["tools:read", "tools:call"], "auto_pause_on_spread": true})),
+        &[],
+    )
+    .await;
+    assert_eq!(created.status, 201, "{}", created.text);
+    assert_eq!(created.body["data"]["auto_pause_on_spread"], json!(true));
+    assert_eq!(created.body["data"]["sources_today"], json!(0));
+    assert_eq!(created.body["data"]["spread_flagged"], json!(false));
+    let raw = created.body["data"]["key"].as_str().unwrap().to_string();
+    let id = created.body["data"]["id"].as_str().unwrap().to_string();
+
+    // A brand-new key has no 7-day history, so its "normal" floors at 1 and
+    // the threshold is max(3*1, 1+3) = 4: the 5th distinct source today
+    // (a fresh /24 each time, as a copied key called from many agents
+    // would look) is the one that flags and -- since auto_pause_on_spread
+    // is set -- pauses it.
+    for i in 0..4 {
+        let r = send(
+            &h.app,
+            "POST",
+            "/v1/tools/weather.forecast/call",
+            Some(&raw),
+            Some(json!({"input": {"lat": 1.0, "lon": 2.0}})),
+            &[("x-forwarded-for", &format!("9.9.{i}.1"))],
+        )
+        .await;
+        assert_eq!(r.status, 200, "source #{} should not be paused yet: {}", i + 1, r.text);
+    }
+    let paused = send(
+        &h.app,
+        "POST",
+        "/v1/tools/weather.forecast/call",
+        Some(&raw),
+        Some(json!({"input": {"lat": 1.0, "lon": 2.0}})),
+        &[("x-forwarded-for", "9.9.99.1")],
+    )
+    .await;
+    assert_eq!(paused.status, 429, "{}", paused.text);
+    assert_eq!(paused.body["error"]["code"], "key_paused_spread");
+    assert_eq!(paused.body["error"]["details"]["sources_today"], json!(5));
+    assert_eq!(paused.body["error"]["details"]["sources_7d_median"], json!(1));
+
+    // The owner's dashboard read (GET /v1/keys, admin-scoped) carries the
+    // exact same fields a copied-key alert would need to act on.
+    let list = send(&h.app, "GET", "/v1/keys", Some(&h.key), None, &[]).await;
+    assert_eq!(list.status, 200);
+    let view = list.body["data"].as_array().unwrap().iter().find(|k| k["id"] == id).expect("the spread-tested key is in the list").clone();
+    assert_eq!(view["sources_today"], json!(5));
+    assert_eq!(view["sources_7d_median"], json!(1));
+    assert_eq!(view["spread_flagged"], json!(true));
+    assert_eq!(view["auto_pause_on_spread"], json!(true));
+    assert!(view["spread_paused_at"].is_string(), "the pause is persisted on the key: {view}");
+
+    // A clean key (not flagged, not paused) in the same list shows the
+    // fields as their quiet defaults, so a human can tell the two apart.
+    let h_key_id = h.keys.verify(&h.key).await.unwrap().public_id;
+    let quiet = list.body["data"].as_array().unwrap().iter().find(|k| k["id"] == h_key_id).expect("the harness's own key is in the list");
+    assert_eq!(quiet["spread_flagged"], json!(false));
+    assert_eq!(quiet["auto_pause_on_spread"], json!(false));
+    assert!(quiet["spread_paused_at"].is_null());
+
+    // Clearing lifts the pause immediately -- the owner's conscious "I
+    // looked, it's fine for now" -- visible on the very next dashboard read
+    // without needing another call through the key itself.
+    let cleared = send(&h.app, "POST", &format!("/v1/keys/{id}/clear-spread"), Some(&h.key), None, &[]).await;
+    assert_eq!(cleared.status, 200, "{}", cleared.text);
+    assert!(cleared.body["data"]["spread_paused_at"].is_null());
+    let list_after = send(&h.app, "GET", "/v1/keys", Some(&h.key), None, &[]).await;
+    let view_after = list_after.body["data"].as_array().unwrap().iter().find(|k| k["id"] == id).unwrap();
+    assert!(view_after["spread_paused_at"].is_null(), "cleared key reads back unpaused: {view_after}");
+
+    // Only an admin-scoped key may clear another key's pause.
+    let plain = mint_key(&h.keys, h.store.as_ref(), &h.org, &h.project.id, &["tools:read", "tools:call"], None).await;
+    let forbidden = send(&h.app, "POST", &format!("/v1/keys/{id}/clear-spread"), Some(&plain), None, &[]).await;
+    assert_eq!(forbidden.status, 403);
+}
+
 #[tokio::test]
 async fn credentials_are_write_only_and_bundles_refuse_secrets() {
     let h = harness().await;
