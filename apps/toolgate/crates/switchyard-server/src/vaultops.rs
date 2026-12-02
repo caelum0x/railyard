@@ -50,6 +50,7 @@ pub async fn store_credential(st: &AppState, org_id: &str, provider: &str, name:
             created_at: Utc::now(),
             last_ok_at: None,
             last_error: None,
+            last_error_at: None,
         })
         .await
         .map_err(internal)
@@ -79,12 +80,18 @@ pub async fn open_by_id(st: &AppState, org_id: &str, id: &str) -> Result<Credent
 pub async fn resolve(st: &AppState, org_id: &str, tool: &ToolManifest) -> Result<Option<Credential>, String> {
     let team = match tool.auth {
         AuthMode::None | AuthMode::CallerKey => None,
-        _ => match st.store.find_credential(org_id, &tool.provider).await {
-            Ok(Some(row)) => {
-                let cred = open(st, &row).await.map_err(|e| e.message)?;
-                Some(crate::routes::oauth_connect::refresh_if_due(st, org_id, cred).await?)
-            }
-            Ok(None) => None,
+        // Pull every credential this org has for the provider, not just the
+        // newest: an org with more than one BYO key for the same provider
+        // (added for throughput, or as a spare) gets load-balanced and
+        // failed over across them, instead of the extras sitting unused.
+        _ => match st.store.find_credentials_pool(org_id, &tool.provider).await {
+            Ok(rows) => match st.cred_pool.pick(org_id, &tool.provider, &rows) {
+                Some(row) => {
+                    let cred = open(st, row).await.map_err(|e| e.message)?;
+                    Some(crate::routes::oauth_connect::refresh_if_due(st, org_id, cred).await?)
+                }
+                None => None,
+            },
             Err(e) => return Err(format!("credential lookup failed: {e}")),
         },
     };

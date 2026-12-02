@@ -1,0 +1,15 @@
+-- Credential pooling, RIT-OPS gap vs maximhq/bifrost's per-provider key
+-- load balancing (core/keyselectors/weightedrandom.go, core/bifrost.go
+-- pickFromRotatingPool): until now `find_credential` picked only the single
+-- newest row for an (org, provider) pair, so a team that stored a second BYO
+-- key for the same provider (for throughput or as a spare) got zero benefit
+-- from it -- the older key just sat in the vault unused, and a revoked
+-- newest key took the whole provider down for that org even with a healthy
+-- spare on file.
+--
+-- `last_error_at` lets vaultops' new credential pool (switchyard-server
+-- state.rs CredentialPool) treat a credential as temporarily unhealthy for a
+-- cooldown window after a 401/403, the same shape as FlowControl's
+-- provider-level circuit breaker but keyed per credential row instead of per
+-- provider, then round-robin across whichever credentials are healthy.
+ALTER TABLE credentials ADD COLUMN IF NOT EXISTS last_error_at TIMESTAMPTZ;

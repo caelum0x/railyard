@@ -167,6 +167,7 @@ fn credential(r: &PgRow) -> CredentialRow {
         created_at: r.get("created_at"),
         last_ok_at: r.get("last_ok_at"),
         last_error: r.get("last_error"),
+        last_error_at: r.get("last_error_at"),
     }
 }
 
@@ -557,6 +558,22 @@ impl Store for PgStore {
             .await?
             .map(|r| credential(&r)))
     }
+    async fn find_credentials_pool(
+        &self,
+        org_id: &str,
+        provider_id: &str,
+    ) -> StoreResult<Vec<CredentialRow>> {
+        Ok(
+            sqlx::query("SELECT * FROM credentials WHERE org_id=$1 AND provider_id=$2 ORDER BY created_at ASC, id ASC")
+                .bind(org_id)
+                .bind(provider_id)
+                .fetch_all(&self.pool)
+                .await?
+                .iter()
+                .map(credential)
+                .collect(),
+        )
+    }
     async fn delete_credential(&self, org_id: &str, id: &str) -> StoreResult<bool> {
         Ok(
             sqlx::query("DELETE FROM credentials WHERE org_id=$1 AND id=$2")
@@ -570,12 +587,12 @@ impl Store for PgStore {
     }
     async fn mark_credential(&self, id: &str, ok: bool, error: Option<String>) -> StoreResult<()> {
         if ok {
-            sqlx::query("UPDATE credentials SET last_ok_at = now(), last_error = NULL WHERE id=$1")
+            sqlx::query("UPDATE credentials SET last_ok_at = now(), last_error = NULL, last_error_at = NULL WHERE id=$1")
                 .bind(id)
                 .execute(&self.pool)
                 .await?;
         } else {
-            sqlx::query("UPDATE credentials SET last_error = $2 WHERE id=$1")
+            sqlx::query("UPDATE credentials SET last_error = $2, last_error_at = now() WHERE id=$1")
                 .bind(id)
                 .bind(error)
                 .execute(&self.pool)
@@ -1193,6 +1210,48 @@ impl Store for PgStore {
     }
     async fn prune_key_sources(&self, before: NaiveDate) -> StoreResult<u64> {
         Ok(sqlx::query("DELETE FROM key_sources WHERE day < $1").bind(before).execute(&self.pool).await?.rows_affected())
+    }
+    async fn acknowledge_key_sources_today(&self, key_public_id: &str, day: NaiveDate, now: DateTime<Utc>) -> StoreResult<()> {
+        let rows = sqlx::query("SELECT ip_bucket, ua_hash FROM key_sources WHERE key_public_id=$1 AND day=$2")
+            .bind(key_public_id)
+            .bind(day)
+            .fetch_all(&self.pool)
+            .await?;
+        if rows.is_empty() {
+            return Ok(());
+        }
+        // Hashed in application code, not SQL, so this needs no extra
+        // Postgres extension (no `pgcrypto`/`digest()`) -- one round trip
+        // to read, one to write, acceptable for a rare owner action.
+        let hashes: Vec<String> = rows
+            .iter()
+            .map(|r| crate::source_hash(r.get::<String, _>("ip_bucket").as_str(), r.get::<String, _>("ua_hash").as_str()))
+            .collect();
+        sqlx::query(
+            "INSERT INTO key_source_acks (key_public_id, day, source_hash, acknowledged_at)
+             SELECT $1, $2, h, $3 FROM UNNEST($4::text[]) AS h
+             ON CONFLICT (key_public_id, day, source_hash) DO NOTHING",
+        )
+        .bind(key_public_id)
+        .bind(day)
+        .bind(now)
+        .bind(&hashes)
+        .execute(&self.pool)
+        .await?;
+        Ok(())
+    }
+    async fn acknowledged_source_count(&self, key_public_id: &str, day: NaiveDate) -> StoreResult<i64> {
+        Ok(
+            sqlx::query("SELECT COUNT(*) AS n FROM key_source_acks WHERE key_public_id=$1 AND day=$2")
+                .bind(key_public_id)
+                .bind(day)
+                .fetch_one(&self.pool)
+                .await?
+                .get::<i64, _>("n"),
+        )
+    }
+    async fn prune_key_source_acks(&self, before: NaiveDate) -> StoreResult<u64> {
+        Ok(sqlx::query("DELETE FROM key_source_acks WHERE day < $1").bind(before).execute(&self.pool).await?.rows_affected())
     }
     async fn enqueue_outbox(&self, item: OutboxItem) -> StoreResult<()> {
         sqlx::query("INSERT INTO outbox (id, kind, payload, attempts, next_attempt_at) VALUES ($1,$2,$3,0,$4)")

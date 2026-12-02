@@ -45,6 +45,21 @@ impl From<sqlx::Error> for StoreError {
 
 pub type StoreResult<T> = Result<T, StoreError>;
 
+/// Hash of a `(ip_bucket, ua_hash)` source pair -- both already not a raw
+/// IP or User-Agent (`switchyard_meter::sources` builds them that way), but
+/// hashed again here so the acknowledged-sources table never carries even
+/// the truncated-IP bucket in the clear. Deterministic: the same source
+/// seen again hashes the same, which is the point -- it's how "already
+/// acknowledged" is recognised later the same day.
+pub fn source_hash(ip_bucket: &str, ua_hash: &str) -> String {
+    use sha2::{Digest, Sha256};
+    let mut hasher = Sha256::new();
+    hasher.update(ip_bucket.as_bytes());
+    hasher.update(b"|");
+    hasher.update(ua_hash.as_bytes());
+    hex::encode(hasher.finalize())
+}
+
 #[async_trait]
 pub trait Store: Send + Sync {
     // ---- orgs, projects, members ----
@@ -86,7 +101,18 @@ pub trait Store: Send + Sync {
         org_id: &str,
         provider_id: &str,
     ) -> StoreResult<Option<CredentialRow>>;
+    /// Every credential stored for an (org, provider) pair, oldest first --
+    /// the pool a caller load-balances and fails over across, instead of
+    /// always using only the single newest row (see `find_credential`).
+    async fn find_credentials_pool(
+        &self,
+        org_id: &str,
+        provider_id: &str,
+    ) -> StoreResult<Vec<CredentialRow>>;
     async fn delete_credential(&self, org_id: &str, id: &str) -> StoreResult<bool>;
+    /// Marks a credential's last outcome. A failure also stamps
+    /// `last_error_at`, which the credential pool uses as a per-credential
+    /// cooldown; a success clears both `last_error` and `last_error_at`.
     async fn mark_credential(&self, id: &str, ok: bool, error: Option<String>) -> StoreResult<()>;
 
     // ---- bundles ----
@@ -207,6 +233,24 @@ pub trait Store: Send + Sync {
     ) -> StoreResult<bool>;
     /// 30-day retention: drop recorded sources older than `before`.
     async fn prune_key_sources(&self, before: NaiveDate) -> StoreResult<u64>;
+    /// Snapshot every distinct source already recorded for `key_public_id`
+    /// on `day` (via [`source_hash`]) as acknowledged -- the `clear-spread`
+    /// route's one write. Only ever grows that `(key, day)` set; calling it
+    /// twice the same day, or when there is nothing recorded yet, is a
+    /// harmless no-op.
+    async fn acknowledge_key_sources_today(
+        &self,
+        key_public_id: &str,
+        day: NaiveDate,
+        now: DateTime<Utc>,
+    ) -> StoreResult<()>;
+    /// How many of `key_public_id`'s distinct sources on `day` are already
+    /// acknowledged -- exposed as `acknowledged_sources_today` and used to
+    /// tell *new* sources (unacknowledged) from ones the owner already
+    /// looked at and cleared.
+    async fn acknowledged_source_count(&self, key_public_id: &str, day: NaiveDate) -> StoreResult<i64>;
+    /// 30-day retention, paired with `prune_key_sources`.
+    async fn prune_key_source_acks(&self, before: NaiveDate) -> StoreResult<u64>;
     /// Insert a durable event row (drained and logged by `OutboxWorker`,
     /// never a billing/Rago event) -- used for the copied-key alert when no
     /// generic notification-mail path exists to send it to the owner instead.

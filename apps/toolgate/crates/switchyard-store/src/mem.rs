@@ -35,6 +35,9 @@ struct State {
     key_sources: HashSet<(String, NaiveDate, String, String)>,
     /// Last day each key was flagged, so a day is only ever flagged once.
     spread_flags: HashMap<String, NaiveDate>,
+    /// `(key_public_id, day, source_hash)` -- sources already acknowledged
+    /// via `clear-spread` for that key on that day; see `source_hash`.
+    key_source_acks: HashSet<(String, NaiveDate, String)>,
 }
 
 #[derive(Default)]
@@ -227,6 +230,21 @@ impl Store for MemStore {
             .max_by_key(|c| (c.created_at, c.id.clone()))
             .cloned())
     }
+    async fn find_credentials_pool(
+        &self,
+        org_id: &str,
+        provider_id: &str,
+    ) -> StoreResult<Vec<CredentialRow>> {
+        let mut rows: Vec<CredentialRow> = self
+            .lock()
+            .credentials
+            .iter()
+            .filter(|c| c.org_id == org_id && c.provider_id == provider_id)
+            .cloned()
+            .collect();
+        rows.sort_by(|a, b| (a.created_at, &a.id).cmp(&(b.created_at, &b.id)));
+        Ok(rows)
+    }
     async fn delete_credential(&self, org_id: &str, id: &str) -> StoreResult<bool> {
         let mut s = self.lock();
         let before = s.credentials.len();
@@ -240,8 +258,10 @@ impl Store for MemStore {
             if ok {
                 c.last_ok_at = Some(Utc::now());
                 c.last_error = None;
+                c.last_error_at = None;
             } else {
                 c.last_error = error;
+                c.last_error_at = Some(Utc::now());
             }
         }
         Ok(())
@@ -607,6 +627,28 @@ impl Store for MemStore {
         let before_len = s.key_sources.len();
         s.key_sources.retain(|(_, day, _, _)| *day >= before);
         Ok((before_len - s.key_sources.len()) as u64)
+    }
+    async fn acknowledge_key_sources_today(&self, key_public_id: &str, day: NaiveDate, _now: DateTime<Utc>) -> StoreResult<()> {
+        let mut s = self.lock();
+        let hashes: Vec<String> = s
+            .key_sources
+            .iter()
+            .filter(|(k, d, _, _)| k == key_public_id && *d == day)
+            .map(|(_, _, ip, ua)| crate::source_hash(ip, ua))
+            .collect();
+        for h in hashes {
+            s.key_source_acks.insert((key_public_id.to_string(), day, h));
+        }
+        Ok(())
+    }
+    async fn acknowledged_source_count(&self, key_public_id: &str, day: NaiveDate) -> StoreResult<i64> {
+        Ok(self.lock().key_source_acks.iter().filter(|(k, d, _)| k == key_public_id && *d == day).count() as i64)
+    }
+    async fn prune_key_source_acks(&self, before: NaiveDate) -> StoreResult<u64> {
+        let mut s = self.lock();
+        let before_len = s.key_source_acks.len();
+        s.key_source_acks.retain(|(_, day, _)| *day >= before);
+        Ok((before_len - s.key_source_acks.len()) as u64)
     }
     async fn enqueue_outbox(&self, item: OutboxItem) -> StoreResult<()> {
         self.lock().outbox.push(item);

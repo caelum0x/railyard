@@ -5,6 +5,7 @@ use std::collections::{BTreeMap, HashMap, VecDeque};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
+use chrono::Utc;
 use switchyard_adapters::AdapterMap;
 use switchyard_auth::oauth::AuthServer;
 use switchyard_auth::{IdentityProvider, KeyVerifier, TokenSigner};
@@ -12,7 +13,7 @@ use switchyard_cache::{ResponseCache, SingleFlight};
 use switchyard_catalog::Catalog;
 use switchyard_core::HttpTransport;
 use switchyard_meter::{Caps, MintTransport, RagoTransport};
-use switchyard_store::Store;
+use switchyard_store::{CredentialRow, Store};
 use switchyard_vault::Vault;
 
 use crate::config::Settings;
@@ -48,6 +49,9 @@ pub struct Inner {
     /// `(project, Idempotency-Key)` pairs currently executing.
     pub idem_inflight: IdemInflight,
     pub flow: FlowControl,
+    /// Picks which stored credential serves a BYO/own-product call when an
+    /// org has more than one for the same provider.
+    pub cred_pool: CredentialPool,
     /// Caps unauthenticated `POST /oauth/register` per address and overall.
     pub register_limiter: SlidingLimiter,
     pub adapter_config: Arc<BTreeMap<String, String>>,
@@ -98,6 +102,7 @@ impl AppState {
             flights: SingleFlight::default(),
             idem_inflight: IdemInflight::default(),
             flow,
+            cred_pool: CredentialPool::default(),
             register_limiter: SlidingLimiter::new(REGISTER_PER_ADDRESS, REGISTER_GLOBAL),
             adapter_config,
             started: Instant::now(),
@@ -227,6 +232,62 @@ impl FlowControl {
     }
 }
 
+/// How long a credential that just failed authentication is skipped by the
+/// pool before it is tried again. Mirrors [`FlowControl`]'s breaker cooldown
+/// but is keyed per credential row, not per provider: one bad key no longer
+/// has to take the whole provider's circuit breaker with it when a sibling
+/// key for the same provider is still healthy.
+const CREDENTIAL_COOLDOWN: chrono::Duration = chrono::Duration::seconds(120);
+
+/// Picks a credential out of the rows `Store::find_credentials_pool` returns
+/// for an (org, provider) pair.
+///
+/// An org that has stored more than one credential for the same provider
+/// (extra BYO keys for throughput, or a spare kept for when the primary is
+/// revoked) used to get no benefit from the extras: the lookup always used
+/// only the single newest row. This spreads calls round-robin across every
+/// row that has not failed in the last [`CREDENTIAL_COOLDOWN`], the same
+/// load-balancing shape `maximhq/bifrost` applies across a provider's
+/// configured keys (`core/keyselectors/weightedrandom.go`); when every row
+/// is in cooldown it still returns the one that failed longest ago rather
+/// than refusing the call outright, so a call gets one real shot instead of
+/// a guaranteed failure while every key recovers.
+#[derive(Default)]
+pub struct CredentialPool {
+    cursor: Mutex<HashMap<String, usize>>,
+}
+
+impl CredentialPool {
+    fn healthy(row: &CredentialRow, now: chrono::DateTime<Utc>) -> bool {
+        match row.last_error_at {
+            None => true,
+            Some(at) => now.signed_duration_since(at) >= CREDENTIAL_COOLDOWN,
+        }
+    }
+
+    /// `rows` must already be every credential for the (org, provider) pair,
+    /// in a stable order (oldest first). Returns `None` only when `rows` is
+    /// empty.
+    pub fn pick<'a>(&self, org_id: &str, provider_id: &str, rows: &'a [CredentialRow]) -> Option<&'a CredentialRow> {
+        if rows.len() <= 1 {
+            return rows.first();
+        }
+        let now = Utc::now();
+        let healthy: Vec<&CredentialRow> = rows.iter().filter(|r| Self::healthy(r, now)).collect();
+        if healthy.is_empty() {
+            // Every row is cooling down; give the call one real shot on
+            // whichever row failed longest ago instead of refusing outright.
+            return rows.iter().min_by_key(|r| r.last_error_at.unwrap_or(chrono::DateTime::<Utc>::MIN_UTC));
+        }
+        let key = format!("{org_id}\u{1f}{provider_id}");
+        let mut cursor = self.cursor.lock().expect("credential pool cursor poisoned");
+        let slot = cursor.entry(key).or_insert(0);
+        let picked = healthy[*slot % healthy.len()];
+        *slot = slot.wrapping_add(1);
+        Some(picked)
+    }
+}
+
 /// In-process claim on an Idempotency-Key while its first request runs, so
 /// two concurrent requests with the same key cannot both reach the upstream
 /// (e.g. send the same email twice). The stored response covers every later
@@ -263,5 +324,86 @@ impl Drop for IdemClaim<'_> {
             .lock()
             .expect("idempotency claims poisoned")
             .remove(&self.key);
+    }
+}
+
+#[cfg(test)]
+mod credential_pool_tests {
+    use super::*;
+    use serde_json::json;
+
+    fn row(id: &str, last_error_at: Option<chrono::DateTime<Utc>>) -> CredentialRow {
+        CredentialRow {
+            id: id.into(),
+            org_id: "org_1".into(),
+            provider_id: "brave".into(),
+            name: id.into(),
+            kind: "api_key".into(),
+            ciphertext: vec![],
+            nonce: vec![],
+            meta: json!({}),
+            created_at: Utc::now(),
+            last_ok_at: None,
+            last_error: last_error_at.map(|_| "401".to_string()),
+            last_error_at,
+        }
+    }
+
+    #[test]
+    fn single_row_is_always_picked() {
+        let pool = CredentialPool::default();
+        let rows = vec![row("a", None)];
+        assert_eq!(pool.pick("org_1", "brave", &rows).unwrap().id, "a");
+    }
+
+    #[test]
+    fn empty_pool_picks_nothing() {
+        let pool = CredentialPool::default();
+        assert!(pool.pick("org_1", "brave", &[]).is_none());
+    }
+
+    #[test]
+    fn round_robins_across_healthy_rows() {
+        let pool = CredentialPool::default();
+        let rows = vec![row("a", None), row("b", None), row("c", None)];
+        let picks: Vec<String> = (0..6).map(|_| pool.pick("org_1", "brave", &rows).unwrap().id.clone()).collect();
+        assert_eq!(picks, vec!["a", "b", "c", "a", "b", "c"], "spreads load evenly, not always the first row");
+    }
+
+    #[test]
+    fn skips_a_row_that_just_failed() {
+        let pool = CredentialPool::default();
+        let rows = vec![row("a", Some(Utc::now())), row("b", None)];
+        for _ in 0..4 {
+            assert_eq!(pool.pick("org_1", "brave", &rows).unwrap().id, "b", "the cooling-down row is never picked while a healthy one exists");
+        }
+    }
+
+    #[test]
+    fn recovers_once_a_failed_row_clears_cooldown() {
+        let pool = CredentialPool::default();
+        let long_ago = Utc::now() - CREDENTIAL_COOLDOWN - chrono::Duration::seconds(1);
+        let rows = vec![row("a", Some(long_ago)), row("b", None)];
+        let picks: std::collections::HashSet<String> = (0..10).map(|_| pool.pick("org_1", "brave", &rows).unwrap().id.clone()).collect();
+        assert!(picks.contains("a"), "a row is eligible again once its cooldown has elapsed");
+    }
+
+    #[test]
+    fn every_row_unhealthy_still_returns_the_one_that_failed_longest_ago() {
+        let pool = CredentialPool::default();
+        let older = Utc::now() - chrono::Duration::seconds(90);
+        let newer = Utc::now() - chrono::Duration::seconds(5);
+        let rows = vec![row("a", Some(newer)), row("b", Some(older))];
+        assert_eq!(pool.pick("org_1", "brave", &rows).unwrap().id, "b", "a call still gets one real shot instead of a guaranteed refusal");
+    }
+
+    #[test]
+    fn pools_are_isolated_per_org_and_provider() {
+        let pool = CredentialPool::default();
+        let rows_a = vec![row("x", None), row("y", None)];
+        assert_eq!(pool.pick("org_1", "brave", &rows_a).unwrap().id, "x");
+        // A different org/provider pair starts its own cursor at zero.
+        assert_eq!(pool.pick("org_2", "brave", &rows_a).unwrap().id, "x");
+        assert_eq!(pool.pick("org_1", "serp", &rows_a).unwrap().id, "x");
     }
 }

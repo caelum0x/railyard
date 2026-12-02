@@ -107,13 +107,26 @@ async fn exercise(s: &dyn Store) {
             created_at: now + Duration::seconds(i as i64),
             last_ok_at: None,
             last_error: None,
+            last_error_at: None,
         })
         .await
         .unwrap();
     }
     assert_eq!(s.find_credential("org_1", "brave").await.unwrap().unwrap().id, "cred_b", "newest wins");
+    // The pool, unlike find_credential, returns every row for the pair
+    // (oldest first) so a caller can load-balance or fail over across them
+    // instead of only ever using the single newest one.
+    let pool = s.find_credentials_pool("org_1", "brave").await.unwrap();
+    assert_eq!(pool.iter().map(|c| c.id.as_str()).collect::<Vec<_>>(), vec!["cred_a", "cred_b"], "pool is oldest-first");
+    assert!(pool.iter().all(|c| c.last_error_at.is_none()), "fresh credentials have no cooldown stamp");
     s.mark_credential("cred_b", false, Some("401".into())).await.unwrap();
     assert_eq!(s.get_credential("org_1", "cred_b").await.unwrap().unwrap().last_error.as_deref(), Some("401"));
+    assert!(s.get_credential("org_1", "cred_b").await.unwrap().unwrap().last_error_at.is_some(), "failure stamps a cooldown start");
+    let pool_after = s.find_credentials_pool("org_1", "brave").await.unwrap();
+    assert!(pool_after.iter().find(|c| c.id == "cred_b").unwrap().last_error_at.is_some());
+    assert!(pool_after.iter().find(|c| c.id == "cred_a").unwrap().last_error_at.is_none(), "only the marked row is affected");
+    s.mark_credential("cred_b", true, None).await.unwrap();
+    assert!(s.get_credential("org_1", "cred_b").await.unwrap().unwrap().last_error_at.is_none(), "a later success clears the cooldown stamp");
     assert!(s.delete_credential("org_1", "cred_b").await.unwrap());
     assert!(!s.delete_credential("org_1", "cred_b").await.unwrap());
     assert_eq!(s.list_credentials("org_1").await.unwrap().len(), 1);

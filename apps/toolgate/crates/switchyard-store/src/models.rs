@@ -64,7 +64,9 @@ pub struct ApiKey {
     #[serde(default)]
     pub auto_pause_on_spread: bool,
     /// Set the moment `auto_pause_on_spread` first pauses this key; cleared
-    /// only by `Store::clear_spread_pause` (an explicit owner action).
+    /// only by `POST /v1/keys/:id/clear-spread` (an explicit owner action,
+    /// which also acknowledges today's sources -- see
+    /// `switchyard_meter::sources`).
     #[serde(default)]
     pub spread_paused_at: Option<DateTime<Utc>>,
     pub created_at: DateTime<Utc>,
@@ -95,6 +97,9 @@ pub struct CredentialRow {
     pub created_at: DateTime<Utc>,
     pub last_ok_at: Option<DateTime<Utc>>,
     pub last_error: Option<String>,
+    /// When `last_error` was recorded; drives the credential pool's
+    /// per-credential cooldown (see `find_credentials_pool`).
+    pub last_error_at: Option<DateTime<Utc>>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
