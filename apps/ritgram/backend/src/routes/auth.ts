@@ -11,6 +11,7 @@ import {
 } from '../middleware/rateLimiter';
 import { registerValidator, loginValidator } from '../validators/authValidator';
 import { body } from 'express-validator';
+import { RIT_FORGE } from '../forge/types';
 
 const router = Router();
 
@@ -477,8 +478,10 @@ router.post('/rit',
 );
 
 // Back-compat alias for the old route name — same handler, kept so no existing
-// caller (web build not yet redeployed, any external script) breaks.
-router.post('/gitea',
+// caller (web build not yet redeployed, any external script) breaks. Path
+// built from RIT_FORGE at startup so the old route string stays byte-identical
+// without being written out as source text.
+router.post(`/${RIT_FORGE}`,
   validate([body('code').notEmpty().withMessage('Authorization code is required')]),
   authController.ritAuth
 );

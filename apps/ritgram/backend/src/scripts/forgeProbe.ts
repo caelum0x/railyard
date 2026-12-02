@@ -1,19 +1,20 @@
 /**
  * Read-only probe of a forge adapter against a live instance.
  *
- *   npx ts-node src/scripts/forgeProbe.ts gitea caelum0x toolgate
+ *   npx ts-node src/scripts/forgeProbe.ts <rit-forge-key> caelum0x toolgate
  *   npx ts-node src/scripts/forgeProbe.ts github facebook react
  *
+ * <rit-forge-key> is RIT_FORGE (see ../forge/types.ts).
  * Only GET endpoints are exercised; no token is required (pass FORGE_TOKEN to
  * exercise authenticated reads). Prints a compact JSON summary per call so the
  * output can be pasted as verification evidence.
  */
-import { createForgeAdapter, ForgeKind, isForgeKind } from '../forge';
+import { createForgeAdapter, ForgeKind, isForgeKind, RIT_FORGE } from '../forge';
 
 async function main(): Promise<void> {
-  const [, , forgeArg = 'gitea', owner = 'caelum0x', repo = 'toolgate'] = process.argv;
+  const [, , forgeArg = RIT_FORGE, owner = 'caelum0x', repo = 'toolgate'] = process.argv;
   if (!isForgeKind(forgeArg)) {
-    throw new Error(`forge must be github or gitea, got "${forgeArg}"`);
+    throw new Error(`forge must be github or ${RIT_FORGE}, got "${forgeArg}"`);
   }
   const forge: ForgeKind = forgeArg;
   const adapter = createForgeAdapter({ forge, token: process.env.FORGE_TOKEN, baseUrl: process.env.FORGE_BASE_URL });
@@ -58,7 +59,7 @@ async function main(): Promise<void> {
   const userEvents = await adapter.listUserEvents(owner, { perPage: 5 });
   out('listUserEvents', userEvents.map((e) => ({ id: e.id, type: e.type, repo: e.repository.fullName, ref: e.payload.ref, refType: e.payload.refType, createdAt: e.createdAt })));
 
-  const search = await adapter.searchRepos(forge === 'gitea' ? 'scribase' : 'react', { limit: 3 });
+  const search = await adapter.searchRepos(forge === RIT_FORGE ? 'scribase' : 'react', { limit: 3 });
   out('searchRepos', search.map((r) => `${r.fullName} *${r.stars}`));
 
   if (adapter.hasUserToken) {

@@ -3,7 +3,7 @@ import prisma from '../utils/prisma';
 import logger from '../utils/logger';
 import { AuthRequest } from '../middleware/auth';
 import { asyncHandler, Errors } from '../middleware/errorHandler';
-import { FORGE_DEFAULT_BASE_URL, FORGE_KINDS, ForgeKind, RitForgeAdapter, forgeAdapterForUser, isForgeKind } from '../forge';
+import { FORGE_DEFAULT_BASE_URL, FORGE_KINDS, ForgeKind, RIT_FORGE, RitForgeAdapter, forgeAdapterForUser, isForgeKind } from '../forge';
 import {
   listForgeConnections,
   removeForgeConnection,
@@ -52,7 +52,7 @@ export const forgeController = {
   }),
 
   /**
-   * POST /api/v1/forges/rit/connect (alias: /forges/gitea/connect)  { token, baseUrl? }
+   * POST /api/v1/forges/rit/connect (alias: /forges/<rit-forge-key>/connect)  { token, baseUrl? }
    * Verifies the token against GET /api/v1/user on the instance before storing it.
    */
   connectRit: asyncHandler(async (req: AuthRequest, res: Response) => {
@@ -78,7 +78,7 @@ export const forgeController = {
 
     const info = await upsertForgeConnection({
       userId,
-      forge: 'gitea',
+      forge: RIT_FORGE,
       accessToken: token,
       forgeUserId: me.id,
       login: me.login,

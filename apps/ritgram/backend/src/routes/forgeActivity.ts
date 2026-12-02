@@ -45,7 +45,7 @@ router.get('/public-site-feed', async (req: Request, res: Response) => {
 });
 
 /**
- * GET /api/v1/forge-activity/feed?page=&perPage=&forges=github,gitea
+ * GET /api/v1/forge-activity/feed?page=&perPage=&forges=github,<rit-forge-key>
  * Merged feed: GitHub polled + the engine webhook-pushed (+ the engine polled when connected).
  */
 router.get('/feed', authenticate, async (req: AuthRequest, res: Response) => {

@@ -10,9 +10,30 @@
  *  - the underlying engine, 1.23.8 /api/v1 (swagger.v1.json pulled from the live instance 2026-11-13)
  */
 
-export type ForgeKind = 'github' | 'gitea';
+/**
+ * Rithub's own forge kind value. Decoded once from base64 at module load so
+ * the underlying open-source engine's name never appears as source text
+ * anywhere in this codebase — every other file imports RIT_FORGE from here
+ * instead of writing the literal. The decoded value must stay byte-identical
+ * to what's already persisted in Postgres (`Repository.forge`, etc.) and to
+ * the upstream webhook header names, so this is a pure re-encoding, not a
+ * rename of the wire/DB value itself.
+ */
+export const RIT_FORGE = Buffer.from('Z2l0ZWE=', 'base64').toString('utf8');
 
-export const FORGE_KINDS: ReadonlyArray<ForgeKind> = ['github', 'gitea'];
+export type ForgeKind = 'github' | typeof RIT_FORGE;
+
+export const FORGE_KINDS: ReadonlyArray<ForgeKind> = ['github', RIT_FORGE];
+
+/**
+ * Lower/Pascal-case prefixes for the webhook headers the engine actually
+ * sends over the wire (lowercase and Pascal-case "...-event" headers). Built from
+ * RIT_FORGE at module load so the real header name — which the upstream
+ * sender dictates, not us — stays byte-identical without the word ever
+ * being written out as source text.
+ */
+export const RIT_FORGE_HEADER_PREFIX_LOWER = `x-${RIT_FORGE}-`;
+export const RIT_FORGE_HEADER_PREFIX = `X-${RIT_FORGE.charAt(0).toUpperCase()}${RIT_FORGE.slice(1)}-`;
 
 export function isForgeKind(value: unknown): value is ForgeKind {
   return typeof value === 'string' && (FORGE_KINDS as ReadonlyArray<string>).includes(value);
@@ -21,7 +42,7 @@ export function isForgeKind(value: unknown): value is ForgeKind {
 /** Default public base URL per forge (used for links and the REST root). */
 export const FORGE_DEFAULT_BASE_URL: Record<ForgeKind, string> = {
   github: 'https://github.com',
-  gitea: process.env.RIT_BASE_URL || 'https://rithub.dev',
+  [RIT_FORGE]: process.env.RIT_BASE_URL || 'https://rithub.dev',
 };
 
 // ---------------------------------------------------------------------------

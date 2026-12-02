@@ -19,7 +19,7 @@
  */
 import { PrismaClient } from '@prisma/client';
 import { createForgeAdapter } from '../forge';
-import { isForgeNotFound } from '../forge/types';
+import { isForgeNotFound, RIT_FORGE } from '../forge/types';
 
 const prisma = new PrismaClient();
 
@@ -35,10 +35,10 @@ async function main(): Promise<void> {
   if (!token) {
     throw new Error('RIT_FORGE_TOKEN/FORGE_TOKEN is required to audit live visibility.');
   }
-  const adapter = createForgeAdapter({ forge: 'gitea', token });
+  const adapter = createForgeAdapter({ forge: RIT_FORGE, token });
 
   const rows = await prisma.repository.findMany({
-    where: { forge: 'gitea' },
+    where: { forge: RIT_FORGE },
     select: { id: true, owner: true, name: true, fullName: true, isPrivate: true, status: true },
   });
 

@@ -27,6 +27,7 @@ import { useAuthStore } from '@/store/authStore'
 import { userService } from '@/services/userService'
 import { githubService } from '@/services/githubService'
 import { forgeService, ForgeConnection } from '@/services/forgeService'
+import { RIT_FORGE } from '@/lib/forge'
 import { useToast } from '@/components/ui/toast'
 import { getErrorMessage } from '@/utils/error'
 import { RITHUB_ENGINE_URL as RITHUB_DEFAULT_BASE_URL } from '@/lib/site-config'
@@ -203,7 +204,7 @@ export default function AccountProfileEditPage() {
       .list()
       .then(({ connections }) => {
         if (cancelled) return
-        setRitConnection(connections.find((c) => c.forge === 'gitea') ?? null)
+        setRitConnection(connections.find((c) => c.forge === RIT_FORGE) ?? null)
       })
       .catch(() => {
         // Non-fatal — the connection card just shows the "not connected" state.
@@ -419,7 +420,7 @@ export default function AccountProfileEditPage() {
   const handleDisconnectRit = useCallback(async () => {
     setRitDisconnecting(true)
     try {
-      await forgeService.disconnect('gitea')
+      await forgeService.disconnect(RIT_FORGE)
       setRitConnection(null)
       showToast('Rithub disconnected', 'success')
     } catch (err) {

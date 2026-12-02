@@ -13,6 +13,7 @@ import {
   getTrendingQueries as getTrendingQueriesFromStore,
 } from '../services/searchTrackingService';
 import { sanitizePostLocations } from '../utils/postSerializer';
+import { RIT_FORGE } from '../forge/types';
 
 const UNIFIED_SUGGEST_TYPES: ReadonlyArray<SuggestType> = [
   'user',
@@ -405,9 +406,9 @@ export const searchRepositories = asyncHandler(async (req: AuthRequest, res: Res
     where.topics = { has: (topic as string).toLowerCase() };
   }
 
-  // Optional forge filter (e.g. ?forge=gitea) — unfiltered by default so
-  // GitHub- and Rithub-origin repos both show up in search.
-  if (forge === 'github' || forge === 'gitea') {
+  // Optional forge filter (e.g. ?forge=<rit-forge-key>) — unfiltered by default
+  // so GitHub- and Rithub-origin repos both show up in search.
+  if (forge === 'github' || forge === RIT_FORGE) {
     where.forge = forge;
   }
 

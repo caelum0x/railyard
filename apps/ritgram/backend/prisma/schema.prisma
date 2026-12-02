@@ -231,9 +231,10 @@ model Repository {
   owner    String // forge owner (GitHub org/user or the engine user/org)
   name     String // repo name on the forge
   fullName String // "owner/name" — unique per forge (see @@unique below), not globally
-  // Which forge this repo lives on: "github" | "gitea". Existing rows default
-  // to github. A GitHub `owner/name` and a the engine `owner/name` can coexist
-  // (plan §5.4): uniqueness is scoped by forge, not global.
+  // Which forge this repo lives on: "github" | RIT_FORGE (see backend
+  // src/forge/types.ts). Existing rows default to github. A GitHub `owner/name`
+  // and a Rithub-forge `owner/name` can coexist (plan §5.4): uniqueness is
+  // scoped by forge, not global.
   forge       String  @default("github")
   forgeRepoId String? // numeric repo id on the forge, as string
 
@@ -955,9 +956,9 @@ enum GitHubEventType {
 model GitHubWebhook {
   id           String            @id @default(cuid())
   repositoryId String            @unique
-  forge        String            @default("github") // github | gitea — which forge delivers to us
+  forge        String            @default("github") // github | RIT_FORGE — which forge delivers to us
   webhookId    Int?              // hook ID on the forge
-  secret       String            // HMAC-SHA256 secret (GitHub: X-Hub-Signature-256, the engine: X-Gitea-Signature)
+  secret       String            // HMAC-SHA256 secret (GitHub: X-Hub-Signature-256, the engine: its own RIT_FORGE_HEADER_PREFIX + Signature)
   events       GitHubEventType[]
   active       Boolean           @default(true)
   createdAt    DateTime          @default(now())
@@ -973,7 +974,7 @@ model RepositoryActivity {
   repositoryId String
   forge        String          @default("github") // which forge pushed this event
   eventType    GitHubEventType
-  eventId      String          @unique // forge delivery ID (for idempotency); the engine ids are prefixed "gitea:"
+  eventId      String          @unique // forge delivery ID (for idempotency); the engine's ids are prefixed with RIT_FORGE + ":"
   action       String?         // opened, closed, merged, etc.
 
   // Actor info (from GitHub)
@@ -1012,7 +1013,7 @@ model RepositoryActivity {
 model ForgeConnection {
   id           String    @id @default(cuid())
   userId       String
-  forge        String // "github" | "gitea"
+  forge        String // "github" | RIT_FORGE
   forgeUserId  String? // user id on the forge, as string
   login        String? // username on the forge
   accessToken  String

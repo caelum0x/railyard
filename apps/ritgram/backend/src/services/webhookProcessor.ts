@@ -111,7 +111,7 @@ interface ResolvedRepo {
 /**
  * Look up the Ritgram user behind a forge login.
  * GitHub: User.githubUsername (legacy) or a github ForgeConnection.
- * Rithub: the user's gitea ForgeConnection login.
+ * Rithub: the user's Rithub-forge ForgeConnection login (RIT_FORGE).
  * Returns null if no connected user is found or if they have no Account record.
  */
 async function resolveUserByForgeLogin(

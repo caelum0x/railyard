@@ -5,14 +5,14 @@ import { repoTextExportService } from '../services/repoTextExportService';
 import prisma from '../utils/prisma';
 import { encryptApiKey, decryptApiKey } from '../services/changeStoryService';
 import { asyncHandler, Errors, ApiError } from '../middleware/errorHandler';
-import { ForgeKind, isForgeKind } from '../forge';
+import { ForgeKind, isForgeKind, RIT_FORGE } from '../forge';
 import { getForgeLogin } from '../services/forgeConnectionService';
 import { sanitizePostLocations } from '../utils/postSerializer';
 import { isRepoPubliclyVisible, VisibilityCheckableRepo } from '../services/repoVisibilityGuard';
 
 /** Resolve the `?forge=` query param to a known ForgeKind, defaulting to 'github'. */
 function resolveForge(req: AuthRequest): ForgeKind {
-  return req.query.forge === 'gitea' ? 'gitea' : 'github';
+  return req.query.forge === RIT_FORGE ? RIT_FORGE : 'github';
 }
 
 /**
@@ -80,7 +80,7 @@ export const repositoryController = {
     res.json({ repositories: results });
   }),
 
-  // GET /api/repositories/:owner/:name?forge=gitea
+  // GET /api/repositories/:owner/:name?forge=<rit-forge-key>
   get: asyncHandler(async (req: AuthRequest, res: Response) => {
     const { owner, name } = req.params;
     const forge = resolveForge(req);

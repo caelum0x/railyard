@@ -82,7 +82,7 @@ export interface TrendingRepositoryResult {
     stars: number;
     forks: number;
     description: string | null;
-    /** Which forge this repo actually lives on — 'github' | 'gitea'. */
+    /** Which forge this repo actually lives on — 'github' | RIT_FORGE (see forge/types.ts). */
     forge: string;
     htmlUrl: string;
   };
@@ -309,7 +309,7 @@ export async function getTrendingRepositories(
   // must include the forge or they'd wrongly merge into one trending entry.
   const resultMap = new Map<string, TrendingRepositoryResult>();
 
-  // Process Ritgram-local repos (any forge — github or gitea)
+  // Process Ritgram-local repos (any forge — github or RIT_FORGE)
   if (gitgramRepos.status === 'fulfilled') {
     for (const repo of gitgramRepos.value) {
       const key = `${repo.forge}:${repo.fullName.toLowerCase()}`;

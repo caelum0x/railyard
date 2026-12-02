@@ -99,9 +99,9 @@ export interface ForgeWebhookEvent {
   forge: ForgeKind;
   /** Canonical event name. */
   event: ForgeWebhookEventName;
-  /** Event name exactly as the forge sent it (X-GitHub-Event / X-Gitea-Event). */
+  /** Event name exactly as the forge sent it (GitHub's X-GitHub-Event, or Rithub's own forge header — see RIT_FORGE_HEADER_PREFIX). */
   rawEvent: string;
-  /** the engine's finer-grained X-Gitea-Event-Type when present (e.g. pull_request_sync). */
+  /** Rithub's forge's finer-grained "...-Event-Type" header when present (e.g. pull_request_sync). */
   rawEventType: string | undefined;
   /** Delivery UUID from the forge, globally unique per forge. */
   deliveryId: string;

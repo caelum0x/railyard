@@ -46,7 +46,7 @@
  */
 import { prisma } from '../utils/prisma';
 import { createForgeAdapter, ForgeAdapter, ForgeRepo } from '../forge';
-import { isForgeNotFound } from '../forge/types';
+import { isForgeNotFound, RIT_FORGE } from '../forge/types';
 import logger from '../utils/logger';
 
 export interface RitSyncResult {
@@ -75,7 +75,7 @@ function requireAuthenticatedAdapter(): ForgeAdapter {
         'read:repository for the synced owner account.'
     );
   }
-  return createForgeAdapter({ forge: 'gitea', token });
+  return createForgeAdapter({ forge: RIT_FORGE, token });
 }
 
 /**
@@ -96,7 +96,7 @@ export async function syncRitRepos(owner = 'caelum0x'): Promise<RitSyncResult> {
   for (const repo of repos) {
     try {
       const existing = await prisma.repository.findUnique({
-        where: { forge_owner_name: { forge: 'gitea', owner: repo.owner, name: repo.name } },
+        where: { forge_owner_name: { forge: RIT_FORGE, owner: repo.owner, name: repo.name } },
       });
 
       await upsertFromForgeRepo(repo);
@@ -139,11 +139,11 @@ async function listAllUserRepos(adapter: ForgeAdapter, owner: string): Promise<F
 /** Upsert one live forge repo into Postgres with its real current data. */
 async function upsertFromForgeRepo(repo: ForgeRepo): Promise<void> {
   await prisma.repository.upsert({
-    where: { forge_owner_name: { forge: 'gitea', owner: repo.owner, name: repo.name } },
+    where: { forge_owner_name: { forge: RIT_FORGE, owner: repo.owner, name: repo.name } },
     create: {
       owner: repo.owner,
       name: repo.name,
-      forge: 'gitea',
+      forge: RIT_FORGE,
       forgeRepoId: repo.id,
       fullName: repo.fullName,
       description: repo.description,
@@ -190,7 +190,7 @@ async function reconcileMissingRepos(
   seenNames: Set<string>
 ): Promise<{ removed: number; reconciled: number }> {
   const existingRows = await prisma.repository.findMany({
-    where: { forge: 'gitea', owner: { equals: owner, mode: 'insensitive' }, status: { not: 'removed' } },
+    where: { forge: RIT_FORGE, owner: { equals: owner, mode: 'insensitive' }, status: { not: 'removed' } },
     select: { id: true, name: true },
   });
 

@@ -11,6 +11,7 @@ import {
   ForgePullRequest,
   ForgeRelease,
   GitHubForgeAdapter,
+  RIT_FORGE,
   createForgeAdapter,
 } from '../forge';
 import { getForgeCredential } from './forgeConnectionService';
@@ -43,7 +44,7 @@ interface DetailedRepoActivity {
   releases: ForgeRelease[];
 }
 
-const FORGE_LABEL: Record<ForgeKind, string> = { github: 'GitHub', gitea: 'Rithub' };
+const FORGE_LABEL: Record<ForgeKind, string> = { github: 'GitHub', [RIT_FORGE]: 'Rithub' };
 
 /**
  * Polled activity feed over a ForgeAdapter.

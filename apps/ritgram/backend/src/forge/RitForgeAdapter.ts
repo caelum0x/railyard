@@ -15,6 +15,7 @@ import {
   ForgeUser,
   ForgeWebhookRegistration,
   isForgeNotFound,
+  RIT_FORGE,
 } from './types';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -51,7 +52,7 @@ export interface RitMigrateResult {
  * snapshot so callers that display quota keep working.
  */
 export class RitForgeAdapter implements ForgeAdapter {
-  readonly forge = 'gitea' as const;
+  readonly forge = RIT_FORGE;
   readonly baseUrl: string;
   readonly hasUserToken: boolean;
 
@@ -60,7 +61,7 @@ export class RitForgeAdapter implements ForgeAdapter {
   private authenticatedLogin: string | null = null;
 
   constructor(token?: string, baseUrl?: string) {
-    this.baseUrl = (baseUrl || FORGE_DEFAULT_BASE_URL.gitea).replace(/\/+$/, '');
+    this.baseUrl = (baseUrl || FORGE_DEFAULT_BASE_URL[RIT_FORGE]).replace(/\/+$/, '');
     this.apiRoot = `${this.baseUrl}/api/v1`;
     this.token = token || undefined;
     this.hasUserToken = Boolean(this.token);
@@ -384,7 +385,7 @@ export class RitForgeAdapter implements ForgeAdapter {
 
   /**
    * POST /repos/{owner}/{repo}/hooks — body is CreateHookOption:
-   * { type: "gitea", active, events, config: { url, content_type, secret } }.
+   * { type: RIT_FORGE, active, events, config: { url, content_type, secret } }.
    * `type` and `config` are required (swagger). Returns Hook { id, ... }.
    */
   async createWebhook(
@@ -396,7 +397,7 @@ export class RitForgeAdapter implements ForgeAdapter {
   ): Promise<ForgeWebhookRegistration> {
     this.assertUserToken();
     const data = await this.send<RitJson>('POST', `/repos/${enc(owner)}/${enc(repo)}/hooks`, {
-      type: 'gitea',
+      type: RIT_FORGE,
       active: true,
       events: events.map(toEngineHookEvent).filter((e, i, arr) => e && arr.indexOf(e) === i) as string[],
       config: { url: targetUrl, content_type: 'json', secret },
@@ -469,7 +470,7 @@ export class RitForgeAdapter implements ForgeAdapter {
       } catch {
         // non-JSON error body; keep default message
       }
-      throw new ForgeHttpError('gitea', response.status, message);
+      throw new ForgeHttpError(RIT_FORGE, response.status, message);
     }
     if (response.status === 204) return undefined as T;
     const text = await response.text();
@@ -478,7 +479,7 @@ export class RitForgeAdapter implements ForgeAdapter {
 
   private mapUser(u: RitJson): ForgeUser {
     return {
-      forge: 'gitea',
+      forge: RIT_FORGE,
       id: String(u.id),
       login: u.login,
       name: u.full_name || null,
@@ -494,7 +495,7 @@ export class RitForgeAdapter implements ForgeAdapter {
 
   private mapRepo(r: RitJson): ForgeRepo {
     return {
-      forge: 'gitea',
+      forge: RIT_FORGE,
       id: String(r.id),
       owner: r.owner?.login || (typeof r.full_name === 'string' ? r.full_name.split('/')[0] : ''),
       name: r.name,
@@ -534,7 +535,7 @@ export class RitForgeAdapter implements ForgeAdapter {
     const repoUrl: string = repo.html_url ?? `${this.baseUrl}/${fullName}`;
     const base = {
       id: String(row.id),
-      forge: 'gitea' as const,
+      forge: RIT_FORGE,
       actor: {
         login: row.act_user?.login ?? 'unknown',
         avatarUrl: row.act_user?.avatar_url ?? '',

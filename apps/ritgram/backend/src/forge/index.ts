@@ -1,6 +1,6 @@
 import { GitHubForgeAdapter } from './GitHubForgeAdapter';
 import { RitForgeAdapter } from './RitForgeAdapter';
-import { ForgeAdapter, ForgeAdapterOptions, ForgeKind } from './types';
+import { ForgeAdapter, ForgeAdapterOptions, ForgeKind, RIT_FORGE } from './types';
 import { getForgeCredential } from '../services/forgeConnectionService';
 
 export * from './types';
@@ -13,12 +13,10 @@ export function createForgeAdapter(options: ForgeAdapterOptions): ForgeAdapter {
   switch (options.forge) {
     case 'github':
       return new GitHubForgeAdapter(options.token);
-    case 'gitea':
+    case RIT_FORGE:
       return new RitForgeAdapter(options.token, options.baseUrl);
-    default: {
-      const never: never = options.forge;
-      throw new Error(`Unsupported forge: ${String(never)}`);
-    }
+    default:
+      throw new Error(`Unsupported forge: ${String(options.forge)}`);
   }
 }
 
@@ -39,5 +37,5 @@ export function publicForgeAdapter(forge: ForgeKind): ForgeAdapter {
 
 /** Resolve which forge a stored Repository row belongs to (defaults to github). */
 export function repoForge(repo: { forge?: string | null }): ForgeKind {
-  return repo.forge === 'gitea' ? 'gitea' : 'github';
+  return repo.forge === RIT_FORGE ? RIT_FORGE : 'github';
 }

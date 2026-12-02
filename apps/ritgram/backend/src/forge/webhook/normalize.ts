@@ -1,4 +1,4 @@
-import { ForgeKind } from '../types';
+import { ForgeKind, RIT_FORGE } from '../types';
 import {
   ForgeWebhookCommit,
   ForgeWebhookEvent,
@@ -19,7 +19,7 @@ type Json = Record<string, any>;
  *   push.head_commit         (same name on both)
  *   pull_request.merged      (both; the engine omits additions/deletions/changed_files)
  *   no `star` / `watch` events on the engine (stars come from polling)
- *   X-Gitea-Event for review events: pull_request_approved / _rejected / _comment
+ *   the engine's event header for review events: pull_request_approved / _rejected / _comment
  */
 export function normalizeWebhook(
   forge: ForgeKind,
@@ -148,7 +148,7 @@ export function canonicalEventName(forge: ForgeKind, rawEvent: string): ForgeWeb
     default:
       break;
   }
-  if (forge === 'gitea') {
+  if (forge === RIT_FORGE) {
     // the engine's HookEventType.Event() collapses review hooks to these names.
     if (
       rawEvent === 'pull_request_approved' ||
@@ -173,7 +173,7 @@ function normalizeRepository(forge: ForgeKind, repo: Json): ForgeWebhookReposito
     fullName,
     htmlUrl: repo.html_url ?? '',
     // GitHub: stargazers_count; the engine: stars_count
-    stars: numOrUndefined(forge === 'gitea' ? repo.stars_count ?? repo.stargazers_count : repo.stargazers_count ?? repo.stars_count),
+    stars: numOrUndefined(forge === RIT_FORGE ? repo.stars_count ?? repo.stargazers_count : repo.stargazers_count ?? repo.stars_count),
     forks: numOrUndefined(repo.forks_count),
     defaultBranch: repo.default_branch ?? repo.master_branch,
     isPrivate: Boolean(repo.private),

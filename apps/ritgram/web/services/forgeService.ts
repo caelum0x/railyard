@@ -1,11 +1,12 @@
 import api from './api'
+import { RIT_FORGE } from '../lib/forge'
 
 // ---------------------------------------------------------------------------
 // Types (mirror backend ForgeConnectionInfo — see
 // apps/ritgram/backend/src/services/forgeConnectionService.ts)
 // ---------------------------------------------------------------------------
 
-export type ForgeKind = 'github' | 'gitea'
+export type ForgeKind = 'github' | typeof RIT_FORGE
 
 export interface ForgeConnection {
   forge: ForgeKind

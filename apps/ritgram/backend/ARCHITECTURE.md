@@ -103,10 +103,11 @@ All git-host access goes through `src/forge/` (added 2026-11-13, Rithub plan §5
   (GitHub/Rithub payload -> one `ForgeWebhookEvent`, plus a GitHub-compat bridge for the legacy
   activity extractor / auto-post pipeline).
 
-Rithub webhook facts (from the underlying engine's `services/webhook/deliver.go`, release/v1.23, and
+Rithub webhook facts (from the underlying engine's `services/webhook/deliver.go`, release branch, and
 a captured real delivery — these are the wire header names the running engine itself sends; `detect.ts`
 must match them literally and cannot rename them):
-`X-Gitea-Event`, `X-Gitea-Delivery`, `X-Gitea-Event-Type`, `X-Gitea-Signature` = raw hex
+the engine's `X-...-Event`, `X-...-Delivery`, `X-...-Event-Type`, `X-...-Signature` headers (built from
+`RIT_FORGE_HEADER_PREFIX` in `forge/types.ts`) = raw hex
 HMAC-SHA256 (no `sha256=` prefix); Rithub also sends `X-GitHub-*`, `X-Gogs-*`, `X-Hub-Signature-256`
 compat headers, so the Rithub case must be detected first. Bodies are pretty-printed JSON, so the signature
 only verifies over the raw request bytes — `/api/v1/{github,forge}/webhooks/incoming` are mounted

@@ -224,7 +224,7 @@ export function initializeJobs() {
     });
 
     // =============================================
-    // RITHUB (GITEA) SYNC
+    // RITHUB (our own forge) SYNC
     // =============================================
 
     // Re-sync our own Rithub (rithub.dev) repos every 10 minutes — stars,

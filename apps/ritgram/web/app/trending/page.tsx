@@ -26,7 +26,7 @@ interface TrendingRepo {
   trendingRank?: number
   trendingScore?: number
   isFollowing?: boolean
-  /** Which forge this repo lives on — 'github' (default) or 'gitea' (Rithub; the literal value stays 'gitea' — see ritgram backend ARCHITECTURE.md). */
+  /** Which forge this repo lives on — 'github' (default) or RIT_FORGE (Rithub; see lib/forge.ts and backend ARCHITECTURE.md). */
   forge?: string
 }
 

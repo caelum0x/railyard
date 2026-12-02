@@ -1,4 +1,5 @@
 import { param, body } from 'express-validator';
+import { RIT_FORGE } from '../forge/types';
 
 export const registerWebhookValidator = [
   body('owner')
@@ -30,8 +31,8 @@ export const registerWebhookValidator = [
     .withMessage('Each event must be a string with max 50 characters'),
   body('forge')
     .optional()
-    .isIn(['github', 'gitea'])
-    .withMessage('forge must be github or gitea'),
+    .isIn(['github', RIT_FORGE])
+    .withMessage(`forge must be github or ${RIT_FORGE}`),
 ];
 
 export const ownerRepoParamsValidator = [

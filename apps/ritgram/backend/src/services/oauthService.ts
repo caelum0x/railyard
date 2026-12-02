@@ -2,6 +2,7 @@ import axios from 'axios';
 import prisma from '../utils/prisma';
 import logger from '../utils/logger';
 import { upsertForgeConnection } from './forgeConnectionService';
+import { RIT_FORGE } from '../forge/types';
 import jwt from 'jsonwebtoken';
 import { config } from '../config/env';
 
@@ -414,13 +415,13 @@ export const authenticateWithGoogle = async (code: string): Promise<AuthResult> 
 // ---------------------------------------------------------------------------
 // Rithub OAuth2 — "Sign in with Rithub" (added 2026-11-17)
 //
-// the engine has no dedicated `User.ritId` column (unlike GitHub/Google), so
+// The engine has no dedicated `User.ritId` column (unlike GitHub/Google), so
 // identity is resolved through the existing per-forge `ForgeConnection` table
-// (forge: 'gitea', forgeUserId), the same table the PAT-based "connect the engine"
-// flow already writes to (see forgeController.connectthe engine). An OAuth2 sign-in
+// (forge: RIT_FORGE, forgeUserId), the same table the PAT-based "connect Rithub"
+// flow already writes to (see forgeController.connectRit). An OAuth2 sign-in
 // and a PAT connect therefore converge on the same user once either exists.
 //
-// the engine's own REST API (`/api/v1/user`) requires `Authorization: Bearer
+// The engine's own REST API (`/api/v1/user`) requires `Authorization: Bearer
 // <token>` for OAuth2 access tokens (PATs use `Authorization: token <token>`,
 // which is what RitForgeAdapter sends elsewhere — not reused here on purpose).
 // ---------------------------------------------------------------------------
@@ -483,7 +484,7 @@ export const authenticateWithRit = async (code: string): Promise<AuthResult> => 
 
   // 1) Existing Rithub-linked user?
   let user = await prisma.user.findFirst({
-    where: { forgeConnections: { some: { forge: 'gitea', forgeUserId: ritUserId } } },
+    where: { forgeConnections: { some: { forge: RIT_FORGE, forgeUserId: ritUserId } } },
   });
 
   let isNewUser = false;
@@ -520,7 +521,7 @@ export const authenticateWithRit = async (code: string): Promise<AuthResult> => 
 
   await upsertForgeConnection({
     userId: user.id,
-    forge: 'gitea',
+    forge: RIT_FORGE,
     accessToken: ritAccessToken,
     forgeUserId: ritUserId,
     login: ritUser.login,

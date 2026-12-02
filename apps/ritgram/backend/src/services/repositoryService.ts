@@ -2,7 +2,7 @@ import { Octokit } from '@octokit/rest';
 import { Prisma } from '@prisma/client';
 import prisma from '../utils/prisma';
 import { Errors } from '../middleware/errorHandler';
-import { publicForgeAdapter, ForgeKind } from '../forge';
+import { publicForgeAdapter, ForgeKind, RIT_FORGE } from '../forge';
 
 const octokit = new Octokit({
   auth: process.env.GITHUB_TOKEN, // Optional: for higher rate limits
@@ -12,14 +12,14 @@ export const repositoryService = {
   // Fetch and cache repository data from GitHub or the engine
   async fetchRepository(owner: string, name: string, forge: ForgeKind = 'github') {
     try {
-      if (forge === 'gitea') {
-        const repo = await publicForgeAdapter('gitea').getRepo(owner, name);
+      if (forge === RIT_FORGE) {
+        const repo = await publicForgeAdapter(RIT_FORGE).getRepo(owner, name);
         return prisma.repository.upsert({
-          where: { forge_owner_name: { forge: 'gitea', owner, name } },
+          where: { forge_owner_name: { forge: RIT_FORGE, owner, name } },
           create: {
             owner,
             name,
-            forge: 'gitea',
+            forge: RIT_FORGE,
             forgeRepoId: repo.id,
             fullName: repo.fullName,
             description: repo.description,
@@ -133,7 +133,7 @@ export const repositoryService = {
         take: limit,
       }),
       octokit.search.repos({ q: query, per_page: limit, sort: 'stars' }),
-      publicForgeAdapter('gitea').searchRepos(query, { limit }),
+      publicForgeAdapter(RIT_FORGE).searchRepos(query, { limit }),
     ]);
 
     const dbRepos =
@@ -171,7 +171,7 @@ export const repositoryService = {
     const ritRepos =
       ritResult.status === 'fulfilled'
         ? ritResult.value
-            .filter((repo) => !seen.has(`gitea:${repo.fullName.toLowerCase()}`))
+            .filter((repo) => !seen.has(`${RIT_FORGE}:${repo.fullName.toLowerCase()}`))
             .map((repo) => ({
               owner: repo.owner,
               name: repo.name,
@@ -180,7 +180,7 @@ export const repositoryService = {
               stars: repo.stars,
               language: repo.language,
               htmlUrl: repo.htmlUrl,
-              forge: 'gitea' as const,
+              forge: RIT_FORGE,
             }))
         : [];
 

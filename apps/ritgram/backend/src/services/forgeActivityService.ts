@@ -6,6 +6,7 @@ import {
   ForgeActivityItem,
   ForgeActivityType,
   ForgeKind,
+  RIT_FORGE,
   forgeAdapterForUser,
   publicForgeAdapter,
 } from '../forge';
@@ -15,7 +16,7 @@ import { GitHubEventType } from '@prisma/client';
  * Forge-agnostic activity feed.
  *
  *   GitHub  → polled through the user's GitHub credential (Events API)
- *   the engine   → pushed by webhooks into RepositoryActivity (forge = 'gitea'),
+ *   the engine   → pushed by webhooks into RepositoryActivity (forge = RIT_FORGE),
  *             plus polled through /activities/feeds when the user connected Rithub
  *
  * Everything is merged into ForgeActivityItem[] sorted newest-first, de-duplicated
@@ -82,7 +83,7 @@ interface ActivityRow {
 
 /** Map a webhook-pushed RepositoryActivity row to the shared feed item shape. */
 export function activityRowToFeedItem(row: ActivityRow): ForgeActivityItem {
-  const forge: ForgeKind = row.forge === 'gitea' ? 'gitea' : 'github';
+  const forge: ForgeKind = row.forge === RIT_FORGE ? RIT_FORGE : 'github';
   const meta = (row.metadata && typeof row.metadata === 'object' ? row.metadata : {}) as Record<string, unknown>;
   const commits = Array.isArray(meta.commits)
     ? (meta.commits as Array<Record<string, unknown>>).map((c) => ({
@@ -376,11 +377,11 @@ function activityToSiteItem(item: ForgeActivityItem): PublicSiteActivityItem {
  */
 export async function getPublicSiteActivity(limit = 20): Promise<PublicSiteActivityFeed> {
   const boundedLimit = Math.min(50, Math.max(1, Math.floor(limit)));
-  const cacheKey = `forge-feed:gitea:public-site-feed:${boundedLimit}`;
+  const cacheKey = `forge-feed:${RIT_FORGE}:public-site-feed:${boundedLimit}`;
   const cached = (await cache.get(cacheKey)) as PublicSiteActivityFeed | null;
   if (cached) return cached;
 
-  const adapter = publicForgeAdapter('gitea');
+  const adapter = publicForgeAdapter(RIT_FORGE);
   const recentRepos = await adapter
     .searchRepos('', { sort: 'updated', limit: SITE_FEED_DISCOVERY_LIMIT })
     .catch(() => []);
@@ -389,7 +390,7 @@ export async function getPublicSiteActivity(limit = 20): Promise<PublicSiteActiv
   const newRepoItems: PublicSiteActivityItem[] = recentRepos
     .filter((r) => r.createdAt && now - new Date(r.createdAt).getTime() < SITE_FEED_NEW_REPO_WINDOW_MS)
     .map((r) => ({
-      id: `new-repo:gitea:${r.fullName}`,
+      id: `new-repo:${RIT_FORGE}:${r.fullName}`,
       kind: 'new_repo' as const,
       label: `New repo: ${r.fullName}`,
       repository: { fullName: r.fullName, url: r.htmlUrl, description: r.description, stars: r.stars, language: r.language },

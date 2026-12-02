@@ -20,6 +20,7 @@ import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { useAuthStore } from '@/store/authStore'
 import { forgeService } from '@/services/forgeService'
+import { RIT_FORGE } from '@/lib/forge'
 import {
   githubImportService,
   GithubImportEvent,
@@ -55,7 +56,7 @@ export default function ImportFromGitHubPage() {
     if (!isAuthenticated) return
     try {
       const { available } = await forgeService.list()
-      setRitConnected(available.some((f) => f.forge === 'gitea' && f.connected))
+      setRitConnected(available.some((f) => f.forge === RIT_FORGE && f.connected))
     } catch {
       setRitConnected(null)
     }

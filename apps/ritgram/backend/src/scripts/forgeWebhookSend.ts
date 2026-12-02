@@ -1,9 +1,10 @@
 /**
  * Send a signed forge webhook delivery exactly the way the forge would.
  *
- *   npx ts-node src/scripts/forgeWebhookSend.ts gitea push http://localhost:4000/api/v1/forge/webhooks/incoming <secret> [payload.json]
+ *   npx ts-node src/scripts/forgeWebhookSend.ts <rit-forge-key> push http://localhost:4000/api/v1/forge/webhooks/incoming <secret> [payload.json]
  *   npx ts-node src/scripts/forgeWebhookSend.ts github push http://localhost:4000/api/v1/github/webhooks/incoming <secret> [payload.json]
  *
+ * <rit-forge-key> is RIT_FORGE (see ../forge/types.ts) — run with no args to see it in the usage error.
  * Without a payload file a realistic sample push payload is used. the engine bodies
  * are pretty-printed (json.MarshalIndent, 2 spaces) like real deliveries so the
  * raw-body HMAC path is exercised; GitHub bodies are compact.
@@ -12,12 +13,12 @@
 import { readFileSync } from 'fs';
 import { randomUUID } from 'crypto';
 import { buildSignedHeaders } from '../forge/webhook/detect';
-import { ForgeKind, isForgeKind } from '../forge/types';
+import { ForgeKind, isForgeKind, RIT_FORGE, RIT_FORGE_HEADER_PREFIX } from '../forge/types';
 
 function samplePush(forge: ForgeKind): Record<string, unknown> {
   const sha = 'a1b2c3d4e5f60718293a4b5c6d7e8f9012345678';
   const before = '0000000000000000000000000000000000000001';
-  if (forge === 'gitea') {
+  if (forge === RIT_FORGE) {
     const repoUrl = 'https://git.ereboslab.com/caelum0x/toolgate';
     return {
       ref: 'refs/heads/main',
@@ -108,12 +109,12 @@ async function main(): Promise<void> {
   const tamper = process.argv.includes('--tamper');
   const [forgeArg, event = 'push', url, secret, payloadPath] = args;
   if (!isForgeKind(forgeArg) || !url || !secret) {
-    throw new Error('usage: forgeWebhookSend.ts <github|gitea> <event> <url> <secret> [payload.json] [--tamper]');
+    throw new Error(`usage: forgeWebhookSend.ts <github|${RIT_FORGE}> <event> <url> <secret> [payload.json] [--tamper]`);
   }
   const forge: ForgeKind = forgeArg;
   const payload = payloadPath ? (JSON.parse(readFileSync(payloadPath, 'utf8')) as Record<string, unknown>) : samplePush(forge);
   // the engine: json.MarshalIndent(p, "", "  ") ; GitHub: compact JSON
-  const body = Buffer.from(forge === 'gitea' ? JSON.stringify(payload, null, 2) : JSON.stringify(payload), 'utf8');
+  const body = Buffer.from(forge === RIT_FORGE ? JSON.stringify(payload, null, 2) : JSON.stringify(payload), 'utf8');
   const deliveryId = randomUUID();
   const headers = buildSignedHeaders(forge, event, deliveryId, body, tamper ? `${secret}-tampered` : secret);
 
@@ -126,9 +127,9 @@ async function main(): Promise<void> {
         event,
         deliveryId,
         sentHeaders: Object.keys(headers),
-        signatureHeader: forge === 'gitea' ? headers['X-Gitea-Signature'] : headers['X-Hub-Signature-256'],
+        signatureHeader: forge === RIT_FORGE ? headers[`${RIT_FORGE_HEADER_PREFIX}Signature`] : headers['X-Hub-Signature-256'],
         bodyBytes: body.length,
-        prettyPrinted: forge === 'gitea',
+        prettyPrinted: forge === RIT_FORGE,
         status: response.status,
         response: text.slice(0, 300),
       },

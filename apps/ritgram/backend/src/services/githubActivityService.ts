@@ -4,7 +4,7 @@ import logger from '../utils/logger';
 import { createNotification } from './notificationService';
 import { generateWebhookSecret } from '../middleware/forgeWebhookAuth';
 import { cache } from './redisService';
-import { ForgeKind, GitHubForgeAdapter, forgeAdapterForUser } from '../forge';
+import { ForgeKind, GitHubForgeAdapter, RIT_FORGE, forgeAdapterForUser } from '../forge';
 import { ForgeWebhookEvent } from '../forge/webhook/types';
 import { toGitHubCompatPayload } from '../forge/webhook/normalize';
 
@@ -370,7 +370,7 @@ async function notifyFollowers(
   }
 }
 
-const FORGE_LABEL: Record<ForgeKind, string> = { github: 'GitHub', gitea: 'Rithub' };
+const FORGE_LABEL: Record<ForgeKind, string> = { github: 'GitHub', [RIT_FORGE]: 'Rithub' };
 
 /** Public URL the forge should deliver to. GitHub keeps its historical path. */
 function incomingWebhookUrl(forge: ForgeKind): string {
@@ -478,7 +478,7 @@ export async function deactivateWebhook(
     throw new Error('No webhook configured for this repository');
   }
 
-  const forge: ForgeKind = repository.webhook.forge === 'gitea' ? 'gitea' : 'github';
+  const forge: ForgeKind = repository.webhook.forge === RIT_FORGE ? RIT_FORGE : 'github';
   const adapter = await forgeAdapterForUser(userId, forge);
 
   if (adapter && repository.webhook.webhookId) {

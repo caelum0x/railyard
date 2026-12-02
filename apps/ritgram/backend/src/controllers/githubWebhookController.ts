@@ -20,7 +20,7 @@ import {
   GitHubStarPayload,
 } from '../services/webhookProcessor';
 import { toGitHubCompatPayload } from '../forge/webhook/normalize';
-import { isForgeKind } from '../forge/types';
+import { isForgeKind, RIT_FORGE } from '../forge/types';
 import logger from '../utils/logger';
 import { asyncHandler, Errors } from '../middleware/errorHandler';
 import { isRepoPubliclyVisible } from '../services/repoVisibilityGuard';
@@ -97,7 +97,7 @@ export const registerWebhookHandler = asyncHandler(async (req: AuthRequest, res:
     throw Errors.badRequest('Owner and repo are required');
   }
   if (forge !== undefined && !isForgeKind(forge)) {
-    throw Errors.badRequest('forge must be github or gitea');
+    throw Errors.badRequest(`forge must be github or ${RIT_FORGE}`);
   }
 
   const result = await registerWebhook(userId, owner, repo, events, forge);
@@ -142,9 +142,9 @@ export const getWebhookStatusHandler = asyncHandler(async (req: AuthRequest, res
 export const getActivityTimeline = asyncHandler(async (req: AuthRequest, res: Response) => {
   const { owner, name } = req.params;
   const { page = '1', limit = '20', eventType } = req.query;
-  const forge = req.query.forge === 'gitea' ? 'gitea' : 'github';
+  const forge = req.query.forge === RIT_FORGE ? RIT_FORGE : 'github';
 
-  // Find repository (forge-aware — plan §5.4; pass ?forge=gitea for Rithub repos)
+  // Find repository (forge-aware — plan §5.4; pass ?forge=<rit-forge-key> for Rithub repos)
   const { prisma } = await import('../utils/prisma');
   const repository = await prisma.repository.findUnique({
     where: { forge_fullName: { forge, fullName: `${owner}/${name}` } }

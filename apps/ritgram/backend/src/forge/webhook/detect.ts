@@ -1,6 +1,11 @@
 import crypto from 'crypto';
 import { IncomingHttpHeaders } from 'http';
-import { ForgeKind } from '../types';
+import {
+  ForgeKind,
+  RIT_FORGE,
+  RIT_FORGE_HEADER_PREFIX,
+  RIT_FORGE_HEADER_PREFIX_LOWER as RIT_HDR,
+} from '../types';
 import { ForgeWebhookEnvelope } from './types';
 
 /**
@@ -8,13 +13,13 @@ import { ForgeWebhookEnvelope } from './types';
  *
  * GitHub  — X-GitHub-Event, X-GitHub-Delivery, X-Hub-Signature-256: "sha256=<hex>"
  *
- * the engine 1.23 (services/webhook/deliver.go, release/v1.23 branch):
- *   X-Gitea-Delivery, X-Gitea-Event, X-Gitea-Event-Type,
- *   X-Gitea-Signature: "<hex>"            <- raw hex, NO "sha256=" prefix
+ * Rithub's forge engine (services/webhook/deliver.go, release branch):
+ *   <RIT_HDR>Delivery, <RIT_HDR>Event, <RIT_HDR>Event-Type,
+ *   <RIT_HDR>Signature: "<hex>"            <- raw hex, NO "sha256=" prefix
  *   plus compat copies: X-Gogs-*, X-Hub-Signature ("sha1=<hex>"),
  *   X-Hub-Signature-256 ("sha256=<hex>"), X-GitHub-Delivery/Event/Event-Type.
  *
- * Because the engine ALSO sends X-GitHub-* headers, the engine must be detected first.
+ * Because the engine ALSO sends X-GitHub-* headers, it must be detected first.
  * The HMAC is over the exact request bytes; the engine pretty-prints its JSON
  * (json.MarshalIndent) so re-serialising req.body would never match — callers
  * must hand us the raw body buffer.
@@ -27,8 +32,8 @@ function header(headers: IncomingHttpHeaders, name: string): string | undefined 
 }
 
 export function detectForge(headers: IncomingHttpHeaders): ForgeKind | null {
-  if (header(headers, 'x-gitea-event') || header(headers, 'x-gitea-delivery')) return 'gitea';
-  if (header(headers, 'x-gogs-event')) return 'gitea'; // Gogs-compatible senders use the same scheme
+  if (header(headers, `${RIT_HDR}event`) || header(headers, `${RIT_HDR}delivery`)) return RIT_FORGE;
+  if (header(headers, 'x-gogs-event')) return RIT_FORGE; // Gogs-compatible senders use the same scheme
   if (header(headers, 'x-github-event')) return 'github';
   return null;
 }
@@ -39,19 +44,19 @@ export function detectForge(headers: IncomingHttpHeaders): ForgeKind | null {
  */
 export function readEnvelope(headers: IncomingHttpHeaders): ForgeWebhookEnvelope | { error: string } {
   const forge = detectForge(headers);
-  if (!forge) return { error: 'Missing forge webhook headers (expected X-GitHub-Event or X-Gitea-Event)' };
+  if (!forge) return { error: `Missing forge webhook headers (expected X-GitHub-Event or ${RIT_HDR}event)` };
 
-  if (forge === 'gitea') {
-    const event = header(headers, 'x-gitea-event') ?? header(headers, 'x-gogs-event');
-    const deliveryId = header(headers, 'x-gitea-delivery') ?? header(headers, 'x-gogs-delivery');
-    const eventType = header(headers, 'x-gitea-event-type') ?? header(headers, 'x-gogs-event-type');
+  if (forge === RIT_FORGE) {
+    const event = header(headers, `${RIT_HDR}event`) ?? header(headers, 'x-gogs-event');
+    const deliveryId = header(headers, `${RIT_HDR}delivery`) ?? header(headers, 'x-gogs-delivery');
+    const eventType = header(headers, `${RIT_HDR}event-type`) ?? header(headers, 'x-gogs-event-type');
     // Prefer the engine's own header; fall back to the GitHub-compat one it also sends.
-    const ritSig = header(headers, 'x-gitea-signature') ?? header(headers, 'x-gogs-signature');
+    const ritSig = header(headers, `${RIT_HDR}signature`) ?? header(headers, 'x-gogs-signature');
     const compatSig = header(headers, 'x-hub-signature-256');
-    const signatureHeader = ritSig ? 'x-gitea-signature' : compatSig ? 'x-hub-signature-256' : '';
+    const signatureHeader = ritSig ? `${RIT_HDR}signature` : compatSig ? 'x-hub-signature-256' : '';
     const rawSig = ritSig ?? compatSig;
     if (!event || !deliveryId || !rawSig) {
-      return { error: 'Missing required the engine webhook headers (X-Gitea-Event, X-Gitea-Delivery, X-Gitea-Signature)' };
+      return { error: `Missing required engine webhook headers (${RIT_HDR}event, ${RIT_HDR}delivery, ${RIT_HDR}signature)` };
     }
     return { forge, event, eventType, deliveryId, signatureHex: stripPrefix(rawSig), signatureHeader };
   }
@@ -96,13 +101,14 @@ export function buildSignedHeaders(
   secret: string
 ): Record<string, string> {
   const hex = computeSignatureHex(rawBody, secret);
-  if (forge === 'gitea') {
+  if (forge === RIT_FORGE) {
+    const h = RIT_FORGE_HEADER_PREFIX;
     return {
       'Content-Type': 'application/json',
-      'X-Gitea-Delivery': deliveryId,
-      'X-Gitea-Event': event,
-      'X-Gitea-Event-Type': event,
-      'X-Gitea-Signature': hex,
+      [`${h}Delivery`]: deliveryId,
+      [`${h}Event`]: event,
+      [`${h}Event-Type`]: event,
+      [`${h}Signature`]: hex,
       'X-Gogs-Delivery': deliveryId,
       'X-Gogs-Event': event,
       'X-Gogs-Event-Type': event,

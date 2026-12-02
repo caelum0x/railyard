@@ -2,7 +2,7 @@ import { Response } from 'express';
 import logger from '../utils/logger';
 import { AuthRequest } from '../middleware/auth';
 import { asyncHandler, Errors } from '../middleware/errorHandler';
-import { GitHubForgeAdapter, RitForgeAdapter } from '../forge';
+import { GitHubForgeAdapter, RitForgeAdapter, RIT_FORGE } from '../forge';
 import { getForgeCredential } from '../services/forgeConnectionService';
 import { syncRitRepos } from '../services/ritSyncService';
 
@@ -118,11 +118,11 @@ export const githubImportController = {
       throw Errors.badRequest('Select at least one repository to import', 'repos');
     }
 
-    const cred = await getForgeCredential(userId, 'gitea');
+    const cred = await getForgeCredential(userId, RIT_FORGE);
     if (!cred || !cred.login) {
       throw Errors.badRequest(
         'Connect Rithub first (Settings → Account → Rithub) before moving repos over',
-        'gitea'
+        'forge'
       );
     }
 
