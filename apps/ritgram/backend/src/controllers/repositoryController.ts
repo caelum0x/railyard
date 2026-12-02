@@ -8,6 +8,7 @@ import { asyncHandler, Errors, ApiError } from '../middleware/errorHandler';
 import { ForgeKind, isForgeKind } from '../forge';
 import { getForgeLogin } from '../services/forgeConnectionService';
 import { sanitizePostLocations } from '../utils/postSerializer';
+import { isRepoPubliclyVisible, VisibilityCheckableRepo } from '../services/repoVisibilityGuard';
 
 /** Resolve the `?forge=` query param to a known ForgeKind, defaulting to 'github'. */
 function resolveForge(req: AuthRequest): ForgeKind {
@@ -37,6 +38,27 @@ async function isRepositoryOwner(
   return !!login && login.toLowerCase() === repository.owner.toLowerCase();
 }
 
+/**
+ * Fail-closed read gate (RIT-LEG, 2026-12-02 privacy incident): a repo's
+ * cached `isPrivate` row can be stale, so every public-facing repo read
+ * re-verifies against the live forge before serving it, unless the viewer
+ * is the repo's own owner (who legitimately sees their own private repos
+ * through Ritgram regardless of what the forge's anonymous view shows).
+ * Throws 404 — never leaks "this exists but is private" to a non-owner.
+ */
+async function assertRepoViewable(
+  repository: VisibilityCheckableRepo & { claimedBy?: string | null },
+  userId: string | undefined
+): Promise<void> {
+  if (userId && (await isRepositoryOwner(userId, repository))) {
+    return;
+  }
+  const visible = await isRepoPubliclyVisible(repository);
+  if (!visible) {
+    throw Errors.notFound('Repository');
+  }
+}
+
 export const repositoryController = {
   // GET /api/repositories/search?q=vscode
   search: asyncHandler(async (req: AuthRequest, res: Response) => {
@@ -63,6 +85,7 @@ export const repositoryController = {
     const { owner, name } = req.params;
     const forge = resolveForge(req);
     const repository = await repositoryService.getRepositoryWithStats(owner, name, forge);
+    await assertRepoViewable(repository, req.userId);
 
     let isFollowing = false;
     if (req.userId) {
@@ -101,6 +124,7 @@ export const repositoryController = {
     const limitNum = Math.min(50, Math.max(1, parseInt(limit as string) || 10));
 
     const repository = await repositoryService.getRepository(owner, name, resolveForge(req));
+    await assertRepoViewable(repository, req.userId);
 
     const [posts, total] = await Promise.all([
       prisma.post.findMany({
@@ -139,6 +163,7 @@ export const repositoryController = {
     const limitNum = Math.min(50, Math.max(1, parseInt(limit as string) || 20));
 
     const repository = await repositoryService.getRepository(owner, name, resolveForge(req));
+    await assertRepoViewable(repository, req.userId);
 
     const [snippets, total] = await Promise.all([
       prisma.codeSnippet.findMany({
@@ -176,6 +201,7 @@ export const repositoryController = {
     const limitNum = Math.min(50, Math.max(1, parseInt(limit as string) || 20));
 
     const repository = await repositoryService.getRepository(owner, name, resolveForge(req));
+    await assertRepoViewable(repository, req.userId);
 
     // Posts that contain media
     const where = {
@@ -314,6 +340,7 @@ export const repositoryController = {
     const { page = '1', limit = '20' } = req.query;
 
     const repository = await repositoryService.getRepository(owner, name, resolveForge(req));
+    await assertRepoViewable(repository, req.userId);
 
     const [followRecords, total] = await Promise.all([
       prisma.repositoryFollow.findMany({

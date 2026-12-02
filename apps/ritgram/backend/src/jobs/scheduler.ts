@@ -227,9 +227,13 @@ export function initializeJobs() {
     // RITHUB (GITEA) SYNC
     // =============================================
 
-    // Re-sync our own Rithub (rithub.dev) repos every 6 hours —
-    // stars, updated_at, description stay fresh (plan §5.4).
-    cron.schedule('15 */6 * * *', async () => {
+    // Re-sync our own Rithub (rithub.dev) repos every 10 minutes — stars,
+    // updated_at, description AND visibility drift (isPrivate) stay fresh
+    // (plan §5.4). Tightened from every 6h on 2026-12-02 (RIT-LEG privacy
+    // incident) — read-time requests still re-verify live in between via
+    // services/repoVisibilityGuard.ts; this periodic pass is the backstop
+    // that self-heals rows nobody has read lately.
+    cron.schedule('*/10 * * * *', async () => {
         logger.info('Running scheduled job: Rithub Repo Sync');
         await runRitRepoSync();
     });

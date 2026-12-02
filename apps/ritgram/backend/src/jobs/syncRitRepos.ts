@@ -23,7 +23,8 @@ export async function runRitRepoSync(): Promise<void> {
     try {
       const result = await syncRitRepos(owner);
       logger.info(
-        `[ritSync] ${owner}: total=${result.total} created=${result.created} updated=${result.updated} failed=${result.failed}`
+        `[ritSync] ${owner}: total=${result.total} created=${result.created} updated=${result.updated} ` +
+          `failed=${result.failed} removed=${result.removed} reconciled=${result.reconciled}`
       );
     } catch (error) {
       logger.error(`[ritSync] Sync failed for owner ${owner}`, error);

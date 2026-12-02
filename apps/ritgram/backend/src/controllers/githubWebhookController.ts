@@ -23,6 +23,7 @@ import { toGitHubCompatPayload } from '../forge/webhook/normalize';
 import { isForgeKind } from '../forge/types';
 import logger from '../utils/logger';
 import { asyncHandler, Errors } from '../middleware/errorHandler';
+import { isRepoPubliclyVisible } from '../services/repoVisibilityGuard';
 
 /**
  * Route a verified webhook event to the appropriate webhookProcessor handler.
@@ -150,6 +151,12 @@ export const getActivityTimeline = asyncHandler(async (req: AuthRequest, res: Re
   });
 
   if (!repository) {
+    throw Errors.notFound('Repository');
+  }
+
+  // Fail-closed: a private (or now-deleted) repo's activity timeline must
+  // never be servable from a stale cached row (RIT-LEG, 2026-12-02).
+  if (!(await isRepoPubliclyVisible(repository))) {
     throw Errors.notFound('Repository');
   }
 

@@ -21,6 +21,33 @@ import {
   getPreferredLanguagesForUser,
 } from '../services/languagePreferenceService';
 import { sanitizePostLocation, sanitizePostLocations } from '../utils/postSerializer';
+import { isRepoPubliclyVisible } from '../services/repoVisibilityGuard';
+
+const REPO_VISIBILITY_SELECT = {
+  id: true,
+  forge: true,
+  owner: true,
+  name: true,
+  isPrivate: true,
+} as const;
+
+interface PostWithOptionalRepo {
+  repository?: { id: string; forge: string; owner: string; name: string; isPrivate: boolean } | null;
+}
+
+/**
+ * Drop posts that point at a repo the forge no longer shows publicly, even
+ * if Repository.isPrivate is still stale in Postgres (RIT-LEG, 2026-12-02 —
+ * `scribase-mail-studio` stayed `isPrivate: false` here for weeks after
+ * going private on the forge, and its post kept serving off `/api/v1/posts`
+ * the whole time). Posts with no attached repo pass straight through.
+ */
+async function filterPostsByRepoVisibility<T extends PostWithOptionalRepo>(posts: T[]): Promise<T[]> {
+  const checked = await Promise.all(
+    posts.map(async (post) => (!post.repository ? true : isRepoPubliclyVisible(post.repository)))
+  );
+  return posts.filter((_, i) => checked[i]);
+}
 
 export const createPost = asyncHandler(async (req: AuthRequest, res: Response) => {
   const {
@@ -455,12 +482,13 @@ export const getPosts = asyncHandler(async (req: Request, res: Response) => {
     ...(typeof username === 'string' && username ? { user: { username } } : {}),
   };
 
-  const posts = await prisma.post.findMany({
+  const postsRaw = await prisma.post.findMany({
     where,
     include: {
       user: {
         select: { id: true, username: true, avatar: true, verified: true }
       },
+      repository: { select: REPO_VISIBILITY_SELECT },
       _count: {
         select: { likes: true, comments: true }
       }
@@ -469,6 +497,9 @@ export const getPosts = asyncHandler(async (req: Request, res: Response) => {
     skip,
     take: Number(limit)
   });
+
+  const visiblePosts = await filterPostsByRepoVisibility(postsRaw);
+  const posts = visiblePosts.map(({ repository: _repository, ...post }) => post);
 
   const total = await prisma.post.count({ where });
 
@@ -609,6 +640,7 @@ export const getPost = asyncHandler(async (req: AuthRequest, res: Response) => {
           domain: true
         }
       },
+      repository: { select: REPO_VISIBILITY_SELECT },
       _count: {
         select: { likes: true, comments: true }
       }
@@ -621,6 +653,13 @@ export const getPost = asyncHandler(async (req: AuthRequest, res: Response) => {
 
   // If post is archived, only the owner can view it via direct link
   if (post.isArchived && post.userId !== currentUserId) {
+    throw Errors.notFound('Post');
+  }
+
+  // Fail-closed (RIT-LEG, 2026-12-02): a post about a repo that went private
+  // on the forge must 404 for everyone but its own author, even if
+  // Repository.isPrivate is still stale.
+  if (post.repository && post.userId !== currentUserId && !(await isRepoPubliclyVisible(post.repository))) {
     throw Errors.notFound('Post');
   }
 
@@ -638,7 +677,8 @@ export const getPost = asyncHandler(async (req: AuthRequest, res: Response) => {
     data: { viewsCount: { increment: 1 } }
   });
 
-  res.json({ post: sanitizePostLocation(post, currentUserId) });
+  const { repository: _repository, ...postWithoutRepo } = post;
+  res.json({ post: sanitizePostLocation(postWithoutRepo, currentUserId) });
 });
 
 export const likePost = asyncHandler(async (req: AuthRequest, res: Response) => {

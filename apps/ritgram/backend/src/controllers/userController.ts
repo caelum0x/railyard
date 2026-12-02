@@ -12,6 +12,7 @@ import { asyncHandler, Errors, ApiError } from '../middleware/errorHandler';
 import { getAllForgeLogins } from '../services/forgeConnectionService';
 import * as followService from '../services/followService';
 import { sanitizePostLocations } from '../utils/postSerializer';
+import { filterVisibleRepos } from '../services/repoVisibilityGuard';
 
 export const getUser = asyncHandler(async (req: Request, res: Response) => {
   const authReq = req as AuthRequest;
@@ -163,9 +164,13 @@ export const getUserRepositories = asyncHandler(async (req: Request, res: Respon
     return;
   }
 
-  const where: Prisma.RepositoryWhereInput = { OR: orConditions };
+  // Public tab (cached per-viewer, but shown to anonymous visitors too): a
+  // repo that went private on the forge must never surface here off a stale
+  // `isPrivate` row (RIT-LEG, 2026-12-02). DB filter is the cheap first
+  // layer; filterVisibleRepos below is the live fail-closed re-check.
+  const where: Prisma.RepositoryWhereInput = { AND: [{ OR: orConditions }, { isPrivate: false }] };
 
-  const [repositories, total] = await Promise.all([
+  const [repositoriesRaw, total] = await Promise.all([
     prisma.repository.findMany({
       where,
       select: {
@@ -181,6 +186,7 @@ export const getUserRepositories = asyncHandler(async (req: Request, res: Respon
         htmlUrl: true,
         forge: true,
         followersCount: true,
+        isPrivate: true,
       },
       orderBy: { stars: 'desc' },
       take: limitNum,
@@ -188,6 +194,8 @@ export const getUserRepositories = asyncHandler(async (req: Request, res: Respon
     }),
     prisma.repository.count({ where }),
   ]);
+
+  const repositories = await filterVisibleRepos(repositoriesRaw);
 
   const viewerId = authReq.userId;
   let viewerFollowedIds = new Set<string>();
@@ -200,7 +208,7 @@ export const getUserRepositories = asyncHandler(async (req: Request, res: Respon
   }
 
   res.json({
-    repositories: repositories.map((r) => ({
+    repositories: repositories.map(({ isPrivate: _isPrivate, ...r }) => ({
       ...r,
       isFollowed: viewerFollowedIds.has(r.id),
     })),
