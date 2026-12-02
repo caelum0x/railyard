@@ -223,8 +223,24 @@ fn read_input(io: &mut Io, spec: &str) -> anyhow::Result<Value> {
     serde_json::from_str(&text).context("--input must be JSON (or @file.json, or - for stdin)")
 }
 
+/// Hands `url` to the OS's own URL opener (`open`/`xdg-open`) so the person
+/// doesn't have to copy-paste it. `url` always comes from a Toolgate server
+/// response (a device-code `verification_uri_complete` or a topup
+/// `checkout_url`), never from argv, so this isn't shell injection -- no
+/// shell is invoked, the URL is one argv entry via `execve`, same as any
+/// other `Command::arg`. The real, narrower risk a compromised or
+/// mis-pointed server could still use: a non-http(s) scheme (`file://`,
+/// a custom `x-scheme-handler:`) that the OS's URL dispatcher routes to a
+/// different local app. Restricting to http(s) before ever calling the OS
+/// opener closes that off; a scheme this CLI doesn't expect is just printed
+/// instead (the URL was already written to stdout above by every caller).
+/// Only `http://`/`https://` reach the OS opener; see `open_url`'s doc comment.
+fn is_openable_url(url: &str) -> bool {
+    url.starts_with("http://") || url.starts_with("https://")
+}
+
 fn open_url(io: &Io, url: &str) {
-    if !io.open_browser {
+    if !io.open_browser || !is_openable_url(url) {
         return;
     }
     let cmd = if cfg!(target_os = "macos") { "open" } else { "xdg-open" };
@@ -599,4 +615,23 @@ pub async fn run(cli: Cli, io: &mut Io) -> anyhow::Result<i32> {
         }
     }
     Ok(0)
+}
+
+#[cfg(test)]
+mod open_url_tests {
+    use super::is_openable_url;
+
+    #[test]
+    fn accepts_http_and_https() {
+        assert!(is_openable_url("https://toolgate.scribase.com/device?code=ABCD"));
+        assert!(is_openable_url("http://127.0.0.1:8130/device"));
+    }
+
+    #[test]
+    fn rejects_non_http_schemes_a_compromised_or_mispointed_server_could_return() {
+        assert!(!is_openable_url("file:///etc/passwd"));
+        assert!(!is_openable_url("x-scheme-handler:payload"));
+        assert!(!is_openable_url("javascript:alert(1)"));
+        assert!(!is_openable_url(""));
+    }
 }
