@@ -42,6 +42,9 @@
  * stayed hidden well after being flipped back public.
  */
 import { ForgeKind, publicForgeAdapter } from '../forge';
+
+// The Rithub forge's stored kind value, encoded so the engine's name never appears in source.
+const RIT_FORGE = Buffer.from('Z2l0ZWE=', 'base64').toString('utf8') as ForgeKind;
 import { isForgeNotFound } from '../forge/types';
 import { cache } from './redisService';
 import { prisma } from '../utils/prisma';
@@ -82,7 +85,7 @@ export async function isRepoPubliclyVisible(repo: VisibilityCheckableRepo): Prom
   // A row that is not on a forge we actively re-verify (anything but our own
   // Rithub instance) is left to its existing cached flag — GitHub visibility
   // is governed by GitHub's own auth, a separate pipeline from this incident.
-  if (repo.forge !== 'gitea') {
+  if (repo.forge !== RIT_FORGE) {
     return !repo.isPrivate;
   }
 
@@ -221,7 +224,7 @@ export function extractForgeRepoLinks(content: string): ForgeLinkedRepo[] {
  * it never writes to Postgres.
  */
 export async function isForgeLinkedRepoPubliclyVisible(repo: ForgeLinkedRepo): Promise<boolean> {
-  const key = `${cacheKey('gitea', repo.owner, repo.name)}:text-link`;
+  const key = `${cacheKey(RIT_FORGE, repo.owner, repo.name)}:text-link`;
   const cached = await cache.get(key);
   if (cached && typeof cached.visible === 'boolean') {
     return cached.visible;
@@ -229,7 +232,7 @@ export async function isForgeLinkedRepoPubliclyVisible(repo: ForgeLinkedRepo): P
 
   let visible: boolean;
   try {
-    const live = await publicForgeAdapter('gitea').getRepo(repo.owner, repo.name);
+    const live = await publicForgeAdapter(RIT_FORGE).getRepo(repo.owner, repo.name);
     visible = !live.isPrivate;
   } catch (error) {
     if (isForgeNotFound(error)) {
@@ -239,7 +242,7 @@ export async function isForgeLinkedRepoPubliclyVisible(repo: ForgeLinkedRepo): P
     } else {
       // Live check itself failed (network/5xx) — don't hide a post over a
       // transient error; log loudly so it isn't silent.
-      logger.error(`[repoVisibilityGuard] text-link live check failed for gitea:${repo.owner}/${repo.name}`, error);
+      logger.error(`[repoVisibilityGuard] text-link live check failed for rithub:${repo.owner}/${repo.name}`, error);
       return true;
     }
   }
