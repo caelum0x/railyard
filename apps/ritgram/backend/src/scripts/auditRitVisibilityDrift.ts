@@ -1,6 +1,6 @@
 /**
  * One-off (and re-runnable) drift audit: for every Rithub-origin
- * (`forge: 'gitea'`) Repository row Ritgram has, re-check the live forge
+ * Repository row Ritgram has, re-check the live forge
  * state and correct any mismatch — the same class of bug that let
  * `scribase-mail-studio` stay `isPrivate: false` for weeks after going
  * private on the forge (RIT-LEG, 2026-12-02).

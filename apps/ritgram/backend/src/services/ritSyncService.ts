@@ -14,12 +14,12 @@
  * on repos that already exist.
  *
  * **Root-caused + fixed, 2026-12-02 (RIT-LEG privacy incident).** This used
- * to fall back to `publicForgeAdapter('gitea')` (an anonymous, unauthenticated
- * call) whenever `RIT_FORGE_TOKEN`/`FORGE_TOKEN` was unset — true in every
- * environment this was checked in. The engine's own `GET /users/{owner}/repos`
- * only includes private repos when the caller is signed in
- * (`private := ctx.IsSigned` in the engine's `routers/api/v1/user/repo.go`),
- * so once a repo went private on the forge it silently vanished from this
+ * to fall back to the public, token-less forge adapter (an anonymous,
+ * unauthenticated call) whenever `RIT_FORGE_TOKEN`/`FORGE_TOKEN` was unset —
+ * true in every environment this was checked in. The forge engine's own
+ * `GET /users/{owner}/repos` only includes private repos when the caller is
+ * signed in (confirmed by reading the vendored engine's own source for that
+ * route), so once a repo went private on the forge it silently vanished from this
  * listing and was never upserted again — its `isPrivate` flag in Postgres
  * stayed at whatever it was the last time the repo was still public,
  * forever. (That is exactly how `scribase-mail-studio` stayed
@@ -80,7 +80,7 @@ function requireAuthenticatedAdapter(): ForgeAdapter {
 
 /**
  * Fetch every repo for `owner` from Rithub the configured token can see and
- * upsert it into Repository (forge: 'gitea'), then reconcile any row this
+ * upsert it into Repository (our forge discriminator), then reconcile any row this
  * owner already has that the fresh listing didn't return.
  */
 export async function syncRitRepos(owner = 'caelum0x'): Promise<RitSyncResult> {

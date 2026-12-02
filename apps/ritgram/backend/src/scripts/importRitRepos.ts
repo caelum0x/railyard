@@ -24,7 +24,7 @@ const prisma = new PrismaClient();
 
 async function main(owner: string): Promise<void> {
   const result = await syncRitRepos(owner);
-  console.log(`Fetched ${result.total} gitea repos for ${result.owner} from rithub.dev`);
+  console.log(`Fetched ${result.total} repos for ${result.owner} from rithub.dev`);
   console.log(
     `\nDone. created=${result.created} updated=${result.updated} failed=${result.failed} ` +
       `removed=${result.removed} reconciled=${result.reconciled} total=${result.total}`

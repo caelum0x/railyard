@@ -21,7 +21,7 @@ import {
   getPreferredLanguagesForUser,
 } from '../services/languagePreferenceService';
 import { sanitizePostLocation, sanitizePostLocations } from '../utils/postSerializer';
-import { isRepoPubliclyVisible } from '../services/repoVisibilityGuard';
+import { isRepoPubliclyVisible, isPostTextSafe } from '../services/repoVisibilityGuard';
 
 const REPO_VISIBILITY_SELECT = {
   id: true,
@@ -33,6 +33,7 @@ const REPO_VISIBILITY_SELECT = {
 
 interface PostWithOptionalRepo {
   repository?: { id: string; forge: string; owner: string; name: string; isPrivate: boolean } | null;
+  content?: string;
 }
 
 /**
@@ -41,10 +42,20 @@ interface PostWithOptionalRepo {
  * `scribase-mail-studio` stayed `isPrivate: false` here for weeks after
  * going private on the forge, and its post kept serving off `/api/v1/posts`
  * the whole time). Posts with no attached repo pass straight through.
+ *
+ * Also fails closed on a *text* link to a private/unknown repo even when
+ * `repositoryId` is null (RIT-LEG follow-up, 2026-12-02 — the
+ * `scribase-mail-studio` post itself had no `repositoryId` at all, just a
+ * plain `rithub.dev/caelum0x/scribase-mail-studio` link in its content, so
+ * the `post.repository` check above never ran for it and it stayed visible
+ * after the first RIT-LEG fix shipped).
  */
 async function filterPostsByRepoVisibility<T extends PostWithOptionalRepo>(posts: T[]): Promise<T[]> {
   const checked = await Promise.all(
-    posts.map(async (post) => (!post.repository ? true : isRepoPubliclyVisible(post.repository)))
+    posts.map(async (post) => {
+      if (post.repository && !(await isRepoPubliclyVisible(post.repository))) return false;
+      return isPostTextSafe(post.content || '');
+    })
   );
   return posts.filter((_, i) => checked[i]);
 }
@@ -519,7 +530,7 @@ export const searchPosts = asyncHandler(async (req: Request, res: Response) => {
   const { q, page = 1, limit = 20 } = req.query;
   const skip = (Number(page) - 1) * Number(limit);
 
-  const posts = await prisma.post.findMany({
+  const postsRaw = await prisma.post.findMany({
     where: {
       content: {
         contains: q as string,
@@ -531,6 +542,7 @@ export const searchPosts = asyncHandler(async (req: Request, res: Response) => {
       user: {
         select: { id: true, username: true, avatar: true, verified: true }
       },
+      repository: { select: REPO_VISIBILITY_SELECT },
       _count: {
         select: { likes: true, comments: true }
       }
@@ -539,6 +551,9 @@ export const searchPosts = asyncHandler(async (req: Request, res: Response) => {
     skip,
     take: Number(limit)
   });
+
+  const visiblePosts = await filterPostsByRepoVisibility(postsRaw);
+  const posts = visiblePosts.map(({ repository: _repository, ...post }) => post);
 
   const total = await prisma.post.count({
     where: {
@@ -567,7 +582,7 @@ export const getTaggedPosts = asyncHandler(async (req: Request, res: Response) =
   const { page = 1, limit = 20 } = req.query;
   const skip = (Number(page) - 1) * Number(limit);
 
-  const posts = await prisma.post.findMany({
+  const postsRaw = await prisma.post.findMany({
     where: {
       content: {
         contains: `@${userId}`,
@@ -579,6 +594,7 @@ export const getTaggedPosts = asyncHandler(async (req: Request, res: Response) =
       user: {
         select: { id: true, username: true, avatar: true, verified: true }
       },
+      repository: { select: REPO_VISIBILITY_SELECT },
       _count: {
         select: { likes: true, comments: true }
       }
@@ -587,6 +603,9 @@ export const getTaggedPosts = asyncHandler(async (req: Request, res: Response) =
     skip,
     take: Number(limit)
   });
+
+  const visiblePosts = await filterPostsByRepoVisibility(postsRaw);
+  const posts = visiblePosts.map(({ repository: _repository, ...post }) => post);
 
   res.json(sanitizePostLocations(posts, authReq.userId));
 });
@@ -658,9 +677,16 @@ export const getPost = asyncHandler(async (req: AuthRequest, res: Response) => {
 
   // Fail-closed (RIT-LEG, 2026-12-02): a post about a repo that went private
   // on the forge must 404 for everyone but its own author, even if
-  // Repository.isPrivate is still stale.
-  if (post.repository && post.userId !== currentUserId && !(await isRepoPubliclyVisible(post.repository))) {
-    throw Errors.notFound('Post');
+  // Repository.isPrivate is still stale. Also covers a plain text link to a
+  // private/unknown repo with no `repositoryId` at all (RIT-LEG follow-up —
+  // the scribase-mail-studio leak had no repository row to key off).
+  if (post.userId !== currentUserId) {
+    if (post.repository && !(await isRepoPubliclyVisible(post.repository))) {
+      throw Errors.notFound('Post');
+    }
+    if (!(await isPostTextSafe(post.content || ''))) {
+      throw Errors.notFound('Post');
+    }
   }
 
   // Check if there's a block relationship between current user and post author
