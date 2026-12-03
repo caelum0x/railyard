@@ -1,7 +1,8 @@
 # Rithub / Ritgram architecture task pool
 
 Source: adversarially-verified architecture scan `/tmp/arch-scan-RIT.json` (2026-11-28).
-Scope: apps/ritgram (+ apps/gitea, apps/rit, apps/rithub, packages/rithub-cli).
+Scope: apps/ritgram (+ the engine's app directory, since renamed to
+apps/rithub-server, apps/rit, apps/rithub, packages/rithub-cli).
 All four items below were approved by lead decision and done in one worktree
 (`/private/tmp/rit-arch-wt`, branch `arch/rit-2026-11-28`); RIT-1 was the only
 one originally marked `needsDecision=false` — RIT-2/3/4 were scope additions.
@@ -65,7 +66,7 @@ Verified: `cargo check` succeeds for both the archived `rit` crate and the
 full archived `rithub` workspace (6 crates incl. the fixed egress-guard
 cross-reference). Updated the archive-pointer note at the top of both
 ARCHITECTURE.md files and the two READMEs (root `README.md`,
-`apps/gitea/README.md`) that listed the old `apps/` paths.
+the engine app's own README, since renamed to `apps/rithub-server/README.md`) that listed the old `apps/` paths.
 
 ## RIT-4 — Rithub CLI published under a dead brand's npm scope (DONE-CHECK, RIT-BRD)
 Checked this machine for an npm token able to publish a Rithub-owned

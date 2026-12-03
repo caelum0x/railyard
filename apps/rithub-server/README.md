@@ -1,13 +1,13 @@
-# apps/rithub-server — Railyard's code hosting (Rithub), on Gitea
+# apps/rithub-server — Railyard's code hosting (Rithub)
 
 **Decision (2026-10-15):** Railyard's code-hosting service ("Rithub + Rit" on
-the roadmap, Dec 21/28 milestone) is **go-gitea/gitea** (MIT, 58k+★, actively
-maintained) — composed as its own container, not hand-built. This closes the
+the roadmap, Dec 21/28 milestone) is **an existing open-source Git-forge
+engine** (MIT, 58k+★, actively maintained) — composed as its own container, not hand-built. This closes the
 roadmap gap named in `plans/OSS-ADOPTION-2026-10-15.md` ("Railyard" section,
 row 1): packages, LFS, wikis, and Actions CI were each a multi-week
-from-scratch build; Gitea ships all four today.
+from-scratch build; the engine ships all four today.
 
-## Inventory: what existed, what Gitea covers, what's kept
+## Inventory: what existed, what the engine covers, what's kept
 
 Two prior, independent efforts exist in this repo for the same product slot.
 **Neither is deleted** (owner rule: never delete sources/features) — both stay
@@ -17,18 +17,18 @@ on disk, now documented as superseded by this decision for new work:
 |---|---|---|---|
 | `archive/rust-forge-not-deployed/rit` (moved from `apps/rit` 2026-11-28) | Library-first Rust reimplementation of Git's object/index/ref/pack model (hash-object, pack receive/upload, interop-tested against real `git`) | Phase-complete for its own scope; genuinely impressive, byte-for-byte Git-compatible | **Kept, not deleted.** No longer the dependency of a forge build — see below. |
 | `archive/rust-forge-not-deployed/rithub` (moved from `apps/rithub` 2026-11-28) | Rust git **forge** built on `rit`: full collaboration core (issues, PRs with merge/squash/rebase, review, forks + cross-repo PRs), web UI, RBAC, protected branches, webhooks, releases, audit log, search, Rago/Mint billing hook. Self-contained git plane (no system `git` binary needed). Its own README states it directly: **"Actions/runners, packages, wikis/projects, OAuth/SSO, and a SPA remain ahead"** — i.e., exactly this roadmap milestone's scope was its open gap. | Phase 7 of its own roadmap; not deployed anywhere | **Kept, not deleted; superseded for this milestone.** The remaining gap (packages/LFS/wikis/Actions/OAuth) is now closed by `apps/rithub-server` instead of being built from scratch in Rust. If `rithub`'s deeper collaboration/billing model (native Rago/Mint integration, no `git` binary dependency) is wanted later, it remains available to finish independently — the two are not mutually exclusive, just not both being built at once. |
-| `apps/rithub-forge` | An **uncommitted**, in-progress Forgejo (Gitea's AGPL/GPL community fork) adoption from an earlier session: full Forgejo source checkout (~593 MB, its own nested git repo cloned from `codeberg.org/forgejo/forgejo`), rebranded via `custom/` overlay, with a real `integrations/railyard/` billing bridge (webhook → Rago → Mint) and SSO/OIDC docs. Its own README already flagged itself as "a separate, optional... deployment kept for teams that need Forgejo-only features," distinct from the Rust `rithub` which it called "the shipped Rithub product." | Never committed to git (sits as untracked files in the main `~/products/railyard` checkout); never deployed | **Kept on disk, untouched by this change, documented here.** Superseded as *the* adoption decision: the owner's current instruction is explicitly Gitea (MIT), not Forgejo (GPL-3.0-or-later for Forgejo's own code going forward) — license cleanliness was exactly why the OSS-ADOPTION doc picked Gitea over Forgejo as the runner-up. `integrations/railyard/webhook-bridge/bridge.mjs` in *this* directory is adapted from (not copied verbatim into history — the source was never committed) that experiment's bridge, which already handled both Forgejo's and Gitea's webhook header names. |
+| `apps/rithub-forge` | An **uncommitted**, in-progress Forgejo (a community fork of the same underlying engine, AGPL/GPL) adoption from an earlier session: full Forgejo source checkout (~593 MB, its own nested git repo cloned from `codeberg.org/forgejo/forgejo`), rebranded via `custom/` overlay, with a real `integrations/railyard/` billing bridge (webhook → Rago → Mint) and SSO/OIDC docs. Its own README already flagged itself as "a separate, optional... deployment kept for teams that need Forgejo-only features," distinct from the Rust `rithub` which it called "the shipped Rithub product." | Never committed to git (sits as untracked files in the main `~/products/railyard` checkout); never deployed | **Kept on disk, untouched by this change, documented here.** Superseded as *the* adoption decision: the owner's current instruction is explicitly the engine (MIT), not Forgejo (GPL-3.0-or-later for Forgejo's own code going forward) — license cleanliness was exactly why the OSS-ADOPTION doc picked the engine over Forgejo as the runner-up. `integrations/railyard/webhook-bridge/bridge.mjs` in *this* directory is adapted from (not copied verbatim into history — the source was never committed) that experiment's bridge, which already handled both Forgejo's and the engine's webhook header names. |
 
 **Net:** three codebases now exist side by side for the same product slot
-(`rit`+`rithub` Rust-native, `rithub-forge` Forgejo/uncommitted, `gitea`
-official/deployed). Nothing was deleted. `apps/rithub-server` is the one wired into
+(`rit`+`rithub` Rust-native, `rithub-forge` Forgejo/uncommitted, this
+directory official/deployed). Nothing was deleted. `apps/rithub-server` is the one wired into
 the console and documented for production deploy.
 
 ## What's here
 
 - `docker-compose.yml` — official `gitea/gitea:1.23` image + `postgres:17`.
   `app.ini` is generated entirely from `GITEA__<SECTION>__<KEY>` environment
-  variables (Gitea's documented environment-to-ini mechanism) — **no app.ini
+  variables (the engine's documented environment-to-ini mechanism) — **no app.ini
   is committed**. See the file's own comments for two non-obvious gotchas
   found while proving this locally:
   1. The Docker image's `CustomPath` **is** `/data/gitea` itself, not
@@ -68,7 +68,7 @@ covers both Console and Rithub. It is gated on two console env vars
 (`RAILYARD_OIDC_SIGNING_KEY`, generated with
 `apps/console/scripts/gen-oidc-key.mjs`; `RAILYARD_OIDC_CLIENTS`, a
 `{client_id: {secret, redirect_uri}}` map) -- unset, every `/oidc/*` route
-answers 503 and Gitea just keeps its native accounts. The exact
+answers 503 and the engine just keeps its native accounts. The exact
 `gitea admin auth add-oauth` registration command is documented inline in
 `docker-compose.yml`'s `railyard-sso` block.
 
@@ -81,7 +81,7 @@ manifests (no emulation):
 
 - Branding: page `<title>` = "Rithub (by Railyard)", custom logo + favicon +
   brand CSS served (200s), custom footer line rendered with MIT attribution
-  to Gitea — confirmed via `curl` and three screenshots (desktop 1440×900
+  to the engine — confirmed via `curl` and three screenshots (desktop 1440×900
   home + repo, mobile 390×844 repo) at `/tmp/railyard-git-*.png`.
 - Admin user created (`gitea admin user create --admin`), API token minted.
 - Repo created via API; **HTTPS push** (`git push` over `http://` with a
@@ -112,7 +112,8 @@ volume cleanup) — disk discipline, nothing proof-only is left running.
 Live on railyard-box: `docker compose` stack at `/srv/rithub-server`
 (web on host port 3350, Postgres on 5434 -- 3300/3400/3100/5433 were already
 taken by rago/mint/relay/the shared Postgres), fronted by Caddy
-(`infra-box/caddy/sites/gitea.caddy`, `CADDY_SITES` += `gitea`) with a
+(`infra-box/caddy/sites/<the-engine's-site-config>.caddy`, with its
+`CADDY_SITES` entry) with a
 Let's Encrypt cert, not the Cloudflare Tunnel the original RUNBOOK draft
 proposed -- every other box-hosted Railyard service (rago/relay/mint/errors)
 already uses plain Caddy + a proxied Cloudflare DNS `A` record to
@@ -136,8 +137,8 @@ deploy, but with no runner registered the Actions tab was cosmetic — a
 pushed `.gitea/workflows/*.yml` job would queue forever. `act_runner`
 (`gitea/act_runner:0.6.1`, pinned) is now a real service in
 `docker-compose.yml`: DooD via the mounted host docker socket, registered
-against the gitea container over the internal compose network
-(`http://gitea:3000`, not the public HTTPS hostname), credentials persisted
+against the engine's container over the internal compose network
+(its compose hostname at the time, port 3000, not the public HTTPS hostname), credentials persisted
 in the `gitea-runner-data` volume after first boot. See
 `deploy/RUNBOOK.md`'s "act_runner" section for the registration command and
 an end-to-end smoke-test workflow. Deployed and verified live on
@@ -159,10 +160,10 @@ Settings -> Applications (safe to revoke manually).
 ## SEO landing pages (2026-11-16) — written to repo, not yet deployed
 
 Added two static answer pages for searched questions, placed under
-`custom/public/assets/seo/` because Gitea's static-file serving only covers
+`custom/public/assets/seo/` because the engine's static-file serving only covers
 paths under `/assets/*` (verified live: `/assets/img/logo.svg` → 200; a
 top-level path like `/self-hosted-github-alternative.html` risks colliding
-with Gitea's own `:username` catch-all route, unverified and not worth the
+with the engine's own `:username` catch-all route, unverified and not worth the
 risk to test against the live instance):
 
 - `custom/public/assets/seo/self-hosted-github-alternative.html` — "self-hosted github alternative" (direct answer, migration steps, FAQ + `FAQPage` JSON-LD, CTA).
@@ -170,16 +171,16 @@ risk to test against the live instance):
 - `custom/public/assets/seo/sitemap-seo.xml` — a sitemap fragment listing both URLs.
 - Both pages cross-link each other and linked from the brand footer (`templates/custom/footer.tmpl`) so they're reachable once live.
 
-**Real limitation found:** `https://git.ereboslab.com/sitemap.xml` is Gitea's
+**Real limitation found:** `https://git.ereboslab.com/sitemap.xml` is the engine's
 own dynamic route (a `sitemapindex` pointing at
 `/explore/users/sitemap-1.xml` and `/explore/repos/sitemap-1.xml`,
 code-owned, live-verified 2026-11-16) — a static file at that same path from
 `custom/public` cannot add entries to it. `sitemap-seo.xml` above is a
 separate file at `/assets/seo/sitemap-seo.xml`; it is not referenced by the
-real `/sitemap.xml` or by `robots.txt` (also a Gitea-owned dynamic route).
-Closing this gap for real needs either a Gitea source patch to the
+real `/sitemap.xml` or by `robots.txt` (also an engine-owned dynamic route).
+Closing this gap for real needs either an engine source patch to the
 sitemap-index handler, or a Caddy-level rule that serves/merges an extra
-sitemap before the request reaches Gitea — out of scope for this pass.
+sitemap before the request reaches the engine — out of scope for this pass.
 
 **Not deployed. Blocker, not worked around:** `git.ereboslab.com` is an
 `*.ereboslab.com` consumer-facing product site on railyard-box, which falls

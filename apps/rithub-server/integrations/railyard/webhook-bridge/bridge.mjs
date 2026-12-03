@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Rithub -> railyard billing bridge.
 //
-// Receives Rithub webhooks (apps/rithub-server — go-gitea/gitea, MIT — Railyard's
+// Receives Rithub webhooks (apps/rithub-server — the stock upstream engine, MIT — Railyard's
 // code-hosting service, branded "Rithub"), verifies the HMAC-SHA256
 // signature, maps forge events to Rago usage events (Lago-compatible
 // billing), and — when a paid boundary is crossed (e.g. a new private repo

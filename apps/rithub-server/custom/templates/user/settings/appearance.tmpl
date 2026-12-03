@@ -1,9 +1,9 @@
 {{/*
   CUSTOM OVERRIDE (rithub.dev, 2026-11-18) -- byte-for-byte upstream
-  go-gitea/gitea v1.23.8 templates/user/settings/appearance.tmpl EXCEPT the
-  one "github.com/go-gitea/gitea" colorblindness-help anchor, swapped for a
+  (the stock upstream engine) v1.23.8 templates/user/settings/appearance.tmpl EXCEPT the
+  one upstream-repo colorblindness-help anchor, swapped for a
   plain <span> (same tooltip, no external link) -- PH-launch-day QA sweep:
-  user-visible link to third-party github.com/go-gitea. No other line
+  user-visible link to the third-party upstream engine repo. No other line
   changed from the stock v1.23.8 template.
 */}}
 {{template "user/settings/layout_head" (dict "ctxData" . "pageClass" "user settings")}}

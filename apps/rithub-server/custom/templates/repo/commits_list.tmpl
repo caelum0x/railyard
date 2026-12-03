@@ -1,5 +1,5 @@
-<!-- RIT-POS/RIT-ACT 2026-12-01: byte-for-byte copy of the stock
-     templates/repo/commits_list.tmpl from go-gitea/gitea v1.23.8, with three
+{{/* RIT-POS/RIT-ACT 2026-12-01: byte-for-byte copy of the stock
+     templates/repo/commits_list.tmpl from the stock upstream engine v1.23.8, with three
      machine-readable data-* attributes added to each <tr> (author identity,
      unix timestamp, raw commit subject) so the independent, read-only
      grouping script in custom/templates/custom/footer.tmpl can collapse a
@@ -8,7 +8,7 @@
      commits. Nothing else changed: the markup, classes and logic below are
      identical to the stock template, so this page renders pixel-identical
      with JS disabled (the grouping script is pure progressive enhancement,
-     never required). See plans/railyard.md RIT-POS/RIT-ACT entry. -->
+     never required). See plans/railyard.md RIT-POS/RIT-ACT entry. */}}
 <div class="ui attached table segment commit-table">
 	<table class="ui very basic striped table unstackable" id="commits-table">
 		<thead>

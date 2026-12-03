@@ -1,4 +1,4 @@
-# Rithub (Gitea) — Oracle ARM box RUNBOOK
+# Rithub (built on the engine) — Oracle ARM box RUNBOOK
 
 **Status: deployed 2026-10-19, SSH-over-2222 closed out 2026-10-25.** Live at
 `https://git.ereboslab.com/` (not `git.railyard.ereboslab.com` — see
@@ -13,7 +13,7 @@ need an owner click: this environment already had a working `oci` CLI config
 (`~/.oci/config` + API key), used to add the ingress rule directly via
 `oci network security-list update`. `sudo ufw allow 2222/tcp` was applied on
 the box the same session. A second real gap was found and fixed while
-verifying live: Gitea was advertising
+verifying live: the engine was advertising
 `ssh://git@git.ereboslab.com:2222/...` clone URLs, but `git.ereboslab.com` is
 a Cloudflare-proxied (orange-cloud) A record, and Cloudflare's proxy does not
 forward arbitrary TCP ports (only 80/443) — so that clone URL timed out for
@@ -85,7 +85,7 @@ chmod 600 .env
 ## 3. SSH on a non-22 port (Oracle VCN Security List, OWNER)
 
 railyard-box's system SSH (port 22, the `deploy` admin login) must stay
-separate from Gitea's git-over-SSH. Gitea's container maps its internal `:22`
+separate from the engine's git-over-SSH. The engine's container maps its internal `:22`
 (git-shell-only, no shell/admin access — `DISABLE_SSH=false`,
 `SSH_PORT=2222` is just the *advertised* clone-URL port) to **host port
 2222**, so:
@@ -160,7 +160,7 @@ equivalent env var binding) before the next console deploy.
 
 ## 8. Backups
 
-Gitea's own `dump` subcommand produces one portable archive (DB dump +
+The engine's own `dump` subcommand produces one portable archive (DB dump +
 repos + LFS + custom + config), independent of the Postgres volume:
 
 ```bash
@@ -199,9 +199,9 @@ the volumes are the fast local recovery path.
 - **Full removal:** `docker compose down -v` (drops both volumes — only
   after a verified `gitea dump` backup exists elsewhere).
 
-## act_runner (Gitea Actions CI — deployed 2026-10-20)
+## act_runner (the engine's Actions CI — deployed 2026-10-20)
 
-Gitea's own Actions (CI) was enabled (`GITEA__actions__ENABLED=true`) from
+The engine's own Actions (CI) was enabled (`GITEA__actions__ENABLED=true`) from
 the first deploy, but the Actions tab was cosmetic without a runner attached
 — a pushed `.gitea/workflows/*.yml` would show as queued forever. The
 `act_runner` service in `docker-compose.yml` closes that:

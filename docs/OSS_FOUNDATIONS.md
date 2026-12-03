@@ -26,7 +26,7 @@
 | App | Top recommended foundation | License | Fork or reference | Headline |
 |---|---|---|---|---|
 | **rit** (git core) | **gitoxide** (`gix` crate family) | Apache-2.0 **OR** MIT | Fork/vendor specific `gix-*` crates | Building on `gix` saves **~100K+ LOC** vs. a from-scratch Git |
-| **rithub** (forge) | **Gitea** (model + selective port) | **MIT** | Reference architecture; port modules, not a Go fork | Forgejo is **GPLv3 — avoid**; reuse Gitea's *shape*, keep Rust-on-`rit-sdk` |
+| **rithub** (forge) | **the reference engine** (model + selective port) | **MIT** | Reference architecture; port modules, not a Go fork | Forgejo is **GPLv3 — avoid**; reuse the reference engine's *shape*, keep Rust-on-`rit-sdk` |
 | **mint** (ledger) | **TigerBeetle** (accounting model) + `rust_decimal` | Apache-2.0 / MIT | Reference (TB) + adopt (`rust_decimal` where non-integer) | Mint already integer-µ$; TB is the *reference* for two-phase transfers |
 | **relay** (model rail) | **TensorZero** (already vendored) | **Apache-2.0** | Fork + thin overlay (the model to copy) | The proven "fork + rebasable overlay" pattern for the whole rail |
 | **agent-runtime** | **rig** (already vendored) | **MIT** | Adopt as dependency | `CompletionModel`/`Agent` traits already power `relay-provider` |
@@ -41,8 +41,8 @@
    overwhelming majority — call it **~100K LOC** and years of correctness work.
 2. **relay → TensorZero (done)**: the ~800-file vendored engine is the single
    largest reuse on the platform; Railyard owns only a thin billing/AITP overlay.
-3. **rithub → Gitea-as-reference**: a forge is 250K–450K LOC; you cannot fork Go
-   into Rust, but Gitea's domain model (RBAC, PR state machine, webhooks, outbox)
+3. **rithub → the reference engine (as reference)**: a forge is 250K–450K LOC; you cannot fork Go
+   into Rust, but the reference engine's domain model (RBAC, PR state machine, webhooks, outbox)
    is the proven blueprint that de-risks the largest app.
 4. **Passport → c2pa-rs + ort**: provenance signing (C2PA) and cross-provider
    similarity scoring are two heavy subsystems available as permissive Rust — the
@@ -132,14 +132,14 @@ You cannot fork a Go/Ruby forge into the Rust-on-`rit-sdk` design. Reuse the
 
 | Foundation | License | Fork / reference | Reuse vs build | Integration note |
 |---|---|---|---|---|
-| **Gitea** | **MIT** | **Reference architecture** (port modules, don't fork the Go) | Reuse (as blueprint): RBAC model, PR state machine, issues/labels/milestones schema, webhook + delivery model, protected-branch rules, notification fan-out, migrations discipline. Build: everything in Rust over `rit-sdk` + Postgres per `rithub/ARCHITECTURE.md`. | Gitea's MIT license means you *may* copy small pieces of code/SQL, but the real value is the proven **shape** for `forge-domain`/`forge-rbac`/`forge-store`/`forge-webhooks`. Gitea is the closest single-node analog to rithub's target. |
-| **Forgejo** | **GPLv3** | **Avoid for code reuse** | Reference at arm's length only. | ⚠️ Forgejo relicensed to **GPLv3** — copying its code would impose copyleft on rithub. Read it for ideas, do not lift code. Prefer Gitea (MIT) as the reference. |
+| **the reference engine** | **MIT** | **Reference architecture** (port modules, don't fork the Go) | Reuse (as blueprint): RBAC model, PR state machine, issues/labels/milestones schema, webhook + delivery model, protected-branch rules, notification fan-out, migrations discipline. Build: everything in Rust over `rit-sdk` + Postgres per `rithub/ARCHITECTURE.md`. | the reference engine's MIT license means you *may* copy small pieces of code/SQL, but the real value is the proven **shape** for `forge-domain`/`forge-rbac`/`forge-store`/`forge-webhooks`. the reference engine is the closest single-node analog to rithub's target. |
+| **Forgejo** | **GPLv3** | **Avoid for code reuse** | Reference at arm's length only. | ⚠️ Forgejo relicensed to **GPLv3** — copying its code would impose copyleft on rithub. Read it for ideas, do not lift code. Prefer the reference engine (MIT) as the reference. |
 | **GitLab CE** | **MIT** (Community Edition) | Reference only (Ruby/Vue, millions of LOC) | Reference for large-scale feature completeness (CI, review). | Too large to port; use as a feature-completeness checklist, not a code source. GitLab EE is proprietary — read only CE. |
 | **Tantivy** | **MIT** | **Adopt** | Reuse: full-text search for `forge-search` (code/issue/PR indexing). Build: incremental index jobs fed by the outbox. | Rust-native, already named in `rithub/ARCHITECTURE.md` §2. Drop-in for the search crate. |
 | **`comrak` / `pulldown-cmark` + `ammonia`** | comrak **BSD-2**, pulldown-cmark **MIT**, ammonia **MIT/Apache-2.0** | **Adopt** | Reuse: CommonMark rendering (`comrak`) + HTML sanitization (`ammonia`) for `forge-markup`. Build: @/#-ref linking, syntax highlight (`syntect`, MIT). | Sanitized Markdown is an in-scope threat (`rithub` §1); use audited crates, do not hand-roll. comrak's BSD-2 is permissive (note: not literally MIT/Apache). |
 | **axum + tower + sqlx + `russh`** | axum/tower **MIT**, sqlx **MIT OR Apache-2.0**, **`russh` Apache-2.0** | **Adopt** | Reuse: HTTP service (`forge-http`), SSH gateway (`forge-ssh` via `russh`), Postgres store. | `russh` is the pure-Rust SSH server for the `git-upload/receive-pack` SSH channel. Standard stack. |
 
-**Recommendation:** rithub = **Gitea's blueprint, rebuilt in Rust on `rit-sdk`**,
+**Recommendation:** rithub = **the reference engine's blueprint, rebuilt in Rust on `rit-sdk`**,
 with Tantivy/comrak/ammonia/axum/russh adopted directly. The one hard code
 dependency is `forge-git` → `rit-sdk` (i.e., → gitoxide underneath).
 
@@ -234,7 +234,7 @@ frequently non-commercial even when the code is MIT/Apache.** Map is keyed to th
 
 | Project / asset | License | Verdict | Why |
 |---|---|---|---|
-| **Forgejo** | GPLv3 | **AVOID code reuse** | Copyleft would infect rithub. Use Gitea (MIT) instead. |
+| **Forgejo** | GPLv3 | **AVOID code reuse** | Copyleft would infect rithub. Use the reference engine (MIT) instead. |
 | **libgit2** (under `git2`) | GPLv2 + linking exception | **Prefer gitoxide** | Not MIT/Apache; heavier than `gix`'s dual permissive. Fallback/oracle only. |
 | **Lago** (billing) | AGPL | **AVOID** | Network-copyleft; toxic for a SaaS rail. Use OpenMeter/Kill Bill (Apache-2.0) as *reference*. |
 | **Firefly III** (ledger) | AGPL | **AVOID** | Reference Ledger-cli (BSD) or TigerBeetle (Apache-2.0) instead. |

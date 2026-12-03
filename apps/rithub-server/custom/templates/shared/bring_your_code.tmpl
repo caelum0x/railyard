@@ -19,11 +19,11 @@
   migrate` POSTs with the normal required fields filled in by a few lines
   of inline JS — still no Go fork, no new routes, every field name and
   default verified live against this box's own `/repo/create` form and
-  Gitea 1.23.8's real behaviour (not assumed from docs) before shipping:
+  the engine's 1.23.8 real behaviour (not assumed from docs) before shipping:
 
     1. "Start new" — one tap submits `/repo/create` with `auto_init`
        UNSET (a truly empty repo) and a collision-safe generated
-       `repo_name`. Gitea's own stock empty-repo guide (verified live:
+       `repo_name`. The engine's own stock empty-repo guide (verified live:
        "Quick Guide" / "git remote add origin ..." / "git push -u origin
        main") is the single next step — not rebuilt here, just reached in
        one click instead of a multi-field form.
@@ -41,15 +41,15 @@
     3. "Upload files" — one tap. A generic git URL has no "upload a zip"
        equivalent, and an uninitialised repo has no branch to upload
        into, so this path does two real things in one click via a tiny
-       fetch (confirmed live, Gitea 1.23.8): POST `/repo/create` with
+       fetch (confirmed live, the engine 1.23.8): POST `/repo/create` with
        `auto_init=on` (creates a real default branch + README, verified
        the ONLY way `_upload/<branch>` renders — tested an auto_init=off
        empty repo's `_upload` page 404s, a plain link could not have
        reached this), then navigate straight to that new repo's own
-       native `_upload/<branch>` page — Gitea's stock drag-and-drop
+       native `_upload/<branch>` page — the engine's stock drag-and-drop
        multi-file uploader, `[repository.upload]` confirmed enabled on
        this box (no `ENABLED=false` override). Honest limit, not fixed
-       here: Gitea's uploader stores a `.zip` as one binary file, it does
+       here: the engine's uploader stores a `.zip` as one binary file, it does
        not auto-extract it — true "drag a zip, get its contents as
        files" would need a new upload-time unzip route (a real Go fork),
        out of scope for this template-only pass; flagged in
@@ -60,13 +60,13 @@
   imports is knowing it's reversible -- what moves, what doesn't, whether
   the source stays untouched. Kept below the three paths, reworded so it
   no longer claims GitHub-only metadata (issues/PRs/wiki/releases/labels/
-  milestones) for the generic mirror path, which Gitea's plain-git
+  milestones) for the generic mirror path, which the engine's plain-git
   downloader never actually copies -- that richer copy is real only for
   the dedicated "Import from GitHub" link (service_type=2's GitHub API
   downloader), so it now says so explicitly instead of overclaiming for
   a GitLab/Codeberg/Bitbucket/bare-URL import. "Not copied" (CI secrets,
   webhooks, Actions settings) is true by omission: none of those fields
-  exist in the migrate request body, and Gitea's migrate API never
+  exist in the migrate request body, and the engine's migrate API never
   touches them. "Only read, never changed" is true because every call to
   the source host in this flow is a read (git fetch / API GET); nothing
   here ever pushes or writes back. "Switch to a normal repo later in

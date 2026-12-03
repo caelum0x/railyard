@@ -1,10 +1,12 @@
 {{/*
   CUSTOM OVERRIDE (rithub.dev, 2026-11-18) -- byte-for-byte upstream
-  go-gitea/gitea v1.23.8 templates/repo/settings/webhook/gitea.tmpl EXCEPT
-  the "docs.gitea.com/usage/webhooks" URL literal passed into
+  (the stock upstream engine) v1.23.8 templates/repo/settings/webhook/gitea.tmpl
+  (filename/HookType value "gitea" kept as-is -- it's the engine's own
+  generic-webhook type key, matched by its template loader) EXCEPT
+  the "<upstream docs site>/usage/webhooks" URL literal passed into
   add_web_hook_desc, swapped for our own AppSubUrl-relative path
-  (PH-launch-day QA sweep: user-visible link to third-party
-  docs.gitea.com). No other line changed from the stock v1.23.8 template.
+  (PH-launch-day QA sweep: user-visible link to the third-party
+  upstream docs site). No other line changed from the stock v1.23.8 template.
 */}}
 {{if eq .HookType "gitea"}}
 	<p>{{ctx.Locale.Tr "repo.settings.add_web_hook_desc" (print AppSubUrl "/api/swagger") (ctx.Locale.Tr "repo.settings.web_hook_name_gitea")}}</p>

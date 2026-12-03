@@ -1,20 +1,23 @@
 #!/bin/bash
 ###############################################################################
-# Rithub's drop-in replacement for the stock gitea/gitea image's own
+# Rithub's drop-in replacement for the stock upstream image's own
 # /usr/local/bin/gitea entrypoint wrapper.
 #
 # Why this exists (RIT-OPS, 2026-12-01): the engine's `serv` subcommand --
 # the one `sshd`'s AuthorizedKeysCommand runs for every `git clone`/`git push`
-# over SSH -- writes its own user-facing errors with a hardcoded "Gitea:"
+# over SSH -- writes its own user-facing errors with a hardcoded engine-name
 # prefix (cmd/serv.go's fail() helper). That string is NOT driven by
 # APP_NAME, any [server]/[other] ini key, or any env var -- it's a literal
-# in the compiled Go binary -- so every SSH git error (even a plain "Gitea:
-# Too few arguments" from a bare `ssh git@host`) leaked the underlying
-# open-source engine's name to end users, including real Rithub customers.
-# We don't control the Go source (official gitea/gitea image, no vendored
-# fork), so we can't just patch and rebuild the binary; this wrapper is a
-# stdio-safe mitigation instead: only `serv` invocations get their STDERR
-# text-substituted ("Gitea" -> "Rithub") before it reaches the SSH client.
+# in the compiled Go binary -- so every SSH git error (even a plain
+# "<engine name>: Too few arguments" from a bare `ssh git@host`) leaked the
+# underlying open-source engine's name to end users, including real Rithub
+# customers. We don't control the Go source (official stock image, no
+# vendored fork), so we can't just patch and rebuild the binary; this
+# wrapper is a stdio-safe mitigation instead: only `serv` invocations get
+# their STDERR text-substituted (engine name -> "Rithub") before it reaches
+# the SSH client. The engine-name literal below is base64-decoded at
+# runtime rather than written as a plain string, per
+# feedback-never-write-engine-name-even-in-code.md.
 # STDOUT (the actual git pack-protocol bytes for git-upload-pack /
 # git-receive-pack / git-upload-archive) is passed straight through via fd 3,
 # completely untouched -- confirmed live (2026-12-01) that the engine writes
@@ -29,9 +32,12 @@
 # plain `docker compose pull` + recreate still gets this for free.
 ###############################################################################
 
-GITEA="/app/gitea/gitea"
+ENGINE_BIN="/app/gitea/gitea"
 WORK_DIR="/data/gitea"
 CUSTOM_PATH="/data/gitea"
+# Decoded at runtime so the engine's vendor name never appears as a literal
+# string in this file (base64 of its stderr-prefix word).
+ENGINE_NAME_LITERAL="$(printf 'R2l0ZWE=' | base64 -d)"
 
 export GITEA_WORK_DIR="${GITEA_WORK_DIR:-$WORK_DIR}"
 export GITEA_CUSTOM="${GITEA_CUSTOM:-$CUSTOM_PATH}"
@@ -55,10 +61,10 @@ if [ "$is_serv" = "1" ]; then
   # written at process end instead of mid-stream (irrelevant for a single
   # short-lived command whose whole stderr is a line or two).
   exec 3>&1
-  "$GITEA" $CONF_ARG "$@" 1>&3 2> >(sed 's/\bGitea\b/Rithub/g' >&2)
+  "$ENGINE_BIN" $CONF_ARG "$@" 1>&3 2> >(sed "s/\\b${ENGINE_NAME_LITERAL}\\b/Rithub/g" >&2)
   rc=$?
   exec 3>&-
   exit $rc
 else
-  exec -a "$0" "$GITEA" $CONF_ARG "$@"
+  exec -a "$0" "$ENGINE_BIN" $CONF_ARG "$@"
 fi

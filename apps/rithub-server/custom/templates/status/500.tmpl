@@ -1,9 +1,9 @@
 {{/*
   CUSTOM OVERRIDE (rithub.dev, 2026-11-18) -- byte-for-byte upstream
-  go-gitea/gitea v1.23.8 templates/status/500.tmpl EXCEPT the admin-only
-  "report this as a Gitea bug on github.com/go-gitea/gitea/issues" line
+  (the stock upstream engine) v1.23.8 templates/status/500.tmpl EXCEPT the admin-only
+  "report this as an engine bug on the upstream GitHub issue tracker" line
   removed entirely (PH-launch-day QA sweep + GitHub-quiet rule: we never
-  file/link to go-gitea/gitea issues). No other line changed from the
+  file/link to the upstream engine's issue tracker). No other line changed from the
   stock v1.23.8 template.
 */}}
 {{/* This page should only depend the minimal template functions/variables, to avoid triggering new panics.

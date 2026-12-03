@@ -1,6 +1,6 @@
-<!--
-  Override of the upstream templates/user/auth/captcha.tmpl (go-gitea/gitea
-  v1.23.8). Byte-identical for every captcha type except cfturnstile.
+{{/*
+  Override of the upstream templates/user/auth/captcha.tmpl (the stock
+  upstream engine v1.23.8). Byte-identical for every captcha type except cfturnstile.
 
   2026-11-18 (rithub-signup-page-friction fix): per task brief, make
   Turnstile "invisible/managed" without removing captcha protection.
@@ -23,7 +23,7 @@
   Does not disable or bypass the captcha -- Siteverify is still called
   server-side on submit exactly as before, same hidden
   `cf-turnstile-response` field name Turnstile always injects.
--->
+*/}}
 {{if .EnableCaptcha}}{{if eq .CaptchaType "image"}}
 	<div class="inline field tw-text-center">
 		{{.Captcha.CreateHTML}}

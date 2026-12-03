@@ -1,6 +1,6 @@
-<!--
+{{/*
   Rithub override of upstream templates/user/auth/oauth_container.tmpl
-  (go-gitea/gitea v1.23.8). Byte-identical structure/markup/CSS classes
+  (the stock upstream engine v1.23.8). Byte-identical structure/markup/CSS classes
   (backend oauth2/OpenID/SSPI links untouched) -- only the button copy
   changed from "Sign in with %s" to "Continue with %s" per the RIT-AUTH
   spec (2026-11-30): same card, same button wording on both the sign-in
@@ -9,7 +9,7 @@
   SSPI are both off in app.ini (Google OAuth2 is the only live provider),
   so only the first branch renders in practice; the other two are kept
   in the same "Continue with X" phrasing for consistency if ever enabled.
--->
+*/}}
 <div id="oauth2-login-navigator" class="tw-py-1">
 	<div class="tw-flex tw-flex-col tw-justify-center">
 		<div id="oauth2-login-navigator-inner" class="tw-flex tw-flex-col tw-flex-wrap tw-items-center tw-gap-2">

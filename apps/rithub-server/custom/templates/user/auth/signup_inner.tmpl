@@ -1,6 +1,6 @@
-<!--
+{{/*
   Rithub signup form -- override of upstream templates/user/auth/
-  signup_inner.tmpl (go-gitea/gitea v1.23.8). Kept the same form
+  signup_inner.tmpl (the stock upstream engine v1.23.8). Kept the same form
   action/CSRF/field names so backend form binding (form.RegisterForm:
   user_name, email, password, retype, Err_UserName/Err_Email/
   Err_Password/Err_Captcha) and the oauth2/captcha partials are
@@ -33,7 +33,7 @@
     5. Footer line changed from "Already have an account? Sign in
        now!" to "Have an account? Sign in" (sentence case, no
        exclamation mark).
--->
+*/}}
 <div class="ui container fluid{{if .LinkAccountMode}} icon{{end}}">
 	<h4 class="ui top attached header center">
 		{{if .LinkAccountMode}}

@@ -1,6 +1,6 @@
-<!--
+{{/*
   Rithub sign-in form -- override of upstream templates/user/auth/
-  signin_inner.tmpl (go-gitea/gitea v1.23.8). Same form action/CSRF/
+  signin_inner.tmpl (the stock upstream engine v1.23.8). Same form action/CSRF/
   field names/backend binding as stock (form.SignInForm: user_name,
   password, remember, captcha) -- config/markup-only override, no Go
   fork, same spirit as the existing signup_inner.tmpl override.
@@ -34,7 +34,7 @@
        second visually-separate card.
     7. Footer line changed from "Need an account? Register now." to
        "New to Rithub? Create an account" (sentence case, no period).
--->
+*/}}
 <div class="ui container fluid{{if .LinkAccountMode}} icon{{end}}">
 	{{if or (not .LinkAccountMode) (and .LinkAccountMode .LinkAccountModeSignIn)}}
 	{{template "base/alert" .}}

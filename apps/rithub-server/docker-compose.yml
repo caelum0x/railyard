@@ -1,5 +1,5 @@
 # apps/rithub-server — Rithub's code-hosting service: the official
-# go-gitea/gitea image (MIT) + Postgres. Replaces the from-scratch
+# stock upstream engine image (MIT) + Postgres. Replaces the from-scratch
 # "Rithub + Rit" build (apps/rit, apps/rithub — Rust, preserved, not
 # deleted) per plans/OSS-ADOPTION-2026-10-15.md.
 #
@@ -14,7 +14,7 @@
 #
 # `name:` below pins the compose project name to "rithub-server" so every
 # container gets a clean `rithub-server-*` name regardless of which
-# directory (apps/gitea locally, /srv/railyard-gitea or /srv/rithub-server
+# directory (apps/rithub-server locally, /srv/railyard-gitea or /srv/rithub-server
 # on the box) `docker compose` is run from. The Postgres role/db/volume
 # names below (gitea/gitea, gitea-pgdata, gitea-data, gitea-runner-data) are
 # deliberately NOT renamed in this pass: they are live, populated storage on
@@ -76,9 +76,9 @@ services:
       # UI itself (it's still visible everywhere it belongs: OG tags,
       # footer, SEO pages).
       GITEA____APP_NAME: "Rithub"
-      # 2026-11-17 (PH launch day -1): stock engine boilerplate ("Gitea (Git
-      # with a cup of tea) is a painless self-hosted Git service written in
-      # Go") was still rendering in <meta name="description">, og:description
+      # 2026-11-17 (PH launch day -1): the image's own stock default tagline
+      # (names the engine and calls it a one-click-deploy Git service written
+      # in Go) was still rendering in <meta name="description">, og:description
       # and twitter:description on every non-repo page (home, explore,
       # register, etc.) -- exactly what Product Hunt/Google/X/LinkedIn link
       # previews show. Root cause: setting.UI.Meta.{Author,Description,
@@ -98,8 +98,8 @@ services:
       GITEA__ui_0x2E_meta__AUTHOR: "Rithub"
       GITEA__ui_0x2E_meta__DESCRIPTION: "Rithub — your own code host. Move from GitHub in 5 minutes."
       GITEA__ui_0x2E_meta__KEYWORDS: "git hosting,github alternative,code host,rithub,move from github"
-      # Drop the stock "Powered by Gitea" / "Page: Xms Template: Xms"
-      # footer line (noisy, unbranded, not part of the Apple design pass) —
+      # Drop the stock "Powered by <engine>" footer-credit line and the
+      # "Page: Xms Template: Xms" debug-timing line (noisy, unbranded, not part of the Apple design pass) —
       # the footer no longer names the underlying engine at all (owner ask,
       # 2026-11-17/2026-12-01), so this isn't losing a license credit, just
       # the debug-grade timing line and the duplicate credit. LICENSE/NOTICE
@@ -171,7 +171,7 @@ services:
       # Default is 31; set explicitly to 30 per owner ask. This is
       # independent of SESSION_LIFE_TIME below (that's the inactive-session
       # GC window; this is the remember-me cookie's own expiry) -- confirmed
-      # against go-gitea/gitea v1.23.8's custom/conf/app.example.ini,
+      # against the stock upstream engine v1.23.8's custom/conf/app.example.ini,
       # [security] section (`;LOGIN_REMEMBER_DAYS = 31`), not [session].
       GITEA__security__LOGIN_REMEMBER_DAYS: "30"
       # --- sessions (RIT-OPS 2026-11-30): committing the session fix here
@@ -184,8 +184,8 @@ services:
       # already set above (Postgres), so sessions survive restarts.
       # SESSION_LIFE_TIME is in SECONDS (not days, unlike LOGIN_REMEMBER_DAYS
       # above) -- 604800 = 7 days, matching the box's live fix. COOKIE_NAME
-      # is also already live on the box (renamed from the engine's stock
-      # "i_like_gitea"); committing it here too for the same reason.
+      # is also already live on the box (renamed from the engine's own
+      # stock default cookie name); committing it here too for the same reason.
       GITEA__session__PROVIDER: "db"
       GITEA__session__SESSION_LIFE_TIME: "604800"
       GITEA__session__COOKIE_SECURE: "true"
@@ -297,9 +297,10 @@ services:
         # act_runner persists the instance URL it registered against
         # (gitea-runner-data volume's `.runner` file) and only re-reads
         # GITEA_INSTANCE_URL on a FRESH volume -- found live during this
-        # rename: the existing runner kept dialing the old "gitea" hostname
-        # and crash-looped ("lookup gitea ... server misbehaving") after
-        # the service was renamed to "app". Aliasing "gitea" here (on top
+        # rename: the existing runner kept dialing the old compose-service
+        # hostname (the service's name before this rename) and crash-looped
+        # (a DNS-lookup/"server misbehaving" failure) after
+        # the service was renamed to "app". The alias below (on top
         # of the real service name "app") means the renamed container
         # answers to both, so the already-registered runner keeps working
         # with zero changes to its persisted state.
@@ -316,7 +317,7 @@ services:
       - ./custom/public:/data/gitea/public:ro
       - ./custom/templates:/data/gitea/templates:ro
       # 2026-11-18: locale override (custom/options/locale/locale_en-US.ini)
-      # to kill visible "Gitea" text on /repo/migrate and the repo Signing
+      # to kill visible engine-name text on /repo/migrate and the repo Signing
       # Verification Settings page — see plans/railyard.md PH-visitor QA
       # finding #1 (HIGH), and the 2026-12-01 pass that finished scrubbing
       # the rest of this file (plans/railyard.md RIT-OPS/RIT-BRD). The
@@ -324,7 +325,7 @@ services:
       # when a custom locale file exists for a language (confirmed in
       # modules/translation/translation.go + options/base.go for 1.23.8) —
       # this file is a full copy of the stock en-US locale with the
-      # "Gitea"-literal strings edited (keys and a few real upstream
+      # engine-name-literal strings edited (keys and a few real upstream
       # identifiers/URLs are left alone, see the file's own history), not a
       # short snippet, or every other English string on the site would go
       # blank.
@@ -334,9 +335,10 @@ services:
       # RIT-OPS 2026-12-01: replaces the stock image's own
       # /usr/local/bin/gitea entrypoint wrapper 1:1 for every subcommand
       # except `serv` (the SSH git command), where it text-substitutes
-      # "Gitea" -> "Rithub" on stderr only -- the engine's `serv` errors
-      # ("Gitea: Internal Server Error (no message for end users)",
-      # "Gitea: Too few arguments") are a hardcoded literal in cmd/serv.go,
+      # the engine's own stderr error-line prefix -> "Rithub" on stderr only
+      # -- the engine's `serv` errors (its own prefixed lines, e.g.
+      # "<prefix>: Internal Server Error (no message for end users)",
+      # "<prefix>: Too few arguments") are a hardcoded literal in cmd/serv.go,
       # not driven by APP_NAME/any ini key, and were leaking the underlying
       # engine's name to every SSH git user. See deploy/entrypoint-wrapper.sh
       # for the full why/how; stdout (the git pack-protocol bytes) is passed

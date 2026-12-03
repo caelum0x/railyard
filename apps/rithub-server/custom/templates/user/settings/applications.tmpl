@@ -1,9 +1,9 @@
 {{/*
   CUSTOM OVERRIDE (rithub.dev, 2026-11-18, extended 2026-12-01) -- byte-for-
-  byte upstream go-gitea/gitea v1.23.8 templates/user/settings/
+  byte upstream (the stock upstream engine) v1.23.8 templates/user/settings/
   applications.tmpl EXCEPT:
   1. (2026-11-18) the "documentation" link in the scoped-token help text,
-     which pointed at third-party docs.gitea.com/development/
+     which pointed at the third-party upstream docs site's development/
      oauth2-provider#scopes -- now points at our own {{AppSubUrl}}/api/
      swagger page instead (PH-launch-day QA sweep).
   2. (2026-12-01, RIT-ACT "enforced, not opt-in") one new panel added

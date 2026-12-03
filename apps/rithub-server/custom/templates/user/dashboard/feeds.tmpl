@@ -1,5 +1,5 @@
-<!-- RIT-POS/RIT-ACT 2026-12-02: byte-for-byte copy of the stock
-     templates/user/dashboard/feeds.tmpl from go-gitea/gitea v1.23.8, with
+{{/* RIT-POS/RIT-ACT 2026-12-02: byte-for-byte copy of the stock
+     templates/user/dashboard/feeds.tmpl from the stock upstream engine v1.23.8, with
      three machine-readable data-* attributes added to each push action's
      outer .flex-item (actor identity, unix timestamp, short repo path) so
      the same independent, read-only grouping script in
@@ -12,7 +12,7 @@
      untouched. Nothing else changed: the markup, classes and logic below
      are identical to the stock template, so this page renders
      pixel-identical with JS disabled (progressive enhancement, never
-     required). See plans/railyard.md RIT-POS/RIT-ACT item 0 remainder. -->
+     required). See plans/railyard.md RIT-POS/RIT-ACT item 0 remainder. */}}
 <div id="activity-feed" class="flex-list">
 	{{range .Feeds}}
 		<div class="flex-item"{{if .GetOpType.InActions "commit_repo" "mirror_sync_push"}} data-rit-ts="{{.GetCreate.Unix}}" data-rit-author="{{.GetActUserName ctx}}" data-rit-repo="{{.ShortRepoPath ctx}}"{{end}}>

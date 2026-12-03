@@ -1,9 +1,9 @@
 {{/*
   CUSTOM OVERRIDE (rithub.dev, 2026-11-18) -- byte-for-byte upstream
-  go-gitea/gitea v1.23.8 templates/repo/settings/options.tmpl EXCEPT the 4
-  "docs.gitea.com/usage/repo-mirror" anchors in the mirror-settings panel
-  (PH-launch-day QA sweep: user-visible link to third-party docs.gitea.com).
-  Each <a target="_blank" href="https://docs.gitea.com/..."> wrapper is
+  (the stock upstream engine v1.23.8) templates/repo/settings/options.tmpl EXCEPT the 4
+  "<upstream docs site>/usage/repo-mirror" anchors in the mirror-settings panel
+  (PH-launch-day QA sweep: user-visible link to the third-party upstream docs site).
+  Each <a target="_blank" href="https://<upstream docs site>/..."> wrapper is
   removed; the same locale-keyed label text is kept as plain (non-linked)
   text instead of being pointed at a replacement URL, since we don't have
   our own doc page for repo push/pull mirror setup yet. No other line

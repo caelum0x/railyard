@@ -1,11 +1,11 @@
 {{/*
   Rithub (Railyard) override of upstream templates/base/head_navbar.tmpl
-  (go-gitea/gitea v1.23.8), byte-for-byte except the top-level nav links
+  (stock upstream engine v1.23.8), byte-for-byte except the top-level nav links
   below (Issues, Pull Requests, Milestones, Explore, Help, Register, Sign
   In): each dropped its visible text label for an icon + aria-label + a
   native title tooltip, per plans/gtm/APPLE-DESIGN-RULES-2026-11-17.md
   ("components carry no text"). The signed-in avatar/"create new"
-  dropdowns are untouched — Gitea's own stock CSS already renders those
+  dropdowns are untouched — the engine's own stock CSS already renders those
   icon-only on desktop (their text spans carry `only-mobile`).
 
   2026-11-18 exception (owner: "rithub still has no ... create account

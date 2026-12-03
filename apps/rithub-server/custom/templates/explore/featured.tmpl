@@ -7,17 +7,17 @@
 
   Everything between the RITHUB-FEATURED markers below is plain static
   HTML (no Go template logic), generated and rewritten in place by
-  apps/gitea/scripts/explore-featured-refresh.sh (cron). The pinned repo
+  apps/rithub-server/scripts/explore-featured-refresh.sh (cron). The pinned repo
   list was chosen once via a real Jev (TypeSafe System One) quality
   judgment per repo, not a nightly heuristic (stars are 0 across the
   board this early, so that signal alone can't rank anything yet) -- the
   script's job on each run is to refresh that fixed set's live
-  stars/description/push-time and re-sort by that. Gitea runs
+  stars/description/push-time and re-sort by that. The engine runs
   RUN_MODE=prod, which caches custom templates in memory for the life of
   the process, so a refresh only takes effect after the next
-  `docker compose restart gitea` -- the refresh script gates its own
-  restart the same way apps/gitea/scripts/oauth-auto-import.sh does
-  (load1 < 6, no other build running) before restarting.
+  `docker compose restart app` -- the refresh script gates its own
+  restart the same way the repo's (now-archived) oauth-auto-import script
+  did (load1 < 6, no other build running) before restarting.
 
   This is a template/static-content workaround, not a real ranking
   change to Explore's own sort (that would need a Go-level change to the
