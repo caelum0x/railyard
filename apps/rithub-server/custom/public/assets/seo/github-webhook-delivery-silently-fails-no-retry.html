@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GitHub Webhook Deliveries Silently Fail, No Retry — Rithub</title>
+<meta name="description" content="GitHub does not automatically redeliver a failed webhook. One missed 10-second response and the event is gone, with only a 3-day manual-redeliver window to notice and fix it. What actually causes the silent drops, and how to stop losing events.">
+<link rel="canonical" href="https://rithub.dev/assets/seo/github-webhook-delivery-silently-fails-no-retry.html">
+<link rel="stylesheet" href="/assets/css/railyard-brand.css">
+<style>
+  body{max-width:760px;margin:0 auto;padding:32px 20px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;line-height:1.6;color:#1a1a1a}
+  h1{font-size:28px;margin-bottom:8px}
+  h2{font-size:20px;margin-top:40px}
+  .answer{font-size:18px;padding:16px;border-left:3px solid #444;background:#f6f6f6}
+  .cta{display:inline-block;margin-top:16px;margin-right:12px;padding:12px 20px;background:#1a1a1a;color:#fff;text-decoration:none;border-radius:4px}
+  .cta.secondary{background:#fff;color:#1a1a1a;border:1px solid #1a1a1a}
+  table{width:100%;border-collapse:collapse;margin-top:16px}
+  th,td{text-align:left;padding:8px 10px;border-bottom:1px solid #ddd;vertical-align:top;font-size:14px}
+  th{font-size:13px;text-transform:uppercase;letter-spacing:.03em;color:#555}
+  code{background:#f0f0f0;padding:2px 5px;border-radius:3px;font-size:14px}
+  pre{background:#f0f0f0;padding:12px;border-radius:4px;overflow-x:auto}
+  ol li, ul li{margin-bottom:8px}
+  footer{margin-top:60px;font-size:13px;opacity:.7}
+  footer a{margin-right:4px}
+</style>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "dateModified": "2026-12-03",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Does GitHub automatically retry a failed webhook delivery?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. GitHub's own documentation states it plainly: GitHub does not automatically redeliver failed webhook deliveries. If your endpoint is down, errors, or simply takes longer than about 10 seconds to respond, that event is recorded as a failed delivery and nothing retries it on your behalf."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How would you even notice it failed?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Only by looking. GitHub shows delivery status per webhook in the repository's Webhooks settings and its Recent Deliveries tab, but nothing pages you or emails you when one fails -- a brief deploy, a cold start, or a transient network blip can silently drop an event while every other part of your app looks completely healthy."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Can you get a dropped event back later?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Only within 3 days. You can manually redeliver any webhook delivery from the past 3 days from the Recent Deliveries tab or the API, but once that window passes the delivery record and the event with it are gone for good -- there's no way to ask GitHub to resend something older."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What causes the drop when the receiving app looks fine in its own tests?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "GitHub has to actually reach your endpoint from its own network within the timeout -- a TLS handshake issue, a DNS problem, a firewall rule, a load balancer that takes too long on a cold instance, or the webhook having been silently deactivated or re-scoped to different events, can all cause a failure that your own manual curl test to the same URL never reproduces."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does Rithub retry webhook deliveries automatically?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Rithub's webhook feature is a plain repository setting on every plan, not an add-on -- but it isn't claimed here to auto-retry failed deliveries either; that isn't a promise worth making without a verified number. What's concretely different: every configured webhook shows its last delivery's success or failure as a status dot right on the webhook list itself, not buried one tab deeper, so a silently broken integration is easier to spot early."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What should the receiving side do regardless of which host sends the webhook?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Return a 200 immediately on receipt (do the real work after, in a queue), de-duplicate using the delivery's unique ID so an eventual manual redelivery doesn't double-process, and put a monitor on unexpected silence -- an endpoint that should receive events every day and goes quiet for a week is itself the alert, since the sender won't tell you."
+      }
+    }
+  ]
+}
+</script>
+<script>
+(function () {
+  try {
+    var ua = navigator.userAgent || '';
+    var isAutomated =
+      navigator.webdriver === true ||
+      /HeadlessChrome|Headless Chrome|Playwright|Puppeteer/i.test(ua);
+    var optedOut = window.localStorage && window.localStorage.getItem('rithub.qa.optout') === '1';
+    window.__rithubInsightsSkip = isAutomated || optedOut;
+  } catch (e) {
+    window.__rithubInsightsSkip = false;
+  }
+  window.rithubInsightsFilter = function (type, payload) {
+    return window.__rithubInsightsSkip ? null : payload;
+  };
+})();
+</script>
+<script defer src="https://insights.ereboslab.com/s.js" data-site="s_FLXojc0pSLRIIJ6ndYp0p-li" data-before-send="rithubInsightsFilter"></script>
+</head>
+<body>
+
+<h1>GitHub Webhook Deliveries Silently Fail, No Retry</h1>
+<p class="updated" style="font-size:13px;color:#666;margin:0 0 16px" data-marker="rit-seo-freshness-2026-12-03">Updated 2026-12-03</p>
+<p class="answer">GitHub's own docs say it directly: <strong>GitHub does not automatically redeliver failed webhook deliveries.</strong> If your endpoint is down, returns an error, or just takes longer than about 10 seconds to answer, that single event is gone — recorded as "failed" and never retried on its own. You get a 3-day window to notice and manually redeliver it from the Recent Deliveries tab; after that, it's permanently lost.</p>
+
+<h2>Why it goes unnoticed</h2>
+<p>Nothing pages you. GitHub's per-webhook delivery status (a green or red indicator, visible in the repository's Webhooks settings) is the only signal, and it only shows up if someone goes and looks. A deploy that briefly drops the receiving service, a cold-start load balancer, or a one-off network blip can quietly drop an event while every other health check in your stack reports green.</p>
+
+<h2>Why your own tests don't reproduce it</h2>
+<ul>
+  <li>GitHub has to reach your endpoint from its own network, inside its own timeout window — a TLS handshake hiccup, a DNS resolution issue, or a firewall rule that only affects GitHub's egress IPs won't show up in a local <code>curl</code> to the same URL.</li>
+  <li>The webhook can be silently deactivated, or its event subscription quietly changed, with no error on your side at all.</li>
+  <li>Org-level webhook restrictions or a repository transfer can detach a webhook from the events it used to receive without deleting it, so it looks "configured" while receiving nothing.</li>
+</ul>
+
+<h2>How to stop losing events, regardless of which host sends them</h2>
+<ol>
+  <li>Return <code>200</code> immediately on receipt and do the actual processing afterward, off the request path (a queue, a background job) — a slow handler is exactly what trips the ~10-second timeout.</li>
+  <li>De-duplicate on the delivery's unique ID, so a manual redelivery (yours or an admin's) never double-processes the same event.</li>
+  <li>Poll the deliveries API periodically and diff against what you actually processed, instead of trusting that every delivery that was sent was also received.</li>
+  <li>Alert on silence, not just on errors — an integration that should see events daily and goes quiet for days is the signal; the sender will never tell you it dropped something.</li>
+  <li>Treat the 3-day redelivery window as a hard deadline: check for gaps regularly, because after day 3 there's nothing left to replay.</li>
+</ol>
+
+<h2>Rithub's webhooks, honestly</h2>
+<p>Rithub's webhook setting is a plain feature on every repository and every plan, not something fenced off as an add-on. That's the honest extent of the comparison here — this page isn't claiming Rithub auto-retries failed deliveries, because that isn't a number that's been verified to promise. What is concretely visible: each configured webhook shows its last delivery's success or failure as a status indicator directly in the webhook list, not one click deeper in a separate tab, so a webhook that's quietly stopped delivering is easier to notice without hunting for it.</p>
+
+<a class="cta" href="https://rithub.dev/user/sign_up?ref=seo-github-webhook-retry">Sign up free</a><a class="cta secondary" href="https://rithub.dev/repo/migrate?service_type=2">Import from GitHub</a>
+
+<footer>Rithub — code hosting. More guides:
+<a href="/assets/seo/github-push-protection-secret-scanning-blocking-push.html">GitHub push protection blocking your push (GH013)</a> ·
+<a href="/assets/seo/github-actions-alternative-hosted.html">GitHub Actions alternative, hosted</a> ·
+<a href="/assets/seo/secure-hosted-github-actions-runners.html">Secure, hosted GitHub Actions runners</a> ·
+<a href="/assets/seo/github-api-rate-limit-exceeded.html">GitHub API rate limit exceeded</a> ·
+<a href="/assets/seo/rithub-vs-github.html">Rithub vs GitHub</a>.
+</footer>
+</body>
+</html>

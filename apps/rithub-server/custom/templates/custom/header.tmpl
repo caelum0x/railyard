@@ -25,8 +25,11 @@
   on /user/settings/* (see the script block below, after the Pro/Free one),
   reading GET /limits/status (apps/rithub-limits). No CSS version bump
   needed, JS-only addition.
+  2026-12-03: v11 bump — RIT-SEO wave8: cache-busts the stylesheet so the
+  new llms.txt-sync and SEO-answer-page passes this same pass don't ride
+  a stale browser-cached v10 asset.
 */}}
-<link rel="stylesheet" href="/assets/css/theme-rithub.css?v=10">
+<link rel="stylesheet" href="/assets/css/theme-rithub.css?v=11">
 {{/*
   Railyard Insights — same cookieless, first-party page-view beacon already
   live on scribase.com, menivor.com, bidstage.app, caldeskai.com,
