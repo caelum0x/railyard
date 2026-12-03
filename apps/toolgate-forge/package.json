@@ -1,0 +1,18 @@
+{
+  "name": "toolgate-forge",
+  "version": "0.1.0",
+  "description": "Toolgate for Jira — a Forge app that lets a Jira issue pull real external context through Scribase Toolgate's live tool catalog, and exposes the same capability as Rovo MCP tools.",
+  "private": true,
+  "scripts": {
+    "lint": "npx -y @forge/cli@latest lint",
+    "register": "npx -y @forge/cli@latest register",
+    "deploy": "npx -y @forge/cli@latest deploy",
+    "install:dev": "npx -y @forge/cli@latest install --upgrade"
+  },
+  "dependencies": {
+    "@forge/api": "^8.5.1",
+    "@forge/bridge": "^7.4.0",
+    "@forge/react": "^12.6.0",
+    "@forge/resolver": "^2.0.2"
+  }
+}

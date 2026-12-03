@@ -1,0 +1,126 @@
+# Toolgate for Jira — a Forge app.
+#
+# 1) jira:issuePanel: run a real Scribase Toolgate tool (toolgate.scribase.com)
+#    against context pulled from the current issue, and post the real result
+#    as a comment.
+# 2) rovo:mcp: the same real capability exposed as 3 MCP tools any Rovo Studio
+#    agent or third-party MCP client can call once an admin enables exposure.
+#
+# Manifest shapes below are per developer.atlassian.com's current reference
+# (jira:issuePanel UI Kit = resource + resolver + render: native; action
+# module actionVerb in {GET, CREATE, UPDATE, DELETE, TRIGGER}; rovo:mcp has
+# one module per app, name <= 30 chars, up to 50 tool keys each < 64 chars).
+
+modules:
+  jira:issuePanel:
+    - key: toolgate-issue-panel
+      resource: toolgate-panel-ui
+      resolver:
+        function: issue-panel-resolver
+      render: native
+      title: Toolgate
+      icon: https://toolgate.scribase.com/og.png
+
+  function:
+    - key: issue-panel-resolver
+      handler: resolvers.handler
+    - key: search-catalog-fn
+      handler: actions.searchCatalogAction
+    - key: call-tool-fn
+      handler: actions.callToolAction
+    - key: summarize-issue-fn
+      handler: actions.summarizeIssueAction
+
+  action:
+    - key: search-toolgate-catalog
+      function: search-catalog-fn
+      actionVerb: GET
+      name: Search Toolgate catalog
+      description: >-
+        Searches Scribase Toolgate's real, live tool catalog
+        (toolgate.scribase.com/v1/catalog, fetched fresh on every call) by
+        keyword and returns matching tools with their real id, title,
+        capability, side effect and price. Call this first to find an exact
+        tool id before calling call_toolgate_tool.
+      inputs:
+        query:
+          title: Search query
+          type: string
+          required: true
+          description: >-
+            Keyword to match against tool id, title, capability or
+            description, e.g. "readability", "geocode", "sec filings", "lei".
+
+    - key: call-toolgate-tool
+      function: call-tool-fn
+      actionVerb: CREATE
+      name: Call a Toolgate tool
+      description: >-
+        Calls one real tool on Scribase Toolgate's live catalog
+        (POST https://toolgate.scribase.com/v1/tools/{toolId}/call) by its
+        exact tool id (get one from search_toolgate_catalog) with a JSON
+        input object, and returns the tool's real output and cost. A
+        Toolgate API key is auto-provisioned on first use (real self-serve
+        signup) and cached per Forge installation in app storage.
+      inputs:
+        toolId:
+          title: Tool id
+          type: string
+          required: true
+          description: >-
+            Exact Toolgate tool id, e.g. "web.read.readable" or
+            "company.lei.lookup".
+        input:
+          title: Tool input (JSON)
+          type: string
+          required: true
+          description: >-
+            JSON-encoded object matching the tool's input schema, e.g.
+            {"url":"https://example.com"}.
+
+    - key: summarize-issue-with-context
+      function: summarize-issue-fn
+      actionVerb: CREATE
+      name: Summarize a Jira issue with external context
+      description: >-
+        Reads a real Jira issue's summary and description (via the Jira REST
+        API), finds the first https:// URL in them, fetches that page's real
+        content through Toolgate's live web.read.readable tool (falling back
+        to a Wikipedia summary of the issue's subject via
+        knowledge.wikipedia.summary when no URL is present), and returns the
+        issue plus the real fetched context so an agent can write a grounded
+        reply.
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: true
+          description: Jira issue key, e.g. "ABC-123".
+
+  rovo:mcp:
+    - key: toolgate-mcp
+      name: Toolgate tool gateway
+      tools:
+        - search-toolgate-catalog
+        - call-toolgate-tool
+        - summarize-issue-with-context
+
+resources:
+  - key: toolgate-panel-ui
+    path: src/frontend/index.jsx
+
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+    - storage:app
+  external:
+    fetch:
+      backend:
+        - 'toolgate.scribase.com'
+
+app:
+  runtime:
+    name: nodejs22.x
+  # `app.id` is intentionally absent: `forge register` (run once, by a logged-in
+  # Atlassian developer) writes the real `ari:cloud:ecosystem::app/<uuid>` here.
