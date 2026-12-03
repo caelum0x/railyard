@@ -2,6 +2,19 @@ import type { MetadataRoute } from 'next'
 import { RITGRAM_SITE_URL as SITE_URL } from '@/lib/site-config'
 import { buildRepoPath } from '@/utils/repositoryRouting'
 
+// Forces this route to run at request time, never at `next build` time.
+// Without this, Next.js statically pre-renders `sitemap()` during the
+// build — in this repo's own Docker build, the `web` image's build stage
+// has no running `backend` container to fetch from, so `fetchSitemapRepos`
+// below would always return `[]` at build time and (with no dynamic API
+// used elsewhere in this file) Next would cache that empty result via ISR
+// for the `fetch` call's own `revalidate` window instead of ever hitting
+// the real, already-running backend. Confirmed live, 2026-12-03: deployed
+// without this, GET /sitemap.xml served only the 16 static routes with 0
+// repo URLs even though the backend's /v1/repositories/sitemap endpoint
+// itself returned real data over curl.
+export const dynamic = 'force-dynamic'
+
 // Static, always-public marketing/discovery routes.
 const STATIC_ROUTES = [
   '',
