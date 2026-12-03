@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Where to Host Code If You Don't Trust GitHub With Your Data — Rithub</title>
+<meta name="description" content="Two separate trust questions -- who can be legally compelled to hand over your code, and whether it's used to train an AI model -- and the real, checkable answer for each.">
+<link rel="canonical" href="https://rithub.dev/assets/seo/dont-trust-github-with-your-data.html">
+<link rel="stylesheet" href="/assets/css/railyard-brand.css">
+<style>
+  body{max-width:760px;margin:0 auto;padding:32px 20px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;line-height:1.6;color:#1a1a1a}
+  h1{font-size:28px;margin-bottom:8px}
+  h2{font-size:20px;margin-top:40px}
+  .answer{font-size:18px;padding:16px;border-left:3px solid #444;background:#f6f6f6}
+  .cta{display:inline-block;margin-top:16px;margin-right:12px;padding:12px 20px;background:#1a1a1a;color:#fff;text-decoration:none;border-radius:4px}
+  .cta.secondary{background:#fff;color:#1a1a1a;border:1px solid #1a1a1a}
+  code{background:#f0f0f0;padding:2px 5px;border-radius:3px;font-size:14px}
+  pre{background:#f0f0f0;padding:12px;border-radius:4px;overflow-x:auto}
+  ol li, ul li{margin-bottom:8px}
+  footer{margin-top:60px;font-size:13px;opacity:.7}
+  footer a{margin-right:4px}
+</style>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "dateModified": "2026-12-04",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Where can I host code if I don't trust GitHub with my data?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Rithub: hosted servers physically in Frankfurt, Germany (EU), run by us -- not by GitHub/Microsoft, a US company. Code hosted here never reaches a third-party AI provider's training set; there is no built-in Copilot-style feature sending repository contents anywhere."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "\"Don't trust GitHub with my data\" usually means two different things -- which one is it?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Legal jurisdiction (who can be compelled to hand data over, and under which country's law) and AI training (whether your code's content is used to train a model) are separate concerns with separate answers. GitHub is a Microsoft (US) company, so US authorities can compel it to produce data it controls under the US CLOUD Act, regardless of where the servers physically sit. Separately, GitHub Copilot's duplication-detection and training behavior is governed by its own settings, distinct from the jurisdiction question."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does Rithub use my code to train an AI model?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. Rithub has no built-in Copilot-style code-completion feature and sends repository contents to no third-party AI provider by default -- your code never reaches a training set through using Rithub."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What do I actually keep if I move for this reason?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "The same git workflow -- clone, push, pull, branches, pull requests, issues, over HTTPS/SSH, no new tooling -- on EU-based infrastructure outside GitHub/Microsoft's corporate structure. You give up GitHub's larger third-party integration ecosystem and social/discovery network; that's the real, open tradeoff, not hidden here."
+      }
+    }
+  ]
+}
+</script>
+<script>
+(function () {
+  try {
+    var ua = navigator.userAgent || '';
+    var isAutomated =
+      navigator.webdriver === true ||
+      /HeadlessChrome|Headless Chrome|Playwright|Puppeteer/i.test(ua);
+    var optedOut = window.localStorage && window.localStorage.getItem('rithub.qa.optout') === '1';
+    window.__rithubInsightsSkip = isAutomated || optedOut;
+  } catch (e) {
+    window.__rithubInsightsSkip = false;
+  }
+  window.rithubInsightsFilter = function (type, payload) {
+    return window.__rithubInsightsSkip ? null : payload;
+  };
+})();
+</script>
+<script defer src="https://insights.ereboslab.com/s.js" data-site="s_FLXojc0pSLRIIJ6ndYp0p-li" data-before-send="rithubInsightsFilter"></script>
+</head>
+<body>
+
+<h1>Where to Host Code If You Don't Trust GitHub With Your Data</h1>
+<p class="updated" style="font-size:13px;color:#666;margin:0 0 16px" data-marker="rit-seo-freshness-2026-12-04">Updated 2026-12-04</p>
+<p class="answer">"I don't trust GitHub with my data" is almost always two separate questions wearing one sentence: who can be legally compelled to hand your code over, and whether your code's content gets used to train someone else's AI model. Rithub answers both directly: EU-based servers run by us, not a US company subject to the US CLOUD Act; and no built-in AI feature that sends your repository contents anywhere.</p>
+
+<h2>Question 1: legal jurisdiction</h2>
+<p>GitHub is a Microsoft company, incorporated in the US. Under the US CLOUD Act, US authorities can compel a US company to produce data it controls regardless of where the underlying servers physically sit -- server location alone doesn't change who can be compelled. Rithub's hosted servers are physically in Frankfurt, Germany, operated by us, not by a US Big Tech company -- a different legal entity in a different jurisdiction, which is the actual lever this concern is about. Full detail: <a href="/assets/seo/eu-data-sovereignty-github-alternative.html">EU-based alternative to GitHub for data sovereignty</a>.</p>
+
+<h2>Question 2: AI training</h2>
+<p>Separately from jurisdiction, GitHub ships Copilot, a built-in AI code-completion feature with its own training and duplication-detection settings governing how suggestions are generated. Rithub has no equivalent built-in feature at all -- nothing in the product sends your repository's contents to a third-party AI provider. Full detail: <a href="/assets/seo/code-not-used-for-ai-training.html">git hosting that doesn't train AI on your code</a>.</p>
+
+<h2>What you keep, what you give up</h2>
+<p>You keep the exact git workflow you already know: clone, push, pull, branches, pull requests, issues, releases, over HTTPS/SSH. You give up GitHub's social/discovery layer (stars, trending, its exact Dependabot UI) and its much larger third-party integration marketplace -- a real gap, stated plainly rather than hidden.</p>
+
+<h2>Moving your existing repos</h2>
+<pre>git remote add rithub https://rithub.dev/&lt;you&gt;/&lt;repo&gt;.git
+git push rithub --mirror</pre>
+<p>Or use the <a href="/assets/seo/one-click-github-import.html">one-click GitHub import</a> if you'd rather not run the commands yourself.</p>
+
+<h2>Frequently asked questions</h2>
+<p><strong>Where can I host code if I don't trust GitHub with my data?</strong><br>
+Rithub -- EU-hosted, run by us, no built-in AI feature reading your repository contents.</p>
+<p><strong>Is this about jurisdiction or AI training?</strong><br>
+Both, and they're separate: jurisdiction is about who can be legally compelled to hand data over; AI training is about whether your code's content trains a model. Rithub's answer differs for each, see above.</p>
+<p><strong>Does Rithub train an AI model on my code?</strong><br>
+No -- no built-in Copilot-style feature, no third-party AI provider receives your repository contents by default.</p>
+
+<a class="cta" href="https://rithub.dev/user/sign_up?ref=seo-dont-trust-github-data">Sign up free</a><a class="cta secondary" href="/assets/seo/eu-data-sovereignty-github-alternative.html">EU data sovereignty, in full</a>
+
+<footer>Rithub — code hosting. More guides:
+<a href="/assets/seo/eu-data-sovereignty-github-alternative.html">EU-based alternative to GitHub for data sovereignty</a> ·
+<a href="/assets/seo/code-not-used-for-ai-training.html">git hosting that doesn't train AI on your code</a> ·
+<a href="/assets/seo/github-copilot-training-opt-out.html">GitHub Copilot training opt-out</a> ·
+<a href="/assets/seo/is-connecting-github-oauth-app-safe.html">is it safe to connect a third-party app to GitHub</a> ·
+<a href="/assets/seo/best-private-git-hosting-outside-github-2026.html">best private git hosting outside GitHub in 2026</a>.
+</footer>
+</body>
+</html>

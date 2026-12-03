@@ -99,5 +99,69 @@
 	<meta name="twitter:title" content="{{AppName}}">
 	<meta name="twitter:description" content="{{MetaDescription}}">
 	<meta name="twitter:image" content="https://assets.scribase.com/cards/rithub-og-1200x630-1118m.png">
+	{{/*
+	  RIT-GEO (2026-12-03): canonical tag + Organization/WebSite/
+	  SoftwareApplication JSON-LD on every generic (non-repo, non-profile)
+	  page this branch covers -- home, explore, dashboard, settings, etc.
+	  Found missing entirely on the live homepage in the 2026-12-04
+	  LLM-visibility audit (plans/gtm/LLM-VISIBILITY.md): Scribase's
+	  homepage already ships a canonical tag + this same JSON-LD shape,
+	  Rithub's did not.
+
+	  Canonical is self-referencing, built from the dot-CurrentURL field --
+	  the exact same ctx.Data field base/head_navbar.tmpl's own sign-in
+	  redirect-to link already reads on every page (confirmed live in that
+	  file), so it is guaranteed populated by the same request-scoped
+	  context this template already trusts elsewhere. Self-referencing
+	  means it can never point one page's canonical at another page's URL,
+	  so it is safe regardless of which page in this branch rendered it.
+	  len/slice/gt/ne below are Go text/template builtins (not this app's
+	  custom funcmap), so this has no dependency on an unverified helper
+	  function -- guarded with a length check specifically so an empty or
+	  "/" current-URL value never reaches the slice builtin with an
+	  out-of-range index.
+
+	  Name/logo/description are written as plain static strings here
+	  (not re-using the dynamic meta-description value) so this JSON-LD
+	  can never be corrupted by a future meta-description edit that
+	  happens to contain a double-quote character.
+	*/}}
+	<link rel="canonical" href="{{AppUrl}}{{if gt (len .CurrentURL) 1}}{{slice .CurrentURL 1}}{{end}}">
+	<script type="application/ld+json">
+	{
+	  "@context": "https://schema.org",
+	  "@graph": [
+	    {
+	      "@type": "Organization",
+	      "name": "Rithub",
+	      "url": "{{AppUrl}}",
+	      "logo": "{{AppUrl}}assets/img/logo.png",
+	      "description": "Rithub is hosted git: private repositories, pull requests, issues, packages and CI, run by us on our own servers."
+	    },
+	    {
+	      "@type": "WebSite",
+	      "name": "Rithub",
+	      "url": "{{AppUrl}}",
+	      "potentialAction": {
+	        "@type": "SearchAction",
+	        "target": "{{AppUrl}}explore/repos?q={search_term_string}",
+	        "query-input": "required name=search_term_string"
+	      }
+	    },
+	    {
+	      "@type": "SoftwareApplication",
+	      "name": "Rithub",
+	      "applicationCategory": "DeveloperApplication",
+	      "operatingSystem": "Web",
+	      "url": "{{AppUrl}}",
+	      "offers": [
+	        {"@type": "Offer", "name": "Free", "price": "0", "priceCurrency": "USD", "url": "{{AppUrl}}pricing"},
+	        {"@type": "Offer", "name": "Pro", "price": "9", "priceCurrency": "USD", "url": "{{AppUrl}}pricing"},
+	        {"@type": "Offer", "name": "Team", "price": "49", "priceCurrency": "USD", "url": "{{AppUrl}}pricing"}
+	      ]
+	    }
+	  ]
+	}
+	</script>
 {{end}}
 <meta property="og:site_name" content="{{AppName}}">
