@@ -157,7 +157,16 @@ async function fetchRepositoryOnForge(
  // owner/name, which is why every repo link in the app (including the legacy
  // `/repo/<owner>/<name>` redirect target) always landed on notFound().
  const forgeQuery = forge === 'github' ? '' : `?forge=${encodeURIComponent(forge)}`;
- const url = `${apiUrl}/api/v1/repositories/${owner}/${name}${forgeQuery}`;
+ // NEXT_PUBLIC_API_URL already ends in `/api` (see docker-compose.yml's
+ // web service args/environment, and every other call site in this app,
+ // e.g. app/[owner]/ProfileClient.tsx's `${apiUrl}/v1/users/...` or
+ // services/api.ts's axios baseURL) — so the path here must start with
+ // `/v1/...`, not `/api/v1/...`. The extra `/api` segment this page used
+ // to add built `.../api/api/v1/repositories/...`, which 404s regardless
+ // of owner/name/forge (confirmed live) — the single most basic reason
+ // every repo link here always landed on notFound(), underneath both the
+ // stray `/github/` segment and the forge-default mismatch fixed above.
+ const url = `${apiUrl}/v1/repositories/${owner}/${name}${forgeQuery}`;
 
  try {
  const res = await fetch(url, { next: { revalidate: 60 } });
@@ -215,7 +224,7 @@ async function fetchRepoPosts(
 ): Promise<FetchResult<RepoPost[]>> {
  const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? '';
  const forgeQuery = forge === 'github' ? '' : `&forge=${encodeURIComponent(forge)}`;
- const url = `${apiUrl}/api/v1/repositories/${owner}/${name}/posts?limit=20${forgeQuery}`;
+ const url = `${apiUrl}/v1/repositories/${owner}/${name}/posts?limit=20${forgeQuery}`;
 
  try {
  const res = await fetch(url, { next: { revalidate: 30 } });
