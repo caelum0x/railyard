@@ -6,25 +6,35 @@
 //
 //   GET /code-search?q=<text>&repo=<owner>/<name>   one repo
 //   GET /code-search?q=<text>                        every repo the caller can list (newest first, capped)
+//   GET /code-search?q=<words>                        multi-word queries AND across terms (git grep --all-match)
+//   GET /code-search?q=<pattern>&regex=1              extended-regex mode, timeout-guarded
+//   GET /code-search?q=<text>&lang=ts                 restrict to one language's extensions
+//   GET /code-search?q=<text>&page=2&pageSize=20       pagination over the ranked hits
 //   GET /code-search/health
 //
 // Access is decided by the Rithub server itself with the caller's own token or
 // cookie (src/access.mjs); no index is built, so there is no extra disk use and
-// results are always current to the default branch's HEAD.
+// results are always current to the default branch's HEAD. Ranking is BM25-style
+// over the retrieved hits (src/rank.mjs) -- there is no persistent index to rank
+// against (box disk ~91%), so results are re-scored per query instead.
 
 import http from "node:http";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { callerCredentials, listSearchableRepos, readableRepo } from "../src/access.mjs";
-import { grepRepo } from "../src/grep.mjs";
+import { grepRepo, fileCommitAgeSec, langPathspecs } from "../src/grep.mjs";
+import { rankHits } from "../src/rank.mjs";
 
 const PORT = Number(process.env.PORT || 3371);
 const PAGE_HTML = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "src", "searchPage.html"), "utf8");
 const MAX_REPOS = Number(process.env.CODE_SEARCH_MAX_REPOS || 30);
-const MAX_TOTAL_HITS = 100;
+const MAX_TOTAL_HITS = 200; // ranked/paginated server-side; a page is always <= MAX_PAGE_SIZE
+const MAX_PAGE_SIZE = 50;
 const CONCURRENCY = 4;
 const RATE_PER_MIN = Number(process.env.CODE_SEARCH_RATE_PER_MIN || 30);
+const REGEX_TIMEOUT_MS = 8000; // regex mode gets a slightly longer, still-bounded timeout guard
+const RECENCY_MAX_FILES = 12; // the recent-commit boost only runs when it's this cheap (see fileCommitAgeSec)
 
 const buckets = new Map();
 function rateLimited(key) {
@@ -61,10 +71,25 @@ async function mapLimit(items, limit, fn) {
   return out;
 }
 
+function parsePositiveInt(raw, { fallback, min, max }) {
+  const n = Number.parseInt(raw, 10);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(max, Math.max(min, n));
+}
+
 async function search(req, res, url) {
   const q = (url.searchParams.get("q") || "").trim();
   const repoParam = (url.searchParams.get("repo") || "").trim();
   if (q.length < 2 || q.length > 200) return sendJson(res, 400, { ok: false, error: "invalid_query", message: "q must be 2-200 characters" });
+
+  const regexMode = ["1", "true"].includes((url.searchParams.get("regex") || "").toLowerCase());
+  const lang = (url.searchParams.get("lang") || "").trim();
+  const pathspecs = langPathspecs(lang);
+  const page = parsePositiveInt(url.searchParams.get("page"), { fallback: 1, min: 1, max: 1000 });
+  const pageSize = parsePositiveInt(url.searchParams.get("pageSize"), { fallback: 20, min: 1, max: MAX_PAGE_SIZE });
+  // Multi-word queries AND across terms (git grep --all-match, see grep.mjs);
+  // regex mode treats the whole string as one pattern instead of splitting it.
+  const terms = regexMode ? [q] : q.split(/\s+/).filter(Boolean);
 
   const creds = callerCredentials(req);
   const who = creds.authorization || creds.cookie || req.headers["x-forwarded-for"] || req.socket.remoteAddress || "anon";
@@ -86,9 +111,16 @@ async function search(req, res, url) {
     }
   }
 
+  const grepOpts = {
+    maxHits: repoParam ? 100 : 10,
+    perFile: repoParam ? 20 : 5,
+    regex: regexMode,
+    pathspecs,
+    timeoutMs: regexMode ? REGEX_TIMEOUT_MS : 6000,
+  };
   const perRepo = await mapLimit(repos, CONCURRENCY, async (r) => {
     try {
-      const hits = await grepRepo(r.owner, r.repo, q, { maxHits: repoParam ? 100 : 10 });
+      const hits = await grepRepo(r.owner, r.repo, terms, grepOpts);
       return hits.map((h) => ({ repo: `${r.owner}/${r.repo}`, ...h, url: `https://rithub.dev/${r.owner}/${r.repo}/src/branch/${encodeURIComponent(r.defaultBranch || "main")}/${h.path.split("/").map(encodeURIComponent).join("/")}#L${h.line}` }));
     } catch (e) {
       return [{ repo: `${r.owner}/${r.repo}`, error: e.message }];
@@ -96,10 +128,36 @@ async function search(req, res, url) {
   });
   const all = perRepo.flat();
   const errors = all.filter((h) => h.error);
-  const hits = all.filter((h) => !h.error).slice(0, MAX_TOTAL_HITS);
+  const rawHits = all.filter((h) => !h.error).slice(0, MAX_TOTAL_HITS);
+
+  // Recent-commit boost (rank.mjs): only when it's cheap -- a handful of
+  // distinct files, one `git log -1` exec per file, bounded concurrency,
+  // a short per-call timeout, and any failure just means no boost for that
+  // file (never a failed search).
+  let commitAgeByFile = new Map();
+  const uniqueFiles = [...new Map(rawHits.map((h) => [`${h.repo}\u0000${h.path}`, h])).values()];
+  if (uniqueFiles.length > 0 && uniqueFiles.length <= RECENCY_MAX_FILES) {
+    const ages = await mapLimit(uniqueFiles, CONCURRENCY, async (h) => {
+      const [owner, repo] = h.repo.split("/");
+      const age = await fileCommitAgeSec(owner, repo, h.path);
+      return [`${h.repo}\u0000${h.path}`, age];
+    });
+    for (const [key, age] of ages) if (age != null) commitAgeByFile.set(key, age);
+  }
+
+  const ranked = rankHits(rawHits, terms, { commitAgeByFile });
+  const totalHits = ranked.length;
+  const hits = ranked.slice((page - 1) * pageSize, page * pageSize);
+
   sendJson(res, 200, {
     ok: true,
     query: q,
+    lang: lang || null,
+    regex: regexMode,
+    page,
+    pageSize,
+    totalHits,
+    hasMore: page * pageSize < totalHits,
     reposSearched: repos.length,
     reposCapped: !repoParam && repos.length >= MAX_REPOS,
     tookMs: Date.now() - started,

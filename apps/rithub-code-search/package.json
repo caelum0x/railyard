@@ -1,7 +1,7 @@
 {
   "name": "rithub-code-search",
-  "version": "0.1.0",
-  "description": "Rithub code search (RIT-SEO/RIT-ACT, plans/railyard.md queue item 12): GET /code-search runs git grep over the repos the caller can already read. No index, no extra disk.",
+  "version": "0.2.0",
+  "description": "Rithub code search (RIT-SEO/RIT-ACT, plans/railyard.md queue item 12): GET /code-search runs git grep over the repos the caller can already read, BM25-style re-ranked (no index, no extra disk), multi-word AND, regex mode, language filter, pagination.",
   "type": "module",
   "private": true,
   "engines": { "node": ">=20" },

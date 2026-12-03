@@ -23,8 +23,13 @@
 .cs-form { display: flex; gap: 8px; flex-wrap: wrap; }
 .cs-form input { flex: 1 1 260px; font: inherit; font-size: 15px; padding: 10px 12px; border: 1px solid var(--color-input-border); border-radius: 8px; background: var(--color-input-background); color: var(--color-text); }
 .cs-form input#cs-repo { flex: 0 1 220px; }
+.cs-form input#cs-lang { flex: 0 1 110px; }
 .cs-form button { font: inherit; font-size: 15px; padding: 10px 18px; border: 0; border-radius: 8px; background: var(--color-primary); color: var(--color-primary-contrast); cursor: pointer; }
+.cs-opts { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--color-text-light-2); }
 .cs-meta { color: var(--color-text-light-2); font-size: 13px; margin: 16px 0 8px; min-height: 18px; }
+.cs-pager { display: flex; justify-content: center; gap: 10px; margin-top: 16px; }
+.cs-pager button { font: inherit; font-size: 13px; padding: 6px 14px; border: 1px solid var(--color-secondary); border-radius: 8px; background: transparent; color: var(--color-text); cursor: pointer; }
+.cs-pager button:disabled { opacity: 0.4; cursor: default; }
 .cs-file { border: 1px solid var(--color-secondary); border-radius: 8px; margin-bottom: 12px; overflow: hidden; }
 .cs-file-name { padding: 8px 12px; font-size: 13px; background: var(--color-box-header); border-bottom: 1px solid var(--color-secondary); }
 .cs-file-name a { font-weight: 600; }
@@ -44,21 +49,35 @@
   <form class="cs-form" id="cs-form" role="search">
     <input id="cs-q" name="q" type="search" placeholder="Search code" minlength="2" maxlength="200" autocomplete="off" required aria-label="Search code">
     <input id="cs-repo" name="repo" type="text" placeholder="owner/repo (optional)" autocomplete="off" aria-label="Repository">
+    <input id="cs-lang" name="lang" type="text" placeholder="lang" autocomplete="off" aria-label="Language filter, e.g. ts">
+    <label class="cs-opts"><input id="cs-regex" type="checkbox"> Regex</label>
     <button type="submit">Search</button>
   </form>
   <div class="cs-meta" id="cs-meta" aria-live="polite"></div>
   <div id="cs-results"></div>
+  <div class="cs-pager" id="cs-pager" hidden>
+    <button type="button" id="cs-prev">Previous</button>
+    <button type="button" id="cs-next">Next</button>
+  </div>
 </main>
 <script>
 (function () {
   var form = document.getElementById('cs-form');
   var qEl = document.getElementById('cs-q');
   var repoEl = document.getElementById('cs-repo');
+  var langEl = document.getElementById('cs-lang');
+  var regexEl = document.getElementById('cs-regex');
   var meta = document.getElementById('cs-meta');
   var out = document.getElementById('cs-results');
+  var pager = document.getElementById('cs-pager');
+  var prevBtn = document.getElementById('cs-prev');
+  var nextBtn = document.getElementById('cs-next');
   var params = new URLSearchParams(location.search);
   qEl.value = params.get('q') || '';
   repoEl.value = params.get('repo') || '';
+  langEl.value = params.get('lang') || '';
+  regexEl.checked = params.get('regex') === '1';
+  var page = Number(params.get('page')) || 1;
 
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   function highlight(code, text, q) {
@@ -71,18 +90,30 @@
     code.appendChild(document.createTextNode(text.slice(i)));
   }
 
+  function syncUrl() {
+    var p = new URLSearchParams();
+    if (qEl.value.trim()) p.set('q', qEl.value.trim());
+    if (repoEl.value.trim()) p.set('repo', repoEl.value.trim());
+    if (langEl.value.trim()) p.set('lang', langEl.value.trim());
+    if (regexEl.checked) p.set('regex', '1');
+    if (page > 1) p.set('page', String(page));
+    history.replaceState(null, '', '/code-search' + (p.toString() ? '?' + p : ''));
+  }
+
   function run() {
-    var q = qEl.value.trim(), repo = repoEl.value.trim();
+    var q = qEl.value.trim(), repo = repoEl.value.trim(), lang = langEl.value.trim(), regex = regexEl.checked;
     out.textContent = '';
+    pager.hidden = true;
     if (q.length < 2) { meta.textContent = ''; return; }
     meta.textContent = 'Searching…';
-    var url = '/code-search?format=json&q=' + encodeURIComponent(q) + (repo ? '&repo=' + encodeURIComponent(repo) : '');
+    var url = '/code-search?format=json&q=' + encodeURIComponent(q) + (repo ? '&repo=' + encodeURIComponent(repo) : '') +
+      (lang ? '&lang=' + encodeURIComponent(lang) : '') + (regex ? '&regex=1' : '') + '&page=' + page;
     fetch(url, { credentials: 'same-origin', headers: { Accept: 'application/json' } })
       .then(function (r) { return r.json(); })
       .then(function (d) {
         if (!d.ok) { meta.textContent = d.message || 'Search failed.'; return; }
-        var n = d.hits.length;
-        meta.textContent = (n === 0 ? 'No matches' : n + (n === 1 ? ' match' : ' matches')) + ' in ' + d.reposSearched + (d.reposSearched === 1 ? ' repository' : ' repositories') + (d.reposCapped ? ' (most recently updated). Add a repository to search one.' : '.');
+        var n = d.totalHits != null ? d.totalHits : d.hits.length;
+        meta.textContent = (n === 0 ? 'No matches' : n + (n === 1 ? ' match' : ' matches')) + ' in ' + d.reposSearched + (d.reposSearched === 1 ? ' repository' : ' repositories') + (d.reposCapped ? ' (most recently updated). Add a repository to search one.' : '.') + ' Ranked best match first.';
         var files = {};
         d.hits.forEach(function (h) {
           var key = h.repo + ':' + h.path;
@@ -95,19 +126,25 @@
           }
           var line = el('a', 'cs-line'); line.href = h.url;
           line.appendChild(el('span', 'cs-ln', String(h.line)));
-          var code = el('span', 'cs-code'); highlight(code, h.text, q); line.appendChild(code);
+          var code = el('span', 'cs-code'); highlight(code, h.text, q.split(/\s+/)[0]); line.appendChild(code);
           files[key].appendChild(line);
         });
+        if (d.totalHits > d.hits.length || page > 1) {
+          pager.hidden = false;
+          prevBtn.disabled = page <= 1;
+          nextBtn.disabled = !d.hasMore;
+        }
       })
       .catch(function () { meta.textContent = 'Search failed. Try again.'; });
   }
 
+  prevBtn.addEventListener('click', function () { if (page > 1) { page--; syncUrl(); run(); } });
+  nextBtn.addEventListener('click', function () { page++; syncUrl(); run(); });
+
   form.addEventListener('submit', function (e) {
     e.preventDefault();
-    var p = new URLSearchParams();
-    if (qEl.value.trim()) p.set('q', qEl.value.trim());
-    if (repoEl.value.trim()) p.set('repo', repoEl.value.trim());
-    history.replaceState(null, '', '/code-search' + (p.toString() ? '?' + p : ''));
+    page = 1;
+    syncUrl();
     run();
   });
   if (qEl.value) run(); else qEl.focus();
