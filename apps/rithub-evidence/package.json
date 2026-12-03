@@ -1,0 +1,14 @@
+{
+  "name": "rithub-evidence",
+  "version": "0.1.0",
+  "description": "Rithub pull-request evidence store (LEADER-RITHUB Horizon-2 'changes' service, v1 slice): lets an agent or CI attach real evidence (command, exit code, duration, truncated+redacted output) to a commit on a real PR, authenticated with the reporter's own Rithub token, write-access-checked against the real repo. The Changes v1 panel (apps/rithub-server/custom/templates/custom/footer.tmpl) reads it back and renders it, clearly marked as reported by a token owner, never as verified CI.",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node bin/start.mjs"
+  },
+  "license": "UNLICENSED"
+}

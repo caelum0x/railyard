@@ -713,6 +713,42 @@
   font-size: 0.85em;
   color: var(--color-primary-light-1, #6e6e73);
 }
+/* RIT-POS/RIT-ACT 2026-12-03 (second pass): the "commands run / test
+   output" half this panel originally omitted -- apps/rithub-evidence now
+   exists, this renders what it returns. Same scoping/colour discipline
+   as the block above (no new colours, reuses .text.red/.text.green). */
+#rithub-changes-evidence-panel .rit-cep-evidence {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--color-secondary, #d1d1d6);
+}
+#rithub-changes-evidence-panel .rit-cep-evidence-head {
+  font-weight: 600;
+  color: var(--color-primary, #1d1d1f);
+}
+#rithub-changes-evidence-panel ul.rit-cep-evidence-list {
+  margin: 6px 0 0;
+  padding-left: 0;
+  list-style: none;
+}
+#rithub-changes-evidence-panel ul.rit-cep-evidence-list li {
+  margin: 0 0 10px;
+}
+#rithub-changes-evidence-panel .rit-cep-evidence-list code {
+  font-size: 0.95em;
+}
+#rithub-changes-evidence-panel pre.rit-cep-evidence-output {
+  margin: 4px 0 0;
+  padding: 8px 10px;
+  max-height: 220px;
+  overflow: auto;
+  font-size: 0.82em;
+  white-space: pre-wrap;
+  word-break: break-word;
+  background: var(--color-primary-light-8, #ffffff);
+  border: 1px solid var(--color-secondary, #d1d1d6);
+  border-radius: 4px;
+}
 </style>
 <script>
 (function () {
@@ -724,13 +760,21 @@
   // deterministic, offline checks, now surfaced directly on the product
   // page instead of only in a separate CLI a human has to remember to
   // run. Evidence here is real (file/line counts straight from the diff
-  // this exact page is showing); it deliberately does NOT claim to show
-  // "commands run / test output" -- that needs a real CI-evidence store
-  // (LEADER-RITHUB.md's Horizon-2 `changes` service) which doesn't exist
-  // yet, and this panel never overclaims what it can't back with real
-  // data. Pure progressive enhancement: a fetch failure or parse error
-  // just means no panel renders, the stock PR page is unaffected either
-  // way, and nothing here ever writes anything back to the repo.
+  // this exact page is showing). Pure progressive enhancement: a fetch
+  // failure or parse error just means no panel renders, the stock PR page
+  // is unaffected either way, and nothing here ever writes anything back
+  // to the repo.
+  //
+  // Second pass (2026-12-03): "commands run / test output" was honestly
+  // omitted above because no evidence store existed. apps/rithub-evidence
+  // now does -- a real, authenticated API an agent/CI run (or `rit
+  // evidence report`) posts {command, exit_code, duration_ms, output} to
+  // against a real commit, write-access-checked against the real repo.
+  // This section below fetches it back (GET /evidence/api/:owner/:repo/
+  // pulls/:number, same-origin, so a private repo's viewer-permission
+  // check rides the existing session cookie) and renders it, always
+  // labelled "reported by <token owner>" -- this is evidence someone
+  // said happened, never claimed as independently-verified CI.
   try {
     var tabsContainer = document.querySelector('.ui.pull.tabs.container');
     if (!tabsContainer) return; // only pull-request pages have this exact tab bar
@@ -888,16 +932,84 @@
       panel.appendChild(note);
 
       tabsContainer.insertAdjacentElement('afterend', panel);
+      return panel;
+    }
+
+    // Real evidence (apps/rithub-evidence), rendered via textContent only
+    // (never innerHTML) so a reported command/output string can never be
+    // interpreted as markup, no matter what an agent or CI run wrote into
+    // it. Capped at 4000 chars per entry in the DOM -- the service itself
+    // already caps stored output at 64 KiB; this is just a second,
+    // render-side cap so one huge entry can't make the PR page itself
+    // heavy to scroll.
+    function renderEvidenceSection(panel, data) {
+      var section = document.createElement('div');
+      section.className = 'rit-cep-evidence';
+      var head = document.createElement('div');
+      head.className = 'rit-cep-evidence-head';
+      head.textContent = 'Commands run';
+      section.appendChild(head);
+
+      var entries = (data && data.evidence) || [];
+      if (!entries.length) {
+        var none = document.createElement('div');
+        none.className = 'rit-cep-none';
+        none.textContent = 'No evidence reported yet for this change.';
+        section.appendChild(none);
+      } else {
+        var list = document.createElement('ul');
+        list.className = 'rit-cep-evidence-list';
+        for (var i = 0; i < entries.length; i++) {
+          var e = entries[i];
+          var li = document.createElement('li');
+          var line = document.createElement('div');
+          var status = document.createElement('span');
+          status.className = e.exit_code === 0 ? 'text green' : 'text red';
+          status.textContent = e.exit_code === 0 ? 'passed' : ('exit ' + e.exit_code);
+          line.appendChild(status);
+          line.appendChild(document.createTextNode(' '));
+          var cmd = document.createElement('code');
+          cmd.textContent = e.command || '';
+          line.appendChild(cmd);
+          li.appendChild(line);
+
+          var meta = document.createElement('div');
+          meta.className = 'rit-cep-stats';
+          var metaBits = [];
+          if (typeof e.duration_ms === 'number') metaBits.push(e.duration_ms + 'ms');
+          metaBits.push('reported by ' + (e.reported_by || 'unknown'));
+          if (e.output_truncated) metaBits.push('output truncated');
+          meta.textContent = metaBits.join(' · ');
+          li.appendChild(meta);
+
+          if (e.output) {
+            var pre = document.createElement('pre');
+            pre.className = 'rit-cep-evidence-output';
+            pre.textContent = e.output.length > 4000 ? (e.output.slice(0, 4000) + '…') : e.output;
+            li.appendChild(pre);
+          }
+          list.appendChild(li);
+        }
+        section.appendChild(list);
+      }
+
+      var note = document.createElement('div');
+      note.className = 'rit-cep-note';
+      note.textContent = 'Reported by the token owner who ran it -- not independently verified CI.';
+      section.appendChild(note);
+      panel.appendChild(section);
     }
 
     var pathMatch = window.location.pathname.match(/^(.*\/pulls\/\d+)(\/.*)?$/);
     if (!pathMatch) return;
     var diffUrl = pathMatch[1] + '.diff';
+    var pullMatch = pathMatch[1].match(/^\/([^\/]+)\/([^\/]+)\/pulls\/(\d+)$/);
+    var evidenceUrl = pullMatch ? ('/evidence/api/' + pullMatch[1] + '/' + pullMatch[2] + '/pulls/' + pullMatch[3]) : null;
 
     fetch(diffUrl, { credentials: 'same-origin' })
       .then(function (res) { return res.ok ? res.text() : null; })
       .then(function (diffText) {
-        if (!diffText) return;
+        if (!diffText) return null;
         // A real diff this large would also freeze the tab scanning every
         // added line for secret-shaped patterns -- cap the full scan and
         // say so plainly instead, same honesty rule as the rest of this
@@ -906,7 +1018,20 @@
         var truncated = diffText.length > SECRET_SCAN_CAP;
         var parsed = parseDiff(diffText);
         var flags = computeRisk(diffText, parsed, truncated);
-        renderPanel(parsed, flags);
+        return renderPanel(parsed, flags);
+      })
+      .then(function (panel) {
+        // Independent of the diff/risk panel above succeeding or failing
+        // to fetch -- evidence can exist even when the diff fetch itself
+        // 404s for some other reason, so this only needs the panel
+        // element to attach to, not a successfully parsed diff. No panel
+        // at all (diff fetch failed) means nothing to attach evidence to
+        // either, so skip the second fetch entirely in that case.
+        if (!panel || !evidenceUrl) return;
+        fetch(evidenceUrl, { credentials: 'same-origin' })
+          .then(function (res) { return res.ok ? res.json() : null; })
+          .then(function (data) { if (data) renderEvidenceSection(panel, data); })
+          .catch(function () {});
       })
       .catch(function () {});
   } catch (e) {}

@@ -5,6 +5,7 @@ import { runClone, runRepoCreate, runPush } from "./repo.mjs";
 import { runWorkCommand, runRepoWorkCommand } from "./cli-work.mjs";
 import { runPushApprove, runPushDeny, runPushStatus, runPushList, markAgentSessionIfNeeded } from "./push-approval.mjs";
 import { runExport } from "./export.mjs";
+import { runEvidenceReport, runEvidenceList } from "./evidence.mjs";
 
 const USAGE = `rit <command> [options]   (alias: rithub)
 
@@ -49,6 +50,12 @@ const USAGE = `rit <command> [options]   (alias: rithub)
                                       a human to approve instead of landing.
   push approve|deny|status <id>      act on a held push/branch-delete
   push list --owner <o> --repo <r>   [--status pending|approved|denied]
+  evidence report [--sha <sha>]      runs <command>, posts its real exit
+      -- <command> [args...]         code/duration/output as evidence on
+                                      that commit's Changes panel (needs
+                                      write access to the repo)
+  evidence list [--sha <sha>|        shows evidence already posted for a
+      --pull <number>]               commit (default: HEAD) or a whole PR
   export [--output <path>]           one archive: every repo you own as a
                                       real git bundle (+ wiki), issues/
                                       pulls/releases+assets as documented
@@ -207,6 +214,40 @@ export async function main(argv, io) {
         io.out(`Exported to ${result.output} (${result.size_bytes} bytes): ${result.totals?.repos ?? "?"} repo(s), ${result.totals?.issues ?? "?"} issue(s), ${result.totals?.pulls ?? "?"} pull(s), ${result.totals?.releases ?? "?"} release(s).`);
       }
       return 0;
+    }
+
+    if (command === "evidence") {
+      const [subcommand, ...evRest] = rest;
+      if (subcommand === "report") {
+        const sepIdx = evRest.indexOf("--");
+        const flagArgs = sepIdx === -1 ? evRest : evRest.slice(0, sepIdx);
+        const commandArgs = sepIdx === -1 ? [] : evRest.slice(sepIdx + 1);
+        const args = parseFlags(flagArgs, { valueFlags: ["--repo", "--sha", "--api-url"], boolFlags: ["--json"] });
+        if (!commandArgs.length) throw new CliError("`rit evidence report` needs a command: `rit evidence report -- <command> [args...]`", { code: "invalid_argument" });
+        const result = await runEvidenceReport({ repo: args.repo, sha: args.sha, apiUrl: args.apiUrl, commandArgs, cwd: io.cwd }, io);
+        if (args.json) {
+          io.out(JSON.stringify(result));
+        } else {
+          const bits = [];
+          if (result.output_truncated) bits.push("output truncated");
+          if (result.redacted_count) bits.push(`${result.redacted_count} secret(s) redacted`);
+          io.out(`Reported exit ${result.exit_code} (${result.duration_ms}ms) for ${result.owner}/${result.repo}@${result.sha.slice(0, 10)}${bits.length ? ` (${bits.join(", ")})` : ""} -- ${result.html_url}`);
+        }
+        return 0;
+      }
+      if (subcommand === "list") {
+        const args = parseFlags(evRest, { valueFlags: ["--repo", "--sha", "--pull", "--api-url"], boolFlags: ["--json"] });
+        const result = await runEvidenceList({ repo: args.repo, sha: args.sha, pull: args.pull, apiUrl: args.apiUrl, cwd: io.cwd }, io);
+        if (args.json) {
+          io.out(JSON.stringify(result));
+        } else if (!result.evidence?.length) {
+          io.out("No evidence reported yet.");
+        } else {
+          for (const e of result.evidence) io.out(`${e.created_at}  ${e.sha.slice(0, 10)}  exit ${e.exit_code} (${e.duration_ms}ms)  ${e.command}  -- reported by ${e.reported_by}`);
+        }
+        return 0;
+      }
+      throw new CliError(`unknown \`rit evidence\` subcommand "${subcommand}" -- try "report" or "list"`, { code: "invalid_argument" });
     }
 
     if (command === "clone") {
