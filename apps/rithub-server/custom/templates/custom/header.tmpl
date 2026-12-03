@@ -129,6 +129,36 @@
               }
               host.insertBefore(teamBox, host.firstChild);
             }
+            // Seat-cap warn + grace banner (owner decision 2026-12-03):
+            // over cap never removes an existing member. data.team.overCap/
+            // graceDeadline/blocked come from rithub_team.py's check_seat_cap
+            // via the same /billing/status call, every 15 min.
+            if (data.team && data.team.overCap && !document.getElementById('rithub-team-overcap-banner')) {
+              var overBox = document.createElement('div');
+              overBox.id = 'rithub-team-overcap-banner';
+              overBox.className = 'ui warning message';
+              overBox.style.marginBottom = '20px';
+              if (data.team.blocked) {
+                overBox.textContent = 'Over the ' + (data.team.seatCap || 5) + '-seat cap in ' +
+                  (data.team.org || 'this org') + ' — adding new members is blocked until you are ' +
+                  'back at or under cap. No one already in the org was removed.';
+              } else {
+                var daysLeft = 0;
+                if (data.team.graceDeadline) {
+                  daysLeft = Math.max(0, Math.ceil((data.team.graceDeadline - Date.now() / 1000) / 86400));
+                }
+                overBox.textContent = 'You have ' + (data.team.seatsUsed || 0) + ' of ' +
+                  (data.team.seatCap || 5) + ' seats used in ' + (data.team.org || 'this org') +
+                  '. Upgrade or remove someone within ' + daysLeft + ' day' + (daysLeft === 1 ? '' : 's') +
+                  '.';
+                var upgradeLink = document.createElement('a');
+                upgradeLink.href = '/pricing';
+                upgradeLink.textContent = ' Upgrade →';
+                upgradeLink.style.marginLeft = '6px';
+                overBox.appendChild(upgradeLink);
+              }
+              host.insertBefore(overBox, host.firstChild);
+            }
           } catch (e) {}
         }
         if (document.readyState === 'loading') {

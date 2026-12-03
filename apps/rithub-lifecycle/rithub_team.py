@@ -2,40 +2,50 @@
 
 rithub-billing's webhook already grants a real "team" entitlement
 (entitlements.json, plan="team") on a $49/mo Dodo payment, the same way it
-grants "pro" -- but until this pass, a team payment was just a record: no
-org existed to put seats in, and nothing capped who got added to it. This
-module, run every 15 minutes by the same timer as rithub_pro.py (wired from
-rithub-lifecycle.py):
+grants "pro" -- but until the first version of this pass, a team payment was
+just a record: no org existed to put seats in, and nothing capped who got
+added to it. This module, run every 15 minutes by the same timer as
+rithub_pro.py (wired from rithub-lifecycle.py):
 
   - for every entitlement with plan == "team" and status == "active",
     resolves the payer's email to a Rithub login (same lookup as pro);
   - the first time it sees that entitlement, creates the login a dedicated
     org, "<login>-team" (via the admin API, POST /admin/users/{login}/orgs)
     and mails the payer once with the org name + an invite pointer;
-  - every pass, counts the org's real members and enforces the 5-seat cap
-    (TEAM_SEAT_CAP, default 5, including the owner): over cap, the extra
-    member(s) are actually removed from the real org via
-    DELETE /orgs/{org}/members/{login}, and both the owner and each removed
-    person are mailed what happened and why;
-  - writes TEAM_ORGS_FILE ({login: {org, status, seatsUsed, seatCap}}),
-    read by apps/rithub-billing/src/teamStatus.mjs for the real
-    /billing/status + settings-page answer -- the same role pro-users.json
-    already plays for Pro.
+  - every pass, counts the org's real members against the 5-seat cap
+    (TEAM_SEAT_CAP, default 5, including the owner) and runs the
+    warn-then-grace policy below -- it never deletes a member who was
+    already in the org when the cap was first exceeded;
+  - writes TEAM_ORGS_FILE ({login: {org, status, seatsUsed, seatCap,
+    overCap, overCapSince, graceDeadline, blocked}}), read by
+    apps/rithub-billing/src/teamStatus.mjs for the real /billing/status +
+    settings-page answer -- the same role pro-users.json already plays for
+    Pro.
 
-Honesty note on "removes the extra member": Rithub's org-members API returns
-accounts by user id, not by org-join time, so "oldest 4 teammates kept" here
-really means "lowest Rithub account id kept" -- the closest proxy the stock
-API exposes, not an exact join-order guarantee. This is still real,
-automatic, live seat enforcement: a 6th seat is actually removed from the
-real org within one 15-minute pass, the same cadence already shipped and
-relied on for Pro turning on/off -- just not real-time blocking inside the
-invite form (Rithub's org-invite UI is the stock upstream binary; this box
-does not fork and rebuild it to add a block-on-invite hook).
+Seat-cap policy (owner decision, 2026-12-03, overrides the first version's
+"actually removes the 6th member" design shipped in b2d32470 the same day):
+**warn + 7-day grace, never auto-remove a member who was already there.**
+Going over the cap gets the org owner an in-app banner (via
+/billing/status's team.overCap/graceDeadline, rendered by header.tmpl) plus
+ONE email: "you have N of <cap> seats, upgrade or remove someone within
+<grace> days." After the grace window, still over cap, this job starts
+blocking *new* adds: any member who was NOT in the org at the moment the cap
+was first exceeded gets removed on sight (they joined after the owner was
+already told to fix it), but the members who were already there at that
+moment keep their seats forever, however far over cap that leaves the org.
+Falling back at/under the cap at any point clears the grace state, so a
+later overage starts its own fresh 7-day clock.
+
+Honesty note: Rithub's org-invite UI is the stock upstream binary; this box
+does not fork and rebuild it to add a true block-on-invite hook inside the
+form itself. "Block adding new members" here means the next 15-minute pass
+finds and removes anyone added after the grace deadline who was not part of
+the frozen baseline -- real enforcement, just not instantaneous.
 
 Idempotent the same way as rithub_pro.py: a per-entitlement state file
 (team.json in STATE_DIR) remembers whether the "your team org is ready"
-mail already went out, so a login already welcomed to its org is never
-mailed that again.
+mail and the one seat-cap warning mail already went out, so neither is ever
+sent twice for the same episode.
 """
 
 from __future__ import annotations
@@ -51,6 +61,8 @@ from typing import Any, Callable
 log = logging.getLogger("rithub-lifecycle")
 
 DEFAULT_TEAM_SEAT_CAP = 5
+DEFAULT_TEAM_GRACE_DAYS = 7
+SECONDS_PER_DAY = 86400
 ORG_SLUG_SUFFIX = "-team"
 
 SendFn = Callable[[str, str, str], bool]
@@ -84,8 +96,8 @@ def _logins_by_email(users: list[dict[str, Any]]) -> dict[str, str]:
 def team_org_slug(login: str) -> str:
     """Org name for a Team-plan login's seat-capped org.
 
-    Gitea/Forgejo org names share the username charset (letters, digits,
-    '-', '_', '.') and a length cap well under 255; 28 chars of the login
+    Rithub's underlying forge shares its org-name charset with usernames
+    (letters, digits, '-', '_', '.') and a length cap well under 255; 28 chars of the login
     leaves room for the "-team" suffix with margin to spare.
     """
     base = re.sub(r"[^a-zA-Z0-9_.-]", "-", login).strip("-.") or "team"
@@ -162,32 +174,90 @@ def remove_org_member(base: str, token: str, org: str, member_login: str) -> boo
     return status in (200, 204)
 
 
-def enforce_team_seats(
-    base: str, token: str, org: str, seat_cap: int, owner_login: str
-) -> tuple[list[str], int]:
-    """Removes members beyond seat_cap (owner always kept). Returns
-    (removed_logins, seats_used_after)."""
+def check_seat_cap(
+    base: str,
+    token: str,
+    org: str,
+    seat_cap: int,
+    owner_email: str,
+    by_login_email: dict[str, str],
+    entry: dict[str, Any],
+    now_ts: float,
+    grace_days: int,
+    send: SendFn,
+) -> tuple[dict[str, Any], int, dict[str, int]]:
+    """Warn + grace seat-cap check. NEVER removes a member who was already
+    in the org at the moment the cap was first exceeded this episode.
+
+    Mutates and returns `entry` (the per-entitlement state-file record) with
+    the grace bookkeeping (`over_cap_since`, `grace_baseline`,
+    `warn_mailed_at`), plus the seats-used count after any new-joiner
+    blocking this pass, plus mail counters.
+    """
+    counts = {"owner_mails": 0, "blocked_mails": 0}
     members = list_org_members(base, token, org)
-    if len(members) <= seat_cap:
-        return [], len(members)
-    non_owner = [m for m in members if m.get("login") != owner_login]
-    non_owner_sorted = sorted(non_owner, key=lambda m: m.get("id", 0))
-    keep_slots = max(seat_cap - 1, 0)
-    to_remove = non_owner_sorted[keep_slots:]
-    removed: list[str] = []
-    for member in to_remove:
-        member_login = member.get("login")
-        if not member_login:
-            continue
-        if remove_org_member(base, token, org, member_login):
-            removed.append(member_login)
-        else:
-            log.warning("team: failed to remove %s from %s", member_login, org)
-    seats_used = len(members) - len(removed)
-    return removed, seats_used
+    member_logins = {m.get("login") for m in members if m.get("login")}
+    seats_used = len(members)
+
+    if seats_used <= seat_cap:
+        if entry.get("over_cap_since"):
+            log.info("team: %s back at/under cap (%d/%d), clearing grace state", org, seats_used, seat_cap)
+        entry.pop("over_cap_since", None)
+        entry.pop("grace_baseline", None)
+        entry.pop("warn_mailed_at", None)
+        return entry, seats_used, counts
+
+    # Over cap. First pass this episode freezes a baseline -- every member
+    # counted right now is "existing" and this job will never remove them,
+    # however long the org stays over cap -- and sends ONE owner warning.
+    if not entry.get("over_cap_since"):
+        entry["over_cap_since"] = int(now_ts)
+        entry["grace_baseline"] = sorted(member_logins)
+        warn_body = (
+            f"you have {seats_used} of {seat_cap} seats used in {org}.\n\n"
+            f"upgrade or remove someone within {grace_days} days.\n"
+            f"after that, adding new people to {org} gets blocked until you're back at "
+            f"{seat_cap} or fewer -- nobody already in the org is ever removed automatically.\n"
+        )
+        if send(
+            owner_email,
+            f"rithub team: {seats_used} of {seat_cap} seats used in {org}",
+            warn_body,
+        ):
+            entry["warn_mailed_at"] = int(now_ts)
+            counts["owner_mails"] += 1
+
+    grace_deadline = entry["over_cap_since"] + grace_days * SECONDS_PER_DAY
+    baseline = set(entry.get("grace_baseline") or [])
+
+    if now_ts >= grace_deadline:
+        # Grace expired and still over cap: block further growth by removing
+        # anyone added AFTER the baseline was frozen. Baseline members are
+        # never touched, no matter how long this stays over cap.
+        new_joiners = [m for m in members if m.get("login") and m.get("login") not in baseline]
+        for member in new_joiners:
+            member_login = member["login"]
+            if remove_org_member(base, token, org, member_login):
+                seats_used -= 1
+                removed_email = by_login_email.get(member_login)
+                if removed_email:
+                    body = (
+                        "hey,\n\n"
+                        f"you were added to the rithub org \"{org}\" after it already went over "
+                        f"its {seat_cap}-seat cap and the owner's {grace_days}-day grace window to "
+                        "fix it had passed, so new adds are blocked until it's back at or under "
+                        "cap. nobody who was already in the org was removed -- ask the owner to "
+                        "free a seat first, then re-add you.\n"
+                    )
+                    if send(removed_email, f"can't add you to rithub org {org} (seat cap)", body):
+                        counts["blocked_mails"] += 1
+            else:
+                log.warning("team: failed to block new-joiner %s in %s", member_login, org)
+
+    return entry, seats_used, counts
 
 
-def _team_welcome_mail(org: str, public_base_url: str, seat_cap: int, reply_to: str) -> tuple[str, str]:
+def _team_welcome_mail(org: str, public_base_url: str, seat_cap: int, grace_days: int, reply_to: str) -> tuple[str, str]:
     subject = "rithub team is on"
     lines = [
         "hey,",
@@ -197,8 +267,9 @@ def _team_welcome_mail(org: str, public_base_url: str, seat_cap: int, reply_to: 
         "",
         f"invite up to {seat_cap - 1} teammates there ({seat_cap} seats total, including you) "
         f"from the org's Members page ({public_base_url}/{org}).",
-        f"go over {seat_cap} seats and the extra account is removed automatically within 15 "
-        "minutes -- remove someone else first to free a seat back up.",
+        f"go over {seat_cap} seats and you get a heads-up email with a {grace_days}-day grace "
+        "window to fix it before new adds get blocked -- nobody already in the org is ever "
+        "removed automatically.",
         "",
         f"priority support: reply to this email ({reply_to}) and a person answers it first.",
     ]
@@ -218,15 +289,15 @@ def run_team_pass(
     now_ts: float,
     dry_run: bool,
     seat_cap: int = DEFAULT_TEAM_SEAT_CAP,
+    grace_days: int = DEFAULT_TEAM_GRACE_DAYS,
 ) -> dict[str, int]:
     counts = {
         "entitlements": 0,
         "linked": 0,
         "orgs_created": 0,
         "customer_mails": 0,
-        "removed_total": 0,
         "owner_mails": 0,
-        "removed_mails": 0,
+        "blocked_mails": 0,
     }
     ents = _load(entitlements_file, {}).get("customers", {})
     if not isinstance(ents, dict):
@@ -266,7 +337,7 @@ def run_team_pass(
         entry = dict(state.get(key, {}))
 
         if dry_run:
-            log.info("team: WOULD ensure org + enforce seats for login=%s", login)
+            log.info("team: WOULD ensure org + check seat cap for login=%s", login)
             continue
 
         org, created = ensure_team_org(api_base, admin_token, login)
@@ -276,32 +347,20 @@ def run_team_pass(
             counts["orgs_created"] += 1
 
         if created and not entry.get("org_mailed_at"):
-            subject, body = _team_welcome_mail(org, public_base_url, seat_cap, reply_to)
+            subject, body = _team_welcome_mail(org, public_base_url, seat_cap, grace_days, reply_to)
             if send(email, subject, body):
                 entry["org_mailed_at"] = int(now_ts)
                 counts["customer_mails"] += 1
 
-        removed, seats_used = enforce_team_seats(api_base, admin_token, org, seat_cap, login)
-        if removed:
-            counts["removed_total"] += len(removed)
-            owner_body = (
-                f"org: {org}\nowner login: {login}\nseat cap: {seat_cap}\n"
-                f"removed for exceeding the cap: {', '.join(removed)}\n"
-            )
-            if send(owner_email, f"rithub team seat cap hit: {org}", owner_body):
-                counts["owner_mails"] += 1
-            for removed_login in removed:
-                removed_email = by_login_email.get(removed_login)
-                if not removed_email:
-                    continue
-                body = (
-                    "hey,\n\n"
-                    f"you were removed from the rithub org \"{org}\" -- it's a Team plan org "
-                    f"capped at {seat_cap} seats and it went over. ask the org owner to free a "
-                    "seat and re-add you.\n"
-                )
-                if send(removed_email, f"removed from rithub org {org} (seat cap)", body):
-                    counts["removed_mails"] += 1
+        entry, seats_used, seat_counts = check_seat_cap(
+            api_base, admin_token, org, seat_cap, owner_email, by_login_email, entry, now_ts, grace_days, send
+        )
+        counts["owner_mails"] += seat_counts["owner_mails"]
+        counts["blocked_mails"] += seat_counts["blocked_mails"]
+
+        over_cap = seats_used > seat_cap
+        over_cap_since = entry.get("over_cap_since")
+        grace_deadline = over_cap_since + grace_days * SECONDS_PER_DAY if over_cap_since else None
 
         entry["org"] = org
         entry["login"] = login
@@ -312,6 +371,10 @@ def run_team_pass(
             "seatsUsed": seats_used,
             "seatCap": seat_cap,
             "updatedAt": int(now_ts),
+            "overCap": over_cap,
+            "overCapSince": over_cap_since,
+            "graceDeadline": grace_deadline,
+            "blocked": bool(grace_deadline and now_ts >= grace_deadline and over_cap),
         }
 
     if not dry_run:

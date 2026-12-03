@@ -442,7 +442,7 @@ def main() -> int:
 
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     from rithub_pro import DEFAULT_ENTITLEMENTS_FILE, run_pro_pass
-    from rithub_team import DEFAULT_TEAM_SEAT_CAP, run_team_pass
+    from rithub_team import DEFAULT_TEAM_GRACE_DAYS, DEFAULT_TEAM_SEAT_CAP, run_team_pass
 
     pro_counts = run_pro_pass(
         users=users,
@@ -468,6 +468,7 @@ def main() -> int:
         api_base=api_base,
         admin_token=admin_token,
         seat_cap=int(cfg.get("TEAM_SEAT_CAP", str(DEFAULT_TEAM_SEAT_CAP))),
+        grace_days=int(cfg.get("TEAM_GRACE_DAYS", str(DEFAULT_TEAM_GRACE_DAYS))),
         now_ts=now_ts,
         dry_run=args.dry_run,
     )

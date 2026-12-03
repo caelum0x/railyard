@@ -37,7 +37,9 @@ function readTeamOrgs(filePath) {
  * @param {string} login Rithub username (case-sensitive, matches
  *   rithub_team.py's key exactly, no normalization here).
  * @param {string} [filePath] override, for local tests.
- * @returns {{ team: boolean, org?: string, seatsUsed?: number, seatCap?: number, status?: string }}
+ * @returns {{ team: boolean, org?: string, seatsUsed?: number, seatCap?: number,
+ *   status?: string, overCap?: boolean, overCapSince?: number|null,
+ *   graceDeadline?: number|null, blocked?: boolean }}
  */
 export function getTeamStatus(login, filePath = teamOrgsFile()) {
   const orgs = readTeamOrgs(filePath);
@@ -49,6 +51,12 @@ export function getTeamStatus(login, filePath = teamOrgsFile()) {
     seatsUsed: entry.seatsUsed,
     seatCap: entry.seatCap,
     status: entry.status,
+    // Warn + 7-day grace (owner decision 2026-12-03): over cap never
+    // removes an existing member -- see rithub_team.py's check_seat_cap.
+    overCap: !!entry.overCap,
+    overCapSince: entry.overCapSince ?? null,
+    graceDeadline: entry.graceDeadline ?? null,
+    blocked: !!entry.blocked,
   };
 }
 
