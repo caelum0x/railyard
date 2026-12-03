@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Git Hosting With One-Click GitHub Import — Rithub</title>
+<meta name="description" content="Rithub's import form pulls a GitHub repo's code, full history, issues, pull requests, releases, labels, milestones and wiki in one run -- the real route and what it actually copies.">
+<link rel="canonical" href="https://rithub.dev/assets/seo/one-click-github-import.html">
+<link rel="stylesheet" href="/assets/css/railyard-brand.css">
+<style>
+  body{max-width:760px;margin:0 auto;padding:32px 20px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;line-height:1.6;color:#1a1a1a}
+  h1{font-size:28px;margin-bottom:8px}
+  h2{font-size:20px;margin-top:40px}
+  .answer{font-size:18px;padding:16px;border-left:3px solid #444;background:#f6f6f6}
+  .cta{display:inline-block;margin-top:16px;margin-right:12px;padding:12px 20px;background:#1a1a1a;color:#fff;text-decoration:none;border-radius:4px}
+  .cta.secondary{background:#fff;color:#1a1a1a;border:1px solid #1a1a1a}
+  code{background:#f0f0f0;padding:2px 5px;border-radius:3px;font-size:14px}
+  pre{background:#f0f0f0;padding:12px;border-radius:4px;overflow-x:auto}
+  ol li, ul li{margin-bottom:8px}
+  footer{margin-top:60px;font-size:13px;opacity:.7}
+  footer a{margin-right:4px}
+</style>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "dateModified": "2026-12-04",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Does Rithub have one-click GitHub import?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes -- a single import form at /repo/migrate (GitHub pre-selected as the source). Paste the GitHub repo URL, optionally your GitHub token for a private repo, and submit once; Rithub pulls the code, full git history, issues, pull requests, releases, labels, milestones, and wiki in one run, with no separate export step on GitHub's side first."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What exactly does the import bring over, not just the code?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Code and full commit history, issues, pull requests (as issues/PRs with their original numbering preserved where possible), releases, labels, milestones, and the wiki -- this is the Free plan's own published feature, not a paid add-on."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Do I need to sign up before I can import?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes -- the migrate route requires a signed-in Rithub account (it redirects to sign-in if you aren't signed in yet, confirmed live). Signing up is free and takes under a minute; the import itself is the next screen after that."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Is there a faster path for a private repo than the web form?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "For a single repo you already have cloned locally, pushing a mirror is often faster than the web form: git remote add rithub <url> then git push rithub --mirror moves every branch and tag in one command, no GitHub token needed since it works from your local clone."
+      }
+    }
+  ]
+}
+</script>
+<script>
+(function () {
+  try {
+    var ua = navigator.userAgent || '';
+    var isAutomated =
+      navigator.webdriver === true ||
+      /HeadlessChrome|Headless Chrome|Playwright|Puppeteer/i.test(ua);
+    var optedOut = window.localStorage && window.localStorage.getItem('rithub.qa.optout') === '1';
+    window.__rithubInsightsSkip = isAutomated || optedOut;
+  } catch (e) {
+    window.__rithubInsightsSkip = false;
+  }
+  window.rithubInsightsFilter = function (type, payload) {
+    return window.__rithubInsightsSkip ? null : payload;
+  };
+})();
+</script>
+<script defer src="https://insights.ereboslab.com/s.js" data-site="s_FLXojc0pSLRIIJ6ndYp0p-li" data-before-send="rithubInsightsFilter"></script>
+</head>
+<body>
+
+<h1>Git Hosting With One-Click GitHub Import</h1>
+<p class="updated" style="font-size:13px;color:#666;margin:0 0 16px" data-marker="rit-seo-freshness-2026-12-04">Updated 2026-12-04</p>
+<p class="answer">Rithub's migrate form imports a GitHub repo in one run: paste the GitHub URL, submit, and the code, full history, issues, pull requests, releases, labels, milestones, and wiki all come over together -- it's a published Free-plan feature, not a separate paid tool, and the route (<code>/repo/migrate?service_type=2</code>) is live today.</p>
+
+<h2>What "one click" actually means here</h2>
+<p>One form, one submit -- not one literal click, and we're not pretending otherwise. You paste the source GitHub repository's clone URL (and a GitHub personal access token if the repo is private), Rithub does the rest: clones the full history, then separately copies issues, pull requests, releases, labels, milestones, and the wiki through GitHub's API. No intermediate export file, no manual issue-by-issue copy.</p>
+
+<h2>What comes over, specifically</h2>
+<ul>
+  <li>Code and complete git history (every branch, every commit, every tag)</li>
+  <li>Issues, including their original body and comment thread</li>
+  <li>Pull requests, including their diff and discussion</li>
+  <li>Releases and their attached assets</li>
+  <li>Labels and milestones</li>
+  <li>Wiki pages</li>
+</ul>
+<p>This is the exact line item published on <a href="/pricing">the pricing page</a>'s Free plan: "One-click GitHub import (code, history, issues, PRs, releases, labels, milestones, wiki)."</p>
+
+<h2>Before you start</h2>
+<p>The import route requires a signed-in account -- going to <code>/repo/migrate</code> while signed out redirects straight to sign-in (confirmed live, a 303 response). Create a free account first, then start the import from the same session.</p>
+
+<h2>A faster path for one repo you've already cloned</h2>
+<p>If you just need one repo moved and already have a local clone, pushing a mirror is quicker than filling in the web form and needs no GitHub token:</p>
+<pre>git remote add rithub https://rithub.dev/&lt;you&gt;/&lt;repo&gt;.git
+git push rithub --mirror</pre>
+<p>This brings over code and history in one command; issues/PRs/wiki still need the web import form since those live in GitHub's API, not in the git repository itself.</p>
+
+<h2>Frequently asked questions</h2>
+<p><strong>Does Rithub have one-click GitHub import?</strong><br>
+Yes -- one form at /repo/migrate, GitHub preselected, pulls code/history/issues/PRs/releases/labels/milestones/wiki together.</p>
+<p><strong>What exactly transfers?</strong><br>
+Code and full history, issues, pull requests, releases, labels, milestones, and the wiki.</p>
+<p><strong>Do I need an account first?</strong><br>
+Yes, a free Rithub account -- the migrate route redirects signed-out visitors to sign-in.</p>
+
+<a class="cta" href="https://rithub.dev/user/sign_up?ref=seo-one-click-github-import">Sign up free</a><a class="cta secondary" href="https://rithub.dev/repo/migrate?service_type=2">Start a GitHub import</a>
+
+<footer>Rithub — code hosting. More guides:
+<a href="/assets/seo/migrate-from-github-to-hosted-git.html">migrate from GitHub to hosted git</a> ·
+<a href="/assets/seo/github-to-rithub-migration-checklist.html">GitHub to Rithub migration checklist</a> ·
+<a href="/assets/seo/migrate-github-issues-and-pull-requests.html">migrate GitHub issues and pull requests</a> ·
+<a href="/assets/seo/migrate-github-labels-and-milestones.html">migrate GitHub labels and milestones</a> ·
+<a href="/assets/seo/migrate-github-releases-to-another-host.html">migrate GitHub releases</a> ·
+<a href="/assets/seo/migrate-github-wiki-to-another-host.html">migrate GitHub wiki</a> ·
+<a href="/assets/seo/auto-sync-github-mirror.html">keep a GitHub repo auto-mirrored</a> ·
+<a href="/assets/seo/move-from-github-5-minutes.html">move from GitHub in 5 minutes</a>.
+</footer>
+</body>
+</html>

@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alternative to GitHub for Open Source Projects — Rithub</title>
+<meta name="description" content="For an open-source project, the real question is who hosts your private pre-release work and whether the host trains AI on your code -- Rithub's honest answer, not a feature-for-feature claim.">
+<link rel="canonical" href="https://rithub.dev/assets/seo/github-alternative-for-open-source-projects.html">
+<link rel="stylesheet" href="/assets/css/railyard-brand.css">
+<style>
+  body{max-width:760px;margin:0 auto;padding:32px 20px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;line-height:1.6;color:#1a1a1a}
+  h1{font-size:28px;margin-bottom:8px}
+  h2{font-size:20px;margin-top:40px}
+  .answer{font-size:18px;padding:16px;border-left:3px solid #444;background:#f6f6f6}
+  .cta{display:inline-block;margin-top:16px;margin-right:12px;padding:12px 20px;background:#1a1a1a;color:#fff;text-decoration:none;border-radius:4px}
+  .cta.secondary{background:#fff;color:#1a1a1a;border:1px solid #1a1a1a}
+  code{background:#f0f0f0;padding:2px 5px;border-radius:3px;font-size:14px}
+  pre{background:#f0f0f0;padding:12px;border-radius:4px;overflow-x:auto}
+  ol li, ul li{margin-bottom:8px}
+  footer{margin-top:60px;font-size:13px;opacity:.7}
+  footer a{margin-right:4px}
+</style>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "dateModified": "2026-12-04",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "What's a good alternative to GitHub for an open source project?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "For the public repo itself, GitHub's own free tier is hard to beat on reach -- most contributors already have an account there. The real reason maintainers move is everything around the public repo: private pre-release branches with a growing list of maintainers (no per-seat fee on Rithub, versus GitHub Team/Enterprise's $4-$21/user/month once private collaborators are added), EU-hosted infrastructure outside a US Big Tech company, and no built-in AI feature reading repository contents. Codeberg is the other common choice -- a non-profit, but its Terms of Service restrict it to free/open-source and non-commercial projects specifically, which is a narrower fit than a general-purpose host if the project ever needs a private or commercial branch."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Doesn't GitHub already have everything an open source project needs, for free?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "For a fully public repo with no private work at all, yes -- GitHub's free tier covers issues, PRs, Actions minutes (within its free quota), and the discovery network most contributors already use. The gap shows up the moment the project needs a private pre-release branch, a security-fix branch under embargo, or a commercial sibling product sharing infrastructure -- that's where GitHub's per-seat billing and single-vendor AI-training policy start to matter, not the public repo itself."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Is Rithub itself open source, or just hosting open source projects?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Rithub is a hosted product, not a download -- there's no self-serve way to run your own instance; it hosts your public and private repositories on our infrastructure. A dedicated, isolated deployment exists as the paid Enterprise plan for organizations that need their own environment."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How many repositories are actually hosted on Rithub today?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "600+ as of late November 2026 (627 in the database, 382 listed publicly in Explore) -- this number grows mainly through GitHub migrations, not manual uploads. See the About page for the current figure."
+      }
+    }
+  ]
+}
+</script>
+<script>
+(function () {
+  try {
+    var ua = navigator.userAgent || '';
+    var isAutomated =
+      navigator.webdriver === true ||
+      /HeadlessChrome|Headless Chrome|Playwright|Puppeteer/i.test(ua);
+    var optedOut = window.localStorage && window.localStorage.getItem('rithub.qa.optout') === '1';
+    window.__rithubInsightsSkip = isAutomated || optedOut;
+  } catch (e) {
+    window.__rithubInsightsSkip = false;
+  }
+  window.rithubInsightsFilter = function (type, payload) {
+    return window.__rithubInsightsSkip ? null : payload;
+  };
+})();
+</script>
+<script defer src="https://insights.ereboslab.com/s.js" data-site="s_FLXojc0pSLRIIJ6ndYp0p-li" data-before-send="rithubInsightsFilter"></script>
+</head>
+<body>
+
+<h1>Alternative to GitHub for Open Source Projects</h1>
+<p class="updated" style="font-size:13px;color:#666;margin:0 0 16px" data-marker="rit-seo-freshness-2026-12-04">Updated 2026-12-04</p>
+<p class="answer">Honestly: for a purely public repo, GitHub's own free tier is hard to beat on contributor reach. What actually pushes open-source maintainers to move is everything around the public repo -- private pre-release branches with a growing maintainer list (no per-seat fee on Rithub, versus GitHub's $4-$21/user/month once private collaborators are added), EU-hosted infrastructure, and no built-in AI feature reading your repository. Codeberg is the other real option, but its non-profit Terms of Service restrict it to free/open-source and non-commercial use.</p>
+
+<h2>Where GitHub still wins, said plainly</h2>
+<p>Discovery and contributor reach. Most open-source contributors already have a GitHub account, GitHub's search and trending surfaces drive real traffic to popular repos, and its free tier covers public-repo issues, PRs, and a free Actions minutes quota. If a project's only need is a fully public repo with no private work at all, there's no cost-based reason to move.</p>
+
+<h2>Where it breaks down for a growing project</h2>
+<ul>
+  <li><strong>Private pre-release or security-embargo branches</strong> -- the moment a private branch needs more than a couple of maintainers, GitHub Team ($4/user/month) or Enterprise ($21/user/month, checked live) starts billing per head.</li>
+  <li><strong>A commercial sibling product</strong> sharing CI/infra with the open-source core -- same per-seat billing applies to that private repo.</li>
+  <li><strong>Data jurisdiction</strong> -- GitHub is a US company (Microsoft) subject to the US CLOUD Act; Rithub's servers are physically in Frankfurt, EU, run by us.</li>
+  <li><strong>AI training</strong> -- GitHub ships Copilot with its own training settings; Rithub has no built-in feature sending repository contents to a third-party AI provider.</li>
+</ul>
+
+<h2>What Rithub offers an open-source maintainer specifically</h2>
+<p>Unlimited public and private repositories on the Free plan, no per-seat fee ever, pull requests, issues, wiki, releases, a package registry, and hosted CI runners (Rithub Actions) -- plus one-click GitHub import so an existing project's full history, issues, PRs, releases, labels, milestones, and wiki move over in one run, without asking contributors to re-create anything.</p>
+
+<h2>Codeberg, the other non-profit option</h2>
+<p>Codeberg is donation-funded and genuinely non-profit, but its Terms of Service explicitly scope it to free and open-source, non-commercial projects -- not a fit if the same account ever needs a private or commercial repo alongside the open-source one. See our full <a href="/assets/seo/codeberg-alternative.html">Codeberg comparison</a>.</p>
+
+<h2>Frequently asked questions</h2>
+<p><strong>What's a good alternative to GitHub for open source?</strong><br>
+For the public repo alone, GitHub's free tier is strong. The real move is for everything around it -- private branches, jurisdiction, AI-training policy -- where Rithub or Codeberg (non-commercial only) fit better.</p>
+<p><strong>Does GitHub's free tier already cover open source needs?</strong><br>
+Yes, for a fully public repo with no private work. The gap appears once private branches or a commercial sibling repo exist.</p>
+<p><strong>How many repos does Rithub host today?</strong><br>
+600+ as of late November 2026, growing mainly through GitHub migrations.</p>
+
+<a class="cta" href="https://rithub.dev/user/sign_up?ref=seo-github-alternative-open-source">Sign up free</a><a class="cta secondary" href="/assets/seo/one-click-github-import.html">Import your project</a>
+
+<footer>Rithub — code hosting. More guides:
+<a href="/assets/seo/codeberg-alternative.html">Codeberg alternative</a> ·
+<a href="/assets/seo/best-private-git-hosting-outside-github-2026.html">best private git hosting outside GitHub in 2026</a> ·
+<a href="/assets/seo/eu-data-sovereignty-github-alternative.html">EU-based alternative to GitHub for data sovereignty</a> ·
+<a href="/assets/seo/code-not-used-for-ai-training.html">git hosting that doesn't train AI on your code</a> ·
+<a href="/assets/seo/github-alternative-for-small-teams-and-startups.html">GitHub alternative for small teams</a> ·
+<a href="/assets/seo/one-click-github-import.html">one-click GitHub import</a>.
+</footer>
+</body>
+</html>

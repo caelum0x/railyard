@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Best Private Git Hosting Outside GitHub in 2026 — Rithub</title>
+<meta name="description" content="A real comparison of private git hosting outside GitHub in 2026: what each host actually charges per seat, who owns it, and where Rithub's free plan fits.">
+<link rel="canonical" href="https://rithub.dev/assets/seo/best-private-git-hosting-outside-github-2026.html">
+<link rel="stylesheet" href="/assets/css/railyard-brand.css">
+<style>
+  body{max-width:760px;margin:0 auto;padding:32px 20px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;line-height:1.6;color:#1a1a1a}
+  h1{font-size:28px;margin-bottom:8px}
+  h2{font-size:20px;margin-top:40px}
+  .answer{font-size:18px;padding:16px;border-left:3px solid #444;background:#f6f6f6}
+  .cta{display:inline-block;margin-top:16px;margin-right:12px;padding:12px 20px;background:#1a1a1a;color:#fff;text-decoration:none;border-radius:4px}
+  .cta.secondary{background:#fff;color:#1a1a1a;border:1px solid #1a1a1a}
+  code{background:#f0f0f0;padding:2px 5px;border-radius:3px;font-size:14px}
+  pre{background:#f0f0f0;padding:12px;border-radius:4px;overflow-x:auto}
+  table{width:100%;border-collapse:collapse;margin:16px 0;font-size:15px}
+  th,td{text-align:left;padding:8px 10px;border-bottom:1px solid #e5e5ea}
+  th{color:#6e6e73;font-weight:600;font-size:13px;text-transform:uppercase;letter-spacing:.02em}
+  ol li, ul li{margin-bottom:8px}
+  footer{margin-top:60px;font-size:13px;opacity:.7}
+  footer a{margin-right:4px}
+</style>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "dateModified": "2026-12-04",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "What is the best private git hosting outside GitHub in 2026?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "It depends what you're optimizing for. For cost with no per-seat fee: Rithub (free, unlimited private repos, no seat charge at any team size). For a mature self-managed enterprise stack: GitLab (own per-seat licensed tiers above its free Community Edition). For a non-profit, FOSS-only community host: Codeberg. For a pay-what-you-use model: SourceHut. GitHub itself still charges per seat for private-repo collaborators once you leave its free individual tier -- $4/user/month on Team, $21/user/month on Enterprise, checked live against github.com/pricing."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Why does per-seat pricing matter for private repos specifically?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Private repos are the plans that bill by headcount. Public/open-source repos are free on nearly every host, including GitHub's own free tier. The moment a repo is private and has more than a couple of collaborators, GitHub Team's $4/user/month and GitHub Enterprise's $21/user/month start compounding with every hire -- a 10-person team on Enterprise is $210/month for repo access alone, before any other tooling."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What does Rithub's free plan actually include, not just the repo count?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Unlimited public and private repositories, no per-seat or per-collaborator fee, pull requests, issues, wiki, releases, a package registry, and hosted CI runners (Rithub Actions) -- all on the $0 Free plan, no credit card required. Pro ($9/mo) and Team ($49/mo for up to 5 people) add priority support and first access to new paid features; neither changes what Free already includes."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Is there a catch -- limited storage, limited pushes, a trial period?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No forced trial and no repo cap. The one published limit on Free is push/commit volume: up to 500 pushes/day per repo and 2,000 commits/day per account -- sized for normal human and coding-agent use, not a trial gate. Pro, Team, and Enterprise have no push or commit limit at all. See the full pricing page for the current numbers."
+      }
+    }
+  ]
+}
+</script>
+<script>
+(function () {
+  try {
+    var ua = navigator.userAgent || '';
+    var isAutomated =
+      navigator.webdriver === true ||
+      /HeadlessChrome|Headless Chrome|Playwright|Puppeteer/i.test(ua);
+    var optedOut = window.localStorage && window.localStorage.getItem('rithub.qa.optout') === '1';
+    window.__rithubInsightsSkip = isAutomated || optedOut;
+  } catch (e) {
+    window.__rithubInsightsSkip = false;
+  }
+  window.rithubInsightsFilter = function (type, payload) {
+    return window.__rithubInsightsSkip ? null : payload;
+  };
+})();
+</script>
+<script defer src="https://insights.ereboslab.com/s.js" data-site="s_FLXojc0pSLRIIJ6ndYp0p-li" data-before-send="rithubInsightsFilter"></script>
+</head>
+<body>
+
+<h1>Best Private Git Hosting Outside GitHub in 2026</h1>
+<p class="updated" style="font-size:13px;color:#666;margin:0 0 16px" data-marker="rit-seo-freshness-2026-12-04">Updated 2026-12-04</p>
+<p class="answer">For most small teams, the real cost of leaving GitHub is the per-seat fee on private repos, not the migration itself: GitHub Team runs $4/user/month and GitHub Enterprise $21/user/month for private-repo collaborators, checked live today. Rithub's Free plan has unlimited private repos and no seat fee at all. GitLab, Codeberg, Bitbucket, and SourceHut are the other real options, each with a different model -- the table below is honest about what each one actually is.</p>
+
+<h2>The comparison</h2>
+<table>
+<tr><th>Host</th><th>Private repos</th><th>Per-seat fee</th><th>What it actually is</th></tr>
+<tr><td>Rithub</td><td>Unlimited, Free plan</td><td>None</td><td>Hosted by us; one-click GitHub import</td></tr>
+<tr><td>GitHub Team/Enterprise</td><td>Unlimited</td><td>$4-$21/user/mo (checked live, github.com/pricing)</td><td>The host you're trying to leave</td></tr>
+<tr><td>GitLab</td><td>Unlimited</td><td>Self-managed Premium/Ultimate tiers above its free tier also price per seat</td><td>Larger enterprise feature set, heavier to run</td></tr>
+<tr><td>Codeberg</td><td>Allowed</td><td>Donation-funded, no seat fee</td><td>Non-profit, community-run; its Terms of Service restrict it to free/open-source and non-commercial use -- not a fit for a private commercial repo (see our Codeberg comparison below)</td></tr>
+<tr><td>Bitbucket</td><td>Unlimited</td><td>Per-user on paid tiers</td><td>Atlassian-owned; tightly coupled to Jira/Trello if you use those</td></tr>
+<tr><td>SourceHut</td><td>Allowed</td><td>Pay-what-you-use</td><td>Minimalist, mailing-list-centric workflow -- a real culture shift from GitHub's PR-based one</td></tr>
+</table>
+
+<h2>Why "outside GitHub" usually means "without the per-seat bill"</h2>
+<p>Public and open-source repos are free almost everywhere, GitHub included. The decision to leave only bites once repos are private and the team is growing -- that's exactly when GitHub's per-seat pricing starts compounding. A 10-person team on GitHub Enterprise pays $210/month for repo access alone; the same team on Rithub's Free plan pays $0, or $49/month flat on Team regardless of how that 5-to-many headcount grows within the shared bill.</p>
+
+<h2>What you give up, honestly</h2>
+<p>Every host on this list except GitHub itself gives up GitHub's social/discovery network (stars, trending) and its largest third-party integration marketplace. If your private repos don't depend on that -- most internal/commercial codebases don't -- the tradeoff is mostly about cost and who runs the infrastructure, not missing git features: pull requests, issues, wikis, releases, and CI exist on all of the hosts above.</p>
+
+<h2>Moving over</h2>
+<p>Rithub's Free plan includes one-click GitHub import (code, history, issues, pull requests, releases, labels, milestones, wiki) -- no script to write, no manual repo-by-repo copy:</p>
+<pre>git remote add rithub https://rithub.dev/&lt;you&gt;/&lt;repo&gt;.git
+git push rithub --mirror</pre>
+
+<h2>Frequently asked questions</h2>
+<p><strong>What is the best private git hosting outside GitHub in 2026?</strong><br>
+Depends on the goal: lowest cost with no seat fee is Rithub; a mature self-managed enterprise stack is GitLab; a non-profit FOSS-only community host is Codeberg; a pay-what-you-use model is SourceHut.</p>
+<p><strong>Why does per-seat pricing matter specifically for private repos?</strong><br>
+Because that's what GitHub (and most hosts) actually charge for -- $4-$21/user/month on GitHub's paid tiers, compounding with every hire.</p>
+<p><strong>What's in Rithub's free plan beyond the repo count?</strong><br>
+Unlimited public/private repos, no seat fee, pull requests, issues, wiki, releases, package registry, hosted CI -- no credit card required.</p>
+
+<a class="cta" href="https://rithub.dev/user/sign_up?ref=seo-best-private-git-hosting-2026">Sign up free</a><a class="cta secondary" href="/pricing">See full pricing</a>
+
+<footer>Rithub — code hosting. More guides:
+<a href="/assets/seo/private-git-hosting-free.html">private git hosting, free</a> ·
+<a href="/assets/seo/github-per-seat-pricing-alternative.html">GitHub's per-seat pricing, and the alternative</a> ·
+<a href="/assets/seo/gitlab-alternative-hosted.html">GitLab alternative, hosted</a> ·
+<a href="/assets/seo/bitbucket-alternative.html">Bitbucket alternative</a> ·
+<a href="/assets/seo/codeberg-alternative.html">Codeberg alternative</a> ·
+<a href="/assets/seo/hosted-git-forge-alternative-actively-maintained.html">a hosted git forge that is actually maintained</a> ·
+<a href="/assets/seo/github-alternative-for-small-teams-and-startups.html">GitHub alternative for small teams</a> ·
+<a href="/assets/seo/move-from-github-5-minutes.html">move from GitHub in 5 minutes</a>.
+</footer>
+</body>
+</html>

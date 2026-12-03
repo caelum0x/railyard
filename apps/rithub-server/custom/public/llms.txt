@@ -26,6 +26,11 @@ Full version with real numbers and more detail: <https://rithub.dev/llms-full.tx
 - [GitHub webhook deliveries silently fail, no retry](https://rithub.dev/assets/seo/github-webhook-delivery-silently-fails-no-retry.html): why GitHub never auto-redelivers a failed webhook, only a 3-day manual window, and how to stop losing events.
 - [GitHub Codespaces billed you unexpectedly](https://rithub.dev/assets/seo/github-codespaces-unexpected-billing.html): why a stopped codespace still bills storage, and Rithub's flat, no-usage-meter pricing.
 - [GitHub push rejected: file over the 100MB limit (GH001)](https://rithub.dev/assets/seo/github-large-file-push-rejected-100mb-limit.html): what the error means, why deleting the file doesn't fix it, and Rithub's own file-size behavior.
+- [A hosted git forge that is actually maintained](https://rithub.dev/assets/seo/hosted-git-forge-alternative-actively-maintained.html): three checks you can run yourself in under five minutes (dated sitemap, flat published pricing, a real support reply), and Rithub's own numbers against each.
+- [Best private git hosting outside GitHub in 2026](https://rithub.dev/assets/seo/best-private-git-hosting-outside-github-2026.html): a real comparison table (Rithub, GitHub Team/Enterprise, GitLab, Codeberg, Bitbucket, SourceHut) with GitHub's $4-$21/user/month checked live.
+- [Where to host code if you don't trust GitHub with your data](https://rithub.dev/assets/seo/dont-trust-github-with-your-data.html): the two separate questions (legal jurisdiction vs. AI training) and the real answer for each.
+- [Git hosting with one-click GitHub import](https://rithub.dev/assets/seo/one-click-github-import.html): what the real import form at /repo/migrate copies over, and the faster git-mirror path for a single already-cloned repo.
+- [Alternative to GitHub for open source projects](https://rithub.dev/assets/seo/github-alternative-for-open-source-projects.html): where GitHub's free tier still wins (public-repo reach) and where it breaks down (private branches, jurisdiction, AI training).
 - [Explore repositories](https://rithub.dev/explore/repos)
 
 ## CLI
