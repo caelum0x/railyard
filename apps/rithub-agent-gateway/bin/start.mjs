@@ -37,6 +37,8 @@ import { agentMarkFor } from "../src/agentLedger.mjs";
 import { createPendingApproval, confirmPendingPush } from "../src/approvalsClient.mjs";
 import { repoDefaultBranch, protectedBranches } from "../src/ritInfo.mjs";
 import { recordPushAndCheckCap, DEFAULT_CAP_PER_HOUR } from "../src/pushCapLedger.mjs";
+import { scanPushForSecretDocs } from "../src/agentDocScanner.mjs";
+import { notifyPresetCheck } from "../src/presetNotify.mjs";
 
 const PORT = Number(process.env.PORT || 3363);
 const UPSTREAM_HOST = process.env.RITHUB_UPSTREAM_HOST || "127.0.0.1";
@@ -144,6 +146,78 @@ function drainAndDiscard(req) {
   req.on("data", () => {});
 }
 
+/** RIT-LEG: reads `req` fully to end (past whatever `bufferReceivePackHeader`
+ * already consumed, passed in as `prefix`), so agentDocScanner.mjs can parse
+ * the complete packfile before anything is forwarded. Same pause-then-resolve
+ * shape as `bufferReceivePackHeader`, with one addition: a size cap. A push
+ * over `maxBytes` stops buffering immediately (whatever was collected is
+ * handed back as `collected`, and `req` is paused, exactly like the header
+ * buffer is, so the caller's own `passthrough(req, res, { prefix })` can
+ * safely resume it) -- this never blocks or holds a push for being big, it
+ * just skips the content scan for that one push and says so in the log
+ * (documented boundary, same "fails open on an operational limit, fails
+ * closed on an actual finding" split pushCapLedger.mjs already uses). */
+function bufferFullBody(req, prefix, { maxBytes = 150 * 1024 * 1024 } = {}) {
+  return new Promise((resolve, reject) => {
+    let total = prefix.length;
+    const chunks = [prefix];
+    // `req` arrives here already PAUSED -- `bufferReceivePackHeader` calls
+    // `req.pause()` right before resolving. Attaching a 'data' listener
+    // alone does NOT put a paused stream back into flowing mode (only
+    // `.pipe()`/`.resume()` do that), so without this call every byte
+    // after the header would sit unread forever and this promise would
+    // never settle (the real bug behind the first live test of this file:
+    // a push hung until Cloudflare's own 524 origin-timeout killed it,
+    // nothing landed -- see plans/railyard.md RIT-LEG entry).
+    req.resume();
+    const onData = (chunk) => {
+      total += chunk.length;
+      chunks.push(chunk);
+      if (total > maxBytes) {
+        cleanup();
+        req.pause();
+        resolve({ tooLarge: true, collected: Buffer.concat(chunks) });
+      }
+    };
+    const onEnd = () => {
+      cleanup();
+      resolve({ tooLarge: false, full: Buffer.concat(chunks) });
+    };
+    const onError = (err) => {
+      cleanup();
+      reject(err);
+    };
+    function cleanup() {
+      req.off("data", onData);
+      req.off("end", onEnd);
+      req.off("error", onError);
+    }
+    req.on("data", onData);
+    req.on("end", onEnd);
+    req.on("error", onError);
+  });
+}
+
+/** Same upstream-forwarding shape as `passthrough()`, for the one case where
+ * `req` has already been fully drained into memory (by `bufferFullBody`, so
+ * agentDocScanner.mjs could inspect it) and can no longer be `.pipe()`d --
+ * writes the already-buffered bytes instead of streaming `req` live. */
+function forwardBuffered(req, res, { headerBytes, packBuffer }) {
+  const upstreamReq = http.request(
+    { host: UPSTREAM_HOST, port: UPSTREAM_PORT, method: req.method, path: req.url, headers: forwardableHeaders(req.headers) },
+    (upstreamRes) => {
+      res.writeHead(upstreamRes.statusCode, forwardableHeaders(upstreamRes.headers));
+      upstreamRes.pipe(res);
+    }
+  );
+  upstreamReq.on("error", (err) => {
+    if (!res.headersSent) res.writeHead(502, { "content-type": "text/plain" });
+    res.end(`agent-gateway: upstream error: ${err.message}`);
+  });
+  upstreamReq.write(headerBytes);
+  upstreamReq.end(packBuffer);
+}
+
 function sendReceivePackResult(res, { refResults, sideband }) {
   const body = buildReceivePackResult({ refResults, sideband });
   res.writeHead(200, { "content-type": "application/x-git-receive-pack-result", "content-length": String(body.length) });
@@ -208,6 +282,39 @@ async function handleReceivePack(req, res, owner, repo) {
   });
 
   const anyNeedsHold = decided.some((c) => c.needsHold);
+
+  // RIT-LEG: AGENTS.md/CLAUDE.md/.mcp.json secret scan (agentDocScanner.mjs).
+  // Scoped to the same one-ref-at-a-time, branch-only, non-delete shape the
+  // cap/hold logic below already uses -- a delete can't introduce new
+  // content, and a multi-ref push is already rejected outright a few lines
+  // down. Scanning needs the COMPLETE packfile (the cap/hold logic never
+  // did -- see bin/start.mjs's original header comment: "the packfile
+  // itself is never parsed"), so for exactly this one shape the rest of
+  // this function forwards from a fully-buffered `packBuffer` instead of
+  // piping `req` live; every other shape below is untouched and still
+  // streams exactly as it did before this scanner existed.
+  const singleBranchPush = decided.length === 1 && decided[0].isBranchRef && !decided[0].isDelete;
+  let packBuffer = null;
+  let scanHold = null;
+  if (singleBranchPush) {
+    const bodyResult = await bufferFullBody(req, buf.subarray(headerLength));
+    if (bodyResult.tooLarge) {
+      console.warn(`agent-gateway: push to ${owner}/${repo} exceeds the doc-scanner size cap, skipping content scan for this push only`);
+      passthrough(req, res, { prefix: Buffer.concat([buf.subarray(0, headerLength), bodyResult.collected]) });
+      return;
+    }
+    packBuffer = bodyResult.full;
+    const scan = await scanPushForSecretDocs({ owner, repo, branch: decided[0].branchName, token, newrev: decided[0].newrev, packBuffer });
+    if (scan.decision === "block") {
+      sendReceivePackResult(res, {
+        sideband: hasSideband(commands[0]?.caps),
+        refResults: [{ ref: decided[0].ref, ok: false, message: scan.message }],
+      });
+      return;
+    }
+    if (scan.decision === "hold") scanHold = scan.reason;
+  }
+
   // Push-rate cap (LEADER-RITHUB idea #2, "No-Volume-Ban Push Gateway",
   // 2026-12-03): the one real unenforced gap found while auditing the
   // "no suspension mechanism exists" pass -- published caps were only
@@ -216,7 +323,7 @@ async function handleReceivePack(req, res, owner, repo) {
   // `rit push`/`rit branch delete` already use elsewhere in this file --
   // a tag push or a multi-ref push is never counted or held by this check
   // (out of scope, not silently widened).
-  const singleOrdinaryBranchPush = !anyNeedsHold && decided.length === 1 && decided[0].isBranchRef;
+  const singleOrdinaryBranchPush = !anyNeedsHold && !scanHold && decided.length === 1 && decided[0].isBranchRef;
   // Idea #6 (2026-12-03): `mark.capPerHour` is the per-token override a
   // human set at /user/settings/applications (apps/rithub-approvals's
   // setCapForLogin, 10..5000/hour) -- this is the one and only place that
@@ -226,12 +333,24 @@ async function handleReceivePack(req, res, owner, repo) {
   const capCheck = singleOrdinaryBranchPush ? recordPushAndCheckCap(token, mark.capPerHour > 0 ? mark.capPerHour : DEFAULT_CAP_PER_HOUR) : null;
   const capExceeded = Boolean(capCheck && !capCheck.allowed);
 
-  if (!anyNeedsHold && !capExceeded) {
+  if (!anyNeedsHold && !capExceeded && !scanHold) {
     // Agent-session token, but nothing here needs a hold (ordinary push
-    // to a non-protected branch, under its push-rate cap, or a tag) --
-    // replay exactly what was read, then let the live stream continue
-    // untouched.
-    passthrough(req, res, { prefix: buf });
+    // to a non-protected branch, under its push-rate cap, scanned clean,
+    // or a tag) -- forward exactly what was read. `packBuffer` is set
+    // whenever the doc scanner already fully drained `req` to inspect it
+    // (the singleBranchPush case); otherwise `req` was never touched and
+    // still streams live, same as before this scanner existed.
+    if (packBuffer) {
+      forwardBuffered(req, res, { headerBytes: buf.subarray(0, headerLength), packBuffer });
+    } else {
+      passthrough(req, res, { prefix: buf });
+    }
+    // RIT-BRD: an ordinary push just landed clean -- nudge the preset
+    // checker in case this repo's stack hasn't been sniffed yet (it
+    // no-ops instantly if a preset is already applied, see
+    // rithub-security-presets's own hasApplied check). `fetch()` here is
+    // never awaited, so this adds zero latency to the push response above.
+    notifyPresetCheck({ owner, repo, token, branch: decided[0].branchName });
     return;
   }
 
@@ -282,9 +401,11 @@ async function handleReceivePack(req, res, owner, repo) {
   // non-force push once a human approves it, same as it would have
   // landed immediately had it arrived under the cap.
   const forced = cmd.needsHold;
-  const reason = capExceeded
-    ? `raw \`git push\` with an agent-session token exceeded its push-rate cap (${capCheck.countThisWindow}/${capCheck.capPerHour} per hour) -- held for approval, never suspended (apps/rithub-agent-gateway)`
-    : "raw `git push` with an agent-session token (server-held, apps/rithub-agent-gateway)";
+  const reason = scanHold
+    ? scanHold
+    : capExceeded
+      ? `raw \`git push\` with an agent-session token exceeded its push-rate cap (${capCheck.countThisWindow}/${capCheck.capPerHour} per hour) -- held for approval, never suspended (apps/rithub-agent-gateway)`
+      : "raw `git push` with an agent-session token (server-held, apps/rithub-agent-gateway)";
   const created = await createPendingApproval({
     token,
     owner,
@@ -306,7 +427,6 @@ async function handleReceivePack(req, res, owner, repo) {
   const zero = "0".repeat(cmd.oldrev.length);
   const payloadText = `${zero} ${cmd.newrev} ${pendingRef}\0${cmd.caps}`;
   const rewrittenHeader = Buffer.concat([encodePktLine(Buffer.from(payloadText, "utf8")), FLUSH_PKT]);
-  const prefix = Buffer.concat([rewrittenHeader, buf.subarray(headerLength)]);
 
   let landed = false;
   await new Promise((resolve) => {
@@ -323,8 +443,16 @@ async function handleReceivePack(req, res, owner, repo) {
       console.error(`agent-gateway: staging push to ${pendingRef} failed:`, err.message);
       resolve();
     });
-    upstreamReq.write(prefix);
-    req.pipe(upstreamReq);
+    upstreamReq.write(rewrittenHeader);
+    if (packBuffer) {
+      // `req` was already fully drained by the doc scanner above --
+      // replay the complete buffered packfile instead of piping a
+      // stream with nothing left in it.
+      upstreamReq.end(packBuffer);
+    } else {
+      upstreamReq.write(buf.subarray(headerLength));
+      req.pipe(upstreamReq);
+    }
   });
 
   if (!landed) {
