@@ -20,6 +20,11 @@
   2026-11-30: v10 bump — RIT-ACT three-equal-path "bring your code"
   onboarding rebuild (start new / import from any git URL / upload
   files), see bring_your_code.tmpl.
+  2026-12-03: owner correction #3 ("every push and rate limit shown in the
+  UI before it is hit", plans/LEADER-RITHUB.md) — real push-usage banner
+  on /user/settings/* (see the script block below, after the Pro/Free one),
+  reading GET /limits/status (apps/rithub-limits). No CSS version bump
+  needed, JS-only addition.
 */}}
 <link rel="stylesheet" href="/assets/css/theme-rithub.css?v=10">
 {{/*
@@ -159,6 +164,69 @@
               }
               host.insertBefore(overBox, host.firstChild);
             }
+          } catch (e) {}
+        }
+        if (document.readyState === 'loading') {
+          document.addEventListener('DOMContentLoaded', render);
+        } else {
+          render();
+        }
+      })
+      .catch(function () {});
+  } catch (e) {}
+})();
+</script>
+{{end}}
+{{/*
+  Push-usage banner (2026-12-03, owner correction #3: "every push and rate
+  limit shown in the UI before it is hit"). Same hook/condition as the
+  Pro/Free banner directly above (.IsSigned and .PageIsUserSettings only)
+  and the exact same cookie-forward safety property: GET /limits/status
+  (apps/rithub-limits, served behind Caddy at /limits/*, same origin, no
+  CORS) resolves who is signed in from the forwarded session cookie itself,
+  never a query param, so this can never show anyone else's usage. Fails
+  silently if rithub-limits is ever down — a settings page must never break
+  because a sibling service is unreachable. This banner is purely
+  informational: nothing it reads or renders ever blocks, throttles, or
+  queues a push — see apps/rithub-limits's own header comment.
+*/}}
+{{if and .IsSigned .PageIsUserSettings}}
+<script>
+(function () {
+  try {
+    fetch('/limits/status', { credentials: 'same-origin' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (data) {
+        if (!data) return;
+        function render() {
+          try {
+            if (document.getElementById('rithub-limits-banner')) return;
+            var host = document.querySelector('.user-setting-content');
+            if (!host) return;
+            var box = document.createElement('div');
+            box.id = 'rithub-limits-banner';
+            box.className = 'ui message';
+            box.style.marginBottom = '20px';
+            if (data.pro || data.commitCap === null) {
+              box.textContent = data.commitsToday + ' commits today — unlimited on Rithub Pro.';
+            } else if (data.overCommitCap || data.overPushCap) {
+              box.className = 'ui warning message';
+              box.textContent = data.commitsToday + ' of ' + data.commitCap + ' commits today, ' +
+                data.busiestRepoPushesToday + ' of ' + data.pushCapPerRepo + ' pushes today on your busiest repo (free plan). Nothing is paused.';
+              var upLink = document.createElement('a');
+              upLink.href = '/pricing';
+              upLink.textContent = ' Remove the cap with Rithub Pro →';
+              upLink.style.marginLeft = '6px';
+              box.appendChild(upLink);
+            } else {
+              box.textContent = data.commitsToday + ' of ' + data.commitCap + ' commits used today (free plan).';
+              var link = document.createElement('a');
+              link.href = '/limits';
+              link.textContent = ' See usage →';
+              link.style.marginLeft = '6px';
+              box.appendChild(link);
+            }
+            host.insertBefore(box, host.firstChild);
           } catch (e) {}
         }
         if (document.readyState === 'loading') {
