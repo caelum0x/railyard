@@ -21,6 +21,7 @@ Full version with real numbers and more detail: <https://rithub.dev/llms-full.tx
 - [Back up all your GitHub repositories](https://rithub.dev/assets/seo/backup-all-github-repositories.html): mirror every repo you own to a second host in one run.
 - [Bitbucket alternative](https://rithub.dev/assets/seo/bitbucket-alternative.html) and [Codeberg alternative](https://rithub.dev/assets/seo/codeberg-alternative.html): honest side-by-side comparisons.
 - [Private git hosting, free](https://rithub.dev/assets/seo/private-git-hosting-free.html)
+- [GitHub secondary rate limit hitting your AI agent](https://rithub.dev/assets/seo/github-secondary-rate-limit-ai-agents.html): what trips it, how to pace around it, and Rithub's published push/commit limits.
 - [Explore repositories](https://rithub.dev/explore/repos)
 
 ## CLI

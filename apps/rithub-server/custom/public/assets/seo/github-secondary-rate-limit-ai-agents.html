@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GitHub Secondary Rate Limit Hitting Your AI Agent — Fix It — Rithub</title>
+<meta name="description" content="&quot;You have exceeded a secondary rate limit&quot; is a separate, lower ceiling from GitHub's normal API limit, and it's what trips up agents that push, open PRs, or create issues in a fast loop. What triggers it, how to pace around it, and a hosted alternative with no shared concurrency cap.">
+<link rel="canonical" href="https://rithub.dev/assets/seo/github-secondary-rate-limit-ai-agents.html">
+<link rel="stylesheet" href="/assets/css/railyard-brand.css">
+<style>
+  body{max-width:760px;margin:0 auto;padding:32px 20px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;line-height:1.6;color:#1a1a1a}
+  h1{font-size:28px;margin-bottom:8px}
+  h2{font-size:20px;margin-top:40px}
+  .answer{font-size:18px;padding:16px;border-left:3px solid #444;background:#f6f6f6}
+  .cta{display:inline-block;margin-top:16px;margin-right:12px;padding:12px 20px;background:#1a1a1a;color:#fff;text-decoration:none;border-radius:4px}
+  .cta.secondary{background:#fff;color:#1a1a1a;border:1px solid #1a1a1a}
+  table{width:100%;border-collapse:collapse;margin-top:16px}
+  th,td{text-align:left;padding:8px 10px;border-bottom:1px solid #ddd;vertical-align:top;font-size:14px}
+  th{font-size:13px;text-transform:uppercase;letter-spacing:.03em;color:#555}
+  code{background:#f0f0f0;padding:2px 5px;border-radius:3px;font-size:14px}
+  pre{background:#f0f0f0;padding:12px;border-radius:4px;overflow-x:auto}
+  ol li, ul li{margin-bottom:8px}
+  footer{margin-top:60px;font-size:13px;opacity:.7}
+  footer a{margin-right:4px}
+</style>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "dateModified": "2026-12-03",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Is the secondary rate limit the same as the normal API rate limit?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. The primary limit is the hourly quota shown in the X-RateLimit-* headers (5,000/hour authenticated). The secondary rate limit is a separate, shorter-window ceiling on how fast and how concurrently you call the API -- you can trip it while the primary quota still shows plenty of requests left."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Why do AI coding agents hit this more than humans?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "An agent that opens several pull requests, posts issue comments, or pushes commits in a tight loop sends many content-creation calls back to back, often in parallel across a fleet of agent sessions. GitHub's secondary limit is tuned for human-paced usage, not a fleet of agents firing concurrent requests, so content-creation endpoints (pushes, PR/issue/comment creation) are the ones that trip it first."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How long does the block last?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "GitHub's own wording is \"please wait a few minutes before you try again,\" but it also warns that in some cases it can take up to an hour to clear. There's no fixed countdown exposed in advance the way the primary limit's X-RateLimit-Reset header gives one."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does Rithub have the same secondary rate limit for agents?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. Push and commit volume is never treated as spam or a suspension trigger on Rithub: Free allows up to 500 pushes/day/repo and 2,000 commits/day/account, and paid plans have no push or commit limit at all. An agent pushing commits in a normal working loop doesn't need to pace itself to stay under a hidden concurrency ceiling."
+      }
+    }
+  ]
+}
+</script>
+<script>
+(function () {
+  try {
+    var ua = navigator.userAgent || '';
+    var isAutomated =
+      navigator.webdriver === true ||
+      /HeadlessChrome|Headless Chrome|Playwright|Puppeteer/i.test(ua);
+    var optedOut = window.localStorage && window.localStorage.getItem('rithub.qa.optout') === '1';
+    window.__rithubInsightsSkip = isAutomated || optedOut;
+  } catch (e) {
+    window.__rithubInsightsSkip = false;
+  }
+  window.rithubInsightsFilter = function (type, payload) {
+    return window.__rithubInsightsSkip ? null : payload;
+  };
+})();
+</script>
+<script defer src="https://insights.ereboslab.com/s.js" data-site="s_FLXojc0pSLRIIJ6ndYp0p-li" data-before-send="rithubInsightsFilter"></script>
+</head>
+<body>
+
+<h1>GitHub Secondary Rate Limit Hitting Your AI Agent</h1>
+<p class="updated" style="font-size:13px;color:#666;margin:0 0 16px" data-marker="rit-seo-freshness-2026-12-03">Updated 2026-12-03</p>
+<p class="answer">The error is <code>"You have exceeded a secondary rate limit. Please wait a few minutes before you try again."</code> (sometimes: <code>"...and have been temporarily blocked from content creation. Please retry your request again later."</code>) — a <strong>403</strong>, separate from your normal hourly API quota. It's a pacing limit, not a volume limit: an agent that pushes, opens pull requests, posts comments, or creates issues too fast or in too many parallel requests trips it even with hours of quota left on the primary limit.</p>
+
+<h2>Primary limit vs. secondary limit</h2>
+<table>
+  <tr><th></th><th>Primary rate limit</th><th>Secondary rate limit</th></tr>
+  <tr><td>What it caps</td><td>Total requests per hour</td><td>Request rate and concurrency, regardless of remaining quota</td></tr>
+  <tr><td>Where it shows</td><td><code>X-RateLimit-Remaining</code> / <code>X-RateLimit-Reset</code> headers</td><td>No advance header — you find out when the 403 arrives</td></tr>
+  <tr><td>Typical trigger</td><td>Polling an endpoint too many times in an hour</td><td>Many content-creation calls (push, PR, issue, comment) back to back or in parallel</td></tr>
+  <tr><td>Wait time</td><td>Known exactly, from the reset header</td><td>"A few minutes," GitHub says, but can run up to an hour</td></tr>
+</table>
+<p>See <a href="/assets/seo/github-api-rate-limit-exceeded.html">GitHub API rate limit exceeded</a> for the primary-limit numbers — this page is about the other one.</p>
+
+<h2>Why this hits agent workflows specifically</h2>
+<p>A single human pushing commits every few minutes rarely comes close. An agent (or a fleet of agent sessions) that pushes a commit per small change, opens a PR per task, or posts a progress comment per step can easily fire a dozen content-creation calls in a few seconds — especially if several agent sessions run in parallel against the same token or the same repo. GitHub's own guidance is to keep concurrent requests low, avoid firing requests in a tight loop, and back off with real delay rather than retrying immediately.</p>
+
+<h2>How to pace around it</h2>
+<ol>
+  <li>Serialize writes per agent session — don't fire a push, a PR, and a comment all in parallel for the same task; do them one at a time.</li>
+  <li>Cap concurrency across a fleet. Several agent sessions sharing one token or one repo should queue, not race, their content-creation calls.</li>
+  <li>Add a real delay between write calls (at least a second), not a tight retry loop — retrying immediately after a 403 extends the block, it doesn't clear it.</li>
+  <li>Batch where the API allows it: one commit with several file changes instead of one push per file; one PR body instead of a PR plus several follow-up comments.</li>
+  <li>If you're scripting this yourself, read GitHub's own secondary-limit guidance at <code>docs.github.com/rest/using-the-rest-api/best-practices-for-using-the-rest-api</code> before building a bigger retry system — the fix is usually pacing, not a smarter backoff algorithm.</li>
+</ol>
+
+<h2>Hosted: no hidden concurrency ceiling for normal agent use</h2>
+<p>Rithub doesn't treat ordinary push and commit volume as abuse. <a href="/assets/seo/github-agent-tokens-too-broad.html">Agent-scoped tokens</a> push through the same git protocol and the native <a href="https://rithub.dev/mcp-docs">MCP endpoint</a> without a separate, undocumented pacing limit on top of the published one: Free allows up to 500 pushes/day/repo and 2,000 commits/day/account; paid plans have no push or commit limit. An agent working through a normal task loop — commit, push, open a PR — doesn't need its own rate-limit backoff logic just to stay under a ceiling nobody published in advance.</p>
+
+<a class="cta" href="https://rithub.dev/user/sign_up?ref=seo-github-secondary-rate-limit">Sign up free</a><a class="cta secondary" href="https://rithub.dev/repo/migrate?service_type=2">Import from GitHub</a>
+
+<footer>Rithub — code hosting. More guides:
+<a href="/assets/seo/github-api-rate-limit-exceeded.html">GitHub API rate limit exceeded</a> ·
+<a href="/assets/seo/github-agent-tokens-too-broad.html">GitHub tokens are too broad for AI agents</a> ·
+<a href="/assets/seo/github-issue-to-pull-request-ai-agent.html">turn a labelled issue into a pull request</a> ·
+<a href="/assets/seo/github-actions-minutes-ran-out.html">GitHub Actions minutes ran out</a> ·
+<a href="/assets/seo/rithub-vs-github.html">Rithub vs GitHub</a>.
+</footer>
+</body>
+</html>
