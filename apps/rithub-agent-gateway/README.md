@@ -58,6 +58,28 @@ every REST API route, every human push, and an agent-session push to a
 non-protected branch -- is a pure byte-for-byte reverse proxy to the real
 engine. No parsing, no buffering, no behavior change.
 
+## Push-rate cap (2026-12-03)
+
+LEADER-RITHUB idea #2, "No-Volume-Ban Push Gateway": published caps
+(`apps/rithub-limits`, `/limits`) were only ever DISPLAYED, never
+enforced on an individual agent token -- a runaway/compromised agent
+session could push without limit. `src/pushCapLedger.mjs` tracks a
+rolling-1-hour push count per agent-session-attributed token (SHA-256
+hash only, never the raw token, same stance as `agentLedger.mjs`). A
+token's `(N+1)`th ordinary push within an hour (default cap 500,
+`RITHUB_AGENT_PUSH_CAP_PER_HOUR`) is **held for approval**, exactly like a
+force-push/protected-branch push -- never suspended, never hard-blocked.
+It lands as a normal, non-force push the moment a human approves it. Only
+a single-ref, branch-ref, non-delete push is counted or capped (same
+scope as everything else in this file) -- a tag push or a multi-ref push
+is never counted. Fails open: any internal error in the ledger (disk,
+lock timeout) allows the push rather than ever holding or breaking a push
+over a bug in this governance feature.
+
+Not built this pass (idea #6, "Agent Token Scoped Caps Dashboard"): a
+real settings UI to view/edit a cap per individual token. Today's cap is
+one global, generous default for every agent-session-attributed token.
+
 ## Known boundary (not closed this pass)
 
 A raw `git push --force` by an agent-session token to a **non-protected**
