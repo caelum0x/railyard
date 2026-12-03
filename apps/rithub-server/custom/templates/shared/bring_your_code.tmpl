@@ -112,7 +112,26 @@
 				{{.CsrfTokenHtml}}
 				<input type="hidden" name="service" value="1">
 				<input type="hidden" name="uid" value="{{.SignedUser.ID}}">
-				<input type="hidden" name="mirror" value="true">
+				<input type="hidden" name="mirror" value="false">
+				<!-- 2026-12-03 (RIT-ACT, live walkthrough finding): this was "true"
+				     -- a brand-new signup's first action (this is the primary,
+				     most-visible import tile) silently created a mirror, which
+				     Gitea's own smart-HTTP rejects every `git push` against with
+				     "mirror repository is read-only" (403), with no hint in this
+				     UI that the repo you just "brought to Rithub" can't be pushed
+				     to without first finding Settings' convert-mirror action.
+				     Reproduced live tonight with a fresh mail.tm test signup:
+				     signup -> import -> `git push` -> 403, dead end. The
+				     "Import from GitHub" form (service_type=2) already defaulted
+				     its own mirror checkbox to unchecked -- this just matches
+				     that, so both import paths hand the user a real, owned,
+				     pushable repo by default, which is what "Bring your code to
+				     Rithub" promises. Still a one-time full-history copy (same
+				     PlainGitService downloader, same engine-verified migrate
+				     flow); only the mirror/read-only flag changed. A user who
+				     actually wants ongoing read-only sync can still convert a
+				     normal repo the other direction, or use "Import from GitHub"
+				     with the mirror box checked by hand. -->
 				<input type="hidden" name="repo_name" id="rithub-bring-code-repo-name" value="imported-repo">
 				<div class="rithub-bring-code-url-row">
 					<input id="rithub-bring-code-url" name="clone_addr" type="text" required
@@ -162,7 +181,7 @@
 		</div>
 		<div class="rithub-import-preview-row">
 			<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
-			<span><b>Synced</b> — re-syncs every 8 hours; the source is only read, never changed</span>
+			<span><b>Yours</b> — a real repo you own and can push to right away, not a read-only snapshot</span>
 		</div>
 		<div class="rithub-import-preview-row">
 			<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
@@ -170,7 +189,7 @@
 		</div>
 		<div class="rithub-import-preview-row">
 			<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
-			<span><b>Reversible</b> — delete anytime; source stays untouched, switch to a normal repo later</span>
+			<span><b>Reversible</b> — delete anytime; the source repo stays untouched either way</span>
 		</div>
 	</div>
 </section>

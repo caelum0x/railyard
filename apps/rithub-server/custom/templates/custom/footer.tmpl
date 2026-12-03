@@ -302,7 +302,7 @@
             if (!failedBlock) return;
             var msgEl = failedBlock.querySelector('p');
             var errEl = document.querySelector('#repo_migrating_failed_error');
-            if (msgEl) msgEl.textContent = 'Your code is already in -- the last setup step hit a snag, the import itself worked.';
+            if (msgEl) msgEl.textContent = 'Your code is already in -- taking you there now.';
             if (errEl) errEl.textContent = '';
             if (!document.querySelector('#rithub-migrate-open-link')) {
               var openLink = document.createElement('a');
@@ -312,6 +312,11 @@
               openLink.textContent = 'Open the repo';
               failedBlock.appendChild(openLink);
             }
+            // Land the person in their new repo instead of leaving them on a
+            // page that still shows Retry/Delete buttons for a task that
+            // already succeeded -- a short pause so the corrected text is
+            // readable, then a real navigation to the normal repo view.
+            setTimeout(function () { window.location.href = rithubMigrateRepoLink; }, 1800);
           })
           .catch(function () {});
       };
