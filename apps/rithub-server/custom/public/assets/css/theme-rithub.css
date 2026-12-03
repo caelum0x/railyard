@@ -517,6 +517,9 @@ input:focus, textarea:focus, .ui.form input:focus, .ui.form textarea:focus, .ui.
   box-shadow: 0 24px 64px var(--color-shadow);
 }
 .rithub-shot { display: block; width: 100%; height: auto; }
+/* 2026-12-03 (RIT-VID-homepage): the hero's real demo clip, same frame as
+   the screenshots it replaced above the fold. */
+.rithub-hero-video { display: block; width: 100%; height: auto; background: #07080b; }
 .rithub-shot-dark { display: none; }
 @media (prefers-color-scheme: dark) {
   .rithub-shot-light { display: none; }

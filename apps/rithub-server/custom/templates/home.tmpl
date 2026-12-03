@@ -86,9 +86,24 @@
 			<img src="https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1320215&theme=neutral" alt="Rithub — Own code host, move from GitHub in 5 minutes | Product Hunt" width="180" height="39" loading="lazy">
 		</a>
 	</section>
+	{{/* 2026-12-03 (RIT-VID-homepage): the two static screenshots below were
+	  replaced above the fold by a real, code-rendered demo clip -- `rit
+	  login` -> `rit push` -> `rit search code`, real command names/output
+	  strings from packages/rithub-cli, rendered with Remotion from the
+	  snapcn terminal-simulator + text-reveal components (MIT, see
+	  apps/rithub-server/video/ATTRIBUTION.md). Autoplay/muted/loop so it
+	  reads instantly with no click; the light screenshot stays as the
+	  `poster` frame while the mp4's metadata loads, and both original
+	  screenshots stay below as a `<noscript>`/no-video fallback -- nothing
+	  deleted, see the no-source-deletion rule. */}}
 	<section class="rithub-shot-frame">
-		<img class="rithub-shot rithub-shot-light" src="{{AssetUrlPrefix}}/img/rithub-shot-light.jpg?v=3" alt="A Rithub repository page" width="1280" height="800">
-		<img class="rithub-shot rithub-shot-dark" src="{{AssetUrlPrefix}}/img/rithub-shot-dark.jpg?v=3" alt="A Rithub repository page in dark mode" width="1280" height="800" loading="lazy">
+		<video class="rithub-hero-video" src="{{AssetUrlPrefix}}/video/rithub-hero-demo.mp4" poster="{{AssetUrlPrefix}}/img/rithub-shot-light.jpg?v=3" width="1280" height="720" autoplay muted loop playsinline preload="metadata" aria-label="A real rit login, rit push and rit search code terminal demo">
+			<source src="{{AssetUrlPrefix}}/video/rithub-hero-demo.mp4" type="video/mp4">
+		</video>
+		<noscript>
+			<img class="rithub-shot rithub-shot-light" src="{{AssetUrlPrefix}}/img/rithub-shot-light.jpg?v=3" alt="A Rithub repository page" width="1280" height="800">
+			<img class="rithub-shot rithub-shot-dark" src="{{AssetUrlPrefix}}/img/rithub-shot-dark.jpg?v=3" alt="A Rithub repository page in dark mode" width="1280" height="800" loading="lazy">
+		</noscript>
 	</section>
 	<nav class="rithub-home-more" aria-label="More">
 		<a href="https://scribase.com?ref=rithub">Scribase</a>
