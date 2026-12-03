@@ -200,9 +200,10 @@ pub async fn mcp_demo_mp4() -> Response {
 }
 
 /// Wraps a page's body in the shared head (SEO meta, `ld+json`, dark theme)
-/// and the shared header/footer nav, identically for `/`, `/pricing` and
-/// `/docs`.
-fn page_shell(base: &str, path: &str, title: &str, description: &str, body: &str) -> String {
+/// and the shared header/footer nav, identically for `/`, `/pricing`,
+/// `/docs` and `/catalog` (`catalog_page::html` calls this via
+/// `super::site::page_shell`, hence `pub(crate)`).
+pub(crate) fn page_shell(base: &str, path: &str, title: &str, description: &str, body: &str) -> String {
     let canonical = format!("{base}{path}");
     // The root path's own markdown twin is served at `/index.md`, not `/.md`
     // (`{canonical}.md` only works for a non-root path like `/pricing` or

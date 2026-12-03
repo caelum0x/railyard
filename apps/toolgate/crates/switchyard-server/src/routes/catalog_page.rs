@@ -157,6 +157,16 @@ pub async fn markdown(State(st): State<AppState>) -> Response {
     resp
 }
 
+/// `GET /catalog` -- same shared Astryx shell (`site::page_shell`) as `/`,
+/// `/pricing` and `/docs` now use: a header/nav identical to every other
+/// public page (before this, `/catalog` was the one page excluded from
+/// `page_shell`, with its own dark theme, its own accent blue and no way
+/// back to `/`/`/pricing`/`/docs` short of the footer or the browser back
+/// button), each tool table wrapped in `.table-scroll` so it scrolls
+/// instead of hard-clipping on a 390px phone (the one mobile overflow case
+/// `/`/`/pricing` already handle that this page didn't), and a clean
+/// `.btn primary` "Get a key" CTA in place of the raw developer-text
+/// `Get a key -- POST /v1/auth/signup` button `/`/`/pricing` never used.
 pub async fn html(State(st): State<AppState>) -> Response {
     let base = &st.settings.public_url;
     let mut sections = String::new();
@@ -165,7 +175,7 @@ pub async fn html(State(st): State<AppState>) -> Response {
         let mut rows = String::new();
         for t in &tools {
             rows.push_str(&format!(
-                "<tr><td>{}</td><td>{}</td><td>{}</td><td>{}</td><td><pre class=\"snippet\">{}</pre></td></tr>",
+                "<tr><td>{}</td><td>{}</td><td>{}</td><td>{}</td><td><pre style=\"white-space:pre-wrap;max-width:420px\">{}</pre></td></tr>",
                 esc(&t.id),
                 esc(&t.provider),
                 esc(t.side_effect.as_str()),
@@ -177,76 +187,29 @@ pub async fn html(State(st): State<AppState>) -> Response {
             continue;
         }
         sections.push_str(&format!(
-            "<section><h2>{}</h2><p class=\"muted\">{}</p><table><thead><tr><th>Tool</th><th>Provider</th><th>Effect</th><th>Price</th><th>Call it</th></tr></thead><tbody>{}</tbody></table></section>",
+            "<h2>{}</h2><p class=\"muted\">{}</p><div class=\"table-scroll\"><table><thead><tr><th>Tool</th><th>Provider</th><th>Effect</th><th>Price</th><th>Call it</th></tr></thead><tbody>{}</tbody></table></div>",
             esc(&c.title),
             esc(&c.description),
             rows,
         ));
     }
-    let desc = esc(
-        "One API key reaches every AI tool: Scribase's own products first, then free and public routes, then your own keys. Every call prices in micro-USD up front; failures are never billed.",
-    );
-    let og_alt = super::site::OG_IMAGE_ALT;
-    let doc = format!(
-        "<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">
-<meta name=\"description\" content=\"{desc}\">
-<meta name=\"ai-summary\" content=\"Scribase Toolgate is one API key for every AI tool: a schema-typed catalog priced per call before it runs, with keys scoped to your org, spend caps checked before each call and billing only on success. Part of Scribase (scribase.com).\">
-<link rel=\"canonical\" href=\"{base}/catalog\">
-<link rel=\"alternate\" type=\"text/markdown\" href=\"{base}/catalog.md\">
-<meta property=\"og:type\" content=\"website\">
-<meta property=\"og:site_name\" content=\"Scribase Toolgate\">
-<meta property=\"og:title\" content=\"Scribase Toolgate catalog -- every tool and its live price\">
-<meta property=\"og:description\" content=\"{desc}\">
-<meta property=\"og:url\" content=\"{base}/catalog\">
-<meta property=\"og:image\" content=\"{base}/og.png\">
-<meta property=\"og:image:width\" content=\"1200\">
-<meta property=\"og:image:height\" content=\"630\">
-<meta property=\"og:image:alt\" content=\"{og_alt}\">
-<meta name=\"twitter:card\" content=\"summary_large_image\">
-<meta name=\"twitter:title\" content=\"Scribase Toolgate catalog -- every tool and its live price\">
-<meta name=\"twitter:description\" content=\"{desc}\">
-<meta name=\"twitter:image\" content=\"{base}/og.png\">
-<meta name=\"twitter:image:alt\" content=\"{og_alt}\">
-<title>Scribase Toolgate catalog -- every tool and its live price</title>
-<script type=\"application/ld+json\">
-{{
-  \"@context\": \"https://schema.org\",
-  \"@type\": \"SoftwareApplication\",
-  \"name\": \"Scribase Toolgate\",
-  \"url\": \"{base}/catalog\",
-  \"description\": \"{desc}\",
-  \"applicationCategory\": \"DeveloperApplication\",
-  \"operatingSystem\": \"Any\"
-}}
-</script>
-<style>
-body{{font:15px/1.5 system-ui,-apple-system,sans-serif;margin:0;background:#0b0e14;color:#e6e9ef}}
-header{{padding:36px 28px 20px;border-bottom:1px solid #1e2430}}
-header h1{{margin:0 0 8px;font-size:26px}}
-header p{{color:#9aa4b2;max-width:720px;margin:0 0 14px}}
-.cta{{display:inline-block;background:#5b8cff;color:#05070c;padding:10px 16px;border-radius:8px;text-decoration:none;font-weight:600}}
-main{{padding:8px 28px 60px;max-width:1100px}}
-section{{margin:34px 0;background:#121725;border:1px solid #1e2430;border-radius:12px;padding:18px 20px;overflow:auto}}
-section h2{{margin:0 0 4px;font-size:17px}}
-.muted{{color:#9aa4b2;font-size:13px;margin:0 0 14px}}
-table{{border-collapse:collapse;width:100%;font-size:13px}}
-th,td{{text-align:left;padding:8px 10px;border-bottom:1px solid #1e2430;vertical-align:top}}
-th{{color:#9aa4b2;font-weight:600}}
-pre.snippet{{margin:0;white-space:pre-wrap;font-size:12px;background:#0b0e14;border:1px solid #1e2430;border-radius:6px;padding:8px;max-width:420px}}
-code{{color:#8fd6ff}}
-</style></head>
-<body>
-<header>
-<h1>Scribase Toolgate catalog</h1>
+    let desc = "One API key reaches every AI tool: Scribase's own products first, then free and public routes, then your own keys. Every call prices in micro-USD up front; failures are never billed.";
+    let body = format!(
+        "<div class=\"docs\">
+<h1>Catalog</h1>
 <p>One <code>sk-t0-</code> key reaches every tool below: our own products first, then free and public routes, then your own keys. Every call names its cost in micro-USD up front; failures are never billed.</p>
-<a class=\"cta\" href=\"{base}/v1/auth/signup\">Get a key -- POST /v1/auth/signup</a>
-&nbsp; <a href=\"https://scribase.com/toolgate\" style=\"color:#9aa4b2\">scribase.com</a>
-&nbsp; <a href=\"{base}/catalog.md\" style=\"color:#9aa4b2\">catalog.md</a>
-&nbsp; <a href=\"{base}/llms.txt\" style=\"color:#9aa4b2\">llms.txt</a>
-&nbsp; <a href=\"{base}/openapi.json\" style=\"color:#9aa4b2\">openapi.json</a>
-</header>
-<main>{sections}</main>
-</body></html>"
+<p><a class=\"btn primary\" href=\"{base}/v1/auth/signup\">Get a key &rarr;</a> &nbsp; <a href=\"{base}/catalog.md\">catalog.md</a> &nbsp; <a href=\"{base}/llms.txt\">llms.txt</a> &nbsp; <a href=\"{base}/openapi.json\">openapi.json</a></p>
+{sections}
+</div>",
+        base = base,
+        sections = sections,
     );
-    Html(doc).into_response()
+    Html(super::site::page_shell(
+        base,
+        "/catalog",
+        "Scribase Toolgate catalog — every tool and its live price",
+        desc,
+        &body,
+    ))
+    .into_response()
 }
