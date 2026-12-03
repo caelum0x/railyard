@@ -7,7 +7,7 @@
 // so the token this returns is a real Rithub OAuth2 access token, not a
 // classic PAT -- it works identically against `/api/v1/*` either way
 // (same header shape handled by fetchUser in auth.mjs: `Authorization:
-// token <value>` -- Gitea accepts an OAuth2 access token there too).
+// token <value>` -- the forge engine accepts an OAuth2 access token there too).
 import { CliError } from "./init.mjs";
 
 const POLL_FLOOR_MS = 2000; // never hammer the server even if the returned interval is 0/missing
