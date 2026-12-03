@@ -1,9 +1,11 @@
 // `rit search repos <query>` / `rit search issues <query>`, against
 // `/api/v1/repos/search` and `/api/v1/repos/issues/search`.
-// `rit search code <query> [--repo owner/name]` calls `/code-search`
-// (apps/rithub-code-search, live 2026-12-03): a fixed-string,
-// case-insensitive search of each repo's default branch, over the repos
-// the caller's own token can read.
+// `rit search code <query> [--repo owner/name] [--lang ext] [--page n]`
+// calls `/code-search` (apps/rithub-code-search): BM25-style ranked,
+// case-insensitive, multi-word-AND search of each repo's default branch,
+// over the repos the caller's own token can read. `--lang` restricts to one
+// language's file extensions; `--page` pages through the ranked results
+// (20 per page).
 import { CliError } from "./init.mjs";
 import { resolveSession } from "./config.mjs";
 import { apiCall, buildQuery } from "./http.mjs";
@@ -34,10 +36,18 @@ export async function runSearchIssues(options, io) {
 export async function runSearchCode(options, io) {
   const session = resolveSession(io, { apiUrl: options.apiUrl });
   const apiUrl = baseApiUrl(io, options, session);
-  if (!options.query || options.query.length < 2) throw new CliError("`rit search code` needs a query of 2+ characters: `rit search code <query> [--repo owner/name]`", { code: "invalid_argument" });
-  const { status, body } = await apiCall(io, apiUrl, `/code-search${buildQuery({ q: options.query, repo: options.repo })}`, { method: "GET" }, session?.token);
+  if (!options.query || options.query.length < 2) throw new CliError("`rit search code` needs a query of 2+ characters: `rit search code <query> [--repo owner/name] [--lang ext] [--page n]`", { code: "invalid_argument" });
+  const { status, body } = await apiCall(io, apiUrl, `/code-search${buildQuery({ q: options.query, repo: options.repo, lang: options.lang, page: options.page })}`, { method: "GET" }, session?.token);
   if (status === 404) throw new CliError(`repository ${options.repo} not found (or you can't read it)`, { code: "not_found" });
   if (status !== 200) throw new CliError(`code search failed (HTTP ${status}): ${body?.message ?? "unknown error"}`, { code: "network_error" });
   const limit = Number(options.limit) || 50;
-  return { query: options.query, reposSearched: body.reposSearched, reposCapped: body.reposCapped, hits: (body.hits ?? []).slice(0, limit) };
+  return {
+    query: options.query,
+    reposSearched: body.reposSearched,
+    reposCapped: body.reposCapped,
+    page: body.page ?? 1,
+    totalHits: body.totalHits ?? (body.hits ?? []).length,
+    hasMore: Boolean(body.hasMore),
+    hits: (body.hits ?? []).slice(0, limit),
+  };
 }

@@ -76,7 +76,7 @@ const USAGE = `rit <command> [options]   (alias: rithub)
   webhook <cmd>    list|create
   org <cmd>        list|view
   user <cmd>       view
-  search <cmd>     repos|issues  (code: unsupported -- no server endpoint)
+  search <cmd>     repos|issues|code [--repo o/n] [--lang ext] [--page n]
   status           your assigned issues, open changes, and review requests
   browse [issue|change <number>] [--print-url]
   api <path> [--method <m>] [--field k=v]... [--input -|@file]

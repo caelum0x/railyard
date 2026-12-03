@@ -246,10 +246,18 @@ is a standing owner-only step, not a CLI bug.
 rit search code "rate limit"                     # every repo your token can read (newest 30)
 rit search code pricing --repo owner/name        # one repo
 rit search code pricing --repo owner/name --json # machine-readable, with links to each line
+rit search code config --repo owner/name --lang ts   # restrict to one language's extensions
+rit search code config --repo owner/name --page 2    # next page of ranked results
 ```
 
-Fixed-string, case-insensitive search of each repo's default branch. Private
-repos are searched only when your own token can read them.
+Case-insensitive search of each repo's default branch, BM25-style ranked
+(best match first -- no persistent index, so this is scored fresh per query
+over whatever `git grep` returns: term frequency, a boost for a hit in the
+file's own path or on the line that actually defines the symbol, a mild
+preference for shorter paths and recently-touched files). A multi-word query
+like `"rate limit"` is AND'd across words -- a file must contain every word,
+not that exact phrase. Private repos are searched only when your own token
+can read them.
 
 ## Server change this would need
 
