@@ -94,7 +94,12 @@ function getLanguageColor(language: string): string {
 
 async function fetchRepository(owner: string, name: string): Promise<Repository | null> {
  const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? '';
- const url = `${apiUrl}/api/v1/repositories/github/${owner}/${name}`;
+ // Real backend route is `/api/v1/repositories/:owner/:name` (src/routes/repositories.ts) —
+ // there is no `/github/` segment anywhere in that router or mounted elsewhere in
+ // src/index.ts. The extra segment below used to 404 on every single repo, for every
+ // owner/name, which is why every repo link in the app (including the legacy
+ // `/repo/<owner>/<name>` redirect target) always landed on notFound().
+ const url = `${apiUrl}/api/v1/repositories/${owner}/${name}`;
 
  try {
  const res = await fetch(url, { next: { revalidate: 60 } });
@@ -128,7 +133,7 @@ async function fetchRepoPosts(
  name: string
 ): Promise<FetchResult<RepoPost[]>> {
  const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? '';
- const url = `${apiUrl}/api/v1/repositories/github/${owner}/${name}/posts?limit=20`;
+ const url = `${apiUrl}/api/v1/repositories/${owner}/${name}/posts?limit=20`;
 
  try {
  const res = await fetch(url, { next: { revalidate: 30 } });
