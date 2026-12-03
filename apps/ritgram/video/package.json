@@ -1,0 +1,23 @@
+{
+  "name": "ritgram-video",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Remotion render pipeline for Ritgram's landing-page profile-feed demo clip (device-frame + text-reveal components ported from shadcn-labs/snapcn, MIT).",
+  "scripts": {
+    "studio": "remotion studio src/index.ts",
+    "render": "remotion render src/index.ts ProfileFeedDemo out/profile-feed-demo.mp4"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.300",
+    "@remotion/google-fonts": "4.0.300",
+    "culori": "^4.0.1",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "remotion": "4.0.300"
+  },
+  "devDependencies": {
+    "@types/culori": "^4.0.1",
+    "@types/react": "18.3.12",
+    "typescript": "^5.6.3"
+  }
+}

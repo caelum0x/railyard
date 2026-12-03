@@ -173,6 +173,24 @@ function LandingPage() {
               Sign In
             </Link>
           </motion.div>
+
+          <motion.div
+            initial={{ opacity: 0, y: 24 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, delay: 0.38 }}
+            className="mt-14 mx-auto w-full max-w-[260px] sm:max-w-[300px]"
+          >
+            <video
+              className="w-full h-auto rounded-[2rem]"
+              src="/videos/profile-feed-demo.mp4"
+              autoPlay
+              muted
+              loop
+              playsInline
+              preload="metadata"
+              aria-label="A live profile and feed preview inside a device frame on Ritgram"
+            />
+          </motion.div>
         </div>
       </section>
 
