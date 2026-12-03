@@ -1,5 +1,21 @@
 import api from './api';
 import { buildRepoPath } from '@/utils/repositoryRouting';
+import type { ForgeKind } from '@/lib/forge';
+
+/**
+ * The backend's repository lookup is forge-scoped and defaults to `github`
+ * when no `?forge=` param is sent (`resolveForge` in
+ * `backend/src/controllers/repositoryController.ts`) — but every real
+ * repository cached from this app is on the Rithub forge, not `github`
+ * (confirmed live: 0 of 265 rows are `forge:'github'`), so an omitted or
+ * `'github'` forge 404s with `repository_not_found` for every real repo.
+ * Verified live against `rithub.dev`: `POST .../follow` with no `forge`
+ * param 404'd for a real Rithub repo; the same call with the repo's real
+ * (Rithub) forge value in the query succeeded.
+ */
+function forgeQuery(forge?: ForgeKind | string): string {
+  return forge && forge !== 'github' ? `?forge=${encodeURIComponent(forge)}` : '';
+}
 
 export interface Repository {
   id: string;
@@ -84,8 +100,10 @@ export const repoService = {
       changedFiles?: string[] | string;
     }
   ) => api.post(`/repositories/${owner}/${name}/change-story`, payload),
-  follow: (owner: string, name: string) => api.post(`/repositories/${owner}/${name}/follow`),
-  unfollow: (owner: string, name: string) => api.delete(`/repositories/${owner}/${name}/follow`),
+  follow: (owner: string, name: string, forge?: ForgeKind | string) =>
+    api.post(`/repositories/${owner}/${name}/follow${forgeQuery(forge)}`),
+  unfollow: (owner: string, name: string, forge?: ForgeKind | string) =>
+    api.delete(`/repositories/${owner}/${name}/follow${forgeQuery(forge)}`),
   getFollowers: (owner: string, name: string) => api.get(`/repositories/${owner}/${name}/followers`),
   getComments: (owner: string, name: string) => api.get(`/repositories/${owner}/${name}/comments`),
   addComment: (owner: string, name: string, content: string) => api.post(`/repositories/${owner}/${name}/comments`, { content }),

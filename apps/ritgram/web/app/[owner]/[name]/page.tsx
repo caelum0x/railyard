@@ -552,7 +552,7 @@ export default async function RepoProfilePage({
  )}
 
  {/* Follow button */}
- <FollowRepoButton owner={owner} name={name} />
+ <FollowRepoButton owner={owner} name={name} forge={forge} />
  </div>
 
  {/* Tabs */}
