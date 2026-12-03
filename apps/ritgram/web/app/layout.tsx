@@ -5,7 +5,7 @@ import ConditionalLayout from './ConditionalLayout'
 import { RegisterSW } from './register-sw'
 import { AppShortcutsProvider } from '@/components/AppShortcutsProvider'
 import { RealtimeToast } from '@/components/RealtimeToast'
-import { RITGRAM_SITE_URL } from '@/lib/site-config'
+import { RITGRAM_SITE_URL, RITGRAM_DEFAULT_OG_IMAGE } from '@/lib/site-config'
 
 // `next/font/google` (Space_Grotesk) fetches the font over the network at
 // *build* time; on a CPU-constrained box (railyard-box: 2 vCPU, shared with
@@ -54,9 +54,7 @@ export const metadata: Metadata = {
     // (deleted alongside this change) that rendered a plain blue "R" mark.
     images: [
       {
-        url: 'https://assets.scribase.com/cards/ritgram-og-1200x630-1117b.png',
-        width: 1200,
-        height: 630,
+        ...RITGRAM_DEFAULT_OG_IMAGE,
         alt: 'Ritgram - Where Code Becomes Community',
       },
     ],
@@ -68,7 +66,7 @@ export const metadata: Metadata = {
     // Explicit images array now that the URL is a real, permanent CDN
     // asset (no more file-convention opengraph-image route to fall back
     // to, since that route was deleted) -- same card as og:image above.
-    images: ['https://assets.scribase.com/cards/ritgram-og-1200x630-1117b.png'],
+    images: [RITGRAM_DEFAULT_OG_IMAGE.url],
   },
   robots: {
     index: true,

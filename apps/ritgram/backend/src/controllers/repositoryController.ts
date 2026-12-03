@@ -80,6 +80,15 @@ export const repositoryController = {
     res.json({ repositories: results });
   }),
 
+  // GET /api/repositories/sitemap — public, unauthenticated: every active,
+  // non-private repo (owner/name/forge/updatedAt only) for the web app's
+  // sitemap.ts. See repositoryService.listPublicForSitemap for the
+  // isPrivate/status filtering this relies on.
+  sitemapList: asyncHandler(async (_req: AuthRequest, res: Response) => {
+    const repositories = await repositoryService.listPublicForSitemap();
+    res.json({ repositories });
+  }),
+
   // GET /api/repositories/:owner/:name?forge=<rit-forge-key>
   get: asyncHandler(async (req: AuthRequest, res: Response) => {
     const { owner, name } = req.params;
