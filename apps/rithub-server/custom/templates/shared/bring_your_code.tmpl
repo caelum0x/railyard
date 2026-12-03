@@ -113,10 +113,10 @@
 				<input type="hidden" name="service" value="1">
 				<input type="hidden" name="uid" value="{{.SignedUser.ID}}">
 				<input type="hidden" name="mirror" value="false">
-				<!-- 2026-12-03 (RIT-ACT, live walkthrough finding): this was "true"
+				{{/* 2026-12-03 (RIT-ACT, live walkthrough finding): this was "true"
 				     -- a brand-new signup's first action (this is the primary,
 				     most-visible import tile) silently created a mirror, which
-				     Gitea's own smart-HTTP rejects every `git push` against with
+				     the git server's smart-HTTP rejects every `git push` against with
 				     "mirror repository is read-only" (403), with no hint in this
 				     UI that the repo you just "brought to Rithub" can't be pushed
 				     to without first finding Settings' convert-mirror action.
@@ -131,7 +131,7 @@
 				     flow); only the mirror/read-only flag changed. A user who
 				     actually wants ongoing read-only sync can still convert a
 				     normal repo the other direction, or use "Import from GitHub"
-				     with the mirror box checked by hand. -->
+				     with the mirror box checked by hand. */}}
 				<input type="hidden" name="repo_name" id="rithub-bring-code-repo-name" value="imported-repo">
 				<div class="rithub-bring-code-url-row">
 					<input id="rithub-bring-code-url" name="clone_addr" type="text" required
