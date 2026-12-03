@@ -21,8 +21,21 @@
     // actually accepts for this flag.
     "ignoreDeprecations": "5.0",
     "typeRoots": ["./node_modules/@types"],
-    "declaration": true,
-    "declarationMap": true,
+    // Declaration/declaration-map emit was on for a plain Node server with no
+    // consumer: nothing imports backend/dist's .d.ts files (package.json has
+    // no "types" field; the web app's trpc typing reads backend's .ts source
+    // directly, not dist output). Turning it on makes `tsc` apply TS2742's
+    // "name this type portably" check to every exported Express Router, which
+    // fails whenever two different `@types/express-serve-static-core`
+    // versions are present in node_modules (a plain `npm install`, not `npm
+    // ci`, can re-resolve a nested dependency's floating range to a different
+    // version build-to-build even with this same package-lock.json on disk —
+    // reproduced live on railyard-box 2026-12-03 rebuilding this unchanged
+    // tree). Disabling declaration emit removes the only consumer of that
+    // check; `tsc`'s actual type-checking of this package's own code is
+    // unchanged (strict mode, skipLibCheck, etc. all still apply).
+    "declaration": false,
+    "declarationMap": false,
     "sourceMap": true
   },
   "include": ["src/**/*"],

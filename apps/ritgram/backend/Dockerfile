@@ -20,9 +20,21 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 COPY package.json package-lock.json* tsconfig.json ./
 
-# Full install WITH lifecycle scripts so @tensorflow/tfjs-node downloads its
-# native libtensorflow binary for this platform.
-RUN npm install --no-audit --no-fund
+# `npm ci` (not `npm install`), WITH lifecycle scripts so @tensorflow/tfjs-node
+# downloads its native libtensorflow binary for this platform. `npm install`
+# against an existing, fully-pinned lockfile is not actually deterministic
+# across npm versions/registry state: reproduced live on railyard-box
+# 2026-12-03 rebuilding this unchanged tree — a plain `npm install` resolved
+# express to 5.3.0 and @types/express-serve-static-core to 4.19.9, instead of
+# the 5.1.0/5.1.0 this package-lock.json pins (confirmed via `npm install`
+# locally and in a freshly-pulled node:20-bookworm-slim, both of which DID
+# honor the lock). That drift alone made ~570 pre-existing `req.query`/
+# `req.params` call sites across the controller/route layer fail `tsc` under
+# the stricter 4.19.9 typings, even though the code type-checks cleanly
+# against what's actually committed. `npm ci` always installs exactly what
+# package-lock.json says (and hard-fails instead of silently drifting if the
+# lock and package.json ever disagree), removing this class of bug outright.
+RUN npm ci --no-audit --no-fund
 
 COPY . .
 
