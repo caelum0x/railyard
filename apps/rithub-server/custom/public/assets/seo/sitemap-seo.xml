@@ -196,4 +196,12 @@
     <loc>https://rithub.dev/assets/seo/github-webhook-delivery-silently-fails-no-retry.html</loc>
     <lastmod>2026-12-03</lastmod>
   </url>
+  <url>
+    <loc>https://rithub.dev/assets/seo/github-codespaces-unexpected-billing.html</loc>
+    <lastmod>2026-12-04</lastmod>
+  </url>
+  <url>
+    <loc>https://rithub.dev/assets/seo/github-large-file-push-rejected-100mb-limit.html</loc>
+    <lastmod>2026-12-04</lastmod>
+  </url>
 </urlset>

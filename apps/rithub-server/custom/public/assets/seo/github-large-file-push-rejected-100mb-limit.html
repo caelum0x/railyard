@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GitHub Push Rejected: File Over the 100MB Limit (GH001) — Rithub</title>
+<meta name="description" content="GitHub rejects a push the instant any file in it is over 100MB, with error GH001 — and deleting the file afterward doesn't fix it, because it's still in git history. What the error actually means, how to really remove it, and Rithub's own file-size behavior.">
+<link rel="canonical" href="https://rithub.dev/assets/seo/github-large-file-push-rejected-100mb-limit.html">
+<link rel="stylesheet" href="/assets/css/railyard-brand.css">
+<style>
+  body{max-width:760px;margin:0 auto;padding:32px 20px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;line-height:1.6;color:#1a1a1a}
+  h1{font-size:28px;margin-bottom:8px}
+  h2{font-size:20px;margin-top:40px}
+  .answer{font-size:18px;padding:16px;border-left:3px solid #444;background:#f6f6f6}
+  .cta{display:inline-block;margin-top:16px;margin-right:12px;padding:12px 20px;background:#1a1a1a;color:#fff;text-decoration:none;border-radius:4px}
+  .cta.secondary{background:#fff;color:#1a1a1a;border:1px solid #1a1a1a}
+  table{width:100%;border-collapse:collapse;margin-top:16px}
+  th,td{text-align:left;padding:8px 10px;border-bottom:1px solid #ddd;vertical-align:top;font-size:14px}
+  th{font-size:13px;text-transform:uppercase;letter-spacing:.03em;color:#555}
+  code{background:#f0f0f0;padding:2px 5px;border-radius:3px;font-size:14px}
+  pre{background:#f0f0f0;padding:12px;border-radius:4px;overflow-x:auto}
+  ol li, ul li{margin-bottom:8px}
+  footer{margin-top:60px;font-size:13px;opacity:.7}
+  footer a{margin-right:4px}
+</style>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "dateModified": "2026-12-04",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "What does the GH001 error actually mean?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "GitHub rejects the whole push the moment it finds any single file over 100MB anywhere in the commits being pushed — the error reads something like 'File data/export.csv is 142.30 MB; this exceeds GitHub's file size limit of 100.00 MB'. It's a hard per-file cutoff, documented across GitHub Community Discussions #61810, #149372, #163795 and #66502, not a soft warning."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "I deleted the big file in a new commit — why is the push still rejected?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Because the file still exists in git history. Git tracks every version of every file forever by default, so a commit that only deletes a file doesn't remove the earlier commit where it was added — that object is still part of what gets pushed. The fix has to rewrite history (git filter-repo or BFG Repo-Cleaner), then force-push the rewritten branch."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "I'm already using Git LFS — why did it still reject a file?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Discussion #61810 shows exactly this: a file tracked incorrectly, added before LFS tracking was set up, or committed through a path LFS's .gitattributes rule didn't match, still ends up as a normal blob in history and hits the same 100MB wall. LFS has to be set up before the large file is first committed, or the history still needs rewriting afterward."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What's the real fix, step by step?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Identify the offending path from the error message, run git filter-repo --path <file> --invert-paths (or the BFG equivalent) to strip it from every commit, re-add it through Git LFS if it's still needed in the repo, then force-push the rewritten branch and have every collaborator re-clone or hard-reset to the new history — a rewritten history can't be merged with the old one."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does Rithub enforce the same 100MB-per-file cutoff?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No app-level per-file size block is configured on Rithub as of this writing — the reverse proxy in front of rithub.dev accepts request bodies up to 2GB, and there's no GH001-style instant rejection at 100MB. That isn't a promise that any file size is a good idea forever (a git repo stuffed with large binaries is still bad practice, and disk space is finite); it just means a single file crossing 100MB doesn't trigger an automatic, hard push rejection the way it does on GitHub."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What about large binaries that genuinely belong in the repo?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Rithub's built-in Git LFS support has no billed storage quota and no separate bandwidth meter for pulls, unlike GitHub's metered LFS storage/bandwidth add-ons — see the LFS storage quota page linked below for the full comparison."
+      }
+    }
+  ]
+}
+</script>
+<script>
+(function () {
+  try {
+    var ua = navigator.userAgent || '';
+    var isAutomated =
+      navigator.webdriver === true ||
+      /HeadlessChrome|Headless Chrome|Playwright|Puppeteer/i.test(ua);
+    var optedOut = window.localStorage && window.localStorage.getItem('rithub.qa.optout') === '1';
+    window.__rithubInsightsSkip = isAutomated || optedOut;
+  } catch (e) {
+    window.__rithubInsightsSkip = false;
+  }
+  window.rithubInsightsFilter = function (type, payload) {
+    return window.__rithubInsightsSkip ? null : payload;
+  };
+})();
+</script>
+<script defer src="https://insights.ereboslab.com/s.js" data-site="s_FLXojc0pSLRIIJ6ndYp0p-li" data-before-send="rithubInsightsFilter"></script>
+</head>
+<body>
+
+<h1>GitHub Push Rejected: File Over the 100MB Limit (GH001)</h1>
+<p class="updated" style="font-size:13px;color:#666;margin:0 0 16px" data-marker="rit-seo-freshness-2026-12-04">Updated 2026-12-04</p>
+<p class="answer">GitHub's error reads <code>remote: error: GH001: Large files detected</code>, followed by the exact file and size: <strong>"File X is NNN.NN MB; this exceeds GitHub's file size limit of 100.00 MB."</strong> It's a hard per-file cutoff on every push, and simply deleting the file in a new commit does not fix it — git history still contains the earlier commit where it was added, and that's what's actually being pushed.</p>
+
+<h2>Why deleting the file doesn't help</h2>
+<p>Git stores the full history of every file by default. A new commit that removes <code>big-file.zip</code> doesn't erase the commit from last week that added it — both commits, and the large blob inside the old one, are still part of the branch's history and still get pushed. The push keeps failing on that old commit even though the file is "gone" in the latest one.</p>
+
+<h2>The real fix</h2>
+<ol>
+  <li>Read the exact path out of the GH001 error message — it names the offending file directly.</li>
+  <li>Rewrite history to remove it everywhere: <code>git filter-repo --path path/to/file --invert-paths</code> (or BFG Repo-Cleaner's <code>--delete-files</code> for the same result with a simpler interface).</li>
+  <li>If the file genuinely needs to stay in the repo, re-add it through Git LFS <em>before</em> committing it again, so it's tracked as a pointer instead of a raw blob.</li>
+  <li>Force-push the rewritten branch — it's a different history now, not just a different latest commit.</li>
+  <li>Tell every collaborator to re-clone or hard-reset to the new history; a rewritten history can't be merged with anyone's old clone.</li>
+</ol>
+
+<h2>Already on Git LFS and still blocked?</h2>
+<p>Community Discussion #61810 shows a real case of this: a database file hit the exact same GH001 error despite the repo using LFS, because the file was committed through a path that didn't match the <code>.gitattributes</code> LFS tracking rule, or was added before LFS tracking existed for that extension. LFS only protects files it's actually tracking at commit time — it doesn't retroactively cover history that predates the rule.</p>
+
+<h2>Rithub's file-size behavior, honestly</h2>
+<p>There's no app-level per-file size block configured on Rithub as of this writing. The Caddy reverse proxy in front of <code>rithub.dev</code> accepts request bodies up to 2GB, and nothing in the running configuration enforces a GH001-style instant 100MB-per-file rejection. That's not a claim that oversized binaries in git are a good idea — history-rewriting pain and finite disk space are still real regardless of host — it just means crossing 100MB on one file doesn't trigger an automatic push failure the way it does on GitHub. For large binaries that genuinely belong in version control, <a href="/assets/seo/github-lfs-storage-quota-exceeded.html">Rithub's built-in Git LFS</a> has no billed storage quota and no separate bandwidth meter, unlike GitHub's metered LFS add-ons.</p>
+
+<a class="cta" href="https://rithub.dev/user/sign_up?ref=seo-github-100mb-limit">Sign up free</a><a class="cta secondary" href="https://rithub.dev/repo/migrate?service_type=2">Import from GitHub</a>
+
+<footer>Rithub — code hosting. More guides:
+<a href="/assets/seo/github-lfs-storage-quota-exceeded.html">GitHub LFS storage quota exceeded</a> ·
+<a href="/assets/seo/github-to-rithub-migration-checklist.html">GitHub to Rithub migration checklist</a> ·
+<a href="/assets/seo/private-git-hosting-free.html">private git hosting, free</a> ·
+<a href="/assets/seo/rithub-vs-github.html">Rithub vs GitHub</a>.
+</footer>
+</body>
+</html>

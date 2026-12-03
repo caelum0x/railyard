@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GitHub Codespaces Billed You Unexpectedly — Rithub</title>
+<meta name="description" content="A stopped GitHub Codespace still bills storage until you delete it, GitHub Pro no longer bundles free Codespaces hours, and billing-display bugs have overcharged real accounts. Why the bill shows up, how to stop it, and Rithub's own flat, no-usage-meter pricing.">
+<link rel="canonical" href="https://rithub.dev/assets/seo/github-codespaces-unexpected-billing.html">
+<link rel="stylesheet" href="/assets/css/railyard-brand.css">
+<style>
+  body{max-width:760px;margin:0 auto;padding:32px 20px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;line-height:1.6;color:#1a1a1a}
+  h1{font-size:28px;margin-bottom:8px}
+  h2{font-size:20px;margin-top:40px}
+  .answer{font-size:18px;padding:16px;border-left:3px solid #444;background:#f6f6f6}
+  .cta{display:inline-block;margin-top:16px;margin-right:12px;padding:12px 20px;background:#1a1a1a;color:#fff;text-decoration:none;border-radius:4px}
+  .cta.secondary{background:#fff;color:#1a1a1a;border:1px solid #1a1a1a}
+  table{width:100%;border-collapse:collapse;margin-top:16px}
+  th,td{text-align:left;padding:8px 10px;border-bottom:1px solid #ddd;vertical-align:top;font-size:14px}
+  th{font-size:13px;text-transform:uppercase;letter-spacing:.03em;color:#555}
+  code{background:#f0f0f0;padding:2px 5px;border-radius:3px;font-size:14px}
+  pre{background:#f0f0f0;padding:12px;border-radius:4px;overflow-x:auto}
+  ol li, ul li{margin-bottom:8px}
+  footer{margin-top:60px;font-size:13px;opacity:.7}
+  footer a{margin-right:4px}
+</style>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "dateModified": "2026-12-04",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Why did a Codespace bill me after I stopped using it?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Stopping a Codespace only pauses its compute charge. The codespace's disk still exists, and GitHub keeps billing storage for it every month until you explicitly delete it, not just stop it. GitHub Community Discussion #181667 names forgotten, stopped-but-not-deleted codespaces as one of the most common causes of a surprise bill."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Didn't Codespaces used to be free?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "GitHub Pro no longer bundles free Codespaces compute hours the way some earlier plans did, so usage that used to fall inside a free allotment can now show up as a real charge. Threads on GitHub's own Community Discussions (#185130, #188927) describe exactly this: a user on Pro plus a paid Copilot subscription still hit a billing wall and had to pay to resume."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Is the bill always accurate?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Not always. Discussion #157302 documents a real billing-display bug where storage was shown billed at a per-hour rate instead of the correct per-month rate — a 720x overcharge on the display, later traced to a default $0 spending-limit setting rather than an actual charge, but still alarming enough to look like a billing emergency before it was explained."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What actually runs up a Codespaces bill?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Four things, per GitHub's own community threads: compute minutes while a codespace is running, storage for every codespace that exists whether running or stopped, a prebuild config rebuilding more often than expected, and a default per-org or per-user spending limit that's set too low (or too high) without anyone having reviewed it."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How do you stop it from happening again?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Delete codespaces you're actually done with instead of just stopping them, set a spending limit under Settings > Billing so a runaway cost hard-stops instead of surprise-billing, and check Settings > Billing > Usage on a schedule rather than only after a card gets charged."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does Rithub have a cloud dev-environment feature like Codespaces?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No, and this page won't pretend otherwise — Rithub doesn't run hosted cloud dev containers today. What is true and checkable on rithub.dev/pricing: every plan (Free, Pro, Team) is a flat monthly price with no usage-metered line items at all, so there's no per-GB storage meter or per-compute-hour charge on anything Rithub does host (your git repos, issues, pull requests, and CI) to forget about and get billed for later."
+      }
+    }
+  ]
+}
+</script>
+<script>
+(function () {
+  try {
+    var ua = navigator.userAgent || '';
+    var isAutomated =
+      navigator.webdriver === true ||
+      /HeadlessChrome|Headless Chrome|Playwright|Puppeteer/i.test(ua);
+    var optedOut = window.localStorage && window.localStorage.getItem('rithub.qa.optout') === '1';
+    window.__rithubInsightsSkip = isAutomated || optedOut;
+  } catch (e) {
+    window.__rithubInsightsSkip = false;
+  }
+  window.rithubInsightsFilter = function (type, payload) {
+    return window.__rithubInsightsSkip ? null : payload;
+  };
+})();
+</script>
+<script defer src="https://insights.ereboslab.com/s.js" data-site="s_FLXojc0pSLRIIJ6ndYp0p-li" data-before-send="rithubInsightsFilter"></script>
+</head>
+<body>
+
+<h1>GitHub Codespaces Billed You Unexpectedly</h1>
+<p class="updated" style="font-size:13px;color:#666;margin:0 0 16px" data-marker="rit-seo-freshness-2026-12-04">Updated 2026-12-04</p>
+<p class="answer">The most common cause, by far, in GitHub's own Community Discussions: a Codespace you <strong>stopped</strong> is not a Codespace you <strong>deleted</strong>. Stopping only pauses the compute charge — the disk behind it keeps existing, and GitHub keeps billing storage for it every month until the codespace is actually deleted. Add that GitHub Pro no longer bundles free Codespaces hours the way it once did, and a stopped-and-forgotten codespace from months ago can be a real, recurring, easy-to-miss line item.</p>
+
+<h2>What's really on the bill</h2>
+<table>
+  <tr><th>Cause</th><th>Why it bites</th></tr>
+  <tr><td>Stopped, not deleted, codespaces</td><td>Storage keeps accruing per codespace per month regardless of whether it's running — confirmed across multiple 2026 Community Discussion threads (#181667, #195353).</td></tr>
+  <tr><td>No included Pro hours</td><td>A paid Pro (and even a paid Copilot) subscription doesn't automatically include free Codespaces compute — threads #185130 and #188927 both describe hitting a billing wall anyway.</td></tr>
+  <tr><td>A display bug, not always a real charge</td><td>#157302 documents storage shown billed at 720x the correct rate due to a per-hour vs. per-month display mixup, traced back to an unreviewed $0 spending-limit default.</td></tr>
+  <tr><td>Prebuilds rebuilding more than expected</td><td>A prebuild configuration tied to a busy branch can trigger far more rebuild compute than the person who set it up ever noticed.</td></tr>
+</table>
+
+<h2>How to actually stop it</h2>
+<ol>
+  <li>Go to <code>github.com/codespaces</code> and delete anything you're genuinely done with — not just the ones currently stopped, the ones you forgot existed.</li>
+  <li>Set a real spending limit under <code>Settings &gt; Billing &gt; Spending limits</code> so a runaway cost hard-stops instead of surprise-billing a card.</li>
+  <li>Check <code>Settings &gt; Billing &gt; Usage</code> on a calendar reminder, not only after a charge already landed.</li>
+  <li>If a number looks wrong (a 720x-style display bug has happened before), open a Community Discussion or support ticket before assuming it's a real charge — ask what period and rate it's actually computing before paying anything.</li>
+</ol>
+
+<h2>Rithub's billing, honestly</h2>
+<p>Rithub doesn't run a Codespaces-equivalent feature — there's no hosted cloud dev container here, and this page isn't going to pretend there is one. What's real and checkable on <a href="https://rithub.dev/pricing">rithub.dev/pricing</a>: Free, Pro ($9/mo), and Team ($49/mo for up to 5 people) are each one flat price. None of them carry a usage-metered line item — no per-GB storage meter, no per-compute-hour charge, nothing that keeps accruing in the background on something you thought you'd already stopped. The things Rithub does host — your repos, issues, pull requests, CI runs — are covered by that flat price, not billed piece by piece.</p>
+
+<a class="cta" href="https://rithub.dev/user/sign_up?ref=seo-github-codespaces-billing">Sign up free</a><a class="cta secondary" href="https://rithub.dev/repo/migrate?service_type=2">Import from GitHub</a>
+
+<footer>Rithub — code hosting. More guides:
+<a href="/assets/seo/github-actions-minutes-ran-out.html">GitHub Actions minutes ran out</a> ·
+<a href="/assets/seo/github-packages-container-registry-storage-cost.html">GitHub Packages storage cost</a> ·
+<a href="/assets/seo/github-per-seat-pricing-alternative.html">alternative to GitHub's per-seat pricing</a> ·
+<a href="/assets/seo/rithub-vs-github.html">Rithub vs GitHub</a>.
+</footer>
+</body>
+</html>

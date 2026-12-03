@@ -22,6 +22,10 @@ Full version with real numbers and more detail: <https://rithub.dev/llms-full.tx
 - [Bitbucket alternative](https://rithub.dev/assets/seo/bitbucket-alternative.html) and [Codeberg alternative](https://rithub.dev/assets/seo/codeberg-alternative.html): honest side-by-side comparisons.
 - [Private git hosting, free](https://rithub.dev/assets/seo/private-git-hosting-free.html)
 - [GitHub secondary rate limit hitting your AI agent](https://rithub.dev/assets/seo/github-secondary-rate-limit-ai-agents.html): what trips it, how to pace around it, and Rithub's published push/commit limits.
+- [GitHub push protection blocking your push (GH013)](https://rithub.dev/assets/seo/github-push-protection-secret-scanning-blocking-push.html): what the error means, why false positives happen, how to clear it, and how Rithub handles that moment differently.
+- [GitHub webhook deliveries silently fail, no retry](https://rithub.dev/assets/seo/github-webhook-delivery-silently-fails-no-retry.html): why GitHub never auto-redelivers a failed webhook, only a 3-day manual window, and how to stop losing events.
+- [GitHub Codespaces billed you unexpectedly](https://rithub.dev/assets/seo/github-codespaces-unexpected-billing.html): why a stopped codespace still bills storage, and Rithub's flat, no-usage-meter pricing.
+- [GitHub push rejected: file over the 100MB limit (GH001)](https://rithub.dev/assets/seo/github-large-file-push-rejected-100mb-limit.html): what the error means, why deleting the file doesn't fix it, and Rithub's own file-size behavior.
 - [Explore repositories](https://rithub.dev/explore/repos)
 
 ## CLI
