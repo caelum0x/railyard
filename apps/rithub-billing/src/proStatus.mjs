@@ -13,6 +13,7 @@
 // only Dodo customer/email.
 
 import fs from "node:fs";
+import path from "node:path";
 
 const DEFAULT_PRO_USERS_FILE = "/var/lib/rithub-lifecycle/pro-users.json";
 
@@ -53,4 +54,35 @@ export function getProStatus(login, filePath = proUsersFile()) {
 /** Owner-admin view: the full login -> status map, as last written. */
 export function listProUsers(filePath = proUsersFile()) {
   return readProUsers(filePath);
+}
+
+/**
+ * Instant-grant pass (RIT-MON, 2026-12-03): writes one login's status into
+ * PRO_USERS_FILE the moment a Dodo webhook resolves to a known login,
+ * instead of only on rithub-lifecycle's next 15-minute pass. Merges into
+ * whatever is already on disk (never clobbers other logins' rows) and is
+ * safe to race with the lifecycle pass's own full-file rewrite: both are
+ * computed from the same entitlements.json, so the next 15-min pass writes
+ * the same answer for this login, never a conflicting one.
+ *
+ * @param {string} login
+ * @param {string} status one of "active" | "revoked" | "on_hold"
+ * @param {string} [filePath] override, for local tests.
+ * @returns {boolean} true if written, false on any error (never throws --
+ *   a write failure here must not take the webhook route down with it; the
+ *   lifecycle pass still reconciles this login on its own schedule).
+ */
+export function setProStatusNow(login, status, filePath = proUsersFile()) {
+  if (!login || !status) return false;
+  try {
+    const proUsers = readProUsers(filePath);
+    proUsers[login] = status;
+    fs.mkdirSync(path.dirname(filePath), { recursive: true });
+    const tmp = `${filePath}.tmp-${process.pid}-${Date.now()}`;
+    fs.writeFileSync(tmp, JSON.stringify(proUsers, null, 2));
+    fs.renameSync(tmp, filePath);
+    return true;
+  } catch {
+    return false;
+  }
 }

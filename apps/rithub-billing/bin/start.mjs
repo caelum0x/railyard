@@ -14,10 +14,11 @@ import {
   upsertEntitlement,
   listEntitlements,
 } from "../src/store.mjs";
-import { getProStatus, listProUsers } from "../src/proStatus.mjs";
+import { getProStatus, listProUsers, setProStatusNow } from "../src/proStatus.mjs";
 import { getTeamStatus, listTeamOrgs } from "../src/teamStatus.mjs";
 import { listConciergeTasks, listOpenConciergeTasks } from "../src/conciergeTasks.mjs";
 import { resolveSignedInLogin } from "../src/ritSession.mjs";
+import { findLoginByEmail } from "../src/ritAdmin.mjs";
 
 const PORT = Number(process.env.PORT || 3353);
 const PUBLIC_BASE = process.env.RITHUB_BILLING_PUBLIC_BASE || "https://rithub.dev";
@@ -221,12 +222,32 @@ async function handleWebhook(req, res) {
   const subscriptionId = data.subscription_id ?? data.id ?? null;
   const plan = resolvePlanFromEvent(data);
 
+  let instantStatus = null;
   if (EVENTS_THAT_GRANT.has(event.type)) {
+    instantStatus = "active";
     upsertEntitlement({ customerId, email, plan, status: "active", eventType: event.type, subscriptionId, raw: data });
   } else if (EVENTS_THAT_REVOKE.has(event.type)) {
+    instantStatus = "revoked";
     upsertEntitlement({ customerId, email, plan, status: "revoked", eventType: event.type, subscriptionId, raw: data });
   } else if (EVENTS_THAT_HOLD.has(event.type)) {
+    instantStatus = "on_hold";
     upsertEntitlement({ customerId, email, plan, status: "on_hold", eventType: event.type, subscriptionId, raw: data });
+  }
+
+  // Instant-grant pass (RIT-MON, 2026-12-03): only the recurring Pro plan
+  // ever writes to pro-users.json -- same rule rithub_pro.py's 15-min pass
+  // uses (Team has its own seat-capped-org state, concierge is a one-time
+  // service request, neither is a Pro/Free flag). Best-effort: a lookup
+  // miss or timeout here never fails the webhook response -- the 15-min
+  // lifecycle pass still reconciles this login from entitlements.json on
+  // its own schedule either way.
+  if (plan === "pro" && instantStatus && email) {
+    try {
+      const login = await findLoginByEmail(email);
+      if (login) setProStatusNow(login, instantStatus);
+    } catch (err) {
+      console.error("instant pro-grant lookup failed:", err.message);
+    }
   }
 
   markProcessed(webhookId);
