@@ -50,6 +50,7 @@ pub fn router(st: AppState) -> Router {
         // product a developer can find and try, not just the bare catalog.
         .route("/", get(site::landing_html))
         .route("/og.png", get(site::og_png))
+        .route("/assets/mcp-demo.mp4", get(site::mcp_demo_mp4))
         .route("/index.md", get(site::landing_markdown))
         .route("/.md", get(site::landing_markdown))
         .route("/pricing", get(site::pricing_html))

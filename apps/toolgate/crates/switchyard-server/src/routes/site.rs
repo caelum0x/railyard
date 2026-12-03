@@ -31,6 +31,7 @@ main{max-width:860px;margin:0 auto;padding:0 28px 70px}
 .hero h1{font-size:34px;line-height:1.2;margin:0 0 14px}
 .hero p{color:#9aa4b2;font-size:16px;max-width:620px;margin:0 auto 24px}
 .cta-row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.demo-video{display:block;width:100%;max-width:760px;margin:28px auto 0;border-radius:10px;border:1px solid #1e2430;background:#05070c}
 .btn{display:inline-flex;align-items:center;gap:6px;padding:11px 20px;border-radius:8px;font-weight:600;font-size:14px;border:1px solid #1e2430;background:#121725;color:#e6e9ef}
 .btn.primary{background:#5b8cff;color:#05070c;border-color:#5b8cff}
 section{margin-top:48px}
@@ -145,6 +146,21 @@ pub async fn og_png() -> Response {
     with_headers(resp, &[("Cache-Control", "public, max-age=86400".to_string())])
 }
 
+/// `GET /assets/mcp-demo.mp4` -- the landing page's above-the-fold demo
+/// clip: one `sk-t0-` key making 5 real MCP `tools/call`s across different
+/// providers (own products first, free/public after, matching the catalog's
+/// real provider order), each line priced in micro-USD before it runs.
+/// Code-rendered (Remotion + the MIT-licensed snapcn `terminal-simulator`/
+/// `text-reveal` components, not a screen capture), silent, H.264,
+/// `faststart`, 303KB -- cheap enough to inline and autoplay. Compiled into
+/// the binary like `og.png` above, same reasoning (distroless image, no
+/// extra file to ship).
+pub async fn mcp_demo_mp4() -> Response {
+    static MCP_DEMO_MP4: &[u8] = include_bytes!("../../assets/mcp-demo.mp4");
+    let resp = ([(axum::http::header::CONTENT_TYPE, "video/mp4")], MCP_DEMO_MP4).into_response();
+    with_headers(resp, &[("Cache-Control", "public, max-age=86400".to_string())])
+}
+
 /// Wraps a page's body in the shared head (SEO meta, `ld+json`, dark theme)
 /// and the shared header/footer nav, identically for `/`, `/pricing` and
 /// `/docs`.
@@ -209,6 +225,7 @@ pub async fn landing_html(State(st): State<AppState>) -> Response {
 <a class=\"btn primary\" href=\"{base}/v1/auth/signup\">Get a key &rarr;</a>
 <a class=\"btn\" href=\"{base}/catalog\">Browse the catalog</a>
 </div>
+<video class=\"demo-video\" src=\"{base}/assets/mcp-demo.mp4\" autoplay muted loop playsinline preload=\"auto\" aria-label=\"One key making five MCP tool calls across different providers, each priced before it runs\"></video>
 </div>
 
 <section id=\"how\">
