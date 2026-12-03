@@ -31,7 +31,7 @@ import {
   listApprovalsFor,
   listPendingAcrossRepos,
 } from "../src/approvals.mjs";
-import { markAgentToken, listMarksForLogin, revokeMarkForLogin, ISSUANCE_MARK_TTL_MS } from "../src/agentSessionTokens.mjs";
+import { markAgentToken, listMarksForLogin, revokeMarkForLogin, setCapForLogin, ISSUANCE_MARK_TTL_MS } from "../src/agentSessionTokens.mjs";
 import { resolveCallerLogin } from "../src/rithubClient.mjs";
 import { newVerifier, challengeFor } from "../src/pkce.mjs";
 import { buildAuthorizeUrl, exchangeCode, isConfigured as oauthConfigured } from "../src/ritOAuth.mjs";
@@ -402,6 +402,30 @@ const server = http.createServer(async (req, res) => {
       return;
     }
     sendJson(res, 200, { revoked: true });
+    return;
+  }
+  // LEADER-RITHUB idea #6 ("Agent Token Scoped Caps Dashboard", shipped
+  // 2026-12-03): lets the signed-in human set a per-token push-rate cap
+  // (10..5000/hour, see src/pushCapUsage.mjs) instead of every agent token
+  // sharing the one global RITHUB_AGENT_PUSH_CAP_PER_HOUR default. Cookie-
+  // session only, scoped to the caller's own login exactly like
+  // /revoke above -- nobody can set a cap on a token they don't own.
+  const capMatch = /^\/approvals\/api\/agent-tokens\/([0-9a-f]{4,64})\/cap$/.exec(url.pathname);
+  if (req.method === "POST" && capMatch) {
+    const session = await resolveSignedInSession(req);
+    if (!session) {
+      sendJson(res, 401, { error: "not signed in" });
+      return;
+    }
+    await withErrors(res, async () => {
+      const body = await readJsonBody(req);
+      const result = await setCapForLogin({ login: session.login, shortId: capMatch[1], capPerHour: body.cap_per_hour });
+      if (!result.ok) {
+        sendJson(res, result.status || 400, { error: result.error });
+        return;
+      }
+      sendJson(res, 200, { cap_per_hour: result.cap_per_hour });
+    });
     return;
   }
   // Service-to-service issuance mark (RIT-ACT "enforced, not opt-in"

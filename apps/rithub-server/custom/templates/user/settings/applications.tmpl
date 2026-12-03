@@ -24,6 +24,18 @@
      session/token everywhere else; a stock OAuth2 app grant below (if
      `.EnableOAuth2`) is the real full-kill lever for a `rit`-issued
      token, unaffected by anything in this panel.
+  3. (2026-12-03, LEADER-RITHUB idea #6, "Agent Token Scoped Caps
+     Dashboard") each row now also shows the real push-rate enforcement
+     numbers for that token (this hour's push count vs. its cap --
+     apps/rithub-agent-gateway/src/pushCapLedger.mjs is the thing that
+     actually enforces this, this panel only displays+edits it) and an
+     editable cap field (10..5000/hour, same bounds the server itself
+     validates in apps/rithub-approvals/src/pushCapUsage.mjs) with a
+     "Save" button that posts to the new `/approvals/api/agent-
+     tokens/:id/cap` route. Exceeding a cap still only ever holds the
+     push for a human to approve -- same "never suspended" guarantee as
+     every other hold in this feature, just now editable per token
+     instead of one shared global default.
 */}}
 {{template "user/settings/layout_head" (dict "ctxData" . "pageClass" "user settings applications")}}
 	<div class="user-setting-content">
@@ -31,7 +43,7 @@
 			Agent tokens
 		</h4>
 		<div class="ui attached segment">
-			<p class="tw-mt-0">A device sign-in (<code>rit login</code>) or a token minted below defaults to an agent credential: a force-push, a branch delete, or a push to a protected branch made with it is held for a human to approve, even with plain <code>git</code>. Revoking one here stops it from pushing anything at all.</p>
+			<p class="tw-mt-0">A device sign-in (<code>rit login</code>) or a token minted below defaults to an agent credential: a force-push, a branch delete, or a push to a protected branch made with it is held for a human to approve, even with plain <code>git</code>. Each token also has its own hourly push-rate cap, shown below with this hour's real count — an exceeded cap is held for approval too, never suspended (see <a href="/policy/no-suspension">the no-suspension policy</a>). Revoking a token here stops it from pushing anything at all.</p>
 			<div id="rit-agent-tokens-list" class="flex-list"><p class="tw-my-2">Loading…</p></div>
 		</div>
 		<div class="ui bottom attached segment">
@@ -48,7 +60,14 @@
 			if (t.revoked) {
 				return '<div class="flex-item"><div class="flex-item-main"><span class="flex-item-title">' + esc(label) + '</span><div class="flex-item-body">revoked</div></div></div>';
 			}
-			return '<div class="flex-item"><div class="flex-item-main"><span class="flex-item-title">' + esc(label) + '</span><div class="flex-item-body">marked ' + esc(when) + '</div></div>' +
+			var usage = '<div class="flex-item-body">' + esc(t.pushes_this_hour) + ' of ' + esc(t.effective_cap_per_hour) + ' pushes this hour' + (t.cap_per_hour ? '' : ' (default cap)') + '</div>';
+			var capField = '<div class="flex-item-body rit-agent-token-cap">' +
+				'<label for="rit-cap-' + esc(t.short_id) + '">Cap per hour</label> ' +
+				'<input type="number" min="10" max="5000" step="1" id="rit-cap-' + esc(t.short_id) + '" value="' + esc(t.effective_cap_per_hour) + '" style="width:5em;">' +
+				' <button class="ui tiny button" data-save-cap="' + esc(t.short_id) + '" type="button">Save</button>' +
+				' <span class="rit-agent-token-cap-msg" data-cap-msg="' + esc(t.short_id) + '"></span>' +
+				'</div>';
+			return '<div class="flex-item"><div class="flex-item-main"><span class="flex-item-title">' + esc(label) + '</span><div class="flex-item-body">marked ' + esc(when) + '</div>' + usage + capField + '</div>' +
 				'<div class="flex-item-trailing"><button class="ui red tiny button" data-short-id="' + esc(t.short_id) + '" type="button">Revoke</button></div></div>';
 		}
 		function load() {
@@ -63,6 +82,27 @@
 						btn.addEventListener('click', function () {
 							fetch('/approvals/api/agent-tokens/' + encodeURIComponent(btn.getAttribute('data-short-id')) + '/revoke', { method: 'POST' })
 								.then(function () { load(); });
+						});
+					});
+					Array.prototype.forEach.call(list.querySelectorAll('button[data-save-cap]'), function (btn) {
+						btn.addEventListener('click', function () {
+							var shortId = btn.getAttribute('data-save-cap');
+							var input = document.getElementById('rit-cap-' + shortId);
+							var msg = list.querySelector('[data-cap-msg="' + shortId + '"]');
+							var value = parseInt(input.value, 10);
+							msg.textContent = 'Saving…';
+							fetch('/approvals/api/agent-tokens/' + encodeURIComponent(shortId) + '/cap', {
+								method: 'POST',
+								headers: { 'content-type': 'application/json' },
+								body: JSON.stringify({ cap_per_hour: value }),
+							})
+								.then(function (res) { return res.json().then(function (body) { return { status: res.status, body: body }; }); })
+								.then(function (r) {
+									if (r.status !== 200) { msg.textContent = r.body.error || ('HTTP ' + r.status); return; }
+									msg.textContent = 'Saved.';
+									setTimeout(function () { load(); }, 600);
+								})
+								.catch(function (err) { msg.textContent = String(err); });
 						});
 					});
 				})

@@ -49,6 +49,7 @@ import {
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
+import { pushesThisHourFor, validateCapPerHour, DEFAULT_CAP_PER_HOUR } from "./pushCapUsage.mjs";
 
 const DATA_DIR = process.env.RITHUB_APPROVALS_DATA_DIR || join(dirname(dirname(fileURLToPath(import.meta.url))), "data");
 const STORE_PATH = join(DATA_DIR, "agent-session-tokens.json");
@@ -193,7 +194,19 @@ export function isAgentToken(token) {
  * only a short, non-reversible id (first 10 hex chars of the mark's own
  * hash -- never the raw token, never the full hash) so the browser has
  * something to act on without this service ever handing back anything
- * that could re-derive the real credential. */
+ * that could re-derive the real credential.
+ *
+ * Idea #6 ("Agent Token Scoped Caps Dashboard", 2026-12-03) extends this
+ * with the real enforcement numbers for each token: `cap_per_hour` (the
+ * per-token override this file stores, `null` if none was ever set --
+ * the gateway then falls back to its own global default) and
+ * `pushes_this_hour`, read live (not cached) from
+ * apps/rithub-agent-gateway's own ledger via `pushesThisHourFor` (the
+ * same `id` -- the full hash -- this function already has in hand before
+ * truncating it to `short_id`, so the lookup is exact, not a prefix
+ * guess). A revoked token can never push again (see bin/start.mjs's
+ * revoked-token check), so its usage is always reported as 0 rather than
+ * whatever it did before revocation. */
 export function listMarksForLogin(login) {
   if (!login) return [];
   const store = readStore();
@@ -202,17 +215,51 @@ export function listMarksForLogin(login) {
   for (const [id, mark] of Object.entries(store.marks)) {
     if (mark.login !== login) continue;
     if (new Date(mark.expiresAt).getTime() <= now) continue;
+    const revoked = Boolean(mark.revoked);
+    const capPerHour = Number(mark.capPerHour) > 0 ? Number(mark.capPerHour) : null;
     out.push({
       short_id: id.slice(0, 10),
       source: mark.source || "rit-session",
       session_id: mark.sessionId || null,
       marked_at: mark.markedAt,
       expires_at: mark.expiresAt,
-      revoked: Boolean(mark.revoked),
+      revoked,
+      cap_per_hour: capPerHour,
+      effective_cap_per_hour: capPerHour ?? DEFAULT_CAP_PER_HOUR,
+      pushes_this_hour: revoked ? 0 : pushesThisHourFor(id),
     });
   }
   out.sort((a, b) => (a.marked_at < b.marked_at ? 1 : -1));
   return out;
+}
+
+/** One-click "set my own cap" from the token-settings panel (idea #6).
+ * Scoped to `login` exactly like `revokeMarkForLogin` above -- the short
+ * id is only ever matched against marks the caller's own login owns.
+ * Validates with the same bounds `pushCapUsage.mjs` documents
+ * (10..5000/hour) before writing anything; a revoked token can't have its
+ * cap changed (there's nothing left to cap -- it's rejected outright).
+ * Returns `{ ok: true, cap_per_hour }` or `{ ok: false, error, status }`. */
+export async function setCapForLogin({ login, shortId, capPerHour }) {
+  if (!login || !shortId) return { ok: false, error: "missing agent token id.", status: 400 };
+  const validated = validateCapPerHour(capPerHour);
+  if (!validated.ok) return { ok: false, error: validated.error, status: 400 };
+  return withLock(() => {
+    const store = readStore();
+    let found = null;
+    for (const [id, mark] of Object.entries(store.marks)) {
+      if (mark.login === login && id.startsWith(shortId)) {
+        found = mark;
+        break;
+      }
+    }
+    if (!found) return { ok: false, error: "no such agent token.", status: 404 };
+    if (new Date(found.expiresAt).getTime() <= Date.now()) return { ok: false, error: "no such agent token.", status: 404 };
+    if (found.revoked) return { ok: false, error: "this agent token was revoked -- there is nothing left to cap.", status: 409 };
+    found.capPerHour = validated.value;
+    writeStore(store);
+    return { ok: true, cap_per_hour: validated.value };
+  });
 }
 
 /** One-click revoke from the token-settings panel. Scoped to `login` --

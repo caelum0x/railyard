@@ -36,7 +36,7 @@ import { tryParseReceivePackHeader, encodePktLine, FLUSH_PKT, isAllZero, buildRe
 import { agentMarkFor } from "../src/agentLedger.mjs";
 import { createPendingApproval, confirmPendingPush } from "../src/approvalsClient.mjs";
 import { repoDefaultBranch, protectedBranches } from "../src/ritInfo.mjs";
-import { recordPushAndCheckCap } from "../src/pushCapLedger.mjs";
+import { recordPushAndCheckCap, DEFAULT_CAP_PER_HOUR } from "../src/pushCapLedger.mjs";
 
 const PORT = Number(process.env.PORT || 3363);
 const UPSTREAM_HOST = process.env.RITHUB_UPSTREAM_HOST || "127.0.0.1";
@@ -217,7 +217,13 @@ async function handleReceivePack(req, res, owner, repo) {
   // a tag push or a multi-ref push is never counted or held by this check
   // (out of scope, not silently widened).
   const singleOrdinaryBranchPush = !anyNeedsHold && decided.length === 1 && decided[0].isBranchRef;
-  const capCheck = singleOrdinaryBranchPush ? recordPushAndCheckCap(token) : null;
+  // Idea #6 (2026-12-03): `mark.capPerHour` is the per-token override a
+  // human set at /user/settings/applications (apps/rithub-approvals's
+  // setCapForLogin, 10..5000/hour) -- this is the one and only place that
+  // override is ever read for enforcement. No override yet set (the
+  // common case) falls back to the same global DEFAULT_CAP_PER_HOUR this
+  // file always used.
+  const capCheck = singleOrdinaryBranchPush ? recordPushAndCheckCap(token, mark.capPerHour > 0 ? mark.capPerHour : DEFAULT_CAP_PER_HOUR) : null;
   const capExceeded = Boolean(capCheck && !capCheck.allowed);
 
   if (!anyNeedsHold && !capExceeded) {

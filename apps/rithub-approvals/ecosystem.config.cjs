@@ -22,6 +22,16 @@ module.exports = {
         // PKCE, now carrying a 3rd redirect_uri for /approvals/oauth/callback
         // -- RIT-ACT gap 2, "no pasted tokens"). Not a secret (public client).
         RITHUB_APPROVALS_OAUTH_CLIENT_ID: "a7e89e94-f193-4c2a-b24c-3f5322e639b0",
+        // Idea #6 ("Agent Token Scoped Caps Dashboard", 2026-12-03):
+        // src/pushCapUsage.mjs reads apps/rithub-agent-gateway's OWN data
+        // dir read-only (its push-cap-ledger.json) to show this hour's
+        // real push count next to each token's cap -- this service never
+        // writes there. Must match rithub-agent-gateway's own
+        // RITHUB_AGENT_GATEWAY_DATA_DIR/RITHUB_AGENT_PUSH_CAP_PER_HOUR
+        // (its ecosystem.config.cjs) -- a mismatch here only ever shows a
+        // wrong display number, it can't change what's actually enforced.
+        RITHUB_AGENT_GATEWAY_DATA_DIR: "/var/lib/rithub-agent-gateway/",
+        RITHUB_AGENT_PUSH_CAP_PER_HOUR: "500",
       },
       autorestart: true,
       max_restarts: 10,

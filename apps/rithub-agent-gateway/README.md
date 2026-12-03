@@ -76,9 +76,17 @@ is never counted. Fails open: any internal error in the ledger (disk,
 lock timeout) allows the push rather than ever holding or breaking a push
 over a bug in this governance feature.
 
-Not built this pass (idea #6, "Agent Token Scoped Caps Dashboard"): a
-real settings UI to view/edit a cap per individual token. Today's cap is
-one global, generous default for every agent-session-attributed token.
+Idea #6 ("Agent Token Scoped Caps Dashboard") shipped 2026-12-03: a signed-
+in human can set a per-token cap (10..5000/hour) at
+`/user/settings/applications`, stored in `apps/rithub-approvals/src/
+agentSessionTokens.mjs`'s own mark record (`capPerHour`). This service
+reads that override off the same `mark` it already fetches from
+`agentLedger.mjs` and passes it into `recordPushAndCheckCap` in
+`bin/start.mjs` -- no override set (the common case) falls back to the
+same global `RITHUB_AGENT_PUSH_CAP_PER_HOUR` default as before. See
+`plans/legal/rithub/no-suspension.html` (served at
+`https://rithub.dev/policy/no-suspension`) for the published statement of
+what this file enforces.
 
 ## Known boundary (not closed this pass)
 
