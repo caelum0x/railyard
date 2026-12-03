@@ -108,6 +108,27 @@
               box.appendChild(link);
             }
             host.insertBefore(box, host.firstChild);
+            // RIT-MON Team banner (2026-12-03), additive to the Pro/Free box
+            // above -- a login can be on Team without being on Pro (they are
+            // separate plans). data.team comes from the same /billing/status
+            // call, now also carrying the real seat-capped org this login's
+            // Team payment created (rithub_team.py, every 15 min).
+            if (data.team && data.team.team && !document.getElementById('rithub-team-banner')) {
+              var teamBox = document.createElement('div');
+              teamBox.id = 'rithub-team-banner';
+              teamBox.className = 'ui message';
+              teamBox.style.marginBottom = '20px';
+              teamBox.textContent = 'Rithub Team is active — ' + (data.team.seatsUsed || 1) + ' of ' +
+                (data.team.seatCap || 5) + ' seats used in ';
+              if (data.team.org) {
+                var orgLink = document.createElement('a');
+                orgLink.href = '/' + data.team.org;
+                orgLink.textContent = data.team.org;
+                teamBox.appendChild(orgLink);
+                teamBox.appendChild(document.createTextNode('.'));
+              }
+              host.insertBefore(teamBox, host.firstChild);
+            }
           } catch (e) {}
         }
         if (document.readyState === 'loading') {

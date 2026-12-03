@@ -10,6 +10,16 @@ Rithub account. This pass, run every 15 minutes by the lifecycle timer:
     mails the owner on every change (active / revoked / on_hold);
   - writes PRO_USERS_FILE ({login: status}) as the single place later
     enforcement (quotas, badges, rate limits) reads from.
+  - for the migration concierge one-time plan, opens a real fulfillment
+    task the first time it sees a granted concierge payment (never again
+    after that, even if the webhook replays or this pass reruns), and
+    writes CONCIERGE_TASKS_FILE ({key: {email, login, status, openedAt}})
+    -- an admin-visible queue apps/rithub-billing's GET /billing/admin
+    reads back, alongside the mail this pass already sends on grant. A
+    task is marked "done" by a human running
+    `rithub-lifecycle.py --fulfill-concierge <key>` once the repos are
+    actually moved -- there is no auto-close, since moving the repos is a
+    real human/agent task, not something this pass can verify by itself.
 
 Idempotent: what was already announced is kept in pro.json in the state dir,
 keyed by the entitlement key, so a status is never mailed twice.
@@ -131,7 +141,14 @@ def run_pro_pass(
     now_ts: float,
     dry_run: bool,
 ) -> dict[str, int]:
-    counts = {"entitlements": 0, "customer_mails": 0, "owner_mails": 0, "linked": 0}
+    counts = {
+        "entitlements": 0,
+        "customer_mails": 0,
+        "owner_mails": 0,
+        "linked": 0,
+        "concierge_tasks_opened": 0,
+        "concierge_tasks_open": 0,
+    }
     ents = _load(entitlements_file, {}).get("customers", {})
     if not isinstance(ents, dict):
         log.error("pro: %s has no customers map, skipping", entitlements_file)
@@ -140,6 +157,8 @@ def run_pro_pass(
 
     state_file = os.path.join(state_dir, "pro.json")
     state = _load(state_file, {})
+    concierge_tasks_file = os.path.join(state_dir, "concierge-tasks.json")
+    concierge_tasks: dict[str, Any] = _load(concierge_tasks_file, {})
     by_email = _logins_by_email(users)
     pro_users: dict[str, str] = {}
 
@@ -152,11 +171,24 @@ def run_pro_pass(
             counts["linked"] += 1
             # pro-users.json is read by the /user/settings Pro/Free banner
             # (RIT-MON) -- only the real recurring Pro plan belongs here.
-            # Team is a separate plan (no banner wired for it yet, tracked
-            # honestly via entitlements.json/admin instead) and concierge is
-            # a one-time service purchase, never a Pro/Free state.
+            # Team is a separate plan with its own seat-capped-org banner,
+            # written to team-orgs.json by run_team_pass() below (see
+            # rithub_team.py) instead of here, and concierge is a one-time
+            # service purchase, never a Pro/Free state.
             if plan == "pro":
                 pro_users[login] = status
+        if plan == "concierge" and status == GRANTED:
+            task = concierge_tasks.get(key)
+            if not task:
+                concierge_tasks[key] = {
+                    "email": ent.get("email"),
+                    "login": login,
+                    "status": "open",
+                    "openedAt": int(now_ts),
+                }
+                counts["concierge_tasks_opened"] += 1
+            elif login and not task.get("login"):
+                task["login"] = login  # backfill once a matching account exists
         entry = dict(state.get(key, {}))
 
         if entry.get("announced_status") != status:
@@ -167,7 +199,12 @@ def run_pro_pass(
                 if send(owner_email, subject, body):
                     counts["owner_mails"] += 1
                 customer_ok = True
-                if status == GRANTED and not entry.get("customer_mailed_at") and email:
+                # Team's own "your org is ready, N of 5 seats" mail
+                # (run_team_pass() below / rithub_team.py) is the one
+                # customer-facing mail for that plan -- this generic one
+                # would otherwise double-send a second, less specific
+                # "team is on" the same pass creates the org.
+                if status == GRANTED and not entry.get("customer_mailed_at") and email and plan != "team":
                     subject, body = build_customer_mail(email, login, public_base_url, reply_to, plan)
                     customer_ok = send(email, subject, body)
                     if customer_ok:
@@ -179,7 +216,9 @@ def run_pro_pass(
         entry["login"] = login
         state[key] = entry
 
+    counts["concierge_tasks_open"] = sum(1 for t in concierge_tasks.values() if t.get("status") == "open")
     if not dry_run:
         _save(state_file, state)
         _save(os.path.join(state_dir, "pro-users.json"), pro_users)
+        _save(concierge_tasks_file, concierge_tasks)
     return counts

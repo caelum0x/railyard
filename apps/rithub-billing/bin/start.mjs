@@ -15,6 +15,8 @@ import {
   listEntitlements,
 } from "../src/store.mjs";
 import { getProStatus, listProUsers } from "../src/proStatus.mjs";
+import { getTeamStatus, listTeamOrgs } from "../src/teamStatus.mjs";
+import { listConciergeTasks, listOpenConciergeTasks } from "../src/conciergeTasks.mjs";
 import { resolveSignedInLogin } from "../src/ritSession.mjs";
 
 const PORT = Number(process.env.PORT || 3353);
@@ -30,10 +32,11 @@ const PLAN_PRODUCTS = {
   "pro-year": process.env.DODO_PRODUCT_ID_PRO_YEAR || "",
   // Team ($49/mo, 5 seats) and the one-time migration concierge ($149) --
   // same checkout/webhook pipeline as Pro above, just a different product
-  // id and plan label. Real per-seat enforcement is not wired (no quota
-  // exists to enforce yet, same honest "ships the promise, not an invented
-  // paywall" rule as Pro) -- this is the real paid checkout + entitlement
-  // record, same bar RIT-MON already shipped for Pro.
+  // id and plan label. Team's real org + seat-cap enforcement lives in
+  // ../rithub-lifecycle/rithub_team.py (polls every 15 min, same cadence as
+  // Pro's own enforcement pass); its result is read below via
+  // src/teamStatus.mjs. Concierge is a one-time service purchase, not a
+  // quota -- its fulfillment tracking is src/conciergeTasks.mjs.
   team: process.env.DODO_PRODUCT_ID_TEAM || "",
   concierge: process.env.DODO_PRODUCT_ID_CONCIERGE || "",
 };
@@ -239,8 +242,19 @@ function handleAdmin(req, res, url) {
   // customers = who paid (Dodo's view, keyed by customer/email).
   // pro_users = who that resolved to (rithub-lifecycle's view, keyed by
   // Rithub login) -- the owner needs both to spot an unlinked payment
-  // (paid but no login match yet).
-  sendJson(res, 200, { plan_products: PLAN_PRODUCTS, customers: listEntitlements(), pro_users: listProUsers() });
+  // (paid but no login match yet). team_orgs = the real seat-capped org
+  // per Team login. concierge_tasks/concierge_open_count = the migration
+  // concierge fulfillment queue -- a human closes one with
+  // `rithub-lifecycle.py --fulfill-concierge <key>`.
+  const conciergeTasks = listConciergeTasks();
+  sendJson(res, 200, {
+    plan_products: PLAN_PRODUCTS,
+    customers: listEntitlements(),
+    pro_users: listProUsers(),
+    team_orgs: listTeamOrgs(),
+    concierge_tasks: conciergeTasks,
+    concierge_open_count: Object.keys(listOpenConciergeTasks()).length,
+  });
 }
 
 // Real enforcement surface (RIT-MON): the settings-page Pro badge
@@ -256,7 +270,7 @@ async function handleStatus(req, res) {
     sendJson(res, 401, { error: "not signed in" });
     return;
   }
-  sendJson(res, 200, getProStatus(login));
+  sendJson(res, 200, { ...getProStatus(login), team: getTeamStatus(login) });
 }
 
 const server = http.createServer(async (req, res) => {

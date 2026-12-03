@@ -315,6 +315,13 @@ def main() -> int:
     ap.add_argument("--json", action="store_true")
     ap.add_argument("--seed-existing", action="store_true")
     ap.add_argument("--opt-out", default=None)
+    ap.add_argument(
+        "--fulfill-concierge",
+        default=None,
+        metavar="KEY",
+        help="mark one migration-concierge entitlement key's fulfillment task done "
+        "(the entitlements.json customer key, see GET /billing/admin -> concierge_tasks)",
+    )
     args = ap.parse_args()
 
     cfg = load_env_file(args.env_file)
@@ -347,6 +354,20 @@ def main() -> int:
         state[args.opt_out] = entry
         save_json(state_file, state)
         log.info("login %s permanently opted out", args.opt_out)
+        return 0
+
+    if args.fulfill_concierge:
+        tasks_file = os.path.join(state_dir, "concierge-tasks.json")
+        tasks = load_json(tasks_file, {})
+        task = tasks.get(args.fulfill_concierge)
+        if not task:
+            log.error("no concierge task found for key=%s in %s", args.fulfill_concierge, tasks_file)
+            return 1
+        task["status"] = "done"
+        task["doneAt"] = int(now_ts)
+        tasks[args.fulfill_concierge] = task
+        save_json(tasks_file, tasks)
+        log.info("concierge task %s marked done", args.fulfill_concierge)
         return 0
 
     if not admin_token:
@@ -421,6 +442,7 @@ def main() -> int:
 
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     from rithub_pro import DEFAULT_ENTITLEMENTS_FILE, run_pro_pass
+    from rithub_team import DEFAULT_TEAM_SEAT_CAP, run_team_pass
 
     pro_counts = run_pro_pass(
         users=users,
@@ -434,6 +456,22 @@ def main() -> int:
         dry_run=args.dry_run,
     )
     log.info("pro: %s", pro_counts)
+
+    team_counts = run_team_pass(
+        users=users,
+        entitlements_file=cfg.get("PRO_ENTITLEMENTS_FILE", DEFAULT_ENTITLEMENTS_FILE),
+        state_dir=state_dir,
+        send=lambda to, subj, body: send_mail(rago_cfg, from_addr, to, subj, body, dry_run=False),
+        owner_email=cfg.get("OWNER_NOTIFY_EMAIL", reply_to),
+        public_base_url=public_base_url,
+        reply_to=reply_to,
+        api_base=api_base,
+        admin_token=admin_token,
+        seat_cap=int(cfg.get("TEAM_SEAT_CAP", str(DEFAULT_TEAM_SEAT_CAP))),
+        now_ts=now_ts,
+        dry_run=args.dry_run,
+    )
+    log.info("team: %s", team_counts)
 
     if args.dry_run:
         if args.json:
