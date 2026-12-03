@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
-import Image from 'next/image';
 import FollowRepoButton from './FollowRepoButton';
+import { RIT_FORGE, type ForgeKind } from '@/lib/forge';
 
 interface Repository {
  id: string;
@@ -16,16 +16,61 @@ interface Repository {
  readme: string | null;
  owner: {
  login: string;
- avatarUrl: string;
+ avatarUrl: string | null;
  };
+}
+
+/**
+ * Raw shape of a repository row as the backend's Prisma model actually defines it
+ * (backend/prisma/schema.prisma `model Repository`) and as every other repo-rendering
+ * component in this app (e.g. components/RepoCard.tsx) already consumes it — a flat
+ * `owner: string`, `stars`/`forks`/`watchers` with no "Count" suffix, no `readme` field
+ * at all, and no nested `owner.login`/`owner.avatarUrl` object. This page used to expect
+ * the GitHub REST API's own repo shape instead, which the backend never returns, so even
+ * a successful fetch would throw rendering `repository.owner.login` (owner is a string,
+ * not an object) and `repository.stargazersCount.toLocaleString()` (field doesn't exist).
+ */
+interface RawRepository {
+ id: string;
+ owner: string;
+ name: string;
+ fullName: string;
+ description: string | null;
+ language: string | null;
+ stars: number;
+ forks: number;
+ watchers: number;
+ topics: string[];
+ ownerAvatar: string | null;
 }
 
 interface ApiResponse {
  success: boolean;
  data?: {
- repository: Repository;
+ repository: RawRepository;
  };
- repository?: Repository;
+ repository?: RawRepository;
+}
+
+function toUiRepository(raw: RawRepository): Repository {
+ return {
+ id: raw.id,
+ name: raw.name,
+ fullName: raw.fullName,
+ description: raw.description,
+ language: raw.language,
+ stargazersCount: raw.stars ?? 0,
+ forksCount: raw.forks ?? 0,
+ watchersCount: raw.watchers ?? 0,
+ topics: raw.topics ?? [],
+ // The backend's Repository model has no readme column — this page shows
+ // "No README available" until a real readme source is wired in.
+ readme: null,
+ owner: {
+ login: raw.owner,
+ avatarUrl: raw.ownerAvatar ?? null,
+ },
+ };
 }
 
 interface RepoPostAuthor {
@@ -92,14 +137,27 @@ function getLanguageColor(language: string): string {
  return LANGUAGE_COLORS[language] ?? '#98989d';
 }
 
-async function fetchRepository(owner: string, name: string): Promise<Repository | null> {
+/** Which forges to probe, and in what order, for a repo link with no forge hint in its URL. */
+const FORGE_PROBE_ORDER: ForgeKind[] = ['github', RIT_FORGE];
+
+interface ResolvedRepository {
+ repository: Repository;
+ forge: ForgeKind;
+}
+
+async function fetchRepositoryOnForge(
+ owner: string,
+ name: string,
+ forge: ForgeKind
+): Promise<Repository | null> {
  const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? '';
  // Real backend route is `/api/v1/repositories/:owner/:name` (src/routes/repositories.ts) —
  // there is no `/github/` segment anywhere in that router or mounted elsewhere in
- // src/index.ts. The extra segment below used to 404 on every single repo, for every
+ // src/index.ts. The extra segment used to 404 on every single repo, for every
  // owner/name, which is why every repo link in the app (including the legacy
  // `/repo/<owner>/<name>` redirect target) always landed on notFound().
- const url = `${apiUrl}/api/v1/repositories/${owner}/${name}`;
+ const forgeQuery = forge === 'github' ? '' : `?forge=${encodeURIComponent(forge)}`;
+ const url = `${apiUrl}/api/v1/repositories/${owner}/${name}${forgeQuery}`;
 
  try {
  const res = await fetch(url, { next: { revalidate: 60 } });
@@ -109,11 +167,33 @@ async function fetchRepository(owner: string, name: string): Promise<Repository 
  }
 
  const json: ApiResponse = await res.json();
- const repo = json.data?.repository ?? (json as unknown as { repository: Repository }).repository;
- return repo ?? null;
+ const raw = json.data?.repository ?? (json as unknown as { repository: RawRepository }).repository;
+ return raw ? toUiRepository(raw) : null;
  } catch {
  return null;
  }
+}
+
+/**
+ * Resolve a repo across forges. The backend's lookup is forge-scoped
+ * (`@@unique([forge, owner, name])` in schema.prisma) and defaults to `github`
+ * when the request carries no `?forge=` param — but every repo link in this app
+ * (`buildRepoPath` in utils/repositoryRouting.ts) is a plain `/<owner>/<name>`
+ * with no forge hint, and in production every cached repository row is on the
+ * Rithub forge, not `github` (confirmed live: 0 of 265 rows are `forge:'github'`).
+ * So the naive github-only fetch 404s for effectively every real repo link.
+ * Try `github` first (so a repo that really is GitHub-sourced, or already
+ * cached that way, needs no extra round trip), then fall back to Rithub's own
+ * forge before giving up.
+ */
+async function fetchRepository(owner: string, name: string): Promise<ResolvedRepository | null> {
+ for (const forge of FORGE_PROBE_ORDER) {
+ const repository = await fetchRepositoryOnForge(owner, name, forge);
+ if (repository) {
+ return { repository, forge };
+ }
+ }
+ return null;
 }
 
 /** Optional GitHub auth header for higher rate limits when a token is configured. */
@@ -130,10 +210,12 @@ function githubHeaders(): HeadersInit {
 
 async function fetchRepoPosts(
  owner: string,
- name: string
+ name: string,
+ forge: ForgeKind
 ): Promise<FetchResult<RepoPost[]>> {
  const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? '';
- const url = `${apiUrl}/api/v1/repositories/${owner}/${name}/posts?limit=20`;
+ const forgeQuery = forge === 'github' ? '' : `&forge=${encodeURIComponent(forge)}`;
+ const url = `${apiUrl}/api/v1/repositories/${owner}/${name}/posts?limit=20${forgeQuery}`;
 
  try {
  const res = await fetch(url, { next: { revalidate: 30 } });
@@ -202,8 +284,8 @@ export async function generateMetadata({
 }: {
  params: { owner: string; name: string };
 }) {
- const repository = await fetchRepository(params.owner, params.name);
- if (!repository) {
+ const resolved = await fetchRepository(params.owner, params.name);
+ if (!resolved) {
  notFound();
  }
  return {};
@@ -215,16 +297,17 @@ export default async function RepoProfilePage({
  params: { owner: string; name: string };
 }) {
  const { owner, name } = params;
- const repository = await fetchRepository(owner, name);
+ const resolved = await fetchRepository(owner, name);
 
- if (!repository) {
+ if (!resolved) {
  notFound();
  }
 
+ const { repository, forge } = resolved;
  const fullName = repository.fullName || `${owner}/${name}`;
 
  const [posts, stargazers, forks] = await Promise.all([
- fetchRepoPosts(owner, name),
+ fetchRepoPosts(owner, name, forge),
  fetchStargazers(fullName),
  fetchForks(fullName),
  ]);
@@ -248,13 +331,29 @@ export default async function RepoProfilePage({
  {/* Owner info */}
  <div className="flex items-center gap-3 mb-4">
  <Link href={`/${owner}`} className="flex items-center gap-2 group">
- <Image
+ {repository.owner.avatarUrl ? (
+ // Plain <img>, not next/image's <Image> — this app's avatars are served
+ // from rithub.dev (Rithub's own storage) and, for GitHub-sourced data
+ // below, avatars.githubusercontent.com, neither of which is in
+ // next.config.js's images.remotePatterns allowlist (localhost/gitgram.app
+ // only). <Image> throws at render for any host outside that list; a plain
+ // <img> has no such restriction — same convention components/PostCard.tsx
+ // already uses for user avatars.
+ // eslint-disable-next-line @next/next/no-img-element
+ <img
  src={repository.owner.avatarUrl}
  alt={`${repository.owner.login} avatar`}
  width={36}
  height={36}
  className="rounded-full ring-2 ring-transparent group-hover:ring-primary transition-all"
  />
+ ) : (
+ <span
+ style={{ backgroundColor: '#2D2D50', width: 36, height: 36 }}
+ className="rounded-full ring-2 ring-transparent group-hover:ring-primary transition-all inline-block"
+ aria-hidden
+ />
+ )}
  <span
  style={{ color: '#A78BFA' }}
  className="text-sm font-medium hover:underline"
@@ -385,7 +484,8 @@ function GitHubUserRow({ user }: { user: GitHubUserLite }) {
  rel="noopener noreferrer"
  className="flex items-center gap-3 py-2 px-3 rounded-lg hover:bg-white/5 transition-colors"
  >
- <Image
+ {/* eslint-disable-next-line @next/next/no-img-element */}
+ <img
  src={user.avatar_url}
  alt={`${user.login} avatar`}
  width={32}
@@ -413,7 +513,8 @@ function PostRow({ post }: { post: RepoPost }) {
  >
  <div className="flex items-center gap-2 mb-1.5">
  {author?.avatar && (
- <Image
+ // eslint-disable-next-line @next/next/no-img-element
+ <img
  src={author.avatar}
  alt={`${author.username} avatar`}
  width={24}
@@ -452,7 +553,8 @@ function ForkRow({ fork }: { fork: GitHubFork }) {
  className="flex items-center justify-between gap-3 py-2 px-3 rounded-lg hover:bg-white/5 transition-colors"
  >
  <div className="flex items-center gap-3 min-w-0">
- <Image
+ {/* eslint-disable-next-line @next/next/no-img-element */}
+ <img
  src={fork.owner.avatar_url}
  alt={`${fork.owner.login} avatar`}
  width={32}
