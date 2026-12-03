@@ -1,6 +1,6 @@
 {
   "name": "@recoder.xyz/rithub",
-  "version": "0.5.6",
+  "version": "0.5.7",
   "description": "A gh-style CLI for Rithub: full gh parity -- issue/change(pr)/release/branch/label/milestone/key/secret/webhook/org/user/search/status/browse/api, plus login/clone/repo/push and `rit signup`'s no-browser, no-CAPTCHA account creation (zero-human device flow, or an email-verified one-time code). One command, zero deps.",
   "type": "module",
   "license": "Apache-2.0",
