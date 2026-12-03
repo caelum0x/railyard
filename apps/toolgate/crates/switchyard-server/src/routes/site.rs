@@ -18,43 +18,79 @@ use switchyard_core::ProviderKind;
 use crate::http_util::{html_escape as esc, with_headers};
 use crate::state::AppState;
 
+// Tokens ported from Astryx's theme-neutral (@astryxdesign/core, MIT, local
+// clone design-sources/astryx/packages/{core,themes/neutral}): dark-mode
+// stops from colorDefaults in theme/tokens.stylex.ts (--color-background-*,
+// --color-text-*, --color-icon-accent), the rem spacing scale from
+// spacingDefaults, and the radius/type-scale tokens from radiusDefaults /
+// typeScaleDefaults. Single accent (icon-accent dark #2694FE), neutral
+// surfaces, no gradients, no second accent -- per
+// plans/gtm/APPLE-DESIGN-RULES-2026-11-17.md.
 const STYLE: &str = "
-body{font:15px/1.6 system-ui,-apple-system,sans-serif;margin:0;background:#0b0e14;color:#e6e9ef}
-a{color:#5b8cff;text-decoration:none}
-header{display:flex;align-items:center;gap:16px;padding:18px 28px;border-bottom:1px solid #1e2430;position:sticky;top:0;background:#0b0e14;z-index:5}
-header strong{font-size:16px}
-header nav{margin-left:auto;display:flex;align-items:center;gap:18px;font-size:14px;color:#9aa4b2}
-header nav a{color:#9aa4b2}
-.cta{background:#5b8cff;color:#05070c!important;padding:8px 14px;border-radius:8px;font-weight:600}
-main{max-width:860px;margin:0 auto;padding:0 28px 70px}
-.hero{padding:56px 0 28px;text-align:center}
-.hero h1{font-size:34px;line-height:1.2;margin:0 0 14px}
-.hero p{color:#9aa4b2;font-size:16px;max-width:620px;margin:0 auto 24px}
-.cta-row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
-.demo-video{display:block;width:100%;max-width:760px;margin:28px auto 0;border-radius:10px;border:1px solid #1e2430;background:#05070c}
-.btn{display:inline-flex;align-items:center;gap:6px;padding:11px 20px;border-radius:8px;font-weight:600;font-size:14px;border:1px solid #1e2430;background:#121725;color:#e6e9ef}
-.btn.primary{background:#5b8cff;color:#05070c;border-color:#5b8cff}
-section{margin-top:48px}
-section h2{font-size:13px;text-transform:uppercase;letter-spacing:.6px;color:#9aa4b2;margin:0 0 18px;text-align:center}
-h1,h3{color:#e6e9ef}
-.steps{display:flex;flex-direction:column;gap:14px}
-.step{display:flex;gap:14px;align-items:flex-start}
-.step .num{flex:0 0 26px;height:26px;border-radius:50%;background:#121725;border:1px solid #1e2430;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:12px;color:#5b8cff}
-.step .body strong{display:block;margin-bottom:2px}
-.step .body span{color:#9aa4b2;font-size:13.5px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
-.card{background:#121725;border:1px solid #1e2430;border-radius:10px;padding:16px}
-.card h3{margin:0 0 6px;font-size:14px}
-.card p{margin:0;color:#9aa4b2;font-size:13px}
-pre{background:#121725;border:1px solid #1e2430;border-radius:10px;padding:14px;overflow:auto;font-size:12.5px;line-height:1.5}
-code{color:#8fd6ff}
-table{border-collapse:collapse;width:100%;font-size:13.5px;margin-top:6px}
-th,td{text-align:left;padding:9px 10px;border-bottom:1px solid #1e2430;vertical-align:top}
-th{color:#9aa4b2;font-size:12px;text-transform:uppercase;letter-spacing:.4px}
-.muted{color:#9aa4b2;font-size:13px}
-.docs h2{text-align:left;font-size:19px;text-transform:none;letter-spacing:0;margin-top:40px}
-footer{border-top:1px solid #1e2430;padding:22px 28px;text-align:center;color:#9aa4b2;font-size:13px;margin-top:60px}
-footer a{color:#9aa4b2;margin:0 8px}
+:root{
+  --bg:#111112;--card:#1b1c1f;--popover:#202126;--border:rgba(223,226,229,.12);--border-strong:rgba(223,226,229,.22);
+  --text:#e3e6e9;--text-2:#aeb3ba;--text-3:#6f747c;
+  --accent:#2694fe;--on-accent:#ffffff;
+  --r-sm:8px;--r-md:12px;--r-lg:20px;--r-pill:9999px;
+  --sp-1:.25rem;--sp-2:.5rem;--sp-3:.75rem;--sp-4:1rem;--sp-5:1.25rem;--sp-6:1.5rem;--sp-8:2rem;--sp-10:2.5rem;--sp-12:3rem;
+}
+*{box-sizing:border-box}
+body{font:16px/1.6 -apple-system,BlinkMacSystemFont,\"SF Pro Text\",system-ui,\"Helvetica Neue\",Arial,sans-serif;margin:0;background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+header{display:flex;align-items:center;gap:var(--sp-4);padding:var(--sp-4) var(--sp-6);border-bottom:1px solid var(--border);position:sticky;top:0;background:rgba(17,17,18,.9);backdrop-filter:blur(10px);z-index:5}
+header strong{font-size:1.0625rem;font-weight:600;letter-spacing:-.01em}
+header nav{margin-left:auto;display:flex;align-items:center;gap:var(--sp-5);font-size:.875rem;color:var(--text-2)}
+header nav a{color:var(--text-2)}
+header nav a:hover{color:var(--text)}
+.cta{background:var(--accent);color:var(--on-accent)!important;padding:.55rem 1.1rem;border-radius:var(--r-pill);font-weight:600}
+.cta:hover{text-decoration:none;opacity:.88}
+main{max-width:960px;margin:0 auto;padding:0 var(--sp-6) 88px}
+.eyebrow{display:inline-block;font-size:.75rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--text-2);background:var(--card);border:1px solid var(--border);border-radius:var(--r-pill);padding:.3rem .8rem;margin-bottom:var(--sp-5)}
+.hero{padding:72px 0 var(--sp-8);text-align:center}
+.hero h1{font-size:2.625rem;line-height:1.15;font-weight:600;letter-spacing:-.02em;margin:0 0 var(--sp-5);color:var(--text)}
+.hero p{color:var(--text-2);font-size:1.0625rem;line-height:1.5;max-width:620px;margin:0 auto var(--sp-8)}
+.cta-row{display:flex;gap:var(--sp-3);justify-content:center;flex-wrap:wrap;margin-bottom:var(--sp-10)}
+.video-frame{max-width:800px;margin:0 auto;border-radius:var(--r-lg);border:1px solid var(--border);background:#000;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.45)}
+.demo-video{display:block;width:100%}
+.btn{display:inline-flex;align-items:center;gap:.4rem;padding:.75rem 1.375rem;border-radius:var(--r-pill);font-weight:600;font-size:.9375rem;border:1px solid var(--border);background:var(--card);color:var(--text)}
+.btn:hover{border-color:var(--border-strong);text-decoration:none}
+.btn.primary{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.btn.primary:hover{opacity:.9}
+section{margin-top:72px}
+section h2{font-size:.75rem;text-transform:uppercase;letter-spacing:.08em;color:var(--text-2);margin:0 0 var(--sp-6);text-align:center;font-weight:600}
+h1,h3{color:var(--text)}
+.steps{display:flex;flex-direction:column;gap:var(--sp-5);max-width:640px;margin:0 auto}
+.step{display:flex;gap:var(--sp-4);align-items:flex-start}
+.step .num{flex:0 0 28px;height:28px;border-radius:50%;background:var(--card);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-weight:600;font-size:.8125rem;color:var(--accent)}
+.step .body strong{display:block;margin-bottom:2px;font-size:.9375rem}
+.step .body span{color:var(--text-2);font-size:.875rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:var(--sp-4)}
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--r-md);padding:var(--sp-5)}
+.card h3{margin:0 0 .4rem;font-size:.9375rem;font-weight:600}
+.card p{margin:0;color:var(--text-2);font-size:.8438rem;line-height:1.5}
+pre{background:var(--card);border:1px solid var(--border);border-radius:var(--r-md);padding:var(--sp-4);overflow:auto;font-size:.8125rem;line-height:1.55}
+code{color:var(--accent);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+pre code{color:inherit}
+.table-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%;font-size:.875rem;margin-top:var(--sp-2);min-width:480px}
+th,td{text-align:left;padding:.65rem .7rem;border-bottom:1px solid var(--border);vertical-align:top}
+th{color:var(--text-2);font-size:.75rem;text-transform:uppercase;letter-spacing:.04em;font-weight:600}
+.muted{color:var(--text-2);font-size:.8438rem}
+.docs h2{text-align:left;font-size:1.1875rem;text-transform:none;letter-spacing:0;font-weight:600;margin-top:48px}
+.docs li{color:var(--text-2);font-size:.9375rem;line-height:1.6;margin-bottom:.4rem}
+footer{border-top:1px solid var(--border);padding:var(--sp-6);text-align:center;color:var(--text-2);font-size:.8125rem;margin-top:80px}
+footer a{color:var(--text-2);margin:0 .5rem}
+@media (max-width:640px){
+  header{padding:var(--sp-3) var(--sp-4)}
+  header nav a:not(.cta){display:none}
+  main{padding:0 var(--sp-4) 56px}
+  .hero{padding:40px 0 var(--sp-6)}
+  .hero h1{font-size:1.75rem}
+  .hero p{font-size:1rem}
+  .grid{grid-template-columns:1fr}
+  section{margin-top:48px}
+}
 ";
 
 /// Real, live stats pulled from the catalog -- never hand-maintained.
@@ -219,13 +255,16 @@ pub async fn landing_html(State(st): State<AppState>) -> Response {
     );
     let body = format!(
         "<div class=\"hero\">
+<span class=\"eyebrow\">{tools} tools &middot; {caps} capabilities &middot; one key</span>
 <h1>One key. Every AI tool. Priced before it runs.</h1>
 <p>A schema-typed catalog of {tools} tools across {caps} capabilities behind a single key: your own products first, free and public APIs second, your own bring-your-own credentials third. Every call quotes its price in micro-USD up front, and a Mint hold means a failed call is never billed.</p>
 <div class=\"cta-row\">
 <a class=\"btn primary\" href=\"{base}/v1/auth/signup\">Get a key &rarr;</a>
 <a class=\"btn\" href=\"{base}/catalog\">Browse the catalog</a>
 </div>
+<div class=\"video-frame\">
 <video class=\"demo-video\" src=\"{base}/assets/mcp-demo.mp4\" autoplay muted loop playsinline preload=\"auto\" aria-label=\"One key making five MCP tool calls across different providers, each priced before it runs\"></video>
+</div>
 </div>
 
 <section id=\"how\">
@@ -254,12 +293,14 @@ pub async fn landing_html(State(st): State<AppState>) -> Response {
 
 <section id=\"pricing\">
 <h2>Pricing</h2>
+<div class=\"table-scroll\">
 <table>
 <tr><th>What it costs</th><th></th></tr>
 <tr><td>Free &amp; public tools</td><td>$0 &mdash; {free} of {tools} tools in the catalog today</td></tr>
 <tr><td>Our own products</td><td>per call, {min} to {max} ({own_paid} priced tools: Scribase, Menivor)</td></tr>
 <tr><td>Bring-your-own-key tools</td><td>you supply the credential; Toolgate adds no markup on top</td></tr>
 </table>
+</div>
 <p class=\"muted\">Full model and the exact live numbers: <a href=\"{base}/pricing\">/pricing</a>.</p>
 </section>",
         tools = s.tools,
@@ -332,7 +373,7 @@ fn pricing_table_rows(s: &CatalogStats) -> String {
 | Our own products | per call | {min} to {max} across {own_paid} priced tools (Scribase, Menivor) |
 | Bring-your-own-key tools | pass-through | {byo} tool(s) where you supply the credential; no markup added |
 | Spend caps | - | monthly/daily project caps, per-key daily caps and per-tool daily caps, checked before the call runs |
-| Hosting | - | run it yourself (Apache-2.0) or use the operator's deployment |",
+| Hosting | - | fully hosted by Scribase; a dedicated deployment is available on Enterprise -- talk to sales |",
         free = s.free_tools,
         tools = s.tools,
         min = fmt_price(s.paid_min_micros),
@@ -360,7 +401,9 @@ pub async fn pricing_html(State(st): State<AppState>) -> Response {
 </div>
 <section>
 <h2>What it costs</h2>
+<div class=\"table-scroll\">
 <table><tr><th>Category</th><th>Price</th><th>Detail</th></tr>{rows}</table>
+</div>
 <p class=\"muted\">Exact per-tool prices and a ready <code>curl</code> snippet for each: <a href=\"{base}/catalog\">/catalog</a> (<a href=\"{base}/catalog.md\">markdown</a>).</p>
 </section>
 <section>
