@@ -118,6 +118,26 @@
   --color-overlay-backdrop: rgba(0,0,0,.28);
   --color-blue: #1d1d1f;
   --color-link: #1d1d1f;
+  /* ---- RIT-BRD 2026-12-03: Astryx theme-neutral palette tokens, ported as
+     aliases onto this same light palette (owner: ink-only accent, no wild
+     colours -- so these keep Rithub's existing values, just under the
+     portable Astryx names) from design-sources/astryx/packages/themes/neutral. */
+  --color-background-body: var(--color-body);
+  --color-background-surface: var(--color-box-body);
+  --color-background-card: var(--color-card);
+  --color-background-popover: var(--color-box-body);
+  --color-background-muted: var(--color-secondary-bg);
+  --color-text-primary: var(--color-text);
+  --color-text-secondary: var(--color-text-light-2);
+  --color-text-disabled: var(--color-text-light-3);
+  --color-border: var(--color-light-border);
+  --color-border-emphasized: var(--color-secondary);
+  --color-overlay: var(--color-overlay-backdrop);
+  --color-overlay-hover: var(--color-hover);
+  --color-overlay-pressed: var(--color-active);
+  --color-accent-muted: var(--color-primary-alpha-10);
+  --color-on-accent: var(--color-primary-contrast);
+  --color-skeleton: var(--color-secondary);
 }
 }
 
@@ -232,6 +252,24 @@
   --color-overlay-backdrop: rgba(0,0,0,.5);
   --color-blue: #f5f5f7;
   --color-link: #f5f5f7;
+  /* ---- RIT-BRD 2026-12-03: same Astryx theme-neutral alias set as the light
+     block above, resolved against this dark palette. ---- */
+  --color-background-body: var(--color-body);
+  --color-background-surface: var(--color-box-body);
+  --color-background-card: var(--color-card);
+  --color-background-popover: var(--color-box-body);
+  --color-background-muted: var(--color-secondary-bg);
+  --color-text-primary: var(--color-text);
+  --color-text-secondary: var(--color-text-light-2);
+  --color-text-disabled: var(--color-text-light-3);
+  --color-border: var(--color-light-border);
+  --color-border-emphasized: var(--color-secondary);
+  --color-overlay: var(--color-overlay-backdrop);
+  --color-overlay-hover: var(--color-hover);
+  --color-overlay-pressed: var(--color-active);
+  --color-accent-muted: var(--color-primary-alpha-10);
+  --color-on-accent: var(--color-primary-contrast);
+  --color-skeleton: var(--color-secondary);
 }
 }
 
@@ -242,6 +280,95 @@
   --border-radius-medium: 12px;
   --border-radius-full: 999px;
   --rithub-glass-blur: saturate(180%) blur(20px);
+
+  /* ---- RIT-BRD 2026-12-03: Astryx theme-neutral tokens, ported (CSS only)
+     from design-sources/astryx/packages/themes/neutral (type scale, spacing
+     scale, radii, focus ring -- @astryxdesign/core + theme-neutral, MIT).
+     Mode-independent: none of these change between light and dark, so they
+     live outside the two @media blocks above. Radius tokens alias Rithub's
+     existing shape values (--border-radius / -medium / -full) so no
+     surface's corners change; everything below is additive, nothing here
+     replaces an existing rule or selector. Font family stays the system
+     stack set above (Apple design rules override theme-neutral's Figtree). */
+  --font-size-4xs: 0.375rem;
+  --font-size-3xs: 0.4375rem;
+  --font-size-2xs: 0.5rem;
+  --font-size-xs: 0.625rem;
+  --font-size-sm: 0.75rem;
+  --font-size-base: 0.875rem;
+  --font-size-lg: 1.0625rem;
+  --font-size-xl: 1.25rem;
+  --font-size-2xl: 1.5rem;
+  --font-size-3xl: 1.8125rem;
+  --font-size-4xl: 2.1875rem;
+  --font-size-5xl: 2.625rem;
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+  --text-heading-1-size: var(--font-size-2xl);
+  --text-heading-1-weight: var(--font-weight-semibold);
+  --text-heading-1-leading: 1.3333;
+  --text-heading-2-size: var(--font-size-xl);
+  --text-heading-2-weight: var(--font-weight-semibold);
+  --text-heading-2-leading: 1.4;
+  --text-heading-3-size: var(--font-size-lg);
+  --text-heading-3-weight: var(--font-weight-semibold);
+  --text-heading-3-leading: 1.4118;
+  --text-heading-4-size: var(--font-size-base);
+  --text-heading-4-weight: var(--font-weight-semibold);
+  --text-heading-4-leading: 1.4286;
+  --text-heading-5-size: var(--font-size-sm);
+  --text-heading-5-weight: var(--font-weight-semibold);
+  --text-heading-5-leading: 1.6667;
+  --text-heading-6-size: var(--font-size-xs);
+  --text-heading-6-weight: var(--font-weight-semibold);
+  --text-heading-6-leading: 1.6;
+  --text-body-size: var(--font-size-base);
+  --text-body-weight: var(--font-weight-normal);
+  --text-body-leading: 1.4286;
+  --text-large-size: var(--font-size-lg);
+  --text-large-weight: var(--font-weight-semibold);
+  --text-large-leading: 1.4118;
+  --text-label-size: var(--font-size-base);
+  --text-label-weight: var(--font-weight-medium);
+  --text-label-leading: 1.4286;
+  --text-code-size: var(--font-size-base);
+  --text-code-weight: var(--font-weight-normal);
+  --text-code-leading: 1.4286;
+  --text-supporting-size: var(--font-size-sm);
+  --text-supporting-weight: var(--font-weight-normal);
+  --text-supporting-leading: 1.6667;
+  --spacing-0: 0rem;
+  --spacing-0-5: 0.125rem;
+  --spacing-1: 0.25rem;
+  --spacing-1-5: 0.375rem;
+  --spacing-2: 0.5rem;
+  --spacing-3: 0.75rem;
+  --spacing-4: 1rem;
+  --spacing-5: 1.25rem;
+  --spacing-6: 1.5rem;
+  --spacing-7: 1.75rem;
+  --spacing-8: 2rem;
+  --spacing-9: 2.25rem;
+  --spacing-10: 2.5rem;
+  --spacing-11: 2.75rem;
+  --spacing-12: 3rem;
+  --size-element-sm: 28px;
+  --size-element-md: 32px;
+  --size-element-lg: 36px;
+  --border-width: 1px;
+  --radius-none: 0px;
+  --radius-inner: 6px;
+  --radius-element: var(--border-radius);
+  --radius-container: var(--border-radius-medium);
+  --radius-chat: var(--border-radius-medium);
+  --radius-page: 1.75rem;
+  --radius-full: var(--border-radius-full);
+  --focus-outline-width: 2px;
+  --focus-outline-style: solid;
+  --focus-outline-color: var(--color-accent);
+  --focus-outline-offset: 2px;
 }
 body, button, input, select, textarea, .ui.button, .markup {
   font-family: var(--fonts-override), var(--fonts-regular, sans-serif);
@@ -1070,3 +1197,124 @@ input:focus, textarea:focus, .ui.form input:focus, .ui.form textarea:focus, .ui.
    top margin so the card has its normal 24px padding above it, not ~44px. */
 .page-content.user.signin #oauth2-login-navigator,
 .page-content.user.signup #oauth2-login-navigator { margin-top: 0 !important; padding-top: 0 !important; }
+
+/* =====================================================================
+   RIT-BRD 2026-12-03: apply the Astryx theme-neutral tokens above to the
+   global surfaces (CSS only, no template edits -- see the token block
+   near the top of this file). Every rule here is additive: it sets
+   typography/spacing/radius/focus properties that no earlier rule in
+   this file already sets, so nothing above is overridden and no existing
+   selector stops matching. Colours are untouched (ink-only accent stays
+   as-is); this pass is about a consistent type scale, spacing, radii and
+   a real keyboard focus ring, ported from design-sources/astryx.
+   ===================================================================== */
+
+/* ---- header / nav ---- */
+#navbar .item,
+.secondary-nav .item {
+  font-size: var(--text-label-size);
+  line-height: var(--text-label-leading);
+}
+
+/* ---- buttons ---- */
+.ui.button, .rithub-cta-btn, .oauth-login-link {
+  font-size: var(--text-label-size);
+  line-height: var(--text-label-leading);
+}
+
+/* ---- inputs ---- */
+input, textarea, select, .ui.input > input, .ui.selection.dropdown {
+  font-size: var(--text-body-size);
+  line-height: var(--text-body-leading);
+}
+
+/* ---- cards / boxes ----
+   Radius + padding (a real structural change) stay scoped to the literal
+   card component (.ui.card), not the generic .ui.segment -- that class is
+   the stock engine's catch-all layout primitive on almost every page
+   (issues, PRs, wiki, settings...), so changing its box model globally
+   risks surfaces this pass never screenshotted. .ui.segment / attached
+   segments still get the type-scale token below, which is additive and
+   doesn't move anything. */
+.ui.card, .ui.cards > .card {
+  border-radius: var(--radius-container);
+  padding: var(--spacing-3);
+}
+.ui.segment, .ui.attached.segment, .ui.attached.header {
+  font-size: var(--text-body-size);
+  line-height: var(--text-body-leading);
+}
+
+/* ---- repo list rows, /explore/repos ---- */
+.flex-list > .flex-item {
+  padding-top: var(--spacing-4);
+  padding-bottom: var(--spacing-4);
+}
+.flex-list > .flex-item .flex-item-title {
+  font-size: var(--text-large-size);
+  line-height: var(--text-large-leading);
+  font-weight: var(--font-weight-semibold);
+}
+.flex-list > .flex-item .flex-item-body,
+.flex-list > .flex-item .flex-item-trailing {
+  font-size: var(--text-supporting-size);
+  line-height: var(--text-supporting-leading);
+}
+
+/* ---- repo header ---- */
+.repo-header {
+  padding: var(--spacing-4) 0;
+}
+.repo-header .flex-item-title {
+  font-size: var(--text-heading-2-size);
+  line-height: var(--text-heading-2-leading);
+  font-weight: var(--font-weight-semibold);
+}
+
+/* ---- file table ---- */
+#repo-files-table {
+  font-size: var(--text-body-size);
+  line-height: var(--text-body-leading);
+}
+#repo-files-table .repo-file-cell.message {
+  font-size: var(--text-supporting-size);
+}
+
+/* ---- README markdown body ---- */
+.markup {
+  font-size: var(--text-body-size);
+  line-height: var(--text-body-leading);
+}
+.markup h1 { font-size: var(--text-heading-1-size); line-height: var(--text-heading-1-leading); font-weight: var(--text-heading-1-weight); }
+.markup h2 { font-size: var(--text-heading-2-size); line-height: var(--text-heading-2-leading); font-weight: var(--text-heading-2-weight); }
+.markup h3 { font-size: var(--text-heading-3-size); line-height: var(--text-heading-3-leading); font-weight: var(--text-heading-3-weight); }
+.markup h4, .markup h5, .markup h6 { font-size: var(--text-heading-4-size); line-height: var(--text-heading-4-leading); font-weight: var(--text-heading-4-weight); }
+.markup code, .markup pre, .markup kbd { font-size: var(--text-code-size); line-height: var(--text-code-leading); }
+
+/* ---- footer ---- */
+.rithub-footer-links {
+  font-size: var(--font-size-sm);
+}
+.rithub-footer-essentials a,
+.rithub-footer-brand {
+  font-size: var(--text-supporting-size);
+  line-height: var(--text-supporting-leading);
+}
+
+/* ---- focus ring (Astryx focus tokens): the one global addition that
+   changes real behaviour, not just sizing -- a visible keyboard-only ring
+   on every control that didn't already have its own `:focus`/`:focus-visible`
+   treatment above (inputs keep their existing box-shadow focus ring
+   unchanged). Pointer users never see this (`:focus-visible`). ---- */
+a:focus-visible,
+button:focus-visible,
+.ui.button:focus-visible,
+.rithub-cta-btn:focus-visible,
+.rithub-featured-card:focus-visible,
+.rithub-bring-code-tile:focus-visible,
+.flex-item a:focus-visible,
+#navbar .item:focus-visible,
+.secondary-nav .item:focus-visible {
+  outline: var(--focus-outline-width) var(--focus-outline-style) var(--focus-outline-color);
+  outline-offset: var(--focus-outline-offset);
+}
