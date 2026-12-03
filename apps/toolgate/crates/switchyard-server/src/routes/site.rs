@@ -90,6 +90,8 @@ footer a{color:var(--text-2);margin:0 .5rem}
   .hero p{font-size:1rem}
   .grid{grid-template-columns:1fr}
   section{margin-top:48px}
+  .table-scroll{position:relative}
+  .table-scroll::after{content:\"\\203A\";position:absolute;top:0;right:0;bottom:0;display:flex;align-items:center;padding:0 6px;color:var(--accent);background:linear-gradient(to right,transparent,var(--bg) 55%);pointer-events:none}
 }
 ";
 
@@ -368,10 +370,13 @@ pub async fn landing_markdown(State(st): State<AppState>) -> Response {
 // ---------------------------------------------------------------------
 
 fn pricing_table_rows(s: &CatalogStats) -> String {
+    // "tool(s)" as a literal placeholder reads as unfinished copy once a
+    // real count (currently 1) fills it in -- pick the real plural instead.
+    let byo_noun = if s.byo_tools == 1 { "tool" } else { "tools" };
     format!(
         "| Free and public tools | $0 | {free} of {tools} tools in the catalog today (Wikipedia, arXiv, RDAP, SEC, Nominatim, SearXNG and more) |
 | Our own products | per call | {min} to {max} across {own_paid} priced tools (Scribase, Menivor) |
-| Bring-your-own-key tools | pass-through | {byo} tool(s) where you supply the credential; no markup added |
+| Bring-your-own-key tools | pass-through | {byo} {byo_noun} where you supply the credential; no markup added |
 | Spend caps | - | monthly/daily project caps, per-key daily caps and per-tool daily caps, checked before the call runs |
 | Hosting | - | fully hosted by Scribase; a dedicated deployment is available on Enterprise -- talk to sales |",
         free = s.free_tools,
@@ -380,6 +385,7 @@ fn pricing_table_rows(s: &CatalogStats) -> String {
         max = fmt_price(s.paid_max_micros),
         own_paid = s.own_paid_tools,
         byo = s.byo_tools,
+        byo_noun = byo_noun,
     )
 }
 
