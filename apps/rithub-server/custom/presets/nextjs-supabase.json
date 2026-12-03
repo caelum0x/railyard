@@ -1,0 +1,49 @@
+{
+  "id": "nextjs-supabase",
+  "label": "Next.js + Supabase",
+  "comment": "RIT-BRD vibe-coding security preset (plans/railyard.md IDEAS 2026-12-04, score 2.31). Detected by apps/rithub-security-presets off a package.json dependency sniff, applied on import/first push. The checks target the real, named incident this preset exists for: CVE-2025-48757 (a hosted-Postgres client misconfigured so Row Level Security never actually gated access, plus the admin service-role key shipped into client-reachable code) -- both are config mistakes a vibe-coding agent makes easily and silently, not bugs in Supabase itself.",
+  "detect": {
+    "anyDependency": [
+      "next",
+      "@supabase/supabase-js",
+      "@supabase/ssr",
+      "@supabase/auth-helpers-nextjs",
+      "@supabase/auth-helpers-react"
+    ]
+  },
+  "branchProtection": {
+    "branch": "<default>",
+    "enablePush": false,
+    "enableMergeWhitelist": false,
+    "requirePullRequest": true,
+    "requiredApprovals": 1,
+    "blockOnOfficialReviewRequests": true,
+    "dismissStaleApprovals": true,
+    "requireSignedCommits": false
+  },
+  "checks": [
+    {
+      "id": "rls-off",
+      "label": "Row Level Security looks disabled on a table",
+      "severity": "high",
+      "grepAny": [
+        "DISABLE ROW LEVEL SECURITY",
+        "disable row level security"
+      ],
+      "pathHints": ["supabase/migrations", "sql"],
+      "plain": "A migration file turns Row Level Security OFF for a table. Without RLS, any signed-in (or fully anonymous) caller can read or write every row through the public API, regardless of what the app's own UI shows. Turn RLS back on for that table and add explicit policies for the access the app actually needs."
+    },
+    {
+      "id": "service-role-key-exposed",
+      "label": "Supabase service-role key reachable from client code",
+      "severity": "critical",
+      "grepAny": [
+        "NEXT_PUBLIC_SUPABASE_SERVICE_ROLE",
+        "NEXT_PUBLIC_SERVICE_ROLE_KEY",
+        "process\\.env\\.SUPABASE_SERVICE_ROLE_KEY.*use client"
+      ],
+      "pathHints": ["app", "pages", "components", "env"],
+      "plain": "The Supabase service-role key -- full admin access, bypasses every Row Level Security policy -- appears in code that ships to the browser (a NEXT_PUBLIC_-prefixed env var, or used directly inside client-rendered code). Move it to a server-only env var (no NEXT_PUBLIC_ prefix) and only read it in Server Components, Route Handlers, or server actions. This is the pattern behind CVE-2025-48757."
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "name": "rithub-security-presets",
+  "version": "0.1.0",
+  "description": "RIT-BRD: vibe-coding security presets -- sniffs package.json on a repo's first push, applies a branch-protection preset for its stack (Next+Supabase, Expo+Scribase) and runs its RLS-off/exposed-service-key checks (plans/railyard.md IDEAS 2026-12-04).",
+  "type": "module",
+  "private": true,
+  "engines": { "node": ">=20" },
+  "scripts": { "start": "node bin/start.mjs" },
+  "license": "UNLICENSED"
+}

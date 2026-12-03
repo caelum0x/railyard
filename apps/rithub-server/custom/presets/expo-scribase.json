@@ -1,0 +1,48 @@
+{
+  "id": "expo-scribase",
+  "label": "Expo + Scribase",
+  "comment": "RIT-BRD vibe-coding security preset (plans/railyard.md IDEAS 2026-12-04, score 2.31). Scribase is a hosted Supabase+Neon-compatible backend, so the same real failure mode CVE-2025-48757 named for Supabase applies one-for-one here: RLS left off on a table, or a service-role-equivalent key bundled into an Expo client build (EXPO_PUBLIC_-prefixed env vars are compiled straight into the shipped app binary, same risk shape as Next's NEXT_PUBLIC_).",
+  "detect": {
+    "anyDependency": [
+      "expo",
+      "@scribase/client",
+      "@scribase/sdk",
+      "@scribase/js"
+    ]
+  },
+  "branchProtection": {
+    "branch": "<default>",
+    "enablePush": false,
+    "enableMergeWhitelist": false,
+    "requirePullRequest": true,
+    "requiredApprovals": 1,
+    "blockOnOfficialReviewRequests": true,
+    "dismissStaleApprovals": true,
+    "requireSignedCommits": false
+  },
+  "checks": [
+    {
+      "id": "rls-off",
+      "label": "Row Level Security looks disabled on a table",
+      "severity": "high",
+      "grepAny": [
+        "DISABLE ROW LEVEL SECURITY",
+        "disable row level security"
+      ],
+      "pathHints": ["scribase/migrations", "sql"],
+      "plain": "A migration file turns Row Level Security OFF for a table on your Scribase database. Without RLS, any signed-in (or fully anonymous) caller can read or write every row through the public API. Turn RLS back on and add explicit policies for the access the app actually needs."
+    },
+    {
+      "id": "service-key-exposed",
+      "label": "Scribase service key reachable from the shipped app",
+      "severity": "critical",
+      "grepAny": [
+        "EXPO_PUBLIC_SCRIBASE_SERVICE",
+        "EXPO_PUBLIC_SERVICE_ROLE_KEY",
+        "EXPO_PUBLIC_SCRIBASE_SECRET"
+      ],
+      "pathHints": ["app", "src", "components", "env"],
+      "plain": "A Scribase admin/service key -- full access, bypasses Row Level Security -- is in an EXPO_PUBLIC_-prefixed variable, which Expo compiles straight into the app binary anyone can decompile. Keep that key server-only (a Scribase Edge Function or your own backend) and never prefix it with EXPO_PUBLIC_. Same failure shape as CVE-2025-48757 on the Supabase side."
+    }
+  ]
+}
