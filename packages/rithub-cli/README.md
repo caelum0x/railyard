@@ -106,6 +106,14 @@ Re-running `rit signup` in the same directory reuses the account from
 thing; it's just the name an agent discovering this CLI is more likely to
 reach for.
 
+That account is immediately usable for everything else, too — `rit
+whoami`, `rit search code`, `rit status`, `rit evidence report/list`, no
+separate `rit login` step: every command that needs a session falls back
+to this directory's `.rithub/agent.json` when there's no `RITHUB_TOKEN`
+and no saved `rit login`. Run from another directory (or hand the token
+to CI), export the printed token as `RITHUB_TOKEN`, or run `rit login
+--token <token>` to save it globally.
+
 Have a real mailbox and want the account bound to it from the start
 (no quota, no separate `claim` step)? Use the email-verified shape — a
 one-time code is mailed, no browser step either:

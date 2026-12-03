@@ -100,7 +100,8 @@ export async function runWhoami(_options, io) {
   if (!session) throw new CliError("not logged in -- run `rit login`", { code: "not_logged_in" });
   const { status, body } = await fetchUser(io, session.apiUrl, session.token);
   if (status !== 200 || !body?.login) {
-    throw new CliError(`the ${session.source === "env" ? "RITHUB_TOKEN" : "saved"} token is invalid or revoked (HTTP ${status})`, { code: "auth_failed" });
+    const label = session.source === "env" ? "RITHUB_TOKEN" : session.source === "agent" ? "this directory's `.rithub/agent.json`" : "saved";
+    throw new CliError(`the ${label} token is invalid or revoked (HTTP ${status})`, { code: "auth_failed" });
   }
   return { username: body.login, apiUrl: session.apiUrl };
 }

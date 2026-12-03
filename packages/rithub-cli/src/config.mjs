@@ -10,7 +10,17 @@
 // never replaces the *username* unless it's the same token `rit login` saved
 // -- otherwise an unrelated env token would silently resolve `rit clone
 // <bare-name>` against the wrong account.
-import { DEFAULT_API_URL } from "./init.mjs";
+//
+// Found live, 2026-12-03, walking the real first-5-minutes CLI path: `rit
+// signup`/`rit init` mint a real token and save it to this *directory's*
+// `.rithub/agent.json` (see init.mjs), never to this file -- so every other
+// command (`search`, `status`, `evidence`, `whoami`, `clone`...) used to
+// say "not logged in" right after a successful signup, with no hint that a
+// working token already existed one `cat .rithub/agent.json` away. Falling
+// back to that per-directory agent account below (readState) closes that
+// gap: no separate `rit login --token <token>` step needed to use the
+// account `signup` already minted.
+import { DEFAULT_API_URL, readState } from "./init.mjs";
 
 const CONFIG_FILE_RELATIVE = ".config/rithub/config.json";
 
@@ -39,17 +49,26 @@ export function clearConfig(io) {
 }
 
 /** The active session for any command that calls the Rithub API or needs to
- * know who's logged in: `null` when there's neither a `RITHUB_TOKEN` nor a
- * saved config (the caller decides whether that's fatal). */
+ * know who's logged in: `null` when there's neither a `RITHUB_TOKEN`, a
+ * saved `rit login` config, nor a `rit signup`/`rit init` account in this
+ * directory (the caller decides whether that's fatal). Checked in that
+ * order -- an explicit login always wins over an agent-signup account
+ * sitting in the same directory. */
 export function resolveSession(io, { apiUrl: overrideApiUrl } = {}) {
   const saved = loadConfig(io);
-  const apiUrl = (overrideApiUrl ?? io.env.RITHUB_API_URL ?? saved?.apiUrl ?? DEFAULT_API_URL).replace(/\/+$/, "");
   const envToken = io.env.RITHUB_TOKEN;
   if (envToken) {
+    const apiUrl = (overrideApiUrl ?? io.env.RITHUB_API_URL ?? saved?.apiUrl ?? DEFAULT_API_URL).replace(/\/+$/, "");
     return { token: envToken, apiUrl, username: saved?.token === envToken ? saved.username : undefined, source: "env" };
   }
   if (saved) {
+    const apiUrl = (overrideApiUrl ?? io.env.RITHUB_API_URL ?? saved.apiUrl ?? DEFAULT_API_URL).replace(/\/+$/, "");
     return { token: saved.token, apiUrl, username: saved.username, source: "config" };
+  }
+  const agentState = readState(io, io.cwd ?? ".");
+  if (agentState) {
+    const apiUrl = (overrideApiUrl ?? io.env.RITHUB_API_URL ?? agentState.api_url ?? DEFAULT_API_URL).replace(/\/+$/, "");
+    return { token: agentState.token, apiUrl, username: agentState.username, source: "agent" };
   }
   return null;
 }
