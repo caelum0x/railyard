@@ -1,7 +1,10 @@
+import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import FollowRepoButton from './FollowRepoButton';
 import { RIT_FORGE, type ForgeKind } from '@/lib/forge';
+import { RITGRAM_SITE_URL, RITGRAM_DEFAULT_OG_IMAGE } from '@/lib/site-config';
+import { buildRepoPath } from '@/utils/repositoryRouting';
 
 interface Repository {
  id: string;
@@ -277,6 +280,16 @@ async function fetchForks(fullName: string): Promise<FetchResult<GitHubFork[]>> 
  }
 }
 
+/** Longest a plain-text field goes before an ellipsis, kept well under search engines' display caps. */
+function truncate(value: string, max: number): string {
+ const trimmed = value.trim();
+ if (trimmed.length <= max) return trimmed;
+ return `${trimmed.slice(0, max - 1).trimEnd()}…`;
+}
+
+const DEFAULT_REPO_DESCRIPTION =
+ 'A repository shared on Ritgram, the social platform for developers.';
+
 // Calling `notFound()` only inside the page component below used to not be
 // enough: the now-deleted root `app/loading.tsx` applied to this route (no
 // more specific `loading.tsx` overrode it), which made Next.js flush an
@@ -284,20 +297,73 @@ async function fetchForks(fullName: string): Promise<FetchResult<GitHubFork[]>> 
 // locking in a 200 regardless of what the deferred content later threw
 // (same bug, same real fix — deleting `app/loading.tsx` — as `../page.tsx`;
 // see that file's comment for the full root-cause writeup, including why
-// adding `generateMetadata` alone did not fix it either). Kept here anyway
-// as a harmless, correct defensive check; `fetchRepository`'s `fetch()` is
-// memoized per request by Next.js, so this does not add a second network
-// call.
+// adding `generateMetadata` alone did not fix it either). `fetchRepository`'s
+// `fetch()` is memoized per request by Next.js, so resolving it here again
+// below in the page component does not add a second network call.
+//
+// Real per-repo metadata (RIT-SEO, 2026-12-03): this used to return `{}`
+// unconditionally once the repo existed, which left every repo page
+// inheriting the generic "@<owner> on Ritgram | Ritgram" title/description
+// from the parent `../layout.tsx` (built for the *user profile* route,
+// `/[owner]`, which this route is nested under) — correct for `/<owner>`,
+// wrong for every `/<owner>/<name>` repo page. Next.js merges child-page
+// metadata over parent-layout metadata field by field, so returning real
+// values here is enough to override the parent's title/description/OG/
+// Twitter for this route specifically, with no change needed to the layout.
 export async function generateMetadata({
  params,
 }: {
  params: { owner: string; name: string };
-}) {
- const resolved = await fetchRepository(params.owner, params.name);
+}): Promise<Metadata> {
+ const { owner, name } = params;
+ const resolved = await fetchRepository(owner, name);
  if (!resolved) {
  notFound();
  }
- return {};
+
+ const { repository } = resolved;
+ const fullName = repository.fullName || `${owner}/${name}`;
+ const canonicalPath = buildRepoPath(owner, name);
+ const canonicalUrl = `${RITGRAM_SITE_URL}${canonicalPath}`;
+
+ const rawDescription = repository.description?.trim() || DEFAULT_REPO_DESCRIPTION;
+ const metaDescription = truncate(rawDescription, 160);
+ // Title stays short (search engines truncate well before 160 chars) —
+ // the root layout's `title.template` ('%s | Ritgram') appends " | Ritgram"
+ // automatically for the <title> tag, but openGraph/twitter titles are NOT
+ // auto-templated by Next.js, so those two are built with the suffix
+ // spelled out explicitly to match.
+ const titleBase = repository.description
+ ? `${fullName}: ${truncate(repository.description.trim(), 70)}`
+ : fullName;
+ const fullTitle = `${titleBase} | Ritgram`;
+
+ const ogImage = {
+ ...RITGRAM_DEFAULT_OG_IMAGE,
+ alt: `${fullName} on Ritgram`,
+ };
+
+ return {
+ title: titleBase,
+ description: metaDescription,
+ alternates: {
+ canonical: canonicalUrl,
+ },
+ openGraph: {
+ type: 'website',
+ url: canonicalUrl,
+ siteName: 'Ritgram',
+ title: fullTitle,
+ description: metaDescription,
+ images: [ogImage],
+ },
+ twitter: {
+ card: 'summary_large_image',
+ title: fullTitle,
+ description: metaDescription,
+ images: [ogImage.url],
+ },
+ };
 }
 
 export default async function RepoProfilePage({
@@ -326,7 +392,48 @@ export default async function RepoProfilePage({
  : null;
  const hasMoreReadme = !!(repository.readme && repository.readme.length > 600);
 
+ // Structured data (RIT-SEO, 2026-12-03): https://schema.org/SoftwareSourceCode —
+ // the Metadata API has no field for JSON-LD, so this is rendered directly as a
+ // <script type="application/ld+json"> in the page body, the standard Next.js
+ // app-router pattern. `codeRepository` points at this same page's own canonical
+ // URL (this app doesn't expose a separate clone/VCS URL publicly), matching what
+ // every other field on this page already shows the viewer.
+ const jsonLd = {
+ '@context': 'https://schema.org',
+ '@type': 'SoftwareSourceCode',
+ name: repository.name,
+ identifier: fullName,
+ description: repository.description || DEFAULT_REPO_DESCRIPTION,
+ codeRepository: `${RITGRAM_SITE_URL}${buildRepoPath(owner, name)}`,
+ url: `${RITGRAM_SITE_URL}${buildRepoPath(owner, name)}`,
+ ...(repository.language ? { programmingLanguage: repository.language } : {}),
+ ...(repository.topics && repository.topics.length > 0 ? { keywords: repository.topics.join(', ') } : {}),
+ author: {
+ '@type': 'Person',
+ name: repository.owner.login,
+ url: `${RITGRAM_SITE_URL}/${encodeURIComponent(repository.owner.login)}`,
+ },
+ interactionStatistic: [
+ {
+ '@type': 'InteractionCounter',
+ interactionType: 'https://schema.org/LikeAction',
+ userInteractionCount: repository.stargazersCount,
+ },
+ {
+ '@type': 'InteractionCounter',
+ interactionType: 'https://schema.org/BefriendAction',
+ userInteractionCount: repository.forksCount,
+ },
+ ],
+ };
+
  return (
+ <>
+ <script
+ type="application/ld+json"
+ // eslint-disable-next-line react/no-danger
+ dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+ />
  <div
  style={{ backgroundColor: '#0F0F1A', minHeight: '100vh', color: '#E2E8F0' }}
  className="px-4 py-8"
@@ -460,6 +567,7 @@ export default async function RepoProfilePage({
  />
  </div>
  </div>
+ </>
  );
 }
 

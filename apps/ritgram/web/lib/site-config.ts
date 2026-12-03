@@ -41,3 +41,15 @@ export const RITHUB_ENGINE_HOST = hostOf(RITHUB_ENGINE_URL)
 
 export const RITGRAM_SUPPORT_EMAIL = `hello@${RITGRAM_SITE_HOST}`
 export const RITGRAM_LEGAL_EMAIL = `legal@${RITGRAM_SITE_HOST}`
+
+/**
+ * Default Open Graph / Twitter card image (real designed card, uploaded
+ * 2026-11-17, see `app/layout.tsx`'s comment for provenance). Any page that
+ * doesn't have its own dedicated share image — including repo profile
+ * pages, which have no per-repo image route — falls back to this one.
+ */
+export const RITGRAM_DEFAULT_OG_IMAGE = {
+  url: 'https://assets.scribase.com/cards/ritgram-og-1200x630-1117b.png',
+  width: 1200,
+  height: 630,
+}

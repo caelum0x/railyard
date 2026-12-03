@@ -263,6 +263,31 @@ export const repositoryService = {
     return [...dbRepos, ...githubRepos].slice(0, limit);
   },
 
+  /**
+   * Public, DB-only listing for the web app's sitemap — every active,
+   * non-private repo row, newest-updated first. Deliberately filters
+   * `isPrivate: false` and `status: 'active'` at the query itself (unlike
+   * `getTrending` above, which has no such filter at all): a sitemap is
+   * public by definition, so a stale `isPrivate: false` row here is the
+   * same pre-existing cache-staleness risk `repoVisibilityGuard.ts`
+   * documents (RIT-LEG, 2026-12-02) for every other listing surface, not a
+   * new one — but it must not regress to *zero* filtering the way the
+   * trending query currently does. A full live-forge recheck per row
+   * (what the guard does for a single page view) isn't viable for a bulk
+   * listing of hundreds of rows on every sitemap fetch; this DB filter
+   * plus the existing ~10-minute `syncRitRepos` resync cadence is the same
+   * trust model every other public listing page in this app already
+   * relies on.
+   */
+  async listPublicForSitemap(limit = 2000) {
+    return prisma.repository.findMany({
+      where: { isPrivate: false, status: 'active' },
+      select: { owner: true, name: true, forge: true, updatedAt: true },
+      orderBy: { updatedAt: 'desc' },
+      take: Math.min(limit, 5000),
+    });
+  },
+
   // Get repository with post count
   async getRepositoryWithStats(owner: string, name: string, forge: ForgeKind = 'github') {
     const repository = await this.getRepository(owner, name, forge);

@@ -87,6 +87,18 @@ router.get('/trending', repositoryController.trending);
 
 /**
  * @swagger
+ * /api/v1/repositories/sitemap:
+ *   get:
+ *     summary: Public listing of active, non-private repositories for the sitemap
+ *     tags: [Repositories]
+ *     responses:
+ *       200:
+ *         description: Repository owner/name/forge/updatedAt list
+ */
+router.get('/sitemap', repositoryController.sitemapList);
+
+/**
+ * @swagger
  * /api/v1/repositories/following:
  *   get:
  *     summary: Get repositories the current user is following
