@@ -36,6 +36,7 @@ import { tryParseReceivePackHeader, encodePktLine, FLUSH_PKT, isAllZero, buildRe
 import { agentMarkFor } from "../src/agentLedger.mjs";
 import { createPendingApproval, confirmPendingPush } from "../src/approvalsClient.mjs";
 import { repoDefaultBranch, protectedBranches } from "../src/ritInfo.mjs";
+import { recordPushAndCheckCap } from "../src/pushCapLedger.mjs";
 
 const PORT = Number(process.env.PORT || 3363);
 const UPSTREAM_HOST = process.env.RITHUB_UPSTREAM_HOST || "127.0.0.1";
@@ -203,13 +204,27 @@ async function handleReceivePack(req, res, owner, repo) {
     const isDelete = isAllZero(cmd.newrev);
     const branchName = isBranchRef ? cmd.ref.replace(/^refs\/heads\//, "") : null;
     const needsHold = isBranchRef && (isDelete || protectedSet.has(branchName));
-    return { ...cmd, isDelete, branchName, needsHold };
+    return { ...cmd, isBranchRef, isDelete, branchName, needsHold };
   });
 
-  if (!decided.some((c) => c.needsHold)) {
+  const anyNeedsHold = decided.some((c) => c.needsHold);
+  // Push-rate cap (LEADER-RITHUB idea #2, "No-Volume-Ban Push Gateway",
+  // 2026-12-03): the one real unenforced gap found while auditing the
+  // "no suspension mechanism exists" pass -- published caps were only
+  // ever DISPLAYED (apps/rithub-limits), never enforced on an individual
+  // agent token. Scoped to the same one-ref-at-a-time, branch-only shape
+  // `rit push`/`rit branch delete` already use elsewhere in this file --
+  // a tag push or a multi-ref push is never counted or held by this check
+  // (out of scope, not silently widened).
+  const singleOrdinaryBranchPush = !anyNeedsHold && decided.length === 1 && decided[0].isBranchRef;
+  const capCheck = singleOrdinaryBranchPush ? recordPushAndCheckCap(token) : null;
+  const capExceeded = Boolean(capCheck && !capCheck.allowed);
+
+  if (!anyNeedsHold && !capExceeded) {
     // Agent-session token, but nothing here needs a hold (ordinary push
-    // to a non-protected branch) -- replay exactly what was read, then
-    // let the live stream continue untouched.
+    // to a non-protected branch, under its push-rate cap, or a tag) --
+    // replay exactly what was read, then let the live stream continue
+    // untouched.
     passthrough(req, res, { prefix: buf });
     return;
   }
@@ -250,20 +265,28 @@ async function handleReceivePack(req, res, owner, repo) {
     return;
   }
 
-  // Force/protected-branch push: register the hold FIRST, then relay the
-  // same packfile bytes to the real engine -- but retarget the one
-  // rewritten ref-update line at the unprotected staging ref
-  // (refs/pending/<id>) instead of the real branch, exactly the ref
-  // `rit push`'s own stageHeldPush already stages to. The packfile itself
-  // is never parsed or modified, only this one header line is.
+  // Force/protected-branch push OR a cap-exceeding ordinary push: register
+  // the hold FIRST, then relay the same packfile bytes to the real engine
+  // -- but retarget the one rewritten ref-update line at the unprotected
+  // staging ref (refs/pending/<id>) instead of the real branch, exactly
+  // the ref `rit push`'s own stageHeldPush already stages to. The
+  // packfile itself is never parsed or modified, only this one header
+  // line is. `forced` is true only for a genuine protected/force case
+  // (unchanged behavior) -- a pure cap hold lands as an ordinary,
+  // non-force push once a human approves it, same as it would have
+  // landed immediately had it arrived under the cap.
+  const forced = cmd.needsHold;
+  const reason = capExceeded
+    ? `raw \`git push\` with an agent-session token exceeded its push-rate cap (${capCheck.countThisWindow}/${capCheck.capPerHour} per hour) -- held for approval, never suspended (apps/rithub-agent-gateway)`
+    : "raw `git push` with an agent-session token (server-held, apps/rithub-agent-gateway)";
   const created = await createPendingApproval({
     token,
     owner,
     repo,
     action: "push",
     branch: cmd.branchName,
-    forced: true,
-    reason: "raw `git push` with an agent-session token (server-held, apps/rithub-agent-gateway)",
+    forced,
+    reason,
     sessionId: mark.sessionId,
     newrevHint: cmd.newrev,
   });
