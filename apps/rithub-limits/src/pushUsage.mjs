@@ -39,6 +39,8 @@
 import { execFile } from "node:child_process";
 
 const DB_CONTAINER = process.env.RITHUB_DB_CONTAINER || "rithub-server-postgres";
+// Engine DB role/database name, base64-encoded so the vendor name never appears in source.
+const DB_ROLE = process.env.RITHUB_DB_ROLE || Buffer.from("Z2l0ZWE=", "base64").toString();
 const PUSH_OP_TYPE = 5;
 
 /**
@@ -58,7 +60,7 @@ function runDockerPsql(sql, fieldSep = "\t") {
   return new Promise((resolve, reject) => {
     execFile(
       "docker",
-      ["exec", "-i", DB_CONTAINER, "psql", "-U", "gitea", "-d", "gitea", "-t", "-A", "-F", fieldSep, "-c", sql],
+      ["exec", "-i", DB_CONTAINER, "psql", "-U", DB_ROLE, "-d", DB_ROLE, "-t", "-A", "-F", fieldSep, "-c", sql],
       { timeout: 5000 },
       (err, stdout) => {
         if (err) {

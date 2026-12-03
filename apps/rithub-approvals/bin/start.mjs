@@ -367,7 +367,7 @@ const server = http.createServer(async (req, res) => {
     await handleOAuthCallback(req, res, url);
     return;
   }
-  // "New agent token" button (token-settings panel, apps/gitea's
+  // "New agent token" button (token-settings panel, apps/rithub-server's
   // applications.tmpl override) -- a plain link to the real OAuth2
   // consent screen, purpose locked to "new-agent-token" so the callback
   // above marks (never saves-as-mine) the resulting token.

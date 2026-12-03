@@ -189,7 +189,7 @@ export function isAgentToken(token) {
   return mark;
 }
 
-/** For the token-settings panel (apps/gitea's `applications.tmpl`
+/** For the token-settings panel (apps/rithub-server's `applications.tmpl`
  * override): every live (unexpired) mark belonging to one login, with
  * only a short, non-reversible id (first 10 hex chars of the mark's own
  * hash -- never the raw token, never the full hash) so the browser has

@@ -180,7 +180,7 @@ async function handleReceivePack(req, res, owner, repo) {
   }
 
   if (mark.revoked) {
-    // One-click "Revoke" from the token-settings panel (apps/gitea's
+    // One-click "Revoke" from the token-settings panel (apps/rithub-server's
     // applications.tmpl override, via apps/rithub-approvals's
     // `revokeMarkForLogin`) -- a revoked agent token can never push
     // anything through this gateway again, not just protected branches.
