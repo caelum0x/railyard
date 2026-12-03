@@ -5,7 +5,7 @@ import { runClone, runRepoCreate, runPush } from "./repo.mjs";
 import { runWorkCommand, runRepoWorkCommand } from "./cli-work.mjs";
 import { runPushApprove, runPushDeny, runPushStatus, runPushList, markAgentSessionIfNeeded } from "./push-approval.mjs";
 import { runExport } from "./export.mjs";
-import { runEvidenceReport, runEvidenceList } from "./evidence.mjs";
+import { runEvidenceReport, runEvidenceList, runEvidenceHookInstall, runEvidenceHookUninstall, runEvidenceHookRun } from "./evidence.mjs";
 
 const USAGE = `rit <command> [options]   (alias: rithub)
 
@@ -56,6 +56,17 @@ const USAGE = `rit <command> [options]   (alias: rithub)
                                       write access to the repo)
   evidence list [--sha <sha>|        shows evidence already posted for a
       --pull <number>]               commit (default: HEAD) or a whole PR
+  evidence hook install              installs a git pre-push hook that runs
+      [--command "<cmd>"]            <cmd> (auto-detected from package.json/
+                                      Cargo.toml/go.mod/pyproject.toml if
+                                      omitted) on every real \`git push\` and
+                                      posts its real result as evidence
+                                      (source: hook) -- no further step,
+                                      ever, after install; never blocks the
+                                      push, and preserves any pre-push hook
+                                      already there
+  evidence hook uninstall            removes that hook (restores a previous
+                                      pre-push hook it replaced, if any)
   export [--output <path>]           one archive: every repo you own as a
                                       real git bundle (+ wiki), issues/
                                       pulls/releases+assets as documented
@@ -222,9 +233,9 @@ export async function main(argv, io) {
         const sepIdx = evRest.indexOf("--");
         const flagArgs = sepIdx === -1 ? evRest : evRest.slice(0, sepIdx);
         const commandArgs = sepIdx === -1 ? [] : evRest.slice(sepIdx + 1);
-        const args = parseFlags(flagArgs, { valueFlags: ["--repo", "--sha", "--api-url"], boolFlags: ["--json"] });
+        const args = parseFlags(flagArgs, { valueFlags: ["--repo", "--sha", "--api-url", "--source"], boolFlags: ["--json"] });
         if (!commandArgs.length) throw new CliError("`rit evidence report` needs a command: `rit evidence report -- <command> [args...]`", { code: "invalid_argument" });
-        const result = await runEvidenceReport({ repo: args.repo, sha: args.sha, apiUrl: args.apiUrl, commandArgs, cwd: io.cwd }, io);
+        const result = await runEvidenceReport({ repo: args.repo, sha: args.sha, apiUrl: args.apiUrl, source: args.source, commandArgs, cwd: io.cwd }, io);
         if (args.json) {
           io.out(JSON.stringify(result));
         } else {
@@ -243,11 +254,45 @@ export async function main(argv, io) {
         } else if (!result.evidence?.length) {
           io.out("No evidence reported yet.");
         } else {
-          for (const e of result.evidence) io.out(`${e.created_at}  ${e.sha.slice(0, 10)}  exit ${e.exit_code} (${e.duration_ms}ms)  ${e.command}  -- reported by ${e.reported_by}`);
+          for (const e of result.evidence) io.out(`${e.created_at}  ${e.sha.slice(0, 10)}  exit ${e.exit_code} (${e.duration_ms}ms)  ${e.command}  -- reported by ${e.reported_by}${e.source && e.source !== "manual" ? ` (via ${e.source})` : ""}`);
         }
         return 0;
       }
-      throw new CliError(`unknown \`rit evidence\` subcommand "${subcommand}" -- try "report" or "list"`, { code: "invalid_argument" });
+      if (subcommand === "hook") {
+        const [hookSub, ...hookRest] = evRest;
+        if (hookSub === "install") {
+          const args = parseFlags(hookRest, { valueFlags: ["--command"], boolFlags: ["--json"] });
+          const result = await runEvidenceHookInstall({ command: args.command, cwd: io.cwd }, io);
+          if (args.json) {
+            io.out(JSON.stringify(result));
+          } else {
+            io.out(`Installed a pre-push hook: runs \`${result.command}\` on every push and posts the real result to Rithub as evidence (source: hook).${result.chained ? " Your existing pre-push hook was preserved and still runs (and still decides whether a push is blocked)." : ""}`);
+          }
+          return 0;
+        }
+        if (hookSub === "uninstall") {
+          const args = parseFlags(hookRest, { boolFlags: ["--json"] });
+          const result = await runEvidenceHookUninstall({ cwd: io.cwd }, io);
+          if (args.json) {
+            io.out(JSON.stringify(result));
+          } else if (!result.removed) {
+            io.out("No rit-evidence pre-push hook was installed here.");
+          } else {
+            io.out(`Removed the rit-evidence pre-push hook.${result.restored ? " Your previous pre-push hook was restored." : ""}`);
+          }
+          return 0;
+        }
+        if (hookSub === "run") {
+          // Internal: invoked by the installed hook script itself, reading
+          // git's pre-push stdin protocol. Deliberately always returns 0 --
+          // see evidence.mjs's runEvidenceHookRun for why an evidence-post
+          // failure here must never look like, or cause, a failed push.
+          await runEvidenceHookRun({ cwd: io.cwd }, io);
+          return 0;
+        }
+        throw new CliError(`unknown \`rit evidence hook\` subcommand "${hookSub}" -- try "install" or "uninstall"`, { code: "invalid_argument" });
+      }
+      throw new CliError(`unknown \`rit evidence\` subcommand "${subcommand}" -- try "report", "list", or "hook"`, { code: "invalid_argument" });
     }
 
     if (command === "clone") {

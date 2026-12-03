@@ -69,9 +69,11 @@ to stored output.
 ## Routes
 
 - `POST /evidence/api/:owner/:repo/commits/:sha` -- body
-  `{command, exit_code, duration_ms, output}`, bearer token required
-  (push/admin on the repo). Returns 201 with the stored (redacted,
-  possibly truncated) entry.
+  `{command, exit_code, duration_ms, output, source?}`, bearer token
+  required (push/admin on the repo). `source` is optional and defaults to
+  `"manual"`; only `"manual"`, `"hook"`, and `"actions"` are accepted,
+  anything else is treated as `"manual"`. Returns 201 with the stored
+  (redacted, possibly truncated) entry.
 - `GET /evidence/api/:owner/:repo/commits/:sha` -- latest evidence for one
   commit. Public repo: open. Private: bearer token or forwarded session
   cookie with real pull access, else 404.
@@ -80,6 +82,54 @@ to stored output.
   returns up to 20 of the newest matching evidence entries across all of
   them. Same read-access rule as the commit route above.
 - `GET /evidence/health` -- liveness only.
+
+## Posting evidence automatically (2026-12-03)
+
+Every entry above is **self-reported**: a human or agent ran a command and
+told Rithub what happened. The real gap this closes: a real `git push`
+should be able to trigger that on its own, with no CI service and no
+later manual step.
+
+**The proven, live path -- a git pre-push hook.**
+
+```sh
+rit evidence hook install
+```
+
+run once inside a checkout. It auto-detects a test command from
+`package.json`/`Cargo.toml`/`go.mod`/`pyproject.toml` (or take `--command
+"<cmd>"` to set one explicitly), saves it to `git config
+rithub.evidenceCommand`, and writes a `.git/hooks/pre-push` script (or
+whatever directory `core.hooksPath` points at). From then on, every real
+`git push` from that checkout runs the configured command against the
+commit being pushed and posts its real exit code/duration/output as
+evidence tagged `source: "hook"` -- no CLI invocation, no CI, nothing
+else to remember. A pre-push hook that already existed is preserved as
+`pre-push.before-rit-evidence` and still runs (and still decides whether
+the push itself is blocked); the evidence step never blocks a push on its
+own account, matching Rithub's standing no-suspension-on-volume rule.
+`rit evidence hook uninstall` removes it and restores whatever was there
+before.
+
+**A workflow step on the engine's own Actions runner -- documented, not
+yet proven live.** The engine ships an Actions-compatible CI runner
+already (see `/docs/ci-actions-compatibility` once published). A workflow
+step with write access to the repo can post the same way `rit evidence
+report` does, tagging the entry `source: "actions"` so the panel shows
+"via CI workflow" instead of a bare login:
+
+```yaml
+- name: report evidence to Rithub
+  run: npx --yes @recoder.xyz/rithub evidence report --source actions -- npm test
+  env:
+    RITHUB_TOKEN: ${{ secrets.RITHUB_TOKEN }}
+```
+
+This snippet is real (the `--source` flag and the server-side `source`
+field both exist and are live) but this pass did not run it end to end on
+a real Actions job -- the pre-push hook above is the path that's actually
+proven live with a real push. Treat this one as the documented next step,
+not a claim that it's been exercised.
 
 ## Posting evidence: one-line curl
 

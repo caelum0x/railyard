@@ -64,6 +64,23 @@ const code = await main(process.argv.slice(2), {
   now: () => Date.now(),
   fetchImpl: fetch,
   promptHidden,
+  // Reads all of stdin to completion -- used only by `rit evidence
+  // hook run`, which git's pre-push hook always invokes with a real piped
+  // redirect (never an interactive TTY), so this never blocks waiting for
+  // a human to type something. Resolves "" immediately for an actual TTY
+  // rather than hanging, as a defensive fallback.
+  readStdin: () =>
+    new Promise((resolve) => {
+      if (process.stdin.isTTY) {
+        resolve("");
+        return;
+      }
+      let data = "";
+      process.stdin.setEncoding("utf8");
+      process.stdin.on("data", (chunk) => (data += chunk));
+      process.stdin.on("end", () => resolve(data));
+      process.stdin.on("error", () => resolve(data));
+    }),
   isTTY: process.stdin.isTTY === true,
   openUrl,
   exists: (path) => existsSync(path),

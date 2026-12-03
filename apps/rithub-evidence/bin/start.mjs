@@ -17,6 +17,14 @@
 // reads it back per-PR and renders it next to the deterministic risk
 // flags, always labelled "reported by <token owner>" -- this is evidence
 // a human or agent said happened, not independently-verified CI output.
+//
+// `source` (2026-12-03): records *how* an entry was posted, orthogonal to
+// `reported_by` (*who*, already permission-checked). "manual" (default,
+// unchanged behavior for every caller that doesn't send it): a human/agent
+// ran `rit evidence report` or the one-line curl by hand. "hook": `rit
+// evidence hook install`'s git pre-push hook posted it automatically on a
+// real `git push`, no human step in between. "actions": a workflow step
+// on the engine's own Actions runner posted it with its job token.
 import http from "node:http";
 import crypto from "node:crypto";
 
@@ -33,6 +41,18 @@ const RATE_LIMIT_PER_MIN = Number(process.env.RITHUB_EVIDENCE_RATE_LIMIT_PER_MIN
 const NAME_RE = /^[A-Za-z0-9._-]{1,100}$/;
 const SHA_RE = /^[0-9a-f]{7,40}$/i;
 const MAX_COMMAND_LEN = 4000;
+// Who/what posted this entry, distinct from `reported_by` (the token
+// owner, already permission-checked). "manual": a human or agent ran
+// `rit evidence report`/the one-line curl by hand (the only shape that
+// existed before 2026-12-03, kept as the default so old callers need no
+// change). "hook": `rit evidence hook install`'s git pre-push hook ran it
+// automatically on a real push, with no human step in between -- see
+// packages/rithub-cli/src/evidence.mjs. "actions": a workflow step on the
+// engine's own built-in Actions runner posted it using its job token (see
+// apps/rithub-evidence/README.md's Actions snippet) -- not yet proven
+// live anywhere in this portfolio, accepted here so the day it is, no
+// server change is needed.
+const ALLOWED_SOURCES = new Set(["manual", "hook", "actions"]);
 const MAX_RAW_BODY_BYTES = 2_000_000; // generous pre-truncation cap; real stored output is capped far lower above
 
 function sendJson(res, status, body) {
@@ -136,6 +156,7 @@ async function handlePostEvidence(req, res, owner, repo, sha) {
     return;
   }
   const rawOutput = typeof body.output === "string" ? body.output : "";
+  const source = ALLOWED_SOURCES.has(body.source) ? body.source : "manual";
 
   // Secrets redacted BEFORE truncation (task scope order: "redact obvious
   // secrets in output before storing") -- truncation only trims length,
@@ -157,6 +178,7 @@ async function handlePostEvidence(req, res, owner, repo, sha) {
     output_bytes: Buffer.byteLength(rawOutput, "utf8"),
     redacted_count: redactedCount,
     reported_by: perms.login,
+    source,
     created_at: new Date().toISOString(),
   };
   await appendEvidence({ owner, repo, sha, entry });
