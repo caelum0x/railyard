@@ -977,7 +977,14 @@
           meta.className = 'rit-cep-stats';
           var metaBits = [];
           if (typeof e.duration_ms === 'number') metaBits.push(e.duration_ms + 'ms');
-          metaBits.push('reported by ' + (e.reported_by || 'unknown'));
+          // source (2026-12-03): "hook" = posted automatically by a git
+          // pre-push hook on a real push, no human step; "actions" = a
+          // workflow step on the Actions runner; anything else (including
+          // entries from before this field existed) reads as the original
+          // "reported by X" with no extra qualifier, since that's exactly
+          // what a hand-run `rit evidence report`/curl call is.
+          var sourceLabel = e.source === 'hook' ? 'via git push hook' : (e.source === 'actions' ? 'via CI workflow' : null);
+          metaBits.push('reported by ' + (e.reported_by || 'unknown') + (sourceLabel ? ' (' + sourceLabel + ')' : ''));
           if (e.output_truncated) metaBits.push('output truncated');
           meta.textContent = metaBits.join(' · ');
           li.appendChild(meta);
