@@ -1,0 +1,14 @@
+{
+  "name": "rithub-limits",
+  "version": "0.1.0",
+  "description": "Rithub push usage + limits (RIT-OPS/owner correction #3): a real, live-queried page and settings banner showing every signed-in account's pushes and commits this hour against the published free-tier cap, before it is ever hit. No automatic suspension anywhere in this service -- it only displays real numbers.",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node bin/start.mjs"
+  },
+  "license": "UNLICENSED"
+}
