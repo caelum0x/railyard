@@ -74,6 +74,18 @@ approving human's token.
 - `POST /approvals/api/:id/approve` / `.../deny` -- Bearer token, push/admin on the repo required (unchanged, still what `rit push approve|deny` calls).
 - `GET /approvals/api/:id` -- detail.
 - `GET /approvals/health`.
+- `GET /approvals/api/agent-tokens` -- cookie-session only. Every live
+  mark belonging to the signed-in login, now including (idea #6,
+  2026-12-03) `cap_per_hour` (the per-token override, `null` if unset),
+  `effective_cap_per_hour` (override or the gateway's global default),
+  and `pushes_this_hour` (live, read from `apps/rithub-agent-gateway`'s
+  own ledger via `src/pushCapUsage.mjs`, read-only).
+- `POST /approvals/api/agent-tokens/:shortId/revoke` -- cookie-session,
+  scoped to the caller's own login.
+- `POST /approvals/api/agent-tokens/:shortId/cap` -- cookie-session,
+  scoped to the caller's own login, `{cap_per_hour}` 10..5000 (validated
+  in `src/pushCapUsage.mjs`'s `validateCapPerHour`). Rendered as an
+  editable field in `/user/settings/applications`'s "Agent tokens" panel.
 
 ## Local dev
 

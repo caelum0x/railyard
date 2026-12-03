@@ -17,10 +17,21 @@
 // Scope of this pass: one global, generous, documented cap per
 // agent-session-attributed token (default 500 pushes/hour, the exact
 // number LEADER-RITHUB's idea #2 names as the example threshold),
-// overridable via RITHUB_AGENT_PUSH_CAP_PER_HOUR. Per-token EDITABLE caps
-// (idea #6, "Agent Token Scoped Caps Dashboard") are a separate, larger
-// build (a real settings UI + per-token config storage) -- not this pass;
-// this ships the enforcement primitive the dashboard will later expose.
+// overridable via RITHUB_AGENT_PUSH_CAP_PER_HOUR -- this is still the
+// fallback used whenever a token has no cap of its own.
+//
+// Idea #6 ("Agent Token Scoped Caps Dashboard", shipped 2026-12-03):
+// apps/rithub-approvals/src/agentSessionTokens.mjs now stores an optional
+// `capPerHour` on a token's own mark record, editable by the signed-in
+// human from /user/settings/applications (10..5000/hour, validated
+// server-side in apps/rithub-approvals/src/pushCapUsage.mjs). This file
+// stays the one place that actually ENFORCES a cap -- it has no new
+// per-token storage of its own; bin/start.mjs reads the mark it already
+// fetched from apps/rithub-agent-gateway/src/agentLedger.mjs (which is
+// itself just a read-only view of that same mark record) and passes
+// `mark.capPerHour` in as this function's `capPerHour` argument when set,
+// falling back to `DEFAULT_CAP_PER_HOUR` otherwise -- see bin/start.mjs's
+// own comment at the call site.
 import { existsSync, mkdirSync, readFileSync, writeFileSync, renameSync, openSync, writeFileSync as fsWriteFileSync, closeSync, unlinkSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -124,6 +135,12 @@ function writeStore(store) {
  * code is not grounds to widen that to "can break a push that would
  * otherwise have gone through cleanly"). */
 export function recordPushAndCheckCap(token, capPerHour = DEFAULT_CAP_PER_HOUR) {
+  // Defensive clamp (idea #6's per-token override is a human-edited value
+  // read from a cross-app file this module doesn't own the validation
+  // of): anything that isn't a positive finite number falls back to the
+  // documented global default rather than ever disabling the cap outright
+  // or throwing on a real push.
+  const effectiveCapPerHour = Number.isFinite(capPerHour) && capPerHour > 0 ? capPerHour : DEFAULT_CAP_PER_HOUR;
   try {
     return withLockSync(() => {
       const id = hashToken(token);
@@ -131,7 +148,7 @@ export function recordPushAndCheckCap(token, capPerHour = DEFAULT_CAP_PER_HOUR) 
       const store = readStore();
       const existing = Array.isArray(store[id]) ? store[id] : [];
       const recent = existing.filter((ts) => typeof ts === "number" && now - ts < WINDOW_MS);
-      const withinCapBeforeThis = recent.length < capPerHour;
+      const withinCapBeforeThis = recent.length < effectiveCapPerHour;
       recent.push(now);
       store[id] = recent;
       // Opportunistic prune of other tokens' fully-expired entries so this
@@ -143,10 +160,10 @@ export function recordPushAndCheckCap(token, capPerHour = DEFAULT_CAP_PER_HOUR) 
         else delete store[key];
       }
       writeStore(store);
-      return { allowed: withinCapBeforeThis, countThisWindow: recent.length, capPerHour };
+      return { allowed: withinCapBeforeThis, countThisWindow: recent.length, capPerHour: effectiveCapPerHour };
     });
   } catch (err) {
     console.error("push-cap-ledger: failed open (allowing the push):", err.message);
-    return { allowed: true, countThisWindow: null, capPerHour, error: err.message };
+    return { allowed: true, countThisWindow: null, capPerHour: effectiveCapPerHour, error: err.message };
   }
 }

@@ -669,3 +669,246 @@
   } catch (e) {}
 })();
 </script>
+
+<style>
+/* RIT-POS 2026-12-03: "Changes, not PRs" primitive, v1 -- LEADER-RITHUB.md
+   Horizon 1 ("Changes v1: wraps the existing pull-request flow with an
+   evidence panel ... and a risk-flag seed from the already-published
+   git-pr-brief CLI"). Scoped entirely under #rithub-changes-evidence-panel
+   so it cannot affect any other element. Reuses the same ink accent
+   (--color-primary) already used by the commit-session-grouping style
+   above, plus the stock .text.red/.text.green utility classes the diff
+   page itself already uses for +/- counts -- no new colours introduced. */
+#rithub-changes-evidence-panel {
+  margin: 14px 0 18px;
+  padding: 12px 16px;
+  border: 1px solid var(--color-secondary, #d1d1d6);
+  border-radius: 6px;
+  background: var(--color-primary-light-7, #f5f5f7);
+}
+#rithub-changes-evidence-panel .rit-cep-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-weight: 600;
+  color: var(--color-primary, #1d1d1f);
+}
+#rithub-changes-evidence-panel .rit-cep-stats {
+  font-weight: 400;
+  color: var(--color-primary-light-1, #6e6e73);
+}
+#rithub-changes-evidence-panel ul.rit-cep-flags {
+  margin: 8px 0 0;
+  padding-left: 18px;
+}
+#rithub-changes-evidence-panel ul.rit-cep-flags li {
+  margin: 3px 0;
+}
+#rithub-changes-evidence-panel .rit-cep-none {
+  margin: 6px 0 0;
+  color: var(--color-primary-light-1, #6e6e73);
+}
+#rithub-changes-evidence-panel .rit-cep-note {
+  margin: 8px 0 0;
+  font-size: 0.85em;
+  color: var(--color-primary-light-1, #6e6e73);
+}
+</style>
+<script>
+(function () {
+  // RIT-POS/RIT-ACT 2026-12-03: "Changes, not PRs" primitive, v1.
+  // LEADER-RITHUB.md's Horizon-1 scope item: wrap the existing
+  // pull-request page with an evidence panel (diff stats) and a
+  // risk-flag seed ported from the already-published, live `git-pr-brief`
+  // npm CLI (gtm/tools/git-pr-brief/lib/{parse-diff,risk}.mjs) -- same
+  // deterministic, offline checks, now surfaced directly on the product
+  // page instead of only in a separate CLI a human has to remember to
+  // run. Evidence here is real (file/line counts straight from the diff
+  // this exact page is showing); it deliberately does NOT claim to show
+  // "commands run / test output" -- that needs a real CI-evidence store
+  // (LEADER-RITHUB.md's Horizon-2 `changes` service) which doesn't exist
+  // yet, and this panel never overclaims what it can't back with real
+  // data. Pure progressive enhancement: a fetch failure or parse error
+  // just means no panel renders, the stock PR page is unaffected either
+  // way, and nothing here ever writes anything back to the repo.
+  try {
+    var tabsContainer = document.querySelector('.ui.pull.tabs.container');
+    if (!tabsContainer) return; // only pull-request pages have this exact tab bar
+    if (document.getElementById('rithub-changes-evidence-panel')) return; // never double-insert
+
+    var LOCKFILES = [/^package-lock\.json$/, /^yarn\.lock$/, /^pnpm-lock\.yaml$/, /^Cargo\.lock$/, /^Gemfile\.lock$/, /^poetry\.lock$/, /^composer\.lock$/, /^go\.sum$/];
+    var MIGRATION_PATTERNS = [/\/migrations?\//i, /\/db\/migrate\//i, /schema\.(sql|prisma)$/i, /\.sql$/i];
+    var CI_PATTERNS = [/^\.github\/workflows\//, /^\.gitlab-ci\.ya?ml$/, /^Jenkinsfile$/, /^\.circleci\//, /^\.drone\.ya?ml$/];
+    var ENV_PATTERNS = [/^\.env(\..+)?$/, /\/\.env(\..+)?$/];
+    var TEST_PATTERNS = [/(^|\/)(test|tests|__tests__|spec|specs)\//i, /\.(test|spec)\.[jt]sx?$/i, /_test\.[a-z]+$/i, /_spec\.[a-z]+$/i];
+    var SOURCE_EXT = /\.(js|jsx|ts|tsx|py|rb|go|rs|java|kt|swift|c|cc|cpp|cs|php)$/i;
+    // Secret-shaped line patterns -- deliberately broad and offline; false
+    // positives are expected and fine, this flags "look here", not "this
+    // is definitely a leak" (identical list to git-pr-brief's lib/risk.mjs).
+    var SECRET_LINE_PATTERNS = [
+      /AKIA[0-9A-Z]{16}/,
+      /-----BEGIN (RSA |EC |OPENSSH |DSA |)PRIVATE KEY-----/,
+      /\b(api[_-]?key|secret[_-]?key|access[_-]?token|client[_-]?secret)\s*[=:]\s*["']?[A-Za-z0-9_\-\/+]{16,}/i,
+      /\bpassword\s*[=:]\s*["']?\S{6,}/i,
+      /ghp_[A-Za-z0-9]{36}/,
+      /sk-[A-Za-z0-9]{20,}/
+    ];
+
+    function matchesAny(path, patterns) {
+      for (var i = 0; i < patterns.length; i++) { if (patterns[i].test(path)) return true; }
+      return false;
+    }
+
+    function parseDiff(diffText) {
+      var files = [];
+      var current = null;
+      var lines = diffText.split('\n');
+      for (var i = 0; i < lines.length; i++) {
+        var line = lines[i];
+        var headerMatch = line.match(/^diff --git a\/(.+?) b\/(.+)$/);
+        if (headerMatch) {
+          current = { path: headerMatch[2], additions: 0, deletions: 0, binary: false };
+          files.push(current);
+          continue;
+        }
+        if (!current) continue;
+        if (line.indexOf('Binary files ') === 0 || line.indexOf('GIT binary patch') === 0) { current.binary = true; continue; }
+        if (line.indexOf('+') === 0 && line.indexOf('+++') !== 0) { current.additions++; continue; }
+        if (line.indexOf('-') === 0 && line.indexOf('---') !== 0) { current.deletions++; continue; }
+      }
+      var totals = { additions: 0, deletions: 0 };
+      for (var j = 0; j < files.length; j++) { totals.additions += files[j].additions; totals.deletions += files[j].deletions; }
+      return { files: files, totals: totals };
+    }
+
+    function findPossibleSecrets(diffText) {
+      var matches = [];
+      var rawLines = diffText.split('\n');
+      for (var i = 0; i < rawLines.length; i++) {
+        var rawLine = rawLines[i];
+        if (rawLine.indexOf('+') !== 0 || rawLine.indexOf('+++') === 0) continue;
+        var line = rawLine.slice(1);
+        for (var p = 0; p < SECRET_LINE_PATTERNS.length; p++) {
+          if (SECRET_LINE_PATTERNS[p].test(line)) { matches.push(true); break; }
+        }
+      }
+      return matches;
+    }
+
+    function computeRisk(diffText, parsed, skipSecretScan) {
+      var flags = [];
+      var paths = [];
+      for (var i = 0; i < parsed.files.length; i++) paths.push(parsed.files[i].path);
+
+      var lockfiles = paths.filter(function (p) { return matchesAny(p, LOCKFILES); });
+      if (lockfiles.length) flags.push({ label: 'Dependency lockfile changed', detail: lockfiles.join(', ') });
+
+      var envFiles = paths.filter(function (p) { return matchesAny(p, ENV_PATTERNS); });
+      if (envFiles.length) flags.push({ label: 'Env file changed', detail: envFiles.join(', ') });
+
+      var migrations = paths.filter(function (p) { return matchesAny(p, MIGRATION_PATTERNS); });
+      if (migrations.length) flags.push({ label: 'Database migration changed', detail: migrations.join(', ') });
+
+      var ciFiles = paths.filter(function (p) { return matchesAny(p, CI_PATTERNS); });
+      if (ciFiles.length) flags.push({ label: 'CI/CD config changed', detail: ciFiles.join(', ') });
+
+      var totalChangedLines = parsed.totals.additions + parsed.totals.deletions;
+      if (totalChangedLines > 500) flags.push({ label: 'Large diff', detail: totalChangedLines + ' lines changed' });
+
+      if (parsed.files.length > 30) flags.push({ label: 'Many files changed', detail: parsed.files.length + ' files' });
+
+      var sourceChanged = false, testsChanged = false;
+      for (var s = 0; s < paths.length; s++) {
+        if (SOURCE_EXT.test(paths[s]) && !matchesAny(paths[s], TEST_PATTERNS)) sourceChanged = true;
+        if (matchesAny(paths[s], TEST_PATTERNS)) testsChanged = true;
+      }
+      if (sourceChanged && !testsChanged) flags.push({ label: 'Source changed, no test files touched', detail: null });
+
+      if (!skipSecretScan) {
+        var secretHits = findPossibleSecrets(diffText);
+        if (secretHits.length) flags.push({ label: 'Possible secret in diff — review before merging', detail: secretHits.length + ' line(s)', high: true });
+      } else {
+        flags.push({ label: 'Diff too large to scan for secrets here', detail: 'review manually', high: false });
+      }
+
+      return flags;
+    }
+
+    function renderPanel(parsed, flags) {
+      var panel = document.createElement('div');
+      panel.id = 'rithub-changes-evidence-panel';
+
+      var head = document.createElement('div');
+      head.className = 'rit-cep-head';
+      var title = document.createElement('span');
+      title.textContent = 'Evidence';
+      head.appendChild(title);
+      var stats = document.createElement('span');
+      stats.className = 'rit-cep-stats';
+      stats.textContent = parsed.files.length + (parsed.files.length === 1 ? ' file' : ' files') + ' changed';
+      head.appendChild(stats);
+      var plus = document.createElement('span');
+      plus.className = 'text green';
+      plus.textContent = '+' + parsed.totals.additions;
+      head.appendChild(plus);
+      var minus = document.createElement('span');
+      minus.className = 'text red';
+      minus.textContent = '−' + parsed.totals.deletions;
+      head.appendChild(minus);
+      panel.appendChild(head);
+
+      if (flags.length) {
+        var list = document.createElement('ul');
+        list.className = 'rit-cep-flags';
+        for (var i = 0; i < flags.length; i++) {
+          var li = document.createElement('li');
+          var labelSpan = document.createElement('span');
+          if (flags[i].high) labelSpan.className = 'text red';
+          labelSpan.textContent = flags[i].label;
+          li.appendChild(labelSpan);
+          if (flags[i].detail) {
+            var detailSpan = document.createElement('span');
+            detailSpan.className = 'rit-cep-stats';
+            detailSpan.textContent = ' — ' + flags[i].detail;
+            li.appendChild(detailSpan);
+          }
+          list.appendChild(li);
+        }
+        panel.appendChild(list);
+      } else {
+        var none = document.createElement('div');
+        none.className = 'rit-cep-none';
+        none.textContent = 'No risk flags from the deterministic checks below.';
+        panel.appendChild(none);
+      }
+
+      var note = document.createElement('div');
+      note.className = 'rit-cep-note';
+      note.textContent = 'Deterministic checks on this diff only (lockfiles, env files, migrations, CI config, diff size, missing tests, secret-shaped lines) — not a guarantee. Read the diff.';
+      panel.appendChild(note);
+
+      tabsContainer.insertAdjacentElement('afterend', panel);
+    }
+
+    var pathMatch = window.location.pathname.match(/^(.*\/pulls\/\d+)(\/.*)?$/);
+    if (!pathMatch) return;
+    var diffUrl = pathMatch[1] + '.diff';
+
+    fetch(diffUrl, { credentials: 'same-origin' })
+      .then(function (res) { return res.ok ? res.text() : null; })
+      .then(function (diffText) {
+        if (!diffText) return;
+        // A real diff this large would also freeze the tab scanning every
+        // added line for secret-shaped patterns -- cap the full scan and
+        // say so plainly instead, same honesty rule as the rest of this
+        // panel (never claim a check ran when it didn't).
+        var SECRET_SCAN_CAP = 5 * 1024 * 1024;
+        var truncated = diffText.length > SECRET_SCAN_CAP;
+        var parsed = parseDiff(diffText);
+        var flags = computeRisk(diffText, parsed, truncated);
+        renderPanel(parsed, flags);
+      })
+      .catch(function () {});
+  } catch (e) {}
+})();
+</script>
