@@ -323,7 +323,7 @@ async function provisionAccount({ admin, baseUrl, repoName, email, quota, claimN
     baseUrl,
     username,
     password,
-    scopes: ["write:repository", "read:user"],
+    scopes: ["write:repository", "read:user", "read:issue", "write:issue"],
     name: "agent-signup",
   });
 
@@ -336,7 +336,7 @@ async function provisionAccount({ admin, baseUrl, repoName, email, quota, claimN
     username,
     ...(email ? { email } : {}),
     token,
-    scopes: ["write:repository", "read:user"],
+    scopes: ["write:repository", "read:user", "read:issue", "write:issue"],
     repo: `${username}/${safeRepoName}`,
     html_url: repo.html_url,
     clone_url: repo.clone_url,
