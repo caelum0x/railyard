@@ -29,17 +29,23 @@ import {
   type TabId,
 } from './profileApi'
 
-// Dark-theme colour tokens (inline — no Tailwind variables required)
+// Colour tokens (2026-12-03, RIT-BRD-ritgram): read the same Apple-design
+// CSS variables (app/globals.css) the rest of the app already uses, instead
+// of this file's own hardcoded purple theme — `ProfileStats` and the global
+// nav were already on these vars; this page was the one page still off the
+// shared neutral + one-accent palette. Astryx's theme spec (packages/themes/
+// neutral/neutral.spec.md) is the same pattern: components read portable
+// `--color-*` roles, never a literal hex.
 const COLORS = {
-  bg: '#0F0F1A',
-  surface: '#1A1A2E',
+  bg: 'var(--background)',
+  surface: 'var(--surface)',
   primary: 'var(--primary)',
-  primaryHover: '#6D28D9',
-  border: '#2D2D4E',
-  textPrimary: '#F1F0FF',
-  textSecondary: '#9994C4',
-  muted: '#252540',
-  error: '#F87171',
+  primaryHover: 'var(--primary-hover)',
+  border: 'var(--border)',
+  textPrimary: 'var(--foreground)',
+  textSecondary: 'var(--foreground-secondary)',
+  muted: 'var(--surface-secondary)',
+  error: 'var(--error)',
 } as const
 
 // ---------------------------------------------------------------------------
@@ -270,9 +276,11 @@ function RepoList({ repos, loading }: { repos: Repo[]; loading: boolean }) {
                       fontWeight: 500,
                       padding: '2px 8px',
                       borderRadius: 999,
-                      color: '#34D399',
-                      background: 'rgba(52, 211, 153, 0.12)',
-                      border: '1px solid rgba(52, 211, 153, 0.35)',
+                      // Functional status pill (synced from another forge), not a
+                      // decorative accent — reads the shared semantic success token.
+                      color: 'var(--success)',
+                      background: 'color-mix(in srgb, var(--success) 12%, transparent)',
+                      border: '1px solid color-mix(in srgb, var(--success) 35%, transparent)',
                     }}
                   >
                     {forgeBadgeText(repo.forge)}
@@ -440,7 +448,9 @@ export function ProfileClient({ username, initialProfile }: ProfileClientProps) 
                 height: 100,
                 borderRadius: '50%',
                 background: COLORS.muted,
-                border: `3px solid ${COLORS.primary}`,
+                // Hairline, not an accent ring — Apple rule: accent colour is
+                // reserved for the primary action and links, never decorative.
+                border: `1px solid ${COLORS.border}`,
                 overflow: 'hidden',
                 flexShrink: 0,
                 position: 'relative',

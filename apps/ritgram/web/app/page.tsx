@@ -92,105 +92,84 @@ function LandingPage() {
     <div className="min-h-screen bg-background overflow-hidden">
       <LandingNavbar />
 
-      {/* Hero Section */}
-      <section className="relative pt-32 pb-20 px-4">
-        <div className="max-w-7xl mx-auto text-center">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6 }}
-          >
-            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 border border-primary/20 mb-8">
-              <span className="w-2 h-2 bg-accent rounded-full animate-pulse" />
-              <span className="text-sm text-foreground-secondary">The social layer for Rithub</span>
+      {/* Hero Section — two-column: copy left, demo clip right (Astryx spacing
+          scale / designs.here button+frame conventions, Apple design rules
+          on top: one accent, no gradients, no gimmick motion). Clip stays
+          beside the CTAs on desktop and right under them on mobile, sized to
+          stay inside the first viewport at both 1280x720 and 390x844. */}
+      <section className="relative pt-20 md:pt-28 pb-14 md:pb-20 px-4 lg:px-8">
+        <div className="max-w-6xl mx-auto">
+          <div className="grid lg:grid-cols-[1.15fr_0.85fr] gap-8 lg:gap-16 items-center">
+            {/* Copy column — one promise, one action */}
+            <div className="text-center lg:text-left">
+              <motion.h1
+                initial={{ opacity: 0, y: 16 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.4 }}
+                className="text-4xl sm:text-5xl lg:text-6xl font-semibold text-foreground leading-[1.08] tracking-tight mb-4"
+              >
+                Turn your commits into a following.
+              </motion.h1>
+
+              <motion.p
+                initial={{ opacity: 0, y: 16 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.4, delay: 0.06 }}
+                className="text-base lg:text-lg text-foreground-secondary max-w-md mx-auto lg:mx-0 mb-4"
+              >
+                Every push becomes a post developers can follow.
+              </motion.p>
+
+              <motion.p
+                initial={{ opacity: 0, y: 16 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.4, delay: 0.1 }}
+                className="text-sm text-foreground-secondary max-w-md mx-auto lg:mx-0 mb-6"
+              >
+                Your GitHub account is a single point of failure —{' '}
+                <Link href="/docs/import-from-github" className="text-primary underline">
+                  import your repos
+                </Link>
+                {' '}and keep a live mirror on Rithub.
+              </motion.p>
+
+              <motion.div
+                initial={{ opacity: 0, y: 16 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.4, delay: 0.14 }}
+                className="flex justify-center lg:justify-start"
+              >
+                <Link
+                  href="/register"
+                  className="px-8 py-3 bg-primary text-white rounded-full font-semibold hover:bg-primary-hover transition-colors text-lg"
+                >
+                  Get Started Free
+                </Link>
+              </motion.div>
             </div>
-          </motion.div>
 
-          <motion.h1
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.1 }}
-            className="text-5xl md:text-7xl font-bold text-foreground leading-tight mb-6"
-          >
-            Where Code
-            <br />
-            Becomes{' '}
-            <span className="text-primary">
-              Community
-            </span>
-          </motion.h1>
-
-          <motion.p
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.2 }}
-            className="text-lg md:text-xl text-foreground-secondary max-w-2xl mx-auto mb-10"
-          >
-            Showcase your projects, discover new tools, and connect with developers from around the world. The social platform built for people who build.
-          </motion.p>
-
-          <motion.p
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.22 }}
-            className="text-sm md:text-base text-foreground-secondary max-w-2xl mx-auto mb-8"
-          >
-            Your GitHub account is a single point of failure.{' '}
-            <Link href="/docs/import-from-github" className="text-primary underline">
-              Import your repos
-            </Link>
-            {' '}and keep a live mirror on Rithub. See how Rithub compares to{' '}
-            <Link href="/docs/rithub-vs-github" className="text-primary underline">
-              GitHub
-            </Link>
-            ,{' '}
-            <Link href="/docs/rithub-vs-gitlab" className="text-primary underline">
-              GitLab
-            </Link>
-            , and{' '}
-            <Link href="/docs/rithub-vs-codeberg" className="text-primary underline">
-              Codeberg
-            </Link>
-            .
-          </motion.p>
-
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.3 }}
-            className="flex flex-col sm:flex-row items-center justify-center gap-4"
-          >
-            <Link
-              href="/register"
-              className="px-8 py-3 bg-primary text-white rounded-lg font-semibold hover:bg-primary/90 transition-colors text-lg"
+            {/* Media column — real product clip in a simple hairline frame,
+                no device-chrome gradient, no shadow/glow. */}
+            <motion.div
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.4, delay: 0.08 }}
+              className="flex justify-center lg:justify-end"
             >
-              Get Started Free
-            </Link>
-            <Link
-              href="/login"
-              className="px-8 py-3 border border-border text-foreground rounded-lg font-semibold hover:bg-muted transition-colors text-lg"
-            >
-              Sign In
-            </Link>
-          </motion.div>
-
-          <motion.div
-            initial={{ opacity: 0, y: 24 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.38 }}
-            className="mt-14 mx-auto w-full max-w-[260px] sm:max-w-[300px]"
-          >
-            <video
-              className="w-full h-auto rounded-[2rem]"
-              src="/videos/profile-feed-demo.mp4"
-              autoPlay
-              muted
-              loop
-              playsInline
-              preload="metadata"
-              aria-label="A live profile and feed preview inside a device frame on Ritgram"
-            />
-          </motion.div>
+              <div className="w-full max-w-[180px] sm:max-w-[200px] lg:max-w-[240px] rounded-[1.75rem] border border-border bg-surface/40 p-1.5">
+                <video
+                  className="block w-full h-auto rounded-[1.4rem]"
+                  src="/videos/profile-feed-demo.mp4"
+                  autoPlay
+                  muted
+                  loop
+                  playsInline
+                  preload="metadata"
+                  aria-label="A live profile and feed preview on Ritgram"
+                />
+              </div>
+            </motion.div>
+          </div>
         </div>
       </section>
 
@@ -536,13 +515,17 @@ export default function HomePage() {
     initialize()
   }, [initialize])
 
-  // Show nothing while auth state is loading to avoid flash
+  // Auth state is read client-side from an httpOnly cookie, so it is never
+  // known during the server render — `isInitialized` is `false` on the
+  // server, same as before. The fix (2026-12-03, RIT-BRD-ritgram): render
+  // the real logged-out landing markup for that server-rendered / not-yet-
+  // initialized state instead of a bare spinner, so crawlers (Product Hunt,
+  // search) and slow phones get real HTML on the very first response. Once
+  // `initialize()` resolves client-side, this swaps to `AuthenticatedHome`
+  // for a signed-in visitor exactly as before — the redirect behaviour
+  // itself is untouched, only its placeholder changed.
   if (!isInitialized) {
-    return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
-      </div>
-    )
+    return <LandingPage />
   }
 
   if (isAuthenticated) {

@@ -68,13 +68,13 @@ export default async function UserProfilePage({ params }: PageProps) {
       <div
         style={{
           minHeight: '100vh',
-          background: '#0F0F1A',
+          background: 'var(--background)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
         }}
       >
-        <p style={{ color: '#9994C4' }}>Could not load profile.</p>
+        <p style={{ color: 'var(--foreground-secondary)' }}>Could not load profile.</p>
       </div>
     )
   }
