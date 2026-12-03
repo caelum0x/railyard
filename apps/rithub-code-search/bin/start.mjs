@@ -13,10 +13,14 @@
 // results are always current to the default branch's HEAD.
 
 import http from "node:http";
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { callerCredentials, listSearchableRepos, readableRepo } from "../src/access.mjs";
 import { grepRepo } from "../src/grep.mjs";
 
 const PORT = Number(process.env.PORT || 3371);
+const PAGE_HTML = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "src", "searchPage.html"), "utf8");
 const MAX_REPOS = Number(process.env.CODE_SEARCH_MAX_REPOS || 30);
 const MAX_TOTAL_HITS = 100;
 const CONCURRENCY = 4;
@@ -109,7 +113,15 @@ const server = http.createServer(async (req, res) => {
     const url = new URL(req.url, "http://localhost");
     if (req.method !== "GET") return sendJson(res, 405, { ok: false, error: "method_not_allowed" });
     if (url.pathname === "/code-search/health") return sendJson(res, 200, { ok: true });
-    if (url.pathname === "/code-search" || url.pathname === "/code-search/") return await search(req, res, url);
+    if (url.pathname === "/code-search" || url.pathname === "/code-search/") {
+      // Browsers get the search page; the page itself, the CLI and agents ask for JSON.
+      const wantsHtml = /text\/html/.test(req.headers.accept || "") && url.searchParams.get("format") !== "json";
+      if (wantsHtml) {
+        res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache" });
+        return res.end(PAGE_HTML);
+      }
+      return await search(req, res, url);
+    }
     return sendJson(res, 404, { ok: false, error: "not_found" });
   } catch (e) {
     console.error("code-search error", e);

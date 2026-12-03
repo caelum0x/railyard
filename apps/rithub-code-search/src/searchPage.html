@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="auto">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Code search - Rithub</title>
+<meta name="description" content="Search code across Rithub repositories. Private repos are searched only when you can read them.">
+<link rel="icon" href="/assets/img/favicon.svg?v=3" type="image/svg+xml">
+<link rel="alternate icon" href="/assets/img/favicon.png?v=3" type="image/png">
+<link rel="apple-touch-icon" sizes="180x180" href="/assets/img/apple-touch-icon-180.png?v=3">
+<!-- Same stylesheets every rithub.dev page loads, so this reads as part of the
+     site. Search field + results list follow the TextInput/List specs in
+     design-sources/astryx (muted border, one accent, no decoration). -->
+<link rel="stylesheet" href="/assets/css/index.css?v=1.23.8">
+<link rel="stylesheet" href="/assets/css/theme-rithub-auto.css?v=1.23.8">
+<link rel="stylesheet" href="/assets/css/theme-rithub.css?v=10">
+<style>
+.cs-wrap { max-width: 860px; margin: 0 auto; padding: 40px 20px 96px; }
+.cs-head { display: flex; align-items: center; gap: 10px; margin-bottom: 24px; }
+.cs-head img { width: 28px; height: 28px; }
+.cs-head h1 { font-size: 20px; margin: 0; }
+.cs-form { display: flex; gap: 8px; flex-wrap: wrap; }
+.cs-form input { flex: 1 1 260px; font: inherit; font-size: 15px; padding: 10px 12px; border: 1px solid var(--color-input-border); border-radius: 8px; background: var(--color-input-background); color: var(--color-text); }
+.cs-form input#cs-repo { flex: 0 1 220px; }
+.cs-form button { font: inherit; font-size: 15px; padding: 10px 18px; border: 0; border-radius: 8px; background: var(--color-primary); color: var(--color-primary-contrast); cursor: pointer; }
+.cs-meta { color: var(--color-text-light-2); font-size: 13px; margin: 16px 0 8px; min-height: 18px; }
+.cs-file { border: 1px solid var(--color-secondary); border-radius: 8px; margin-bottom: 12px; overflow: hidden; }
+.cs-file-name { padding: 8px 12px; font-size: 13px; background: var(--color-box-header); border-bottom: 1px solid var(--color-secondary); }
+.cs-file-name a { font-weight: 600; }
+.cs-line { display: flex; font-family: var(--fonts-monospace); font-size: 12.5px; text-decoration: none; color: var(--color-text); }
+.cs-line:hover { background: var(--color-hover); }
+.cs-ln { min-width: 56px; padding: 3px 10px; text-align: right; color: var(--color-text-light-3); user-select: none; }
+.cs-code { padding: 3px 10px; white-space: pre; overflow: hidden; text-overflow: ellipsis; }
+.cs-code mark { background: var(--color-highlight-bg, #fff3b0); color: inherit; border-radius: 2px; }
+</style>
+</head>
+<body data-theme="auto">
+<main class="cs-wrap">
+  <div class="cs-head">
+    <a href="/" aria-label="Rithub home"><img src="/assets/img/logo.svg?v=3" alt=""></a>
+    <h1>Code search</h1>
+  </div>
+  <form class="cs-form" id="cs-form" role="search">
+    <input id="cs-q" name="q" type="search" placeholder="Search code" minlength="2" maxlength="200" autocomplete="off" required aria-label="Search code">
+    <input id="cs-repo" name="repo" type="text" placeholder="owner/repo (optional)" autocomplete="off" aria-label="Repository">
+    <button type="submit">Search</button>
+  </form>
+  <div class="cs-meta" id="cs-meta" aria-live="polite"></div>
+  <div id="cs-results"></div>
+</main>
+<script>
+(function () {
+  var form = document.getElementById('cs-form');
+  var qEl = document.getElementById('cs-q');
+  var repoEl = document.getElementById('cs-repo');
+  var meta = document.getElementById('cs-meta');
+  var out = document.getElementById('cs-results');
+  var params = new URLSearchParams(location.search);
+  qEl.value = params.get('q') || '';
+  repoEl.value = params.get('repo') || '';
+
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function highlight(code, text, q) {
+    var lower = text.toLowerCase(), ql = q.toLowerCase(), i = 0, at;
+    while ((at = lower.indexOf(ql, i)) !== -1) {
+      code.appendChild(document.createTextNode(text.slice(i, at)));
+      code.appendChild(el('mark', null, text.slice(at, at + q.length)));
+      i = at + q.length;
+    }
+    code.appendChild(document.createTextNode(text.slice(i)));
+  }
+
+  function run() {
+    var q = qEl.value.trim(), repo = repoEl.value.trim();
+    out.textContent = '';
+    if (q.length < 2) { meta.textContent = ''; return; }
+    meta.textContent = 'Searching…';
+    var url = '/code-search?format=json&q=' + encodeURIComponent(q) + (repo ? '&repo=' + encodeURIComponent(repo) : '');
+    fetch(url, { credentials: 'same-origin', headers: { Accept: 'application/json' } })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (!d.ok) { meta.textContent = d.message || 'Search failed.'; return; }
+        var n = d.hits.length;
+        meta.textContent = (n === 0 ? 'No matches' : n + (n === 1 ? ' match' : ' matches')) + ' in ' + d.reposSearched + (d.reposSearched === 1 ? ' repository' : ' repositories') + (d.reposCapped ? ' (most recently updated). Add a repository to search one.' : '.');
+        var files = {};
+        d.hits.forEach(function (h) {
+          var key = h.repo + ':' + h.path;
+          if (!files[key]) {
+            var box = el('div', 'cs-file');
+            var name = el('div', 'cs-file-name');
+            var a = el('a', null, h.repo); a.href = '/' + h.repo; name.appendChild(a);
+            name.appendChild(document.createTextNode(' / ' + h.path));
+            box.appendChild(name); out.appendChild(box); files[key] = box;
+          }
+          var line = el('a', 'cs-line'); line.href = h.url;
+          line.appendChild(el('span', 'cs-ln', String(h.line)));
+          var code = el('span', 'cs-code'); highlight(code, h.text, q); line.appendChild(code);
+          files[key].appendChild(line);
+        });
+      })
+      .catch(function () { meta.textContent = 'Search failed. Try again.'; });
+  }
+
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var p = new URLSearchParams();
+    if (qEl.value.trim()) p.set('q', qEl.value.trim());
+    if (repoEl.value.trim()) p.set('repo', repoEl.value.trim());
+    history.replaceState(null, '', '/code-search' + (p.toString() ? '?' + p : ''));
+    run();
+  });
+  if (qEl.value) run(); else qEl.focus();
+})();
+</script>
+</body>
+</html>
