@@ -76,8 +76,9 @@ const USAGE = `rit <command> [options]   (alias: rithub)
 
   repo <cmd>       create|list|view|fork|delete|rename|edit|archive|sync|sync-now|import
   issue <cmd>      list|create|view|close|reopen|edit|comment
-  change <cmd>     list|create|view|checkout|diff|merge|close|comment|review approve
-                    (alias: pr -- same subcommands)
+  change <cmd>     list|create|view|checkout|diff|merge|close|comment|review approve|triage
+                    (alias: pr -- same subcommands; triage drafts the title/
+                    body + risk labels from the real diff, no hand-written PR)
   release <cmd>    list|create|view|delete
   branch <cmd>     list|delete|protect
   label <cmd>      list|create

@@ -7,6 +7,7 @@ import { CliError } from "./init.mjs";
 import { toKey, parseFlags } from "./cli.mjs";
 import { runIssueList, runIssueView, runIssueCreate, runIssueClose, runIssueReopen, runIssueEdit, runIssueComment } from "./issue.mjs";
 import { runChangeList, runChangeView, runChangeCreate, runChangeClose, runChangeMerge, runChangeComment, runChangeDiff, runChangeReviewApprove, runChangeCheckout } from "./change.mjs";
+import { runChangeTriage } from "./triage.mjs";
 import { runReleaseList, runReleaseView, runReleaseCreate, runReleaseDelete } from "./release.mjs";
 import { runBranchList, runBranchDelete, runBranchProtect } from "./branch.mjs";
 import { runLabelList, runLabelCreate } from "./label.mjs";
@@ -66,7 +67,13 @@ const CHANGE_HELP = `rit change <command>   (alias: rit pr)
   merge <number> [--squash|--rebase] [--delete-branch]
   close <number>
   comment <number> --body <text>
-  review approve <number> [--body <text>]`;
+  review approve <number> [--body <text>]
+  triage [--head <b>] [--base <b>]   agent-hook: drafts the title/body from
+      [--no-labels] [--dry-run]      the real diff + risk flags (lockfile/
+                                      env/migration/CI/no-tests/possible-
+                                      secret) and auto-applies a label per
+                                      flag -- run it right after \`rit
+                                      push\`, no hand-written PR needed`;
 
 async function runIssueCommand(rest, io) {
   const [sub, ...args] = rest;
@@ -152,6 +159,18 @@ async function runChangeCommand(rest, io) {
     const number = a._[0];
     if (!number) throw new CliError("`rit change review approve` needs a number: `rit change review approve <number>`", { code: "invalid_argument" });
     return printResult(io, a, await runChangeReviewApprove({ ...a, number, cwd: io.cwd }, io), (r) => `Approved #${r.number}.`);
+  }
+  if (sub === "triage") {
+    const a = parseFlags(args, withRepoFlags({ valueFlags: ["--head", "--base", "--title", "--body"], boolFlags: ["--no-labels", "--dry-run"] }));
+    const result = await runChangeTriage({ ...a, cwd: io.cwd }, io);
+    return printResult(io, a, result, (r) => {
+      if (r.dryRun) {
+        const flagLines = r.flags.length ? r.flags.map((f) => `  - ${f.code}`).join("\n") : "  (none)";
+        return `Dry run -- ${r.fileCount} file(s), +${r.additions} -${r.deletions}, ${r.head} -> ${r.base}\n\nTitle: ${r.title}\n\nRisk flags:\n${flagLines}\n\n${r.body}`;
+      }
+      const labelNote = r.appliedLabels.length ? ` (labels: ${r.appliedLabels.join(", ")})` : r.labelsSkipped ? ` (labels skipped: ${r.labelsSkipped})` : "";
+      return `Opened ${r.owner}/${r.repo}#${r.number} (${r.head} -> ${r.base}) -> ${r.html_url}${labelNote}`;
+    });
   }
   io.out(CHANGE_HELP);
   return sub ? 1 : 0;

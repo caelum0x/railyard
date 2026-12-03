@@ -203,7 +203,7 @@ directory's git remote, and `--json` for machine-readable output:
 | --- | --- |
 | `rit repo` | `create <name> [--private] [--description <t>]`, `list [owner]`, `view <owner/repo\|repo>`, `fork <owner/repo>`, `delete <owner/repo> --confirm`, `rename <owner/repo> <new-name>`, `edit <owner/repo> [--description <t>] [--private\|--public]`, `archive <owner/repo> [--unarchive]`, `sync <git-url> [--name <n>] [--private]`, `sync-now <owner/repo>`, `import <git-url> [--name <n>] [--private]` |
 | `rit issue` | `list [--state open\|closed\|all] [--search <q>]`, `create --title <t> [--body <t>]`, `view <n>`, `close <n>`, `reopen <n>`, `edit <n> [--title <t>] [--body <t>]`, `comment <n> --body <t>` |
-| `rit change` (alias `rit pr`) | `list [--state ...]`, `create --title <t> [--head <b>] [--base <b>] [--body <t>]`, `view <n>`, `checkout <n>`, `diff <n>`, `merge <n> [--squash\|--rebase] [--delete-branch]`, `close <n>`, `comment <n> --body <t>`, `review approve <n> [--body <t>]` |
+| `rit change` (alias `rit pr`) | `list [--state ...]`, `create --title <t> [--head <b>] [--base <b>] [--body <t>]`, `view <n>`, `checkout <n>`, `diff <n>`, `merge <n> [--squash\|--rebase] [--delete-branch]`, `close <n>`, `comment <n> --body <t>`, `review approve <n> [--body <t>]`, `triage [--head <b>] [--base <b>] [--no-labels] [--dry-run]` |
 | `rit release` | `list`, `create <tag> [--title <t>] [--notes <t>] [--draft] [--prerelease] [--asset <path>]...`, `view <tag>`, `delete <tag>` |
 | `rit branch` | `list`, `delete <name>`, `protect <name> [--required-approvals <n>]` |
 | `rit label` | `list`, `create <name> --color <hex> [--description <t>]` |
@@ -247,6 +247,51 @@ account settings page) covers every `repo`/`branch`/`secret`/`webhook`/
 the broader scope list needs the real rithub.dev web session (password,
 no API route creates a scoped token from an existing token) -- that part
 is a standing owner-only step, not a CLI bug.
+
+### `rit change triage` -- the agent-hook feature: drafts the PR, not just pushes code
+
+```sh
+rit push                   # creates the repo if missing, pushes the branch
+rit change triage          # drafts a title/body from the real diff + opens it
+rit change triage --dry-run    # see the draft without opening anything
+```
+
+An agent that just finished a task on a branch shouldn't have to
+hand-write a PR title and description before a human can review it. `rit
+change triage` reads the real `git diff` between the current branch and
+its base (no network fetch for the diff itself), runs it through the same
+deterministic risk flags `gtm/tools/git-pr-brief` already computes for a
+remote PR URL (lockfile/`.env`/migration/CI-config changes, a large diff,
+source changed with no matching test file, an added line shaped like a
+secret), and opens the change with:
+
+- a **title** from the single real commit subject (or the branch's first
+  commit, for a multi-commit branch),
+- a **body** listing every file changed with its +/- counts, every risk
+  flag that fired in plain language, and a one-line nudge to run `rit
+  evidence report` before a human looks at it,
+- one **label per risk flag** (`risk: lockfile`, `risk: db migration`,
+  `risk: possible secret`, ...), created on the repo the first time each
+  one fires.
+
+`--no-labels` skips the label step; `--dry-run` prints the draft and
+exits 0 without calling the API at all, so an agent (or a human) can
+preview it first. `--title`/`--body` override the drafted text while
+still getting the risk-flag labels.
+
+**Found live, 2026-12-04, confirmed against a real throwaway agent
+account + repo on rithub.dev, then cleaned up (`gitea admin user delete
+--purge`):** an agent-signup token's default scopes
+(`write:repository,read:user`) open the change fine but 403 on the
+labels endpoint (`required=[read:issue]`/`[write:issue]`) -- the same
+restriction `rit label create` already hits with that token shape (see
+"Scopes, found live" above; not new, not a bug). `triage` now checks the
+labels-list response status before touching it instead of assuming an
+array, so that 403 degrades to "change opened, no labels" (printed
+plainly: `labels skipped: this token can't manage labels...`) instead of
+crashing the whole command -- the first version of this crashed with
+`(existing ?? []).map is not a function` on exactly that token shape,
+caught by this same live check before it shipped.
 
 ### `rit search code`
 

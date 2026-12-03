@@ -9,7 +9,7 @@ import { gitAuthedArgs } from "./repo.mjs";
 import { resolveRepoArg, requireSession } from "./repo-arg.mjs";
 import { apiCall, apiCallRaw, buildQuery } from "./http.mjs";
 
-function pullsPath(r, suffix = "") {
+export function pullsPath(r, suffix = "") {
   return `/api/v1/repos/${encodeURIComponent(r.owner)}/${encodeURIComponent(r.repo)}/pulls${suffix}`;
 }
 
