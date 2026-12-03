@@ -97,7 +97,7 @@ pub async fn resolve(st: &AppState, org_id: &str, tool: &ToolManifest) -> Result
     };
     match tool.auth {
         AuthMode::None | AuthMode::CallerKey => Ok(None),
-        AuthMode::ByoRequired => team.map(Some).ok_or_else(|| format!("needs your own {} credential (sy cred add {})", tool.provider, tool.provider)),
+        AuthMode::ByoRequired => team.map(Some).ok_or_else(|| format!("needs your own {} credential -- POST /v1/credentials {{\"provider\":\"{}\",\"value\":\"<your key>\"}}", tool.provider, tool.provider)),
         AuthMode::ByoOptional => Ok(team),
         AuthMode::OwnProduct => match team {
             Some(c) => Ok(Some(c)),

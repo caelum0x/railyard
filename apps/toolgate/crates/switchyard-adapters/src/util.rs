@@ -69,7 +69,7 @@ pub fn pick(input: &Value, pairs: &[(&str, &str)]) -> Value {
 pub fn with_bearer(ctx: &CallCtx, req: HttpRequest) -> Result<HttpRequest, AdapterError> {
     match &ctx.credential {
         Some(c) => Ok(req.secret_header("authorization", format!("Bearer {}", c.expose()))),
-        None => Err(AdapterError::fatal("no credential available for this provider; store one with `sy cred add`")),
+        None => Err(AdapterError::fatal("no credential available for this provider; store one with POST /v1/credentials")),
     }
 }
 
@@ -80,7 +80,7 @@ pub fn with_bearer(ctx: &CallCtx, req: HttpRequest) -> Result<HttpRequest, Adapt
 pub fn with_api_key(ctx: &CallCtx, req: HttpRequest, header: &str) -> Result<HttpRequest, AdapterError> {
     match &ctx.credential {
         Some(c) => Ok(req.secret_header(header, c.expose())),
-        None => Err(AdapterError::fatal("no credential available for this provider; store one with `sy cred add`")),
+        None => Err(AdapterError::fatal("no credential available for this provider; store one with POST /v1/credentials")),
     }
 }
 
