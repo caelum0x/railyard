@@ -28,7 +28,7 @@ import { createServer } from "./server.mjs";
 import { lookupToken, TOKEN_PREFIX } from "./agentTokens.mjs";
 import { wrapClient } from "./scopeGuard.mjs";
 import { mintAgentToken, listAgentTokens, revokeAgentToken, ActionError } from "./agentTokenActions.mjs";
-import { issueChallenge, verifyChallenge, checkRateLimit, provisionAgent, claimAgent, SignupError } from "./agentSignup.mjs";
+import { issueChallenge, verifyChallenge, checkRateLimit, provisionAgent, claimAgent, startEmailSignup, completeEmailSignup, SignupError } from "./agentSignup.mjs";
 
 const RITHUB_BASE_URL = process.env.RITHUB_BASE_URL || "https://rithub.dev";
 
@@ -73,6 +73,40 @@ async function handleAgentSignupRoute(req, res, baseUrl) {
     }
     try {
       const result = await provisionAgent({ admin: adminClient(baseUrl), baseUrl, repoName: body.repo_name, ip });
+      sendJson(res, 201, result);
+    } catch (err) {
+      sendJson(res, err instanceof SignupError ? err.status : 500, { error: err.message });
+    }
+    return;
+  }
+
+  if (req.method === "POST" && url.pathname === "/agent-signup/email/start") {
+    let body;
+    try {
+      body = await readJsonBody(req);
+    } catch (err) {
+      sendJson(res, err instanceof ActionError ? err.status : 400, { error: err.message });
+      return;
+    }
+    try {
+      const result = await startEmailSignup({ email: body.email, ip, qaBypassHeader: req.headers["x-rithub-qa-secret"] });
+      sendJson(res, 202, result);
+    } catch (err) {
+      sendJson(res, err instanceof SignupError ? err.status : 500, { error: err.message });
+    }
+    return;
+  }
+
+  if (req.method === "POST" && url.pathname === "/agent-signup/email/verify") {
+    let body;
+    try {
+      body = await readJsonBody(req);
+    } catch (err) {
+      sendJson(res, err instanceof ActionError ? err.status : 400, { error: err.message });
+      return;
+    }
+    try {
+      const result = await completeEmailSignup({ admin: adminClient(baseUrl), baseUrl, email: body.email, code: body.code, repoName: body.repo_name, ip });
       sendJson(res, 201, result);
     } catch (err) {
       sendJson(res, err instanceof SignupError ? err.status : 500, { error: err.message });

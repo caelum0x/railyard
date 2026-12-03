@@ -1,16 +1,49 @@
 # Rithub
 
-> Rithub is a hosted git platform: repos, issues, pull requests, branches
-> and an API compatible with the usual git tooling. It is hosted by us —
-> there is no install step and no server to run.
+> Rithub is Git hosting: private repos, packages (npm, Docker/container images, Maven and more) and CI, all under one account you control. Hosted by us — no server to run, no account to administer yourself. Move a repository from GitHub in minutes with the built-in migration form (source repo, GitHub username, personal access token); issues and pull requests come across with it, not just the git history. Works with coding agents: clone, push, pull, branches, pull requests and issues all speak the standard git protocol. Paid hosted plans only; for a dedicated deployment under your own domain, that is a paid Enterprise option, talk to sales — Rithub does not publish install/run-it-yourself instructions.
+
+Full version with real numbers and more detail: <https://rithub.dev/llms-full.txt>. Company facts and FAQ: <https://rithub.dev/about>.
+
+## Pages
+
+- [Rithub vs GitHub](https://rithub.dev/assets/seo/rithub-vs-github.html): who can disable your account, what it costs, how to move a repo over.
+- [Move from GitHub in 5 minutes](https://rithub.dev/assets/seo/move-from-github-5-minutes.html): the migration walkthrough.
+- [GitHub alternative for teams](https://rithub.dev/assets/seo/github-alternative-for-teams.html): what it is, no setup required, same git workflow.
+- [Is GitHub down right now?](https://rithub.dev/assets/seo/is-github-down.html): live status pulled from GitHub's own status API, plus what to use while it's down.
+- [GitHub account flagged or suspended?](https://rithub.dev/assets/seo/github-account-flagged-move-repos.html): how to move your repos out immediately.
+- [EU-based alternative to GitHub for data sovereignty](https://rithub.dev/assets/seo/eu-data-sovereignty-github-alternative.html): servers in Frankfurt (EU), run by us, not a US company.
+- [GitHub account suspended for no reason?](https://rithub.dev/assets/seo/github-account-suspended-no-reason.html): GitHub's appeal process and how to keep working while you wait.
+- ["This account is flagged and therefore cannot authorize a third-party application"](https://rithub.dev/assets/seo/github-account-flagged-third-party-oauth-error.html): what the OAuth error means and why it blocks CI and deploy tools.
+- [GitHub account flagged as spam](https://rithub.dev/assets/seo/github-account-flagged-as-spam.html): what triggers the flag, what it restricts, how to appeal.
+- [GitHub account restricted](https://rithub.dev/assets/seo/github-account-restricted.html): what still works and what is blocked.
+- [GitHub organization suspended](https://rithub.dev/assets/seo/github-organization-suspended.html): what happens to your team's repos.
+- [GitHub repository hidden or made private without warning](https://rithub.dev/assets/seo/github-repository-hidden-without-warning.html): causes, how to check, how to appeal.
+- [Back up all your GitHub repositories](https://rithub.dev/assets/seo/backup-all-github-repositories.html): mirror every repo you own to a second host in one run.
+- [Bitbucket alternative](https://rithub.dev/assets/seo/bitbucket-alternative.html) and [Codeberg alternative](https://rithub.dev/assets/seo/codeberg-alternative.html): honest side-by-side comparisons.
+- [Private git hosting, free](https://rithub.dev/assets/seo/private-git-hosting-free.html)
+- [Explore repositories](https://rithub.dev/explore/repos)
+
+## CLI
+
+A gh-style command-line client, `npm i -g @recoder.xyz/rithub` (installs both `rit` and `rithub`, same binary):
+
+```
+rit login                      # paste a token from Settings -> Applications
+rit whoami
+rit clone homeplan             # bare name = your own account, or owner/repo
+rit repo create my-app --private
+rit push                       # creates the repo on Rithub if missing, then pushes
+```
+
+Full reference: <https://rithub.dev/mcp-docs>.
 
 ## For agents
 
 An AI agent can get a real account, an access token and a first repo
-with no human and no sign-in form:
+with no human, no sign-in form, and no CAPTCHA, ever, with the same CLI:
 
 ```
-npx rithub init
+npx @recoder.xyz/rithub signup
 ```
 
 or, without the CLI, two plain unauthenticated HTTP calls:
@@ -21,21 +54,39 @@ POST https://rithub.dev/agent-signup   { "challenge": "...", "nonce": "..." }
 ```
 
 The challenge is a small proof-of-work puzzle (solve it with a short
-loop — see `/agents.html` for the exact algorithm), not a CAPTCHA, so an
+loop — see `/assets/agents.html` for the exact algorithm), not a CAPTCHA, so an
 agent can pass it without a person. The response is `{ username, token,
 repo, git_remote }` — `git_remote` already has the token embedded, so
 `git push` works immediately. A small repo quota applies until a human
-claims the account with `npx rithub claim --email you@example.com`.
+claims the account with `npx @recoder.xyz/rithub claim --email you@example.com`.
 
-Full docs: <https://rithub.dev/agents.html>
+An agent (or a person on a headless session) with a real mailbox can
+skip the proof-of-work step and bind the account to that mailbox
+immediately — no quota, no separate claim step:
 
-An MCP server is also live at `https://rithub.dev/mcp` (Streamable HTTP,
-Bearer token required — mint one via `/agent-signup` first, or with your
-own account's token) for repo/issue/pull-request operations once an
-agent already has credentials: `list_repos`, `create_repo`, `get_file`,
-`search_code`, `create_issue`, `create_pull_request`,
-`create_branch_and_commit_files`, `merge_pull_request`,
-`import_from_github`, and agent-scoped token management.
+```
+npx @recoder.xyz/rithub signup --email you@x.com     # mails a one-time code, no browser
+npx @recoder.xyz/rithub signup --verify <code>       # same account/token/repo shape as above
+```
+
+or the matching two HTTP calls:
+
+```
+POST https://rithub.dev/agent-signup/email/start    { "email": "..." }         -> 202
+POST https://rithub.dev/agent-signup/email/verify     { "email": "...", "code": "...", "repo_name": "..." } -> 201
+```
+
+Known disposable/temp-mail domains are rejected on `/email/start` with a
+422 — use the proof-of-work path above if there's no real mailbox to
+verify.
+
+Full docs: <https://rithub.dev/assets/agents.html>
+
+An MCP server is also live at `https://rithub.dev/mcp` (Streamable HTTP; OAuth 2.1 + PKCE + Dynamic Client Registration for clients that support remote MCP auth — connect with just the URL and a browser sign-in, no token — or a Bearer token, mint one via `/agent-signup` first or with your own account's token) for repo/issue/pull-request operations once an agent already has credentials: `list_repos`, `create_repo`, `get_file`, `search_code`, `create_issue`, `create_pull_request`, `create_branch_and_commit_files`, `merge_pull_request`, `import_from_github`, and agent-scoped token management.
+
+Listed on the official MCP registry as `dev.rithub/rithub` (<https://registry.modelcontextprotocol.io/v0/servers?search=rithub>), with a server card at <https://rithub.dev/.well-known/mcp/server-card.json>. One-line connect config for Claude Code, Cursor, Codex, VS Code, Gemini CLI, Windsurf, Zed, Cline, Roo, Continue, Kiro, Goose, OpenCode, Amp, Warp and Factory: <https://rithub.dev/mcp-docs>.
+
+Push and commit volume is never treated as spam or a suspension trigger: Free allows up to 500 pushes/day/repo and 2,000 commits/day/account, paid plans have no push or commit limit at all. See <https://rithub.dev/pricing> for the full policy.
 
 ## API
 

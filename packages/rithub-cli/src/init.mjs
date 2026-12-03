@@ -8,7 +8,7 @@ import { solveChallenge } from "./pow.mjs";
 
 export const DEFAULT_API_URL = "https://rithub.dev";
 const STATE_DIR = ".rithub";
-const STATE_FILE = `${STATE_DIR}/agent.json`;
+export const STATE_FILE = `${STATE_DIR}/agent.json`;
 
 export class CliError extends Error {
   constructor(message, { code = "error" } = {}) {
@@ -17,11 +17,14 @@ export class CliError extends Error {
   }
 }
 
-function join(root, relative) {
+export function join(root, relative) {
   return `${root.replace(/\/+$/, "")}/${relative}`;
 }
 
-async function callJson(io, baseUrl, path, init) {
+/** Shared by `rit init`/`rit signup` (this file) and `rit signup --email`/`--verify`
+ * (src/signup.mjs) -- one small JSON-fetch helper so both paths talk to the
+ * same `/agent-signup*` family of routes the same way. */
+export async function callJson(io, baseUrl, path, init) {
   const res = await io.fetchImpl(`${baseUrl}${path}`, {
     ...init,
     headers: { accept: "application/json", "user-agent": "rithub-cli", ...(init?.body ? { "content-type": "application/json" } : {}), ...(init?.headers ?? {}) },
@@ -36,7 +39,7 @@ async function callJson(io, baseUrl, path, init) {
   return { status: res.status, body };
 }
 
-function readState(io, cwd) {
+export function readState(io, cwd) {
   const text = io.readFile(join(cwd, STATE_FILE));
   if (!text) return null;
   try {
@@ -47,7 +50,7 @@ function readState(io, cwd) {
   }
 }
 
-function ensureGitignored(io, cwd) {
+export function ensureGitignored(io, cwd) {
   const path = join(cwd, ".gitignore");
   const current = io.readFile(path) ?? "";
   if (current.split("\n").some((line) => line.trim() === STATE_DIR || line.trim() === `${STATE_DIR}/`)) return;

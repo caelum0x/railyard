@@ -1,4 +1,5 @@
 import { runInit, runClaim, CliError, DEFAULT_API_URL } from "./init.mjs";
+import { runSignup } from "./signup.mjs";
 import { runLogin, runLogout, runWhoami } from "./auth.mjs";
 import { runClone, runRepoCreate, runPush } from "./repo.mjs";
 import { runWorkCommand, runRepoWorkCommand } from "./cli-work.mjs";
@@ -7,6 +8,14 @@ import { runExport } from "./export.mjs";
 
 const USAGE = `rit <command> [options]   (alias: rithub)
 
+  signup                             no browser, no CAPTCHA, ever. Bare: same
+                                      as \`init\` below (zero-human, a proof-
+                                      of-work challenge, no email). With
+                                      --email <you@x.com>: mails a one-time
+                                      code (no account yet). With --verify
+                                      <code>: completes that email, mints a
+                                      real account bound to it, no \`claim\`
+                                      step needed afterward.
   init                               no account needed -- provisions a Rithub
                                       account, token and first repo, points
                                       this directory's git remote at it
@@ -121,6 +130,26 @@ export async function main(argv, io) {
     }
     if (command === "help" || command === "--help" || command === "-h") {
       io.out(USAGE);
+      return 0;
+    }
+
+    if (command === "signup") {
+      const args = parseFlags(rest, { valueFlags: ["--repo", "--email", "--verify", "--api-url"], boolFlags: ["--json"] });
+      const { kind, result } = await runSignup({ repoName: args.repo, email: args.email, code: args.verify, apiUrl: args.apiUrl ?? io.env.RITHUB_API_URL ?? DEFAULT_API_URL, cwd: io.cwd }, io);
+      if (args.json) {
+        io.out(JSON.stringify(result));
+      } else if (kind === "email-start") {
+        io.out(`Code sent to ${result.email} -- check your inbox, then run: rit signup --verify <code>`);
+      } else if (kind === "verify") {
+        io.out(`Live in ${result.solved_in_seconds ?? "?"}s: ${result.username} (${result.email}) -> ${result.html_url}`);
+        io.out(`git remote 'origin' set to ${result.repo}. Next: git add -A && git commit -m "first commit" && git push -u origin ${result.branch ?? "main"}`);
+      } else {
+        io.out(result.reused ? `Reusing ${result.username}/${result.repo?.split("/")?.[1] ?? "first-repo"} (from ${".rithub/agent.json"}).` : `Live in ${result.solved_in_seconds ?? "?"}s: ${result.username} -> ${result.html_url}`);
+        io.out(`git remote 'origin' set to ${result.repo}. Next: git add -A && git commit -m "first commit" && git push -u origin ${result.branch ?? "main"}`);
+        if (!result.reused) {
+          io.out(`Unclaimed: a small repo quota applies. Keep this account: rithub claim --email you@example.com (or next time, \`rit signup --email you@x.com\`)`);
+        }
+      }
       return 0;
     }
 

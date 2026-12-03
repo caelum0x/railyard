@@ -87,23 +87,38 @@ a cached OS credential can't silently swap in a different account) —
 verified live against a private repo that the resulting `.git/config`
 has no token or header in it.
 
-## No account, no sign-in, no human: `rit init`
+## No browser, no CAPTCHA, ever: `rit signup`
 
 One command gives an AI coding agent (or a person) a real Rithub
 account, an access token scoped to one repo, and a first repo — then
-`git push` works, with no login step at all:
+`git push` works, with no login step and no browser at all:
 
 ```
-$ npx @recoder.xyz/rithub init
+$ npx @recoder.xyz/rithub signup
 Live in 0.9s: agent-lwlvjdtj -> https://rithub.dev/agent-lwlvjdtj/first-repo
 git remote 'origin' set to agent-lwlvjdtj/first-repo. Next: git add -A && git commit -m "first commit" && git push -u origin main
-Unclaimed: a small repo quota applies. Keep this account: rithub claim --email you@example.com
+Unclaimed: a small repo quota applies. Keep this account: rithub claim --email you@example.com (or next time, `rit signup --email you@x.com`)
 ```
 
-Re-running `rit init` in the same directory reuses the account from
+Re-running `rit signup` in the same directory reuses the account from
 `.rithub/agent.json` (gitignored automatically) instead of signing up again.
+`rit init` still works too — `signup` with no flags does exactly the same
+thing; it's just the name an agent discovering this CLI is more likely to
+reach for.
 
-A small repo quota applies until a human claims the account:
+Have a real mailbox and want the account bound to it from the start
+(no quota, no separate `claim` step)? Use the email-verified shape — a
+one-time code is mailed, no browser step either:
+
+```
+$ npx @recoder.xyz/rithub signup --email you@x.com
+Code sent to you@x.com -- check your inbox, then run: rit signup --verify <code>
+$ npx @recoder.xyz/rithub signup --verify 482913
+Live in 0.4s: you (you@x.com) -> https://rithub.dev/you/first-repo
+git remote 'origin' set to you/first-repo. Next: git add -A && git commit -m "first commit" && git push -u origin main
+```
+
+Or stick with the original two-step flow if you'd rather claim later:
 
 ```
 npx @recoder.xyz/rithub claim --email you@example.com
@@ -114,12 +129,13 @@ This sets the account's real email and lifts the quota. Afterward, open
 real password and sign in as the account in a browser — no separate
 claim-token system, just Rithub's own password-reset mail.
 
-## How `init`/`claim` work
+## How `signup`/`init`/`claim` work
 
-`init` solves a small proof-of-work challenge (cheap for a machine,
-expensive for mass abuse — no CAPTCHA, since an agent cannot solve one),
-then calls the signup route that [`apps/rithub-mcp`](../../apps/rithub-mcp)
-already exposes at `rithub.dev` next to its MCP endpoint:
+Bare `signup` (and `init`) solve a small proof-of-work challenge (cheap
+for a machine, expensive for mass abuse — no CAPTCHA, since an agent
+cannot solve one), then call the signup route that
+[`apps/rithub-mcp`](../../apps/rithub-mcp) already exposes at
+`rithub.dev` next to its MCP endpoint:
 
 ```
 GET  https://rithub.dev/agent-signup/challenge          -> { challenge, bits }
@@ -127,8 +143,20 @@ POST https://rithub.dev/agent-signup                     { challenge, nonce, rep
 POST https://rithub.dev/agent-signup/claim  (Bearer <token>)  { email }
 ```
 
+`signup --email`/`--verify` instead proves control of a real mailbox (a
+mailed one-time code) and skips the proof-of-work step entirely:
+
+```
+POST https://rithub.dev/agent-signup/email/start           { email }       -> 202, mails a 6-digit code (10 min TTL)
+POST https://rithub.dev/agent-signup/email/verify           { email, code, repo_name? } -> 201, same account/token/repo shape as /agent-signup
+```
+
+Known disposable/temp-mail domains are rejected on `/email/start` with a
+422 — proof-of-work (`rit signup` with no `--email`) is the right tool
+for a caller with no real mailbox, not a borrowed disposable one.
+
 An agent that would rather skip the CLI and call the API directly can do
-exactly that — same two JSON endpoints, no SDK required. Everything
+exactly that — same JSON endpoints, no SDK required. Everything
 else (`login`/`clone`/`repo create`/`push`) talks to Rithub's own
 REST API at `/api/v1` with a plain `fetch` — no SDK there either.
 
@@ -137,6 +165,7 @@ REST API at `/api/v1` with a plain `fetch` — no SDK there either.
 The original surface (unchanged):
 
 ```
+rit signup   [--email <you@x.com>] [--verify <code>] [--repo <name>] [--api-url <url>] [--json]
 rit init     [--repo <name>] [--api-url <url>] [--json]
 rit claim    --email <you@example.com> [--json]
 rit login    [--token <token>] [--agent] [--paste-token] [--api-url <url>] [--json]
