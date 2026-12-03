@@ -242,10 +242,14 @@ is a standing owner-only step, not a CLI bug.
 
 ### `rit search code`
 
-There is no code-search REST endpoint on this server (checked its own
-`swagger.v1.json`, 2026-12-01 -- only repo/issue/user/org/team search
-exist). `rit search code` says so and exits non-zero rather than
-pretending to search and silently returning nothing.
+```sh
+rit search code "rate limit"                     # every repo your token can read (newest 30)
+rit search code pricing --repo owner/name        # one repo
+rit search code pricing --repo owner/name --json # machine-readable, with links to each line
+```
+
+Fixed-string, case-insensitive search of each repo's default branch. Private
+repos are searched only when your own token can read them.
 
 ## Server change this would need
 

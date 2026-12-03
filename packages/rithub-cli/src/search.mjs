@@ -1,9 +1,9 @@
 // `rit search repos <query>` / `rit search issues <query>`, against
 // `/api/v1/repos/search` and `/api/v1/repos/issues/search`.
-// `rit search code` has nowhere to call: Rithub has no
-// code-search REST endpoint, confirmed against this server's own
-// swagger.v1.json, 2026-12-01 -- only repo/issue/user/org/team search
-// exist. We say so plainly instead of silently returning nothing.
+// `rit search code <query> [--repo owner/name]` calls `/code-search`
+// (apps/rithub-code-search, live 2026-12-03): a fixed-string,
+// case-insensitive search of each repo's default branch, over the repos
+// the caller's own token can read.
 import { CliError } from "./init.mjs";
 import { resolveSession } from "./config.mjs";
 import { apiCall, buildQuery } from "./http.mjs";
@@ -31,9 +31,13 @@ export async function runSearchIssues(options, io) {
   return { query: options.query, issues: (body ?? []).map((i) => ({ repository: i.repository?.full_name, number: i.number, title: i.title, state: i.state, html_url: i.html_url })) };
 }
 
-export function runSearchCode() {
-  throw new CliError(
-    "code search isn't available via the Rithub API (no endpoint exists on this server, confirmed against its own swagger) -- use `rit search repos`/`rit search issues`, or the web UI's own search if the server exposes one",
-    { code: "unsupported" }
-  );
+export async function runSearchCode(options, io) {
+  const session = resolveSession(io, { apiUrl: options.apiUrl });
+  const apiUrl = baseApiUrl(io, options, session);
+  if (!options.query || options.query.length < 2) throw new CliError("`rit search code` needs a query of 2+ characters: `rit search code <query> [--repo owner/name]`", { code: "invalid_argument" });
+  const { status, body } = await apiCall(io, apiUrl, `/code-search${buildQuery({ q: options.query, repo: options.repo })}`, { method: "GET" }, session?.token);
+  if (status === 404) throw new CliError(`repository ${options.repo} not found (or you can't read it)`, { code: "not_found" });
+  if (status !== 200) throw new CliError(`code search failed (HTTP ${status}): ${body?.message ?? "unknown error"}`, { code: "network_error" });
+  const limit = Number(options.limit) || 50;
+  return { query: options.query, reposSearched: body.reposSearched, reposCapped: body.reposCapped, hits: (body.hits ?? []).slice(0, limit) };
 }

@@ -322,9 +322,13 @@ async function runSearchCommand(rest, io) {
     return printResult(io, a, await runSearchIssues({ ...a, query }, io), (r) => (r.issues.length === 0 ? "No issues found." : r.issues.map((x) => `${x.repository}#${x.number} ${x.title}`).join("\n")));
   }
   if (sub === "code") {
-    runSearchCode();
+    const a = parseFlags(args, { boolFlags: ["--json"], valueFlags: ["--api-url", "--limit", "--repo"] });
+    const query = a._.join(" ");
+    return printResult(io, a, await runSearchCode({ ...a, query }, io), (r) => (r.hits.length === 0
+      ? `No matches in ${r.reposSearched} repo(s).`
+      : `${r.hits.map((h) => `${h.repo}:${h.path}:${h.line}: ${h.text.trim()}`).join("\n")}${r.reposCapped ? "\n(searched your most recently updated repos only; add --repo owner/name to search one repo)" : ""}`));
   }
-  io.out("rit search repos|issues <query> (code: not supported by this server's API)");
+  io.out("rit search repos|issues|code <query>");
   return sub ? 1 : 0;
 }
 

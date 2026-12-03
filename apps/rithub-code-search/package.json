@@ -1,0 +1,10 @@
+{
+  "name": "rithub-code-search",
+  "version": "0.1.0",
+  "description": "Rithub code search (RIT-SEO/RIT-ACT, plans/railyard.md queue item 12): GET /code-search runs git grep over the repos the caller can already read. No index, no extra disk.",
+  "type": "module",
+  "private": true,
+  "engines": { "node": ">=20" },
+  "scripts": { "start": "node bin/start.mjs" },
+  "license": "UNLICENSED"
+}
