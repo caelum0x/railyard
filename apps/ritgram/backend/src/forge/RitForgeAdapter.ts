@@ -228,6 +228,24 @@ export class RitForgeAdapter implements ForgeAdapter {
     }));
   }
 
+  /** GET /repos/{owner}/{repo}/stargazers — public, no token required. */
+  async listStargazers(owner: string, repo: string, page: ForgePage = {}): Promise<ForgeUser[]> {
+    const data = await this.get<RitJson[]>(`/repos/${enc(owner)}/${enc(repo)}/stargazers`, {
+      limit: page.perPage ?? 30,
+      page: page.page ?? 1,
+    });
+    return data.map((u) => this.mapUser(u));
+  }
+
+  /** GET /repos/{owner}/{repo}/forks — public, no token required. */
+  async listForks(owner: string, repo: string, page: ForgePage = {}): Promise<ForgeRepo[]> {
+    const data = await this.get<RitJson[]>(`/repos/${enc(owner)}/${enc(repo)}/forks`, {
+      limit: page.perPage ?? 30,
+      page: page.page ?? 1,
+    });
+    return data.map((r) => this.mapRepo(r));
+  }
+
   // ---------------------------------------------------------------- activity
   // the engine exposes "activities/feeds" (the dashboard Action rows) instead of
   // GitHub's Events API. Shape verified live: {id, op_type, act_user, repo,

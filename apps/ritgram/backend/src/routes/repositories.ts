@@ -344,6 +344,13 @@ router.get('/:owner/:name/snippets', optionalAuth, repositoryController.getSnipp
 router.get('/:owner/:name/media', optionalAuth, repositoryController.getMedia);
 router.get('/:owner/:name/activity', optionalAuth, getActivityTimeline);
 router.get('/:owner/:name/followers', optionalAuth, repositoryController.getFollowers);
+// Forge-aware stargazers/forks (RIT-PH, 2026-12-04): the repo page used to
+// call api.github.com directly for every repo regardless of forge, which
+// 404'd for every real repo (0 of 265 cached rows are forge:'github' in
+// production — every real repo is on the Rithub forge). These proxy to the
+// repo's own forge adapter (public, no token) instead.
+router.get('/:owner/:name/stargazers', optionalAuth, repositoryController.getStargazers);
+router.get('/:owner/:name/forks', optionalAuth, repositoryController.getForks);
 router.get('/:owner/:name', optionalAuth, repositoryController.get);
 router.put('/:owner/:name', authenticate, repositoryController.update);
 router.delete('/:owner/:name', authenticate, repositoryController.remove);

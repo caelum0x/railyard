@@ -5,7 +5,7 @@ import { repoTextExportService } from '../services/repoTextExportService';
 import prisma from '../utils/prisma';
 import { encryptApiKey, decryptApiKey } from '../services/changeStoryService';
 import { asyncHandler, Errors, ApiError } from '../middleware/errorHandler';
-import { ForgeKind, isForgeKind, RIT_FORGE } from '../forge';
+import { ForgeKind, isForgeKind, RIT_FORGE, publicForgeAdapter } from '../forge';
 import { getForgeLogin } from '../services/forgeConnectionService';
 import { sanitizePostLocations } from '../utils/postSerializer';
 import { isRepoPubliclyVisible, VisibilityCheckableRepo } from '../services/repoVisibilityGuard';
@@ -102,6 +102,32 @@ export const repositoryController = {
     }
 
     res.json({ repository, isFollowing });
+  }),
+
+  // GET /api/repositories/:owner/:name/stargazers?forge=<...> — public data,
+  // proxied through the repo's own forge adapter (RIT-PH, 2026-12-04 fix;
+  // see routes/repositories.ts comment for the root cause this replaces).
+  getStargazers: asyncHandler(async (req: AuthRequest, res: Response) => {
+    const { owner, name } = req.params;
+    const forge = resolveForge(req);
+    const repository = await repositoryService.getRepository(owner, name, forge);
+    await assertRepoViewable(repository, req.userId);
+
+    const adapter = publicForgeAdapter(forge);
+    const stargazers = await adapter.listStargazers(repository.owner, repository.name);
+    res.json({ stargazers });
+  }),
+
+  // GET /api/repositories/:owner/:name/forks?forge=<...> — same as above, forks.
+  getForks: asyncHandler(async (req: AuthRequest, res: Response) => {
+    const { owner, name } = req.params;
+    const forge = resolveForge(req);
+    const repository = await repositoryService.getRepository(owner, name, forge);
+    await assertRepoViewable(repository, req.userId);
+
+    const adapter = publicForgeAdapter(forge);
+    const forks = await adapter.listForks(repository.owner, repository.name);
+    res.json({ forks });
   }),
 
   // GET /api/repositories/:owner/:name/export/text

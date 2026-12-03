@@ -91,20 +91,29 @@ interface RepoPost {
  _count?: { likes: number; comments: number };
 }
 
-interface GitHubUserLite {
- id: number;
+/**
+ * Shape returned by this app's own backend (`GET /v1/repositories/:owner/:name/
+ * stargazers|forks`), which proxies through the repo's own forge adapter
+ * (`backend/src/forge/types.ts` `ForgeUser`/`ForgeRepo`) instead of this page
+ * calling api.github.com directly. Field names are the normalized
+ * (camelCase) ones both adapters already agree on — not GitHub's raw REST
+ * shape (`avatar_url`, `html_url`, `full_name`, `stargazers_count`) — so the
+ * same renderer works for a GitHub-origin repo and a Rithub-origin one.
+ */
+interface RepoStargazer {
+ id: string;
  login: string;
- avatar_url: string;
- html_url: string;
+ avatarUrl: string;
+ htmlUrl: string;
 }
 
-interface GitHubFork {
- id: number;
- full_name: string;
- html_url: string;
- stargazers_count: number;
- forks_count: number;
- owner: GitHubUserLite;
+interface RepoFork {
+ id: string;
+ fullName: string;
+ htmlUrl: string;
+ stars: number;
+ owner: string;
+ avatarUrl: string;
 }
 
 /** Discriminated result so the UI can render error vs empty vs data distinctly. */
@@ -208,18 +217,6 @@ async function fetchRepository(owner: string, name: string): Promise<ResolvedRep
  return null;
 }
 
-/** Optional GitHub auth header for higher rate limits when a token is configured. */
-function githubHeaders(): HeadersInit {
- const token = process.env.GITHUB_TOKEN ?? process.env.GITHUB_ACCESS_TOKEN;
- const headers: Record<string, string> = {
- Accept: 'application/vnd.github+json',
- };
- if (token) {
- headers.Authorization = `Bearer ${token}`;
- }
- return headers;
-}
-
 async function fetchRepoPosts(
  owner: string,
  name: string,
@@ -242,38 +239,51 @@ async function fetchRepoPosts(
  }
 }
 
+/**
+ * Stargazers/forks via this app's own backend, forge-aware (RIT-PH fix,
+ * 2026-12-04). Previously called `api.github.com` directly for every repo
+ * regardless of forge — live-confirmed 0 of 265 cached repo rows are
+ * `forge:'github'` in production, so that 404'd for effectively every real
+ * repo page, always rendering the "Could not load ... from GitHub right
+ * now" error state. The backend route picks the right adapter (GitHub or
+ * Rithub) off the same `?forge=` param already used by `fetchRepoPosts`.
+ */
 async function fetchStargazers(
- fullName: string
-): Promise<FetchResult<GitHubUserLite[]>> {
- const url = `https://api.github.com/repos/${fullName}/stargazers?per_page=30`;
+ owner: string,
+ name: string,
+ forge: ForgeKind
+): Promise<FetchResult<RepoStargazer[]>> {
+ const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? '';
+ const forgeQuery = forge === 'github' ? '' : `&forge=${encodeURIComponent(forge)}`;
+ const url = `${apiUrl}/v1/repositories/${owner}/${name}/stargazers?limit=30${forgeQuery}`;
  try {
- const res = await fetch(url, {
- headers: githubHeaders(),
- next: { revalidate: 300 },
- });
+ const res = await fetch(url, { next: { revalidate: 300 } });
  if (!res.ok) {
  return { status: 'error' };
  }
- const json = (await res.json()) as GitHubUserLite[];
- const users = Array.isArray(json) ? json : [];
+ const json = (await res.json()) as { stargazers?: RepoStargazer[] };
+ const users = Array.isArray(json.stargazers) ? json.stargazers : [];
  return users.length > 0 ? { status: 'ok', data: users } : { status: 'empty' };
  } catch {
  return { status: 'error' };
  }
 }
 
-async function fetchForks(fullName: string): Promise<FetchResult<GitHubFork[]>> {
- const url = `https://api.github.com/repos/${fullName}/forks?per_page=30&sort=stargazers`;
+async function fetchForks(
+ owner: string,
+ name: string,
+ forge: ForgeKind
+): Promise<FetchResult<RepoFork[]>> {
+ const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? '';
+ const forgeQuery = forge === 'github' ? '' : `&forge=${encodeURIComponent(forge)}`;
+ const url = `${apiUrl}/v1/repositories/${owner}/${name}/forks?limit=30${forgeQuery}`;
  try {
- const res = await fetch(url, {
- headers: githubHeaders(),
- next: { revalidate: 300 },
- });
+ const res = await fetch(url, { next: { revalidate: 300 } });
  if (!res.ok) {
  return { status: 'error' };
  }
- const json = (await res.json()) as GitHubFork[];
- const forks = Array.isArray(json) ? json : [];
+ const json = (await res.json()) as { forks?: RepoFork[] };
+ const forks = Array.isArray(json.forks) ? json.forks : [];
  return forks.length > 0 ? { status: 'ok', data: forks } : { status: 'empty' };
  } catch {
  return { status: 'error' };
@@ -383,8 +393,8 @@ export default async function RepoProfilePage({
 
  const [posts, stargazers, forks] = await Promise.all([
  fetchRepoPosts(owner, name, forge),
- fetchStargazers(fullName),
- fetchForks(fullName),
+ fetchStargazers(owner, name, forge),
+ fetchForks(owner, name, forge),
  ]);
 
  const readmePreview = repository.readme
@@ -593,17 +603,17 @@ function StateMessage({
  );
 }
 
-function GitHubUserRow({ user }: { user: GitHubUserLite }) {
+function GitHubUserRow({ user }: { user: RepoStargazer }) {
  return (
  <a
- href={user.html_url}
+ href={user.htmlUrl}
  target="_blank"
  rel="noopener noreferrer"
  className="flex items-center gap-3 py-2 px-3 rounded-lg hover:bg-white/5 transition-colors"
  >
  {/* eslint-disable-next-line @next/next/no-img-element */}
  <img
- src={user.avatar_url}
+ src={user.avatarUrl}
  alt={`${user.login} avatar`}
  width={32}
  height={32}
@@ -661,10 +671,10 @@ function PostRow({ post }: { post: RepoPost }) {
  );
 }
 
-function ForkRow({ fork }: { fork: GitHubFork }) {
+function ForkRow({ fork }: { fork: RepoFork }) {
  return (
  <a
- href={fork.html_url}
+ href={fork.htmlUrl}
  target="_blank"
  rel="noopener noreferrer"
  className="flex items-center justify-between gap-3 py-2 px-3 rounded-lg hover:bg-white/5 transition-colors"
@@ -672,18 +682,18 @@ function ForkRow({ fork }: { fork: GitHubFork }) {
  <div className="flex items-center gap-3 min-w-0">
  {/* eslint-disable-next-line @next/next/no-img-element */}
  <img
- src={fork.owner.avatar_url}
- alt={`${fork.owner.login} avatar`}
+ src={fork.avatarUrl}
+ alt={`${fork.owner} avatar`}
  width={32}
  height={32}
  className="rounded-full flex-shrink-0"
  />
  <span style={{ color: '#CBD5E1' }} className="text-sm font-medium truncate">
- {fork.full_name}
+ {fork.fullName}
  </span>
  </div>
  <span style={{ color: '#94A3B8' }} className="text-xs flex-shrink-0">
- {fork.stargazers_count.toLocaleString()}
+ {fork.stars.toLocaleString()}
  </span>
  </a>
  );
@@ -703,8 +713,8 @@ function TabSection({
  readmePreview: string | null;
  hasMoreReadme: boolean;
  posts: FetchResult<RepoPost[]>;
- stargazers: FetchResult<GitHubUserLite[]>;
- forks: FetchResult<GitHubFork[]>;
+ stargazers: FetchResult<RepoStargazer[]>;
+ forks: FetchResult<RepoFork[]>;
 }) {
  return (
  <div>

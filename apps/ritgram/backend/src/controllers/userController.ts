@@ -14,6 +14,48 @@ import * as followService from '../services/followService';
 import { sanitizePostLocations } from '../utils/postSerializer';
 import { filterVisibleRepos } from '../services/repoVisibilityGuard';
 
+/**
+ * Count of repos this user "owns" for the profile stat row — same
+ * owner-login-OR-followed logic as `getUserRepositories` below (forge-aware:
+ * every forge login this user has connected, unioned with repos they
+ * explicitly follow), restricted to non-private rows the same way that
+ * route's DB-layer filter is. Not re-verified live per repo the way the
+ * Repositories *tab* is (`filterVisibleRepos`) — a plain count, consistent
+ * with every other number in this stat row (`_count.posts/followers/...`)
+ * being a cheap DB aggregate rather than a live-checked one.
+ *
+ * Root cause this fixes (RIT-PH, 2026-12-04): `getUser` below never
+ * selected or returned `reposCount`/`starsCount`/`snippetsCount` at all —
+ * the frontend's `fetchProfile` normalizer (`web/app/[owner]/profileApi.ts`)
+ * silently defaulted every missing field to `0`, so the profile page's stat
+ * row always showed "0 Repos / 0 Stars" regardless of how many real repos
+ * or stars the account actually had. `followersCount`/`followingCount` were
+ * already correct (`user._count.followers/following`, both present below).
+ */
+async function countOwnedOrFollowedRepos(userId: string): Promise<number> {
+  const [logins, followedRepoIds] = await Promise.all([
+    getAllForgeLogins(userId),
+    prisma.repositoryFollow
+      .findMany({ where: { userId }, select: { repositoryId: true } })
+      .then((rows) => rows.map((r) => r.repositoryId)),
+  ]);
+
+  const orConditions: Prisma.RepositoryWhereInput[] = [];
+  if (logins.length > 0) {
+    orConditions.push({ owner: { in: logins, mode: 'insensitive' } });
+  }
+  if (followedRepoIds.length > 0) {
+    orConditions.push({ id: { in: followedRepoIds } });
+  }
+  if (orConditions.length === 0) {
+    return 0;
+  }
+
+  return prisma.repository.count({
+    where: { AND: [{ OR: orConditions }, { isPrivate: false }] },
+  });
+}
+
 export const getUser = asyncHandler(async (req: Request, res: Response) => {
   const authReq = req as AuthRequest;
   const { id } = req.params;
@@ -41,7 +83,7 @@ export const getUser = asyncHandler(async (req: Request, res: Response) => {
             bio: true,
             verified: true,
             createdAt: true,
-            _count: { select: { posts: true, followers: true, following: true } },
+            _count: { select: { posts: true, followers: true, following: true, snippets: true, stars: true } },
           },
         })
       : null
@@ -54,7 +96,7 @@ export const getUser = asyncHandler(async (req: Request, res: Response) => {
           bio: true,
           verified: true,
           createdAt: true,
-          _count: { select: { posts: true, followers: true, following: true } },
+          _count: { select: { posts: true, followers: true, following: true, snippets: true, stars: true } },
         },
       });
 
@@ -103,12 +145,17 @@ export const getUser = asyncHandler(async (req: Request, res: Response) => {
     });
   }
 
+  const reposCount = await countOwnedOrFollowedRepos(targetUserId);
+
   res.json({
     ...user,
     ...(email !== undefined ? { email } : {}),
     postsCount: user._count.posts,
     followersCount: user._count.followers,
     followingCount: user._count.following,
+    snippetsCount: user._count.snippets,
+    starsCount: user._count.stars,
+    reposCount,
     isFollowing,
   });
 });

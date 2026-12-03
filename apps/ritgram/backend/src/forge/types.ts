@@ -232,6 +232,10 @@ export interface ForgeAdapter {
   listPullRequests(owner: string, repo: string, page?: ForgePage): Promise<ForgePullRequest[]>;
   listIssues(owner: string, repo: string, page?: ForgePage): Promise<ForgeIssue[]>;
   listReleases(owner: string, repo: string, page?: ForgePage): Promise<ForgeRelease[]>;
+  /** Users who starred this repo (public data, no token required). */
+  listStargazers(owner: string, repo: string, page?: ForgePage): Promise<ForgeUser[]>;
+  /** Repos forked from this one (public data, no token required). */
+  listForks(owner: string, repo: string, page?: ForgePage): Promise<ForgeRepo[]>;
 
   // --- activity (polled) ---
   listRepoEvents(owner: string, repo: string, page?: ForgePage): Promise<ForgeActivityItem[]>;

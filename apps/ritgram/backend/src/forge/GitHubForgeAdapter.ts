@@ -179,6 +179,21 @@ export class GitHubForgeAdapter implements ForgeAdapter {
     }));
   }
 
+  async listStargazers(owner: string, repo: string, page: ForgePage = {}): Promise<ForgeUser[]> {
+    const { data } = await this.wrap(() =>
+      this.octokit.activity.listStargazersForRepo({ owner, repo, per_page: page.perPage ?? 30, page: page.page ?? 1 })
+    );
+    // Default Accept header returns plain user objects (no `starred_at` wrapper).
+    return (data as GitHubJson[]).map((u) => this.mapUser(u));
+  }
+
+  async listForks(owner: string, repo: string, page: ForgePage = {}): Promise<ForgeRepo[]> {
+    const { data } = await this.wrap(() =>
+      this.octokit.repos.listForks({ owner, repo, sort: 'stargazers', per_page: page.perPage ?? 30, page: page.page ?? 1 })
+    );
+    return data.map((r) => this.mapRepo(r));
+  }
+
   // ---------------------------------------------------------------- activity
 
   async listRepoEvents(owner: string, repo: string, page: ForgePage = {}): Promise<ForgeActivityItem[]> {
