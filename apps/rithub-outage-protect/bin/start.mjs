@@ -15,6 +15,7 @@ import { lookupStoredGithubToken } from "../src/githubToken.mjs";
 import { enableProtectionForUser } from "../src/protect.mjs";
 import { recordRun, getStatus } from "../src/store.mjs";
 import { startGithubStatusPoller, getGithubStatusCache } from "../src/githubStatusCache.mjs";
+import { startSuspensionFeedPoller, getSuspensionFeedCache } from "../src/suspensionFeed.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const PAGE_HTML = readFileSync(join(__dirname, "..", "src", "protectPage.html"), "utf8");
@@ -152,6 +153,19 @@ function handleGithubStatusCache(res) {
   sendJson(res, 200, data);
 }
 
+// RIT-POS idea 9: public, unauthenticated, same shape as the status
+// cache above -- a real HN-sourced community signal for "is anyone
+// reporting a GitHub suspension wave right now", not an outbound post.
+function handleSuspensionFeed(res) {
+  const data = getSuspensionFeedCache();
+  if (!data) {
+    sendJson(res, 503, { ok: false, error: "cache warming up, retry shortly" });
+    return;
+  }
+  res.setHeader?.("Cache-Control", "public, max-age=300");
+  sendJson(res, 200, data);
+}
+
 const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, `http://${req.headers.host || "localhost"}`);
@@ -165,6 +179,8 @@ const server = http.createServer(async (req, res) => {
       handleHealth(res);
     } else if (req.method === "GET" && url.pathname === "/protect/github-status-cache") {
       handleGithubStatusCache(res);
+    } else if (req.method === "GET" && url.pathname === "/protect/suspension-feed") {
+      handleSuspensionFeed(res);
     } else {
       sendJson(res, 404, { error: "not found" });
     }
@@ -182,3 +198,4 @@ server.listen(PORT, "127.0.0.1", () => {
 // request -- the cache is warm (or warming) whether or not /github-status
 // has been visited yet.
 startGithubStatusPoller();
+startSuspensionFeedPoller();
