@@ -279,3 +279,65 @@
   } catch (e) {}
 })();
 </script>
+{{/*
+  RIT-BRD vibe-coding security presets (2026-12-04): a repo-page badge for
+  whatever apps/rithub-security-presets found. Same shape as the
+  /limits/status banner above (client-side fetch, same-origin, no CORS,
+  fails silently if the sidecar is down) rather than a server-side
+  template conditional, because that would need a new field on the
+  engine's own Repository struct -- out of scope, same "overlay only,
+  never a source fork" stance the rest of this file documents about
+  itself. Runs on every page; the `.repo-header` check below is what
+  scopes it to an actual repo page, not a template-side route check.
+  2026-12-04 live-test fix: this whole thing silently did nothing on the
+  very first deploy -- this file is injected into `<head>`, which parses
+  and runs before `.repo-header` exists anywhere in the not-yet-parsed
+  `<body>`, so the very first line's `if (!header) return;` always fired.
+  Every other script in this file already guards exactly this with a
+  `document.readyState === 'loading'` check (see the signup-email-prefill
+  one above); this one is wrapped in `runWhenReady` below for the same
+  reason, caught only by actually loading a real repo page and checking
+  the DOM, not by reading the template.
+*/}}
+<script>
+(function () {
+  function runWhenReady(fn) {
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', fn);
+    } else {
+      fn();
+    }
+  }
+  function run() {
+  try {
+    var header = document.querySelector('.repo-header');
+    if (!header) return;
+    var links = header.querySelectorAll('.flex-item-title a');
+    if (links.length < 2) return;
+    var owner = (links[0].getAttribute('href') || '').replace(/^\/+/, '');
+    var repoHref = links[1].getAttribute('href') || '';
+    var repo = repoHref.replace(/^\/+/, '').split('/').pop();
+    if (!owner || !repo) return;
+    fetch('/security-presets/status?owner=' + encodeURIComponent(owner) + '&repo=' + encodeURIComponent(repo), { credentials: 'same-origin' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (data) {
+        if (!data || !data.applied) return;
+        if (document.getElementById('rithub-security-preset-badge')) return;
+        var trailing = header.querySelector('.flex-item-trailing');
+        if (!trailing) return;
+        var findingCount = (data.findings || []).length;
+        var badge = document.createElement('a');
+        badge.id = 'rithub-security-preset-badge';
+        badge.href = '/security-presets/view?owner=' + encodeURIComponent(owner) + '&repo=' + encodeURIComponent(repo);
+        badge.className = 'ui basic label not-mobile';
+        badge.textContent = findingCount > 0
+          ? (data.label + ': ' + findingCount + ' finding' + (findingCount === 1 ? '' : 's'))
+          : (data.label + ': clean');
+        trailing.appendChild(badge);
+      })
+      .catch(function () {});
+  } catch (e) {}
+  }
+  runWhenReady(run);
+})();
+</script>
