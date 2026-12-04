@@ -8,6 +8,7 @@ import { toKey, parseFlags } from "./cli.mjs";
 import { runIssueList, runIssueView, runIssueCreate, runIssueClose, runIssueReopen, runIssueEdit, runIssueComment } from "./issue.mjs";
 import { runChangeList, runChangeView, runChangeCreate, runChangeClose, runChangeMerge, runChangeComment, runChangeDiff, runChangeReviewApprove, runChangeCheckout } from "./change.mjs";
 import { runChangeTriage } from "./triage.mjs";
+import { runRequestReview } from "./reviewRequest.mjs";
 import { runReleaseList, runReleaseView, runReleaseCreate, runReleaseDelete } from "./release.mjs";
 import { runBranchList, runBranchDelete, runBranchProtect } from "./branch.mjs";
 import { runLabelList, runLabelCreate } from "./label.mjs";
@@ -159,6 +160,12 @@ async function runChangeCommand(rest, io) {
     const number = a._[0];
     if (!number) throw new CliError("`rit change review approve` needs a number: `rit change review approve <number>`", { code: "invalid_argument" });
     return printResult(io, a, await runChangeReviewApprove({ ...a, number, cwd: io.cwd }, io), (r) => `Approved #${r.number}.`);
+  }
+  if (sub === "request-review") {
+    const a = parseFlags(args, withRepoFlags({}));
+    const number = a._[0];
+    if (!number) throw new CliError("`rit change request-review` needs a number: `rit change request-review <number>`", { code: "invalid_argument" });
+    return printResult(io, a, await runRequestReview({ ...a, number, cwd: io.cwd }, io), (r) => `Labeled #${r.number} "${r.label}" -- ${r.html_url} (now visible in \`rit review-queue\`)`);
   }
   if (sub === "triage") {
     const a = parseFlags(args, withRepoFlags({ valueFlags: ["--head", "--base", "--title", "--body"], boolFlags: ["--no-labels", "--dry-run"] }));

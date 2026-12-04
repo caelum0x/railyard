@@ -9,6 +9,7 @@ import { runEvidenceReport, runEvidenceList, runEvidenceHookInstall, runEvidence
 import { runPublishGateCheck } from "./publishGate.mjs";
 import { runAgentsGenerate, runAgentsCheck } from "./agentsGenerate.mjs";
 import { runBanRecovery } from "./banRecovery.mjs";
+import { runReviewQueue } from "./reviewRequest.mjs";
 
 const USAGE = `rit <command> [options]   (alias: rithub)
 
@@ -120,9 +121,15 @@ const USAGE = `rit <command> [options]   (alias: rithub)
 
   repo <cmd>       create|list|view|fork|delete|rename|edit|archive|sync|sync-now|import
   issue <cmd>      list|create|view|close|reopen|edit|comment
-  change <cmd>     list|create|view|checkout|diff|merge|close|comment|review approve|triage
+  change <cmd>     list|create|view|checkout|diff|merge|close|comment|review approve|triage|request-review
                     (alias: pr -- same subcommands; triage drafts the title/
-                    body + risk labels from the real diff, no hand-written PR)
+                    body + risk labels from the real diff, no hand-written PR;
+                    request-review <number> labels a flagged Change
+                    "needs-human-review", visible in \`rit review-queue\`)
+  review-queue [--limit <n>]    every open Change, across every repo you can
+                    read, labeled "needs-human-review" -- plans/railyard.md
+                    idea 10: pick one up fast, no payment/marketplace, just
+                    a real visible queue a reviewer can browse
   release <cmd>    list|create|view|delete
   branch <cmd>     list|delete|protect
   label <cmd>      list|create
@@ -301,6 +308,19 @@ export async function main(argv, io) {
         return result.upToDate ? 0 : 1;
       }
       throw new CliError(`unknown \`rit agents\` subcommand "${subcommand ?? ""}" -- only \`generate\`/\`check\` exist`, { code: "invalid_argument" });
+    }
+
+    if (command === "review-queue") {
+      const args = parseFlags(rest, { valueFlags: ["--limit", "--api-url"], boolFlags: ["--json"] });
+      const result = await runReviewQueue({ limit: args.limit ? Number(args.limit) : undefined, apiUrl: args.apiUrl }, io);
+      if (args.json) {
+        io.out(JSON.stringify(result));
+      } else if (!result.items.length) {
+        io.out("No open Changes are waiting for a human review right now.");
+      } else {
+        for (const item of result.items) io.out(`${item.repo}#${item.number}  ${item.title}  -- ${item.html_url} (by ${item.author ?? "unknown"}, ${item.created_at})`);
+      }
+      return 0;
     }
 
     if (command === "recover-github") {
