@@ -25,7 +25,7 @@ use switchyard_catalog::Catalog;
 pub use config::Settings;
 pub use state::{AppState, Deps};
 
-use routes::{account, admin, agentic_web, catalog_page, mcp, meta, oauth, signup, site, tools};
+use routes::{account, admin, agentic_web, catalog_page, guide_mcp_pricing, mcp, meta, oauth, signup, site, tools};
 
 pub fn router(st: AppState) -> Router {
     Router::new()
@@ -57,6 +57,12 @@ pub fn router(st: AppState) -> Router {
         .route("/pricing.md", get(site::pricing_markdown))
         .route("/docs", get(site::docs_html))
         .route("/docs.md", get(site::docs_markdown))
+        // Guide: a real answer page for an MCP server author who wants to
+        // charge AI agents per call (per-call pricing, hold/capture/
+        // release billing, scoped keys, payouts), using Toolgate's own
+        // live API as the worked example.
+        .route("/guides/charge-for-your-mcp-server", get(guide_mcp_pricing::html))
+        .route("/guides/charge-for-your-mcp-server.md", get(guide_mcp_pricing::markdown))
         // Public signup + human catalog (items 6, 13). GET renders a real
         // landing page instead of a bare 405 -- the catalog's `Get a key`
         // CTA is a clickable <a href> straight at this path.

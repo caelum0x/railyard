@@ -52,6 +52,7 @@ fn render_llms_txt(st: &AppState) -> String {
 - [Toolgate]({base}/index.md): the real marketing page, the full pitch and the 5-step launch flow.
 - [Pricing]({base}/pricing.md): the billing model (hold/capture/release, spend caps) with live catalog numbers.
 - [Docs]({base}/docs.md): quickstart, auth, the tool catalog and billing/metering in one page.
+- [How to charge for your MCP server]({base}/guides/charge-for-your-mcp-server.md): the per-call pricing/hold/capture/release pattern, shown with real calls against this API, plus an honest comparison to Metronome/Orb/Lago/OpenMeter and x402.
 
 ## Use it
 
@@ -129,7 +130,7 @@ llms-full.txt: {base}/llms-full.txt
 /// per-operator console, not a marketing page search engines should crawl.
 pub async fn sitemap_xml(State(st): State<AppState>) -> Response {
     let base = &st.settings.public_url;
-    let urls: String = ["/", "/pricing", "/docs", "/catalog"].iter().map(|p| format!("  <url>\n    <loc>{base}{p}</loc>\n  </url>\n")).collect();
+    let urls: String = ["/", "/pricing", "/docs", "/catalog", "/guides/charge-for-your-mcp-server"].iter().map(|p| format!("  <url>\n    <loc>{base}{p}</loc>\n  </url>\n")).collect();
     let body = format!("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n{urls}</urlset>\n");
     ([("content-type", "application/xml; charset=utf-8")], body).into_response()
 }

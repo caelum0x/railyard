@@ -2,6 +2,7 @@ pub mod account;
 pub mod admin;
 pub mod agentic_web;
 pub mod catalog_page;
+pub mod guide_mcp_pricing;
 pub mod mcp;
 pub mod meta;
 pub mod oauth;

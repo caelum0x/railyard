@@ -96,18 +96,20 @@ footer a{color:var(--text-2);margin:0 .5rem}
 ";
 
 /// Real, live stats pulled from the catalog -- never hand-maintained.
-struct CatalogStats {
-    capabilities: usize,
-    tools: usize,
-    free_tools: usize,
-    paid_tools: usize,
-    own_paid_tools: usize,
-    byo_tools: usize,
-    paid_min_micros: i64,
-    paid_max_micros: i64,
+/// `pub(crate)` so other route modules (e.g. `guide_mcp_pricing`) can quote
+/// the same live numbers instead of hand-maintaining their own copy.
+pub(crate) struct CatalogStats {
+    pub(crate) capabilities: usize,
+    pub(crate) tools: usize,
+    pub(crate) free_tools: usize,
+    pub(crate) paid_tools: usize,
+    pub(crate) own_paid_tools: usize,
+    pub(crate) byo_tools: usize,
+    pub(crate) paid_min_micros: i64,
+    pub(crate) paid_max_micros: i64,
 }
 
-fn catalog_stats(st: &AppState) -> CatalogStats {
+pub(crate) fn catalog_stats(st: &AppState) -> CatalogStats {
     let mut free_tools = 0usize;
     let mut paid_tools = 0usize;
     let mut own_paid_tools = 0usize;
@@ -147,7 +149,7 @@ fn catalog_stats(st: &AppState) -> CatalogStats {
 /// `$X.XXXX` for a quarter-cent or more, otherwise the raw micro-USD amount
 /// -- same thresholds `catalog_page::price_label` already uses, so a price
 /// quoted here always reads identically to the same price on `/catalog`.
-fn fmt_price(micros: i64) -> String {
+pub(crate) fn fmt_price(micros: i64) -> String {
     if micros == 0 {
         return "$0".to_string();
     }
@@ -164,7 +166,7 @@ fn fmt_price(micros: i64) -> String {
 /// `Content-Location`/`Link: rel="canonical"` back to it -- the same
 /// contract `catalog_page::markdown` and Vend's `markdown_response` already
 /// use, so a crawler sees one consistent pattern across every Railyard app.
-fn markdown_response(base: &str, html_path: &str, body: String) -> Response {
+pub(crate) fn markdown_response(base: &str, html_path: &str, body: String) -> Response {
     let html_url = format!("{base}{html_path}");
     let resp = ([(axum::http::header::CONTENT_TYPE, "text/markdown; charset=utf-8")], body).into_response();
     with_headers(resp, &[("X-Robots-Tag", "noindex, follow".to_string()), ("Content-Location", html_url.clone()), ("Link", format!("<{html_url}>; rel=\"canonical\""))])
@@ -238,9 +240,9 @@ pub(crate) fn page_shell(base: &str, path: &str, title: &str, description: &str,
 <style>{STYLE}</style></head>
 <body>
 <header><strong><a href=\"{base}/\" style=\"color:inherit\">Scribase Toolgate</a></strong>
-<nav><a href=\"{base}/catalog\">Catalog</a><a href=\"{base}/pricing\">Pricing</a><a href=\"{base}/docs\">Docs</a><a href=\"https://scribase.com\">Scribase</a><a class=\"cta\" href=\"{base}/v1/auth/signup\">Get a key</a></nav></header>
+<nav><a href=\"{base}/catalog\">Catalog</a><a href=\"{base}/pricing\">Pricing</a><a href=\"{base}/docs\">Docs</a><a href=\"{base}/guides/charge-for-your-mcp-server\">Guide</a><a href=\"https://scribase.com\">Scribase</a><a class=\"cta\" href=\"{base}/v1/auth/signup\">Get a key</a></nav></header>
 <main>{body}</main>
-<footer><a href=\"https://scribase.com/toolgate\">Scribase</a><a href=\"{base}/catalog\">Catalog</a><a href=\"{base}/pricing\">Pricing</a><a href=\"{base}/docs\">Docs</a><a href=\"https://scribase.com/\">Scribase home</a><a href=\"{base}/llms.txt\">llms.txt</a></footer>
+<footer><a href=\"https://scribase.com/toolgate\">Scribase</a><a href=\"{base}/catalog\">Catalog</a><a href=\"{base}/pricing\">Pricing</a><a href=\"{base}/docs\">Docs</a><a href=\"{base}/guides/charge-for-your-mcp-server\">Charge for your MCP server</a><a href=\"https://scribase.com/\">Scribase home</a><a href=\"{base}/llms.txt\">llms.txt</a></footer>
 </body></html>"
     )
 }
@@ -514,6 +516,7 @@ pub async fn docs_html(State(st): State<AppState>) -> Response {
 <li><code>GET /v1/usage/calls/&#123;id&#125;</code> &mdash; one call's full record, including its hash-chained receipt.</li>
 <li><code>PATCH /v1/project</code> &mdash; set <code>monthly_cap_micros</code>, <code>daily_cap_micros</code>, <code>tool_daily_caps</code> and the routing policy.</li>
 </ul>
+<p class=\"muted\">Building your own MCP server and want to charge for it the same way: <a href=\"{base}/guides/charge-for-your-mcp-server\">How to charge for your MCP server</a> walks the same hold/capture/release pattern with real calls against this API.</p>
 </div>",
         base = base,
         caps = s.capabilities,
@@ -575,6 +578,8 @@ Spend caps -- project monthly, project daily, per-key daily, per-tool daily -- a
 - `GET /v1/balance` / `POST /v1/balance/topup`
 - `GET /v1/usage` / `GET /v1/usage/calls/{{id}}` (hash-chained receipt)
 - `PATCH /v1/project` -- `monthly_cap_micros`, `daily_cap_micros`, `tool_daily_caps`, routing policy
+
+Building your own MCP server and want to charge for it the same way: [How to charge for your MCP server]({base}/guides/charge-for-your-mcp-server) walks the same hold/capture/release pattern with real calls against this API.
 
 Pricing model: [{base}/pricing]({base}/pricing).
 ",
