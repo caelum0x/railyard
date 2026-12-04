@@ -40,6 +40,7 @@ import { recordPushAndCheckCap, DEFAULT_CAP_PER_HOUR } from "../src/pushCapLedge
 import { scanPushForSecretDocs } from "../src/agentDocScanner.mjs";
 import { notifyPresetCheck } from "../src/presetNotify.mjs";
 import { recordAndCheckCollision } from "../src/collisionDetector.mjs";
+import { recordSessionPush, getCostTable } from "../src/sessionCostLedger.mjs";
 
 const PORT = Number(process.env.PORT || 3363);
 const UPSTREAM_HOST = process.env.RITHUB_UPSTREAM_HOST || "127.0.0.1";
@@ -269,6 +270,12 @@ async function handleReceivePack(req, res, owner, repo) {
     return;
   }
 
+  // RIT-ANA: per-agent cost/cap chargeback (plans/railyard.md IDEAS
+  // 2026-12-04 idea 8). Recorded for every real push attempt by an
+  // agent-marked token, regardless of what happens to it next (allow,
+  // hold, block) -- see sessionCostLedger.mjs's own comment on why.
+  recordSessionPush({ owner, repo, sessionId: mark.sessionId, login: mark.login });
+
   const defaultBranch = await repoDefaultBranch({ owner, repo, token });
   const protectedSet = protectedBranches(defaultBranch);
   const decided = commands.map((cmd) => {
@@ -494,12 +501,65 @@ async function handleReceivePack(req, res, owner, repo) {
   sendReceivePackResult(res, { sideband, refResults: [{ ref: cmd.ref, ok: false, message: `held for approval, see ${created.body.html_url}` }] });
 }
 
+/** `GET /agent-cost?owner=&repo=` (RIT-ANA, idea 8): "which agent session
+ * is costing this repo the most", ranked by real push volume. Access-
+ * checked the same "no stored admin credential, every read brings its
+ * own token" way apps/rithub-evidence already does -- the caller's own
+ * token must show real push access on the real engine before this
+ * reveals anything, so this can never be used to probe a repo the caller
+ * cannot already see. */
+async function handleAgentCost(req, res, url) {
+  const owner = url.searchParams.get("owner");
+  const repo = url.searchParams.get("repo");
+  if (!owner || !repo) {
+    res.writeHead(400, { "content-type": "application/json" });
+    res.end(JSON.stringify({ error: "owner and repo query params are required" }));
+    return;
+  }
+  const authHeader = req.headers.authorization;
+  const callerToken = extractToken(authHeader);
+  if (!callerToken) {
+    res.writeHead(401, { "content-type": "application/json" });
+    res.end(JSON.stringify({ error: "an Authorization token with push access to this repo is required" }));
+    return;
+  }
+  let repoInfo;
+  try {
+    const checkRes = await fetch(`${RITHUB_BASE_URL}/api/v1/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`, {
+      headers: { authorization: `token ${callerToken}`, "user-agent": "rithub-agent-gateway/0.1" },
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!checkRes.ok) {
+      res.writeHead(404, { "content-type": "application/json" });
+      res.end(JSON.stringify({ error: "not found" })); // never distinguish "private" from "doesn't exist"
+      return;
+    }
+    repoInfo = await checkRes.json();
+  } catch (err) {
+    res.writeHead(502, { "content-type": "application/json" });
+    res.end(JSON.stringify({ error: `could not verify access: ${err.message}` }));
+    return;
+  }
+  if (!repoInfo?.permissions?.push) {
+    res.writeHead(403, { "content-type": "application/json" });
+    res.end(JSON.stringify({ error: "this token does not have push access to this repo" }));
+    return;
+  }
+  const table = getCostTable({ owner, repo });
+  res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" });
+  res.end(JSON.stringify({ owner, repo, sessions: table }));
+}
+
 const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, `http://${req.headers.host || "localhost"}`);
     if (url.pathname === "/agent-gateway/health") {
       res.writeHead(200, { "content-type": "application/json" });
       res.end(JSON.stringify({ ok: true }));
+      return;
+    }
+    if (req.method === "GET" && url.pathname === "/agent-cost") {
+      await handleAgentCost(req, res, url);
       return;
     }
     if (req.method === "POST") {
