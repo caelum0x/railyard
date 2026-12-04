@@ -187,12 +187,22 @@ function hookScriptBody() {
 # evidence (source: hook) -- no human step, no CI service needed. See
 # apps/rithub-evidence and packages/rithub-cli/src/evidence.mjs.
 #
-# Never blocks the push on its own account: whatever this step does or
-# fails to do (not logged in, command fails, network error) always exits
-# 0 from its own side. If a pre-push hook already existed when this one
-# was installed, it was preserved as pre-push.before-rit-evidence and is
-# chained FIRST, with ITS exit status -- not this step's -- deciding
-# whether the push itself is blocked.
+# 2026-12-04: also runs \`rit agents check\` (plans/railyard.md idea 4) and
+# \`rit publish gate\` (idea 3) and prints a one-line warning to stderr if
+# either flags something -- AGENTS.md drifted from the real repo, or this
+# commit has an AI co-author with no passing evidence yet. Deliberately
+# informational only, same as the evidence step itself: this hook's whole
+# job is reporting facts about a push, never deciding whether it lands.
+# The publish-gate check runs AFTER the evidence post above, so a commit
+# whose configured test command just passed is already gate-ready by the
+# time that check runs -- no separate step required for the common case.
+#
+# Never blocks the push on its own account: whatever any of these 3
+# steps does or fails to do (not logged in, command fails, network error)
+# always exits 0 from its own side. If a pre-push hook already existed
+# when this one was installed, it was preserved as
+# pre-push.before-rit-evidence and is chained FIRST, with ITS exit status
+# -- not these steps' -- deciding whether the push itself is blocked.
 STDIN_TMP="$(mktemp 2>/dev/null || mktemp -t rit-evidence)"
 cat > "$STDIN_TMP"
 HOOK_DIR="$(dirname "$0")"
@@ -203,6 +213,8 @@ if [ -x "$CHAINED" ]; then
   chained_status=$?
 fi
 rit evidence hook run "$@" < "$STDIN_TMP" || true
+rit agents check >&2 || true
+rit publish gate >&2 || true
 rm -f "$STDIN_TMP"
 exit "$chained_status"
 `;

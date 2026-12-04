@@ -63,9 +63,12 @@ const USAGE = `rit <command> [options]   (alias: rithub)
                                       Cargo.toml/go.mod/pyproject.toml if
                                       omitted) on every real \`git push\` and
                                       posts its real result as evidence
-                                      (source: hook) -- no further step,
-                                      ever, after install; never blocks the
-                                      push, and preserves any pre-push hook
+                                      (source: hook); also runs \`rit agents
+                                      check\` and \`rit publish gate\`,
+                                      warning on stderr if either flags
+                                      something -- no further step, ever,
+                                      after install; never blocks the push,
+                                      and preserves any pre-push hook
                                       already there
   evidence hook uninstall            removes that hook (restores a previous
                                       pre-push hook it replaced, if any)
