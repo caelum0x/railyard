@@ -128,7 +128,13 @@ export const authController = {
   }),
 
   refreshAccessToken: asyncHandler(async (req: Request, res: Response) => {
-    const refreshToken = req.body.refreshToken || (req as any).cookies?.refreshToken;
+    // req.body can be undefined when the client refreshes via cookie only,
+    // with no JSON body at all (Express 5 leaves it undefined with no body
+    // -- same case `logout` below already guards against). The missing `?.`
+    // here threw a raw TypeError -> 500 on every no-cookie, no-body refresh
+    // call instead of the intended clean 401 (RIT-PH follow-up #2,
+    // 2026-12-04).
+    const refreshToken = req.body?.refreshToken || (req as any).cookies?.refreshToken;
     if (!refreshToken) throw Errors.unauthorized('Refresh token required');
 
     const session = await prisma.session.findUnique({ where: { refreshToken } });

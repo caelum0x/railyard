@@ -4,11 +4,12 @@ import { repositoryService } from '../services/repositoryService';
 import { repoTextExportService } from '../services/repoTextExportService';
 import prisma from '../utils/prisma';
 import { encryptApiKey, decryptApiKey } from '../services/changeStoryService';
-import { asyncHandler, Errors, ApiError } from '../middleware/errorHandler';
+import { asyncHandler, Errors } from '../middleware/errorHandler';
 import { ForgeKind, isForgeKind, RIT_FORGE, publicForgeAdapter, repoForge } from '../forge';
 import { getForgeLogin } from '../services/forgeConnectionService';
 import { sanitizePostLocations } from '../utils/postSerializer';
 import { isRepoPubliclyVisible, VisibilityCheckableRepo } from '../services/repoVisibilityGuard';
+import logger from '../utils/logger';
 
 /** Resolve the `?forge=` query param to a known ForgeKind, defaulting to 'github'. */
 function resolveForge(req: AuthRequest): ForgeKind {
@@ -17,34 +18,47 @@ function resolveForge(req: AuthRequest): ForgeKind {
 
 /**
  * Look up a repository, trying the resolved forge first and falling back to
- * the other known forge if it isn't found there. Needed because this app's
- * convention is "missing `?forge=` defaults to github" (matches
- * `Repository.forge`'s own schema default), while in production nearly
- * every cached row is actually on Rithub's own forge (0 of 265 are
- * `forge:'github'`, confirmed live) -- so a repo/stargazers/forks request
- * reached with no forge hint 404'd before ever trying the forge that
- * actually has it (RIT-PH follow-up, 2026-12-04). Returns the repository
- * row; callers should read its *actual* `forge` field (via `repoForge()`)
- * rather than trusting the originally-resolved query value, since the
- * fallback may have found it on the other forge.
+ * the other known forge on ANY failure of the first attempt -- not just a
+ * clean 404. This app's convention is "missing `?forge=` defaults to
+ * github" (matches `Repository.forge`'s own schema default), while in
+ * production nearly every cached row is actually on Rithub's own forge (0
+ * of 265 are `forge:'github'`, confirmed live). The first version of this
+ * helper only retried on a 404, which regressed to a raw 500 in production:
+ * this box's GitHub calls are unauthenticated (no `GITHUB_TOKEN` set) and
+ * already permanently rate-limited (`API rate limit exceeded`, a 403, not a
+ * 404), so the primary 'github' attempt for every Rit-forge repo throws a
+ * raw octokit `HttpError` that isn't a 404 and isn't an `ApiError` either --
+ * it was rethrown as-is and fell through to the generic 500 handler
+ * (RIT-PH follow-up #2, 2026-12-04). Now: any primary failure (404, rate
+ * limit, network error, whatever) triggers the fallback; if the fallback
+ * also fails, this always normalizes to a clean 404 rather than leaking
+ * whatever the underlying error was -- a public repo-lookup client should
+ * never see a raw 500 for "couldn't find it on either forge". The real
+ * errors are still logged server-side. Returns the repository row; callers
+ * should read its *actual* `forge` field (via `repoForge()`) rather than
+ * trusting the originally-resolved query value, since the fallback may have
+ * found it on the other forge.
  */
 async function resolveRepositoryAcrossForges<T extends { forge?: string | null }>(
   req: AuthRequest,
   lookup: (forge: ForgeKind) => Promise<T>
 ): Promise<T> {
   const primary = resolveForge(req);
+  const fallback: ForgeKind = primary === RIT_FORGE ? 'github' : RIT_FORGE;
   try {
     return await lookup(primary);
-  } catch (error: unknown) {
-    const statusCode =
-      (error as ApiError)?.statusCode ??
-      (error as { status?: number })?.status ??
-      (error as { response?: { status?: number } })?.response?.status;
-    if (statusCode !== 404) {
-      throw error;
+  } catch (primaryError: unknown) {
+    try {
+      return await lookup(fallback);
+    } catch (fallbackError: unknown) {
+      logger.warn('resolveRepositoryAcrossForges: lookup failed on both forges', {
+        primary,
+        fallback,
+        primaryError: primaryError instanceof Error ? primaryError.message : String(primaryError),
+        fallbackError: fallbackError instanceof Error ? fallbackError.message : String(fallbackError),
+      });
+      throw Errors.notFound('Repository');
     }
-    const fallback: ForgeKind = primary === RIT_FORGE ? 'github' : RIT_FORGE;
-    return lookup(fallback);
   }
 }
 
