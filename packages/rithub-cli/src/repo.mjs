@@ -9,6 +9,7 @@ import { resolveSession } from "./config.mjs";
 // export from inside a function body, never at module-evaluation time, so
 // Node's ESM loader resolves it with no ordering issue.
 import { stageHeldPush, protectedBranches } from "./push-approval.mjs";
+import { pushWithGatewayTimeoutRetry } from "./largePushRetry.mjs";
 
 const NAME_RE = /^[A-Za-z0-9._-]{1,100}$/;
 
@@ -194,8 +195,13 @@ export async function runPush(options, io) {
     session.token,
     ["push", ...(options.force ? ["--force"] : []), "-u", "rithub", targetBranch === localBranch ? localBranch : `${localBranch}:${targetBranch}`]
   );
-  const result = io.run("git", pushArgs, cwd);
-  if (!result.ok) throw new CliError(`git push failed: ${result.output.slice(-500)}`, { code: "git_failed" });
+  const result = await pushWithGatewayTimeoutRetry(io, pushArgs, cwd, {
+    owner: session.username,
+    repo: name,
+    localBranch,
+    targetBranch,
+  });
+  if (!result.ok) throw new CliError(`git push failed: ${result.output.slice(-900)}`, { code: "git_failed" });
 
-  return { owner: session.username, repo: name, branch: targetBranch, created: lookup.status === 404, html_url: repoInfo.html_url, held: false };
+  return { owner: session.username, repo: name, branch: targetBranch, created: lookup.status === 404, html_url: repoInfo.html_url, held: false, pushAttempts: result.attempts };
 }

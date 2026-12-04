@@ -8,6 +8,7 @@ import { runExport } from "./export.mjs";
 import { runEvidenceReport, runEvidenceList, runEvidenceHookInstall, runEvidenceHookUninstall, runEvidenceHookRun } from "./evidence.mjs";
 import { runPublishGateCheck } from "./publishGate.mjs";
 import { runAgentsGenerate, runAgentsCheck } from "./agentsGenerate.mjs";
+import { runBanRecovery } from "./banRecovery.mjs";
 
 const USAGE = `rit <command> [options]   (alias: rithub)
 
@@ -50,6 +51,13 @@ const USAGE = `rit <command> [options]   (alias: rithub)
                                       main/master, or RITHUB_PROTECTED_BRANCHES),
                                       made with a session id set, is held for
                                       a human to approve instead of landing.
+                                      A gateway-timeout-shaped failure (a
+                                      large/slow push hitting Cloudflare's
+                                      ~100s limit) retries automatically
+                                      with backoff; if it still fails, the
+                                      exact SSH fallback command
+                                      (bypasses the HTTP path entirely) is
+                                      printed (plans/railyard.md idea 5).
   push approve|deny|status <id>      act on a held push/branch-delete
   push list --owner <o> --repo <r>   [--status pending|approved|denied]
   evidence report [--sha <sha>]      runs <command>, posts its real exit
@@ -97,6 +105,18 @@ const USAGE = `rit <command> [options]   (alias: rithub)
                                       JSON. \`export --nightly on|off\`
                                       toggles a 7-day-retained nightly copy
                                       kept server-side instead of exporting.
+  recover-github <directory>         GitHub ban-recovery wizard
+      [--private] [--max-depth <n>]  (plans/railyard.md idea 6): scans
+                                      <directory> for real local git
+                                      repos (depth 4 by default) and
+                                      \`git push --mirror\`s each one into
+                                      a freshly created Rithub repo,
+                                      straight from local disk -- needs no
+                                      GitHub access of any kind, which a
+                                      suspended account genuinely has none
+                                      of (GitHub's own API and anonymous
+                                      git clone both refuse a suspended
+                                      account's repos, confirmed live)
 
   repo <cmd>       create|list|view|fork|delete|rename|edit|archive|sync|sync-now|import
   issue <cmd>      list|create|view|close|reopen|edit|comment
@@ -281,6 +301,26 @@ export async function main(argv, io) {
         return result.upToDate ? 0 : 1;
       }
       throw new CliError(`unknown \`rit agents\` subcommand "${subcommand ?? ""}" -- only \`generate\`/\`check\` exist`, { code: "invalid_argument" });
+    }
+
+    if (command === "recover-github") {
+      const args = parseFlags(rest, { valueFlags: ["--max-depth", "--api-url"], boolFlags: ["--private", "--json"] });
+      const directory = args._[0];
+      const result = await runBanRecovery({ directory, private: args.private, maxDepth: args.maxDepth ? Number(args.maxDepth) : undefined, apiUrl: args.apiUrl }, io);
+      if (args.json) {
+        io.out(JSON.stringify(result));
+      } else {
+        io.out(`Scanned ${result.scanned} local repo(s) under ${directory}.`);
+        for (const r of result.results) {
+          const bits = [r.name ?? r.path.split("/").pop(), r.status];
+          if (r.reason) bits.push(r.reason);
+          if (r.html_url) bits.push(r.html_url);
+          io.out(`  ${bits.join(" -- ")}`);
+        }
+        const totalsLine = Object.entries(result.totals).map(([k, v]) => `${v} ${k}`).join(", ") || "nothing found";
+        io.out(`Done: ${totalsLine}.`);
+      }
+      return Object.keys(result.totals).some((k) => k === "failed") ? 1 : 0;
     }
 
     if (command === "evidence") {
