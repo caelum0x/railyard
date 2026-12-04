@@ -6,6 +6,8 @@ import { runWorkCommand, runRepoWorkCommand } from "./cli-work.mjs";
 import { runPushApprove, runPushDeny, runPushStatus, runPushList, markAgentSessionIfNeeded } from "./push-approval.mjs";
 import { runExport } from "./export.mjs";
 import { runEvidenceReport, runEvidenceList, runEvidenceHookInstall, runEvidenceHookUninstall, runEvidenceHookRun } from "./evidence.mjs";
+import { runPublishGateCheck } from "./publishGate.mjs";
+import { runAgentsGenerate, runAgentsCheck } from "./agentsGenerate.mjs";
 
 const USAGE = `rit <command> [options]   (alias: rithub)
 
@@ -67,6 +69,25 @@ const USAGE = `rit <command> [options]   (alias: rithub)
                                       already there
   evidence hook uninstall            removes that hook (restores a previous
                                       pre-push hook it replaced, if any)
+  publish gate [--sha <sha>]         pre-publish check for AI-authored
+                                      commits (plans/railyard.md idea 3): a
+                                      human-authored commit always passes;
+                                      an AI-co-authored one needs a passing
+                                      \`rit evidence\` report on file for
+                                      that exact commit, or this exits 1
+                                      with a clear reason -- run right
+                                      before \`npm publish\`/\`twine upload\`
+                                      in a workflow or by hand
+  agents generate                    writes/refreshes AGENTS.md from real
+                                      repo facts (package.json scripts/
+                                      deps, top-level layout), stamped with
+                                      a fingerprint (plans/railyard.md idea 4)
+  agents check                       exits 1 with a reason if AGENTS.md's
+                                      stamped fingerprint no longer matches
+                                      the real repo ("agents.md out of
+                                      date") -- wire into CI or a pre-push
+                                      hook the same way \`rit evidence hook
+                                      install\` already does
   export [--output <path>]           one archive: every repo you own as a
                                       real git bundle (+ wiki), issues/
                                       pulls/releases+assets as documented
@@ -226,6 +247,37 @@ export async function main(argv, io) {
         io.out(`Exported to ${result.output} (${result.size_bytes} bytes): ${result.totals?.repos ?? "?"} repo(s), ${result.totals?.issues ?? "?"} issue(s), ${result.totals?.pulls ?? "?"} pull(s), ${result.totals?.releases ?? "?"} release(s).`);
       }
       return 0;
+    }
+
+    if (command === "publish") {
+      const [subcommand, ...pubRest] = rest;
+      if (subcommand === "gate") {
+        const args = parseFlags(pubRest, { valueFlags: ["--repo", "--sha", "--api-url"], boolFlags: ["--json"] });
+        const result = await runPublishGateCheck({ repo: args.repo, sha: args.sha, apiUrl: args.apiUrl, cwd: io.cwd }, io);
+        if (args.json) {
+          io.out(JSON.stringify(result));
+        } else {
+          io.out(`${result.allowed ? "ALLOWED" : "BLOCKED"} ${result.sha.slice(0, 10)}${result.agent ? ` (agent: ${result.agent})` : ""} -- ${result.reason}`);
+        }
+        return result.allowed ? 0 : 1;
+      }
+      throw new CliError(`unknown \`rit publish\` subcommand "${subcommand ?? ""}" -- only \`gate\` exists`, { code: "invalid_argument" });
+    }
+
+    if (command === "agents") {
+      const [subcommand] = rest;
+      const args = parseFlags(rest.slice(1), { boolFlags: ["--json"] });
+      if (subcommand === "generate") {
+        const result = await runAgentsGenerate({ cwd: io.cwd }, io);
+        io.out(args.json ? JSON.stringify(result) : `${result.existed ? "Updated" : "Created"} ${result.path} (fingerprint ${result.fingerprint}, commit ${result.commitSha}).`);
+        return 0;
+      }
+      if (subcommand === "check") {
+        const result = await runAgentsCheck({ cwd: io.cwd }, io);
+        io.out(args.json ? JSON.stringify(result) : result.reason);
+        return result.upToDate ? 0 : 1;
+      }
+      throw new CliError(`unknown \`rit agents\` subcommand "${subcommand ?? ""}" -- only \`generate\`/\`check\` exist`, { code: "invalid_argument" });
     }
 
     if (command === "evidence") {
