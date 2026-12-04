@@ -8,6 +8,7 @@ import { RepoCardSkeleton } from '@/components/ui/skeleton'
 import api from '@/services/api'
 import Link from 'next/link'
 import { buildRepoPath } from '@/utils/repositoryRouting'
+import { TIER_MAP } from '@/lib/trendingTier'
 
 // ---------------------------------------------------------------------------
 // Types
@@ -129,7 +130,9 @@ export default function ExplorePage() {
         try {
           const { data } = await api.get('/v1/trending/repos', {
             params: {
-              tier: 'TRENDING_TODAY',
+              // Backend only accepts lowercase hot|today|week|rising -- see
+              // lib/trendingTier.ts (RIT-PH follow-up, 2026-12-04).
+              tier: TIER_MAP.today,
               language: CATEGORIES.find((c) => c.name === activeCategory)?.language,
               limit: 20,
               offset: reset ? 0 : page * 20,
@@ -170,7 +173,7 @@ export default function ExplorePage() {
     // Suggested creators
     try {
       const { data } = await api.get('/v1/trending/creators', {
-        params: { tier: 'TRENDING_TODAY', limit: 10 },
+        params: { tier: TIER_MAP.today, limit: 10 },
       })
       setSuggestedCreators(data.creators || data.entries || [])
     } catch {

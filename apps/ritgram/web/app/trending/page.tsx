@@ -7,12 +7,11 @@ import { useAuthStore } from '@/store/authStore'
 import api from '@/services/api'
 import PostCard, { type Post } from '@/components/PostCard'
 import { forgeBadgeText } from '@/lib/forge'
+import { TIER_MAP as tierMap, type TimeFilter } from '@/lib/trendingTier'
 
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
-
-type TimeFilter = 'today' | 'week' | 'month'
 
 interface TrendingRepo {
   id: string
@@ -1303,19 +1302,12 @@ export default function TrendingPage() {
     }
   }, [isInitialized, isAuthenticated, router])
 
-  // Map time filter to the API's accepted tier alias (hot|today|week|rising —
-  // see trendingController's TIER_ALIASES / trendingQueryValidator). The
-  // previous values here (TRENDING_TODAY/THIS_WEEK/THIS_MONTH) always failed
-  // backend validation with 400, so every tab silently showed empty/"failed
-  // to load" state regardless of forge — a pre-existing, platform-wide bug,
-  // not something specific to Rithub repos. There's no "month" tier on the
-  // backend, so it falls back to the closest existing bucket ("week").
-  const tierMap: Record<TimeFilter, string> = {
-    today: 'today',
-    week: 'week',
-    month: 'week',
-  }
-
+  // Tier mapping (hot|today|week|rising — see trendingController's
+  // TIER_ALIASES / trendingQueryValidator) now lives in lib/trendingTier.ts
+  // as `TIER_MAP`, imported above as `tierMap` -- single source, also used
+  // by app/explore/page.tsx and app/explore/trending/page.tsx, which used to
+  // each send their own stale uppercase value and always 400 (RIT-PH
+  // follow-up, 2026-12-04).
   const limitParam: Record<TimeFilter, number> = {
     today: 10,
     week: 10,

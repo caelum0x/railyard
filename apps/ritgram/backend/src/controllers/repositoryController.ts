@@ -5,7 +5,7 @@ import { repoTextExportService } from '../services/repoTextExportService';
 import prisma from '../utils/prisma';
 import { encryptApiKey, decryptApiKey } from '../services/changeStoryService';
 import { asyncHandler, Errors, ApiError } from '../middleware/errorHandler';
-import { ForgeKind, isForgeKind, RIT_FORGE, publicForgeAdapter } from '../forge';
+import { ForgeKind, isForgeKind, RIT_FORGE, publicForgeAdapter, repoForge } from '../forge';
 import { getForgeLogin } from '../services/forgeConnectionService';
 import { sanitizePostLocations } from '../utils/postSerializer';
 import { isRepoPubliclyVisible, VisibilityCheckableRepo } from '../services/repoVisibilityGuard';
@@ -13,6 +13,39 @@ import { isRepoPubliclyVisible, VisibilityCheckableRepo } from '../services/repo
 /** Resolve the `?forge=` query param to a known ForgeKind, defaulting to 'github'. */
 function resolveForge(req: AuthRequest): ForgeKind {
   return req.query.forge === RIT_FORGE ? RIT_FORGE : 'github';
+}
+
+/**
+ * Look up a repository, trying the resolved forge first and falling back to
+ * the other known forge if it isn't found there. Needed because this app's
+ * convention is "missing `?forge=` defaults to github" (matches
+ * `Repository.forge`'s own schema default), while in production nearly
+ * every cached row is actually on Rithub's own forge (0 of 265 are
+ * `forge:'github'`, confirmed live) -- so a repo/stargazers/forks request
+ * reached with no forge hint 404'd before ever trying the forge that
+ * actually has it (RIT-PH follow-up, 2026-12-04). Returns the repository
+ * row; callers should read its *actual* `forge` field (via `repoForge()`)
+ * rather than trusting the originally-resolved query value, since the
+ * fallback may have found it on the other forge.
+ */
+async function resolveRepositoryAcrossForges<T extends { forge?: string | null }>(
+  req: AuthRequest,
+  lookup: (forge: ForgeKind) => Promise<T>
+): Promise<T> {
+  const primary = resolveForge(req);
+  try {
+    return await lookup(primary);
+  } catch (error: unknown) {
+    const statusCode =
+      (error as ApiError)?.statusCode ??
+      (error as { status?: number })?.status ??
+      (error as { response?: { status?: number } })?.response?.status;
+    if (statusCode !== 404) {
+      throw error;
+    }
+    const fallback: ForgeKind = primary === RIT_FORGE ? 'github' : RIT_FORGE;
+    return lookup(fallback);
+  }
 }
 
 /**
@@ -92,8 +125,9 @@ export const repositoryController = {
   // GET /api/repositories/:owner/:name?forge=<rit-forge-key>
   get: asyncHandler(async (req: AuthRequest, res: Response) => {
     const { owner, name } = req.params;
-    const forge = resolveForge(req);
-    const repository = await repositoryService.getRepositoryWithStats(owner, name, forge);
+    const repository = await resolveRepositoryAcrossForges(req, (forge) =>
+      repositoryService.getRepositoryWithStats(owner, name, forge)
+    );
     await assertRepoViewable(repository, req.userId);
 
     let isFollowing = false;
@@ -107,13 +141,16 @@ export const repositoryController = {
   // GET /api/repositories/:owner/:name/stargazers?forge=<...> — public data,
   // proxied through the repo's own forge adapter (RIT-PH, 2026-12-04 fix;
   // see routes/repositories.ts comment for the root cause this replaces).
+  // Falls back across forges when the param is missing/wrong (RIT-PH
+  // follow-up, 2026-12-04 -- see resolveRepositoryAcrossForges above).
   getStargazers: asyncHandler(async (req: AuthRequest, res: Response) => {
     const { owner, name } = req.params;
-    const forge = resolveForge(req);
-    const repository = await repositoryService.getRepository(owner, name, forge);
+    const repository = await resolveRepositoryAcrossForges(req, (forge) =>
+      repositoryService.getRepository(owner, name, forge)
+    );
     await assertRepoViewable(repository, req.userId);
 
-    const adapter = publicForgeAdapter(forge);
+    const adapter = publicForgeAdapter(repoForge(repository));
     const stargazers = await adapter.listStargazers(repository.owner, repository.name);
     res.json({ stargazers });
   }),
@@ -121,11 +158,12 @@ export const repositoryController = {
   // GET /api/repositories/:owner/:name/forks?forge=<...> — same as above, forks.
   getForks: asyncHandler(async (req: AuthRequest, res: Response) => {
     const { owner, name } = req.params;
-    const forge = resolveForge(req);
-    const repository = await repositoryService.getRepository(owner, name, forge);
+    const repository = await resolveRepositoryAcrossForges(req, (forge) =>
+      repositoryService.getRepository(owner, name, forge)
+    );
     await assertRepoViewable(repository, req.userId);
 
-    const adapter = publicForgeAdapter(forge);
+    const adapter = publicForgeAdapter(repoForge(repository));
     const forks = await adapter.listForks(repository.owner, repository.name);
     res.json({ forks });
   }),

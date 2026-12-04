@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useAuthStore } from '@/store/authStore'
 import { trendingService, type TrendingTier } from '@/services/trendingService'
+import { TRENDING_TIER_MAP } from '@/lib/trendingTier'
 import { buildRepoPath } from '@/utils/repositoryRouting'
 import { parseAitmChangeStoryBlock } from '@/utils/aitmChangeStory'
 import RepoTextQuickActions from '@/components/repo/RepoTextQuickActions'
@@ -87,8 +88,13 @@ export default function ExploreTrendingPage() {
  setError(null)
 
  try {
+ // Backend only accepts lowercase hot|today|week|rising, not this page's
+ // own uppercase TrendingTier UI values -- see lib/trendingTier.ts
+ // (RIT-PH follow-up, 2026-12-04; every call below used to send the raw
+ // uppercase value and always 400).
+ const backendTier = TRENDING_TIER_MAP[tier]
  const params = {
- tier,
+ tier: backendTier,
  limit: 12,
  ...(language !== 'All' ? { language: language.toLowerCase() } : {}),
  }
@@ -96,7 +102,7 @@ export default function ExploreTrendingPage() {
  const [postsResult, reposResult, creatorsResult] = await Promise.all([
  trendingService.getPosts(params),
  trendingService.getRepos(params),
- trendingService.getCreators({ tier, limit: 8 }),
+ trendingService.getCreators({ tier: backendTier, limit: 8 }),
  ])
 
  setPosts(postsResult?.posts || [])

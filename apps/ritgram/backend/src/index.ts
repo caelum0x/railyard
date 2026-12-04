@@ -213,8 +213,19 @@ app.use('/api', apiLimiter);
 app.use('/api', ipApiLimit);
 app.use('/api/auth', authLimiter);
 app.use('/api/auth', ipAuthLimit);
-app.use('/api/v1/auth', authLimiter);
-app.use('/api/v1/auth', ipAuthLimit);
+// The blanket `/api/v1/auth` mount that used to live here applied the
+// 10-req/15-min brute-force limiter (meant for login/register) to every
+// route under this router, including GET /me and POST /refresh -- both of
+// which fire on normal page navigation, not just login attempts. A visitor
+// browsing >10 pages in 15 minutes got a real 429 on /me on every
+// subsequent page (RIT-PH follow-up, 2026-12-04, confirmed live). The real
+// brute-force-sensitive routes (register/login/reset-password/verify-email/
+// change-password) already apply `authLimiter` directly in
+// routes/auth.ts, and /refresh already has its own `refreshTokenLimiter`
+// there -- so removing the blanket mount only changes the budget for the
+// two unprotected-by-design routes (/me, /logout), which now fall back to
+// the existing lenient `apiLimiter` (100/min) already mounted on all of
+// `/api` above.
 app.use('/api/v1/upload', ipUploadLimit);
 
 // Anti-spam: enrich account age and enforce abuse restrictions
