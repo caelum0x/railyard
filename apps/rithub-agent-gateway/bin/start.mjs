@@ -39,6 +39,7 @@ import { repoDefaultBranch, protectedBranches } from "../src/ritInfo.mjs";
 import { recordPushAndCheckCap, DEFAULT_CAP_PER_HOUR } from "../src/pushCapLedger.mjs";
 import { scanPushForSecretDocs } from "../src/agentDocScanner.mjs";
 import { notifyPresetCheck } from "../src/presetNotify.mjs";
+import { recordAndCheckCollision } from "../src/collisionDetector.mjs";
 
 const PORT = Number(process.env.PORT || 3363);
 const UPSTREAM_HOST = process.env.RITHUB_UPSTREAM_HOST || "127.0.0.1";
@@ -313,6 +314,27 @@ async function handleReceivePack(req, res, owner, repo) {
       return;
     }
     if (scan.decision === "hold") scanHold = scan.reason;
+
+    // RIT-ACT: merge-collision detector for parallel agent sessions
+    // (plans/railyard.md IDEAS 2026-12-04 idea 7). Only meaningful once
+    // we know this push's real ref-update shape (branch name, old/new
+    // sha) -- already resolved above for the doc-scanner, reused here.
+    // Skipped when the doc scanner already decided to hold this push for
+    // its own reason -- that reason is reported as-is, this check's
+    // ledger update (and any collision finding of its own) simply waits
+    // for the next push to this branch rather than racing to report two
+    // different hold reasons for the one push.
+    if (!scanHold && mark.sessionId) {
+      const collision = recordAndCheckCollision({
+        owner,
+        repo,
+        branch: decided[0].branchName,
+        sessionId: mark.sessionId,
+        oldrev: decided[0].oldrev,
+        newrev: decided[0].newrev,
+      });
+      if (collision.collision) scanHold = collision.reason;
+    }
   }
 
   // Push-rate cap (LEADER-RITHUB idea #2, "No-Volume-Ban Push Gateway",
