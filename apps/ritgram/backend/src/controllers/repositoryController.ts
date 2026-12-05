@@ -203,6 +203,20 @@ export const repositoryController = {
   }),
 
   // GET /api/repositories/:owner/:name/posts?page=1&limit=10
+  //
+  // Found live, 2026-12-05 (while building the per-repo RSS/Atom feed,
+  // RIT idea #2): this used `resolveForge(req)` directly, which defaults
+  // to 'github' and never falls back -- unlike `get`/`getStargazers`/
+  // `getForks` above, which all use `resolveRepositoryAcrossForges`. Since
+  // 0 of 265 production repo rows are `forge:'github'` (confirmed live,
+  // same count the RIT-PH fix above already found), every real repo's
+  // canonical `/<owner>/<name>` URL -- which carries no `?forge=` hint --
+  // 404'd here with "Repository not found" even though the repo page
+  // itself resolves fine via the fallback-aware `get` endpoint. This is
+  // the same systemic gap on ~12 other sibling endpoints in this file
+  // (getSnippets, getMedia, follow, bookmark, change-story, etc.) that
+  // still call `resolveForge(req)` directly -- not fixed in this pass,
+  // scoped here to the one endpoint the new feed route depends on.
   getPosts: asyncHandler(async (req: AuthRequest, res: Response) => {
     const { owner, name } = req.params;
     const { page = '1', limit = '10' } = req.query;
@@ -210,7 +224,9 @@ export const repositoryController = {
     const pageNum = Math.max(1, parseInt(page as string) || 1);
     const limitNum = Math.min(50, Math.max(1, parseInt(limit as string) || 10));
 
-    const repository = await repositoryService.getRepository(owner, name, resolveForge(req));
+    const repository = await resolveRepositoryAcrossForges(req, (forge) =>
+      repositoryService.getRepository(owner, name, forge)
+    );
     await assertRepoViewable(repository, req.userId);
 
     const [posts, total] = await Promise.all([

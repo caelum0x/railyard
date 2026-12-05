@@ -358,6 +358,11 @@ export async function generateMetadata({
  description: metaDescription,
  alternates: {
  canonical: canonicalUrl,
+ // Atom feed autodiscovery (RIT idea #2, 2026-12-05) — points a feed
+ // reader at this repo's own real-activity feed, not the owner's.
+ types: {
+ 'application/atom+xml': `${canonicalUrl}/feed.xml`,
+ },
  },
  openGraph: {
  type: 'website',
