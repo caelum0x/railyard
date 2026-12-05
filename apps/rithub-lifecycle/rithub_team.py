@@ -185,18 +185,24 @@ def check_seat_cap(
     now_ts: float,
     grace_days: int,
     send: SendFn,
-) -> tuple[dict[str, Any], int, dict[str, int]]:
+) -> tuple[dict[str, Any], int, dict[str, int], list[str]]:
     """Warn + grace seat-cap check. NEVER removes a member who was already
     in the org at the moment the cap was first exceeded this episode.
 
     Mutates and returns `entry` (the per-entitlement state-file record) with
     the grace bookkeeping (`over_cap_since`, `grace_baseline`,
     `warn_mailed_at`), plus the seats-used count after any new-joiner
-    blocking this pass, plus mail counters.
+    blocking this pass, plus mail counters, plus the real logins still
+    seated after this pass (RIT-MON, 2026-12-05: apps/rithub-agent-gateway's
+    push-cap bypass for Team reads this list back from team-orgs.json, so a
+    seated member -- not just the org owner -- gets the pricing page's
+    promised "no push limit", and a member blocked by the seat cap never
+    does).
     """
     counts = {"owner_mails": 0, "blocked_mails": 0}
     members = list_org_members(base, token, org)
     member_logins = {m.get("login") for m in members if m.get("login")}
+    seated_logins = set(member_logins)
     seats_used = len(members)
 
     if seats_used <= seat_cap:
@@ -205,7 +211,7 @@ def check_seat_cap(
         entry.pop("over_cap_since", None)
         entry.pop("grace_baseline", None)
         entry.pop("warn_mailed_at", None)
-        return entry, seats_used, counts
+        return entry, seats_used, counts, sorted(seated_logins)
 
     # Over cap. First pass this episode freezes a baseline -- every member
     # counted right now is "existing" and this job will never remove them,
@@ -239,6 +245,7 @@ def check_seat_cap(
             member_login = member["login"]
             if remove_org_member(base, token, org, member_login):
                 seats_used -= 1
+                seated_logins.discard(member_login)
                 removed_email = by_login_email.get(member_login)
                 if removed_email:
                     body = (
@@ -254,7 +261,7 @@ def check_seat_cap(
             else:
                 log.warning("team: failed to block new-joiner %s in %s", member_login, org)
 
-    return entry, seats_used, counts
+    return entry, seats_used, counts, sorted(seated_logins)
 
 
 def _team_welcome_mail(org: str, public_base_url: str, seat_cap: int, grace_days: int, reply_to: str) -> tuple[str, str]:
@@ -352,7 +359,7 @@ def run_team_pass(
                 entry["org_mailed_at"] = int(now_ts)
                 counts["customer_mails"] += 1
 
-        entry, seats_used, seat_counts = check_seat_cap(
+        entry, seats_used, seat_counts, seated_logins = check_seat_cap(
             api_base, admin_token, org, seat_cap, owner_email, by_login_email, entry, now_ts, grace_days, send
         )
         counts["owner_mails"] += seat_counts["owner_mails"]
@@ -371,6 +378,12 @@ def run_team_pass(
             "seatsUsed": seats_used,
             "seatCap": seat_cap,
             "updatedAt": int(now_ts),
+            # Real logins currently seated (owner + members), post any
+            # seat-cap removal above -- RIT-MON, 2026-12-05: this is what
+            # apps/rithub-agent-gateway/src/entitlementStatus.mjs reads to
+            # give every seated Team login (not just the org owner) the
+            # pricing page's promised unlimited push cap.
+            "members": seated_logins,
             "overCap": over_cap,
             "overCapSince": over_cap_since,
             "graceDeadline": grace_deadline,

@@ -37,6 +37,8 @@ import { agentMarkFor } from "../src/agentLedger.mjs";
 import { createPendingApproval, confirmPendingPush } from "../src/approvalsClient.mjs";
 import { repoDefaultBranch, protectedBranches } from "../src/ritInfo.mjs";
 import { recordPushAndCheckCap, DEFAULT_CAP_PER_HOUR } from "../src/pushCapLedger.mjs";
+import { recordDailyPushAndCheckCap } from "../src/dailyPushCapLedger.mjs";
+import { getPlanStatus } from "../src/entitlementStatus.mjs";
 import { scanPushForSecretDocs } from "../src/agentDocScanner.mjs";
 import { notifyPresetCheck } from "../src/presetNotify.mjs";
 import { recordAndCheckCollision } from "../src/collisionDetector.mjs";
@@ -353,14 +355,37 @@ async function handleReceivePack(req, res, owner, repo) {
   // a tag push or a multi-ref push is never counted or held by this check
   // (out of scope, not silently widened).
   const singleOrdinaryBranchPush = !anyNeedsHold && !scanHold && decided.length === 1 && decided[0].isBranchRef;
+  // RIT-MON (2026-12-05): rithub.dev/pricing is explicit -- Free gets the
+  // capped push/commit rate, "Pro, Team, and Enterprise: no push or
+  // commit limit at all." Until now this cap applied to every
+  // agent-marked login the same way, paying or not -- the real gap this
+  // pass closes. A Pro or Team (seated, not seat-cap-blocked) login never
+  // touches the cap ledger at all, so it is never recorded against and
+  // never held for this reason, exactly matching the promise; a Free
+  // login's behavior is completely unchanged from before this pass.
+  const planStatus = singleOrdinaryBranchPush ? getPlanStatus(mark.login) : { unlimited: false };
   // Idea #6 (2026-12-03): `mark.capPerHour` is the per-token override a
   // human set at /user/settings/applications (apps/rithub-approvals's
   // setCapForLogin, 10..5000/hour) -- this is the one and only place that
   // override is ever read for enforcement. No override yet set (the
   // common case) falls back to the same global DEFAULT_CAP_PER_HOUR this
-  // file always used.
-  const capCheck = singleOrdinaryBranchPush ? recordPushAndCheckCap(token, mark.capPerHour > 0 ? mark.capPerHour : DEFAULT_CAP_PER_HOUR) : null;
-  const capExceeded = Boolean(capCheck && !capCheck.allowed);
+  // file always used. Only reached for a Free login -- Pro/Team bypass
+  // this (and the override) entirely, since the product promises them no
+  // cap at all, not a higher one.
+  const capCheck =
+    singleOrdinaryBranchPush && !planStatus.unlimited
+      ? recordPushAndCheckCap(token, mark.capPerHour > 0 ? mark.capPerHour : DEFAULT_CAP_PER_HOUR)
+      : null;
+  // RIT-MON (2026-12-05): the literal per-repo-per-day Free cap
+  // rithub.dev/pricing publishes ("up to 500 pushes/day per repo") --
+  // narrower-window, repo-scoped, account-keyed, and a genuinely
+  // different ledger from the hourly per-token governance cap above (see
+  // dailyPushCapLedger.mjs's header for why these are kept separate).
+  // Both are real, both are checked on every ordinary Free-plan push;
+  // either one being exceeded holds the push the same way.
+  const dailyCheck =
+    singleOrdinaryBranchPush && !planStatus.unlimited ? recordDailyPushAndCheckCap(mark.login, owner, repo) : null;
+  const capExceeded = Boolean((capCheck && !capCheck.allowed) || (dailyCheck && !dailyCheck.allowed));
 
   if (!anyNeedsHold && !capExceeded && !scanHold) {
     // Agent-session token, but nothing here needs a hold (ordinary push
@@ -430,10 +455,13 @@ async function handleReceivePack(req, res, owner, repo) {
   // non-force push once a human approves it, same as it would have
   // landed immediately had it arrived under the cap.
   const forced = cmd.needsHold;
+  const dailyExceeded = Boolean(dailyCheck && !dailyCheck.allowed);
   const reason = scanHold
     ? scanHold
     : capExceeded
-      ? `raw \`git push\` with an agent-session token exceeded its push-rate cap (${capCheck.countThisWindow}/${capCheck.capPerHour} per hour) -- held for approval, never suspended (apps/rithub-agent-gateway)`
+      ? dailyExceeded
+        ? `Free plan limit reached: ${dailyCheck.countThisWindow}/${dailyCheck.capPerDay} pushes today on this repo (the cap rithub.dev/pricing publishes) -- held for approval, never suspended. Pro, Team, and Enterprise have no push or commit limit: upgrade at ${RITHUB_BASE_URL}/billing/checkout?plan=pro (apps/rithub-agent-gateway)`
+        : `Free plan push-rate cap reached (${capCheck.countThisWindow}/${capCheck.capPerHour} pushes this hour) -- held for approval, never suspended. Pro, Team, and Enterprise have no push or commit limit: upgrade at ${RITHUB_BASE_URL}/billing/checkout?plan=pro (apps/rithub-agent-gateway)`
       : "raw `git push` with an agent-session token (server-held, apps/rithub-agent-gateway)";
   const created = await createPendingApproval({
     token,
