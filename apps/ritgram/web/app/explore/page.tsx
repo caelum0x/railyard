@@ -9,6 +9,7 @@ import api from '@/services/api'
 import Link from 'next/link'
 import { buildRepoPath } from '@/utils/repositoryRouting'
 import { TIER_MAP } from '@/lib/trendingTier'
+import { PROJECTS_USING_CATALOGUE } from '@/lib/projectsUsingCatalogue'
 
 // ---------------------------------------------------------------------------
 // Types
@@ -257,6 +258,27 @@ export default function ExplorePage() {
             </svg>
             Search
           </Link>
+        </div>
+
+        {/* Browse by stack — RIT idea #4 cross-link (plans/railyard.md,
+            "IDEAS 2026-12-04 (Jev-ranked) — Ritgram"). Plain static links
+            into /projects-using/<slug>, present in the initial HTML even
+            though this page is a client component. */}
+        <div className="mb-8">
+          <h2 className="text-sm font-semibold text-foreground-secondary uppercase tracking-wider mb-3">
+            Browse by stack
+          </h2>
+          <div className="flex flex-wrap gap-2">
+            {PROJECTS_USING_CATALOGUE.map((entry) => (
+              <Link
+                key={entry.slug}
+                href={`/projects-using/${entry.slug}`}
+                className="px-3 py-1.5 bg-surface border border-border rounded-lg text-sm text-foreground-secondary hover:text-foreground hover:border-primary/30 transition"
+              >
+                {entry.name}
+              </Link>
+            ))}
+          </div>
         </div>
 
         {/* Featured Repositories Section */}

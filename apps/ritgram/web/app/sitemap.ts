@@ -1,6 +1,7 @@
 import type { MetadataRoute } from 'next'
 import { RITGRAM_SITE_URL as SITE_URL } from '@/lib/site-config'
 import { buildRepoPath } from '@/utils/repositoryRouting'
+import { PROJECTS_USING_CATALOGUE } from '@/lib/projectsUsingCatalogue'
 
 // Forces this route to run at request time, never at `next build` time.
 // Without this, Next.js statically pre-renders `sitemap()` during the
@@ -33,6 +34,8 @@ const STATIC_ROUTES = [
   '/docs/github-account-suspended',
   '/docs/rit',
   '/docs/badge',
+  '/projects-using',
+  ...PROJECTS_USING_CATALOGUE.map((entry) => `/projects-using/${entry.slug}`),
 ]
 
 interface SitemapRepository {

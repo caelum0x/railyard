@@ -25,6 +25,7 @@ export const PUBLIC_PATH_PREFIXES = [
   '/docs',
   '/import-from-github',
   '/explore',
+  '/projects-using',
 ]
 
 export function isPublicPath(pathname: string): boolean {
