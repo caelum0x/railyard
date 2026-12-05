@@ -284,7 +284,11 @@ export default function Feed() {
  <div className="text-center py-12 bg-white dark:bg-gray-800 rounded-lg">
  <p className="text-gray-600 dark:text-gray-400 mb-4">No posts yet</p>
  <p className="text-sm text-gray-500">
- Follow some accounts or{' '}
+ Follow some accounts,{' '}
+ <Link href="/settings/import-follows" className="text-blue-600 hover:underline">
+ import who you follow elsewhere
+ </Link>
+ , or{' '}
  <Link href="/claim" className="text-blue-600 hover:underline">
  claim a repository
  </Link>
@@ -299,7 +303,10 @@ export default function Feed() {
 
  {isDiscover && (
  <p className="text-xs text-center text-gray-400 dark:text-gray-500">
- Showing popular posts — follow more people to personalize your feed
+ Showing popular posts — follow more people to personalize your feed, or{' '}
+ <Link href="/settings/import-follows" className="text-blue-600 hover:underline">
+ import who you follow on Bluesky or Mastodon
+ </Link>
  </p>
  )}
 

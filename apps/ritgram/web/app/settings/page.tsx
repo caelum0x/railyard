@@ -20,6 +20,7 @@ export default function SettingsPage() {
 
  const sections = [
  { title: 'Account', href: '/settings/account', icon: '', desc: 'Name, email, username, password' },
+ { title: 'Import Follows', href: '/settings/import-follows', icon: '', desc: 'Add who you follow on Bluesky or Mastodon' },
  { title: 'Privacy', href: '/settings/privacy', icon: '', desc: 'Visibility, DMs, data export, 2FA' },
  { title: 'Notifications', href: '/settings/notifications', icon: '', desc: 'Push, email, quiet hours' },
  { title: 'Appearance', href: '/settings/appearance', icon: '', desc: 'Theme, font size, language, density' },

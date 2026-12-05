@@ -227,3 +227,20 @@ export const githubImportStartLimiter = rateLimit({
   keyGenerator,
   handler: rateLimitHandler,
 });
+
+/**
+ * "Import your follow graph" rate limiter (Bluesky/Mastodon).
+ * Each call makes several real requests to a third-party API and can
+ * create many Follow rows, so this is strict and keyed by user+IP
+ * (requires Ritgram auth already).
+ */
+export const followImportLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000, // 1 hour
+  max: 5, // 5 import attempts per hour per account
+  message: 'Too many import attempts, please try again later',
+  standardHeaders: true,
+  legacyHeaders: false,
+  skip: skipInTest,
+  keyGenerator,
+  handler: rateLimitHandler,
+});
