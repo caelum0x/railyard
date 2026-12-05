@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import api from '@/services/api';
+import { repoService } from '@/services/repoService';
 import { buildRepoPath } from '@/utils/repositoryRouting';
 
 // ---------------------------------------------------------------------------
@@ -25,6 +26,10 @@ interface TrendingRepo {
   updatedAt?: string;
   topics?: string[];
   contributors?: number;
+  /** Which forge this repo lives on -- 'github' (default) or Rithub's own
+   * forge. See services/repoService.ts's forgeQuery() header comment:
+   * omitting this made every real repo's follow call 404. */
+  forge?: string;
 }
 
 type TimeRange = 'daily' | 'weekly' | 'monthly' | 'alltime';
@@ -161,6 +166,7 @@ function normalizeRepo(raw: unknown): TrendingRepo {
     updatedAt: (r?.updatedAt as string) || undefined,
     topics: Array.isArray(r?.topics) ? (r.topics as string[]) : [],
     contributors: r?.contributors !== undefined ? Number(r.contributors) : undefined,
+    forge: (r?.forge as string) || undefined,
   };
 }
 
@@ -213,7 +219,7 @@ function SkeletonCard({ listView }: { listView?: boolean }) {
 
 interface RepoCardProps {
   repo: TrendingRepo;
-  onFollow: (owner: string, name: string) => Promise<void>;
+  onFollow: (owner: string, name: string, forge?: string, wasFollowing?: boolean) => Promise<void>;
   followingSet: Set<string>;
   viewMode: ViewMode;
 }
@@ -227,7 +233,7 @@ function RepoCard({ repo, onFollow, followingSet, viewMode }: RepoCardProps) {
   const handleFollow = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    onFollow(repo.owner, repo.name);
+    onFollow(repo.owner, repo.name, repo.forge, isFollowing);
   };
 
   if (viewMode === 'list') {
@@ -453,7 +459,7 @@ const FEATURED_CARD_BG = 'bg-surface';
 interface FeaturedCardProps {
   repo: TrendingRepo;
   gradientIndex: number;
-  onFollow: (owner: string, name: string) => Promise<void>;
+  onFollow: (owner: string, name: string, forge?: string, wasFollowing?: boolean) => Promise<void>;
   followingSet: Set<string>;
 }
 
@@ -526,7 +532,7 @@ function FeaturedCard({ repo, gradientIndex, onFollow, followingSet }: FeaturedC
           </Link>
           <button
             type="button"
-            onClick={(e) => { e.preventDefault(); onFollow(repo.owner, repo.name); }}
+            onClick={(e) => { e.preventDefault(); onFollow(repo.owner, repo.name, repo.forge, isFollowing); }}
             className={`rounded-lg border px-4 py-2 text-sm font-medium transition ${
               isFollowing
                 ? 'border-white/10 bg-white/5 text-white/40'
@@ -653,7 +659,20 @@ export default function ExploreReposDiscoveryPage() {
     return () => observerRef.current?.disconnect();
   }, [hasMore, loading, loadingMore, offset, language, timeRange, sortBy, minStars, activeTopic, fetchPage]);
 
-  const handleFollow = useCallback(async (owner: string, name: string) => {
+  // RIT-ACT (2026-12-05): this page's follow button posted to
+  // `/v1/social/follow`, a route that does not exist (the real route is
+  // `POST/DELETE /v1/repositories/:owner/:name/follow`,
+  // services/repoService.ts's `follow`/`unfollow`) and never passed the
+  // repo's resolved forge either -- the backend's lookup defaults to the
+  // github forge when none is sent, and every real repo on this page is
+  // on the other forge, so this was a double bug of the same class
+  // already fixed in `[owner]/[name]/FollowRepoButton.tsx` (82279cfa) and
+  // `components/RepoCard.tsx`: every click here was a silent no-op (and,
+  // separately, never distinguished follow from unfollow -- always
+  // POSTed, so an unfollow click re-followed instead). Reusing
+  // `repoService.follow`/`unfollow` fixes both at once, the same way the
+  // other two surfaces were fixed.
+  const handleFollow = useCallback(async (owner: string, name: string, forge?: string, wasFollowing?: boolean) => {
     const key = `${owner}/${name}`;
     setFollowingSet((prev) => {
       const next = new Set(prev);
@@ -662,7 +681,11 @@ export default function ExploreReposDiscoveryPage() {
       return next;
     });
     try {
-      await api.post('/v1/social/follow', { targetType: 'REPOSITORY', owner, name });
+      if (wasFollowing) {
+        await repoService.unfollow(owner, name, forge);
+      } else {
+        await repoService.follow(owner, name, forge);
+      }
     } catch {
       setFollowingSet((prev) => {
         const next = new Set(prev);

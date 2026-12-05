@@ -30,10 +30,18 @@ export default function RepoCard({ repo }: RepoCardProps) {
  const handleFollow = async (e: React.MouseEvent) => {
  e.preventDefault();
  try {
+ // RIT-ACT (2026-12-05): same forge-omission bug already fixed in
+ // [owner]/[name]/FollowRepoButton.tsx (82279cfa) -- the backend's
+ // follow lookup defaults to the github forge when no `forge` is
+ // sent, and every real repo this card renders (incl. on
+ // /explore/repos) is on the other forge, not github, so an omitted
+ // forge 404s with repository_not_found and this button silently
+ // no-ops. Threading the repo's own resolved `forge` through fixes it
+ // the same way the repo detail page's button was fixed.
  if (isFollowing) {
- await repoService.unfollow(repo.owner, repo.name);
+ await repoService.unfollow(repo.owner, repo.name, repo.forge);
  } else {
- await repoService.follow(repo.owner, repo.name);
+ await repoService.follow(repo.owner, repo.name, repo.forge);
  }
  setIsFollowing(!isFollowing);
  } catch (err) {
