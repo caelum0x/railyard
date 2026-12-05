@@ -49,6 +49,20 @@ export interface Contribution {
   count: number
 }
 
+/**
+ * Mirrors the backend's `ContributionStats` shape
+ * (`backend/src/services/contributionService.ts`), served live at
+ * `GET /v1/users/:username/contributions/stats` — real streak/aggregate
+ * numbers computed from the user's actual posts, snippets and
+ * webhook-sourced repo activity, never invented.
+ */
+export interface ContributionStats {
+  currentStreak: number
+  longestStreak: number
+  totalContributions: number
+  busiestDay: { date: string; count: number } | null
+}
+
 export interface Post {
   id: string
   content?: string
@@ -124,6 +138,45 @@ export async function fetchContributions(
       .map((c) => ({ date: c.date, count: c.count }))
   } catch {
     return []
+  }
+}
+
+/**
+ * Real streak + aggregate stats for the shareable streak card
+ * (`/[owner]/streak-card`, `/[owner]/streak`). `null` means the backend
+ * call failed or the user doesn't exist — the caller renders a neutral
+ * fallback rather than a confident-looking fabricated number.
+ */
+export async function fetchContributionStats(
+  username: string,
+): Promise<ContributionStats | null> {
+  try {
+    const res = await fetch(
+      `${API_URL}/v1/users/${encodeURIComponent(username)}/contributions/stats`,
+      { next: { revalidate: 300 } },
+    )
+    if (!res.ok) return null
+    const data = await res.json()
+    if (
+      typeof data?.currentStreak !== 'number' ||
+      typeof data?.longestStreak !== 'number' ||
+      typeof data?.totalContributions !== 'number'
+    ) {
+      return null
+    }
+    return {
+      currentStreak: data.currentStreak,
+      longestStreak: data.longestStreak,
+      totalContributions: data.totalContributions,
+      busiestDay:
+        data.busiestDay &&
+        typeof data.busiestDay.date === 'string' &&
+        typeof data.busiestDay.count === 'number'
+          ? { date: data.busiestDay.date, count: data.busiestDay.count }
+          : null,
+    }
+  } catch {
+    return null
   }
 }
 

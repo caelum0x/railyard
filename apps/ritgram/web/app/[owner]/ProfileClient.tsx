@@ -646,37 +646,73 @@ export function ProfileClient({ username, initialProfile }: ProfileClientProps) 
             <h2 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: COLORS.textPrimary }}>
               Activity
             </h2>
-            <label
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 6,
-                fontSize: 13,
-                color: COLORS.textSecondary,
-              }}
-            >
-              <span>Year</span>
-              <select
-                value={contributionYear}
-                onChange={(e) => setContributionYear(Number(e.target.value))}
-                aria-label="Select contribution year"
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+              <Link
+                href={`/${username}/streak`}
+                aria-label="Share streak card"
+                title="Share streak card"
                 style={{
-                  background: COLORS.muted,
-                  color: COLORS.textPrimary,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  fontSize: 13,
+                  color: COLORS.textSecondary,
+                  textDecoration: 'none',
                   border: `1px solid ${COLORS.border}`,
                   borderRadius: 8,
-                  padding: '4px 8px',
-                  fontSize: 13,
-                  cursor: 'pointer',
+                  padding: '4px 10px',
                 }}
               >
-                {CONTRIBUTION_YEARS.map((y) => (
-                  <option key={y} value={y}>
-                    {y}
-                  </option>
-                ))}
-              </select>
-            </label>
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <circle cx="18" cy="5" r="3" />
+                  <circle cx="6" cy="12" r="3" />
+                  <circle cx="18" cy="19" r="3" />
+                  <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
+                  <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
+                </svg>
+                Share streak
+              </Link>
+              <label
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  fontSize: 13,
+                  color: COLORS.textSecondary,
+                }}
+              >
+                <span>Year</span>
+                <select
+                  value={contributionYear}
+                  onChange={(e) => setContributionYear(Number(e.target.value))}
+                  aria-label="Select contribution year"
+                  style={{
+                    background: COLORS.muted,
+                    color: COLORS.textPrimary,
+                    border: `1px solid ${COLORS.border}`,
+                    borderRadius: 8,
+                    padding: '4px 8px',
+                    fontSize: 13,
+                    cursor: 'pointer',
+                  }}
+                >
+                  {CONTRIBUTION_YEARS.map((y) => (
+                    <option key={y} value={y}>
+                      {y}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
           </div>
 
           <div
