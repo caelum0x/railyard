@@ -509,18 +509,22 @@ async function handleReceivePack(req, res, owner, repo) {
  * reveals anything, so this can never be used to probe a repo the caller
  * cannot already see. */
 async function handleAgentCost(req, res, url) {
-  const owner = url.searchParams.get("owner");
-  const repo = url.searchParams.get("repo");
-  if (!owner || !repo) {
-    res.writeHead(400, { "content-type": "application/json" });
-    res.end(JSON.stringify({ error: "owner and repo query params are required" }));
-    return;
-  }
+  // Auth is checked BEFORE params: a request with no token is always a
+  // plain 401 (don't leak "your params are wrong" to someone who hasn't
+  // even authenticated yet). Bad/missing params only produce a 400 once
+  // the caller has proven they hold a token at all.
   const authHeader = req.headers.authorization;
   const callerToken = extractToken(authHeader);
   if (!callerToken) {
     res.writeHead(401, { "content-type": "application/json" });
     res.end(JSON.stringify({ error: "an Authorization token with push access to this repo is required" }));
+    return;
+  }
+  const owner = url.searchParams.get("owner");
+  const repo = url.searchParams.get("repo");
+  if (!owner || !repo) {
+    res.writeHead(400, { "content-type": "application/json" });
+    res.end(JSON.stringify({ error: "owner and repo query params are required" }));
     return;
   }
   let repoInfo;
