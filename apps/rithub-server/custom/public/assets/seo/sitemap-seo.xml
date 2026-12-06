@@ -1,227 +1,375 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url>
-    <loc>https://rithub.dev/github-status</loc>
-    <lastmod>2026-12-03</lastmod>
-  </url>
-  <url>
-    <loc>https://rithub.dev/assets/seo/github-alternative-for-teams.html</loc>
-    <lastmod>2026-11-30</lastmod>
-  </url>
-  <url>
-    <loc>https://rithub.dev/assets/seo/github-account-flagged-move-repos.html</loc>
-    <lastmod>2026-11-30</lastmod>
-  </url>
-  <url>
-    <loc>https://rithub.dev/assets/seo/migrate-from-github-to-hosted-git.html</loc>
-    <lastmod>2026-11-30</lastmod>
-  </url>
-  <url>
-    <loc>https://rithub.dev/assets/seo/github-actions-alternative-hosted.html</loc>
-    <lastmod>2026-11-30</lastmod>
-  </url>
-  <url>
-    <loc>https://rithub.dev/assets/seo/gitlab-alternative-hosted.html</loc>
-    <lastmod>2026-11-30</lastmod>
-  </url>
-  <url>
-    <loc>https://rithub.dev/assets/seo/bitbucket-alternative.html</loc>
-    <lastmod>2026-11-30</lastmod>
-  </url>
-  <url>
-    <loc>https://rithub.dev/assets/seo/private-git-hosting-free.html</loc>
-    <lastmod>2026-11-30</lastmod>
-  </url>
-  <url>
-    <loc>https://rithub.dev/assets/seo/github-flagged-emergency-checklist.html</loc>
-    <lastmod>2026-11-30</lastmod>
-  </url>
-  <url>
-    <loc>https://rithub.dev/assets/seo/git-hosting-with-ci-runners.html</loc>
-    <lastmod>2026-11-30</lastmod>
-  </url>
-  <url>
-    <loc>https://rithub.dev/assets/seo/github-to-rithub-migration-checklist.html</loc>
-    <lastmod>2026-11-30</lastmod>
-  </url>
-  <url>
-    <loc>https://rithub.dev/assets/seo/rithub-vs-github.html</loc>
-    <lastmod>2026-11-30</lastmod>
-  </url>
-  <url>
-    <loc>https://rithub.dev/assets/seo/move-from-github-5-minutes.html</loc>
-    <lastmod>2026-11-30</lastmod>
-  </url>
-  <url>
-    <loc>https://rithub.dev/assets/seo/is-github-down.html</loc>
-    <lastmod>2026-11-30</lastmod>
-  </url>
-  <url>
-    <loc>https://rithub.dev/assets/seo/code-not-used-for-ai-training.html</loc>
-    <lastmod>2026-11-30</lastmod>
-  </url>
-  <url>
-    <loc>https://rithub.dev/assets/seo/github-copilot-training-opt-out.html</loc>
-    <lastmod>2026-11-30</lastmod>
-  </url>
-  <url>
-    <loc>https://rithub.dev/assets/seo/github-down-alternative.html</loc>
-    <lastmod>2026-11-30</lastmod>
-  </url>
-  <url>
-    <loc>https://rithub.dev/assets/seo/github-per-seat-pricing-alternative.html</loc>
-    <lastmod>2026-11-30</lastmod>
-  </url>
-  <url>
-    <loc>https://rithub.dev/assets/seo/gitlab-alternative-free-private-repos.html</loc>
-    <lastmod>2026-11-30</lastmod>
-  </url>
-  <url>
-    <loc>https://rithub.dev/assets/seo/codeberg-alternative.html</loc>
-    <lastmod>2026-11-30</lastmod>
-  </url>
-  <url>
-    <loc>https://rithub.dev/assets/seo/migrate-github-issues-and-pull-requests.html</loc>
-    <lastmod>2026-11-30</lastmod>
-  </url>
-  <url>
-    <loc>https://rithub.dev/assets/seo/github-actions-minutes-ran-out.html</loc>
-    <lastmod>2026-11-30</lastmod>
-  </url>
-  <url>
-    <loc>https://rithub.dev/assets/seo/github-api-rate-limit-exceeded.html</loc>
-    <lastmod>2026-11-30</lastmod>
-  </url>
-  <url>
-    <loc>https://rithub.dev/assets/seo/secure-hosted-github-actions-runners.html</loc>
-    <lastmod>2026-11-30</lastmod>
-  </url>
-  <url>
-    <loc>https://rithub.dev/assets/seo/gitlab-vs-github-vs-rithub.html</loc>
-    <lastmod>2026-11-30</lastmod>
-  </url>
-  <url>
-    <loc>https://rithub.dev/assets/seo/github-account-locked-out-2fa-recovery.html</loc>
-    <lastmod>2026-11-30</lastmod>
-  </url>
-  <url>
-    <loc>https://rithub.dev/assets/seo/github-lfs-storage-quota-exceeded.html</loc>
-    <lastmod>2026-11-30</lastmod>
-  </url>
-  <url>
-    <loc>https://rithub.dev/assets/seo/private-git-hosting-with-pull-requests.html</loc>
-    <lastmod>2026-11-30</lastmod>
-  </url>
-  <url>
-    <loc>https://rithub.dev/assets/seo/github-packages-container-registry-storage-cost.html</loc>
-    <lastmod>2026-11-30</lastmod>
-  </url>
-  <url>
-    <loc>https://rithub.dev/assets/seo/github-agent-tokens-too-broad.html</loc>
-    <lastmod>2026-11-30</lastmod>
-  </url>
-  <url>
-    <loc>https://rithub.dev/assets/seo/github-issue-to-pull-request-ai-agent.html</loc>
-    <lastmod>2026-11-30</lastmod>
-  </url>
-  <url>
-    <loc>https://rithub.dev/assets/seo/auto-sync-github-mirror.html</loc>
-    <lastmod>2026-11-30</lastmod>
-  </url>
-  <url>
-    <loc>https://rithub.dev/assets/seo/is-connecting-github-oauth-app-safe.html</loc>
-    <lastmod>2026-11-30</lastmod>
-  </url>
-  <url>
-    <loc>https://rithub.dev/assets/seo/migrate-github-wiki-to-another-host.html</loc>
-    <lastmod>2026-11-30</lastmod>
-  </url>
-  <url>
-    <loc>https://rithub.dev/assets/seo/migrate-github-labels-and-milestones.html</loc>
-    <lastmod>2026-11-30</lastmod>
-  </url>
-  <url>
-    <loc>https://rithub.dev/assets/seo/migrate-github-releases-to-another-host.html</loc>
-    <lastmod>2026-11-30</lastmod>
-  </url>
-  <url>
-    <loc>https://rithub.dev/assets/seo/github-alternative-for-small-teams-and-startups.html</loc>
-    <lastmod>2026-11-30</lastmod>
-  </url>
-  <url>
-    <loc>https://rithub.dev/assets/agents.html</loc>
-    <lastmod>2026-11-26</lastmod>
-  </url>
-  <url>
-    <loc>https://rithub.dev/assets/seo/eu-data-sovereignty-github-alternative.html</loc>
-    <lastmod>2026-11-30</lastmod>
-  </url>
-  <url>
-    <loc>https://rithub.dev/assets/seo/github-account-suspended-no-reason.html</loc>
-    <lastmod>2026-11-30</lastmod>
-  </url>
-  <url>
-    <loc>https://rithub.dev/assets/seo/github-account-flagged-third-party-oauth-error.html</loc>
-    <lastmod>2026-11-30</lastmod>
-  </url>
-  <url>
-    <loc>https://rithub.dev/assets/seo/github-account-flagged-as-spam.html</loc>
-    <lastmod>2026-11-30</lastmod>
-  </url>
-  <url>
-    <loc>https://rithub.dev/assets/seo/github-organization-suspended.html</loc>
-    <lastmod>2026-11-30</lastmod>
-  </url>
-  <url>
-    <loc>https://rithub.dev/assets/seo/backup-all-github-repositories.html</loc>
-    <lastmod>2026-11-30</lastmod>
-  </url>
-  <url>
-    <loc>https://rithub.dev/assets/seo/github-repository-hidden-without-warning.html</loc>
-    <lastmod>2026-11-30</lastmod>
-  </url>
-  <url>
-    <loc>https://rithub.dev/assets/seo/github-account-restricted.html</loc>
-    <lastmod>2026-11-30</lastmod>
-  </url>
-  <url>
-    <loc>https://rithub.dev/assets/seo/github-secondary-rate-limit-ai-agents.html</loc>
-    <lastmod>2026-12-03</lastmod>
-  </url>
-  <url>
-    <loc>https://rithub.dev/assets/seo/github-push-protection-secret-scanning-blocking-push.html</loc>
-    <lastmod>2026-12-03</lastmod>
-  </url>
-  <url>
-    <loc>https://rithub.dev/assets/seo/github-webhook-delivery-silently-fails-no-retry.html</loc>
-    <lastmod>2026-12-03</lastmod>
-  </url>
-  <url>
-    <loc>https://rithub.dev/assets/seo/github-codespaces-unexpected-billing.html</loc>
-    <lastmod>2026-12-04</lastmod>
-  </url>
-  <url>
-    <loc>https://rithub.dev/assets/seo/github-large-file-push-rejected-100mb-limit.html</loc>
-    <lastmod>2026-12-04</lastmod>
-  </url>
-  <url>
-    <loc>https://rithub.dev/assets/seo/best-private-git-hosting-outside-github-2026.html</loc>
-    <lastmod>2026-12-04</lastmod>
-  </url>
-  <url>
-    <loc>https://rithub.dev/assets/seo/dont-trust-github-with-your-data.html</loc>
-    <lastmod>2026-12-04</lastmod>
-  </url>
-  <url>
-    <loc>https://rithub.dev/assets/seo/one-click-github-import.html</loc>
-    <lastmod>2026-12-04</lastmod>
-  </url>
-  <url>
-    <loc>https://rithub.dev/assets/seo/github-alternative-for-open-source-projects.html</loc>
-    <lastmod>2026-12-04</lastmod>
-  </url>
-  <url>
-    <loc>https://rithub.dev/assets/seo/hosted-git-forge-alternative-actively-maintained.html</loc>
-    <lastmod>2026-12-03</lastmod>
-  </url>
+<url>
+<loc>https://rithub.dev/</loc>
+<lastmod>2026-12-06</lastmod>
+<changefreq>weekly</changefreq>
+<priority>1.0</priority>
+</url>
+<url>
+<loc>https://rithub.dev/about</loc>
+<lastmod>2026-12-06</lastmod>
+<changefreq>monthly</changefreq>
+<priority>0.6</priority>
+</url>
+<url>
+<loc>https://rithub.dev/pricing</loc>
+<lastmod>2026-12-06</lastmod>
+<changefreq>monthly</changefreq>
+<priority>0.6</priority>
+</url>
+<url>
+<loc>https://rithub.dev/policy/no-suspension</loc>
+<lastmod>2026-12-06</lastmod>
+<changefreq>monthly</changefreq>
+<priority>0.4</priority>
+</url>
+<url>
+<loc>https://rithub.dev/terms</loc>
+<lastmod>2026-12-06</lastmod>
+<changefreq>yearly</changefreq>
+<priority>0.2</priority>
+</url>
+<url>
+<loc>https://rithub.dev/privacy</loc>
+<lastmod>2026-12-06</lastmod>
+<changefreq>yearly</changefreq>
+<priority>0.2</priority>
+</url>
+<url>
+<loc>https://rithub.dev/assets/agents.html</loc>
+<lastmod>2026-12-06</lastmod>
+<changefreq>monthly</changefreq>
+<priority>0.5</priority>
+</url>
+<url>
+<loc>https://rithub.dev/assets/seo/auto-sync-github-mirror.html</loc>
+<lastmod>2026-12-06</lastmod>
+<changefreq>monthly</changefreq>
+<priority>0.5</priority>
+</url>
+<url>
+<loc>https://rithub.dev/assets/seo/backup-all-github-repositories.html</loc>
+<lastmod>2026-12-06</lastmod>
+<changefreq>monthly</changefreq>
+<priority>0.5</priority>
+</url>
+<url>
+<loc>https://rithub.dev/assets/seo/best-private-git-hosting-outside-github-2026.html</loc>
+<lastmod>2026-12-06</lastmod>
+<changefreq>monthly</changefreq>
+<priority>0.5</priority>
+</url>
+<url>
+<loc>https://rithub.dev/assets/seo/bitbucket-alternative.html</loc>
+<lastmod>2026-12-06</lastmod>
+<changefreq>monthly</changefreq>
+<priority>0.5</priority>
+</url>
+<url>
+<loc>https://rithub.dev/assets/seo/code-not-used-for-ai-training.html</loc>
+<lastmod>2026-12-06</lastmod>
+<changefreq>monthly</changefreq>
+<priority>0.5</priority>
+</url>
+<url>
+<loc>https://rithub.dev/assets/seo/codeberg-alternative.html</loc>
+<lastmod>2026-12-06</lastmod>
+<changefreq>monthly</changefreq>
+<priority>0.5</priority>
+</url>
+<url>
+<loc>https://rithub.dev/assets/seo/dont-trust-github-with-your-data.html</loc>
+<lastmod>2026-12-06</lastmod>
+<changefreq>monthly</changefreq>
+<priority>0.5</priority>
+</url>
+<url>
+<loc>https://rithub.dev/assets/seo/eu-data-sovereignty-github-alternative.html</loc>
+<lastmod>2026-12-06</lastmod>
+<changefreq>monthly</changefreq>
+<priority>0.5</priority>
+</url>
+<url>
+<loc>https://rithub.dev/assets/seo/git-hosting-with-ci-runners.html</loc>
+<lastmod>2026-12-06</lastmod>
+<changefreq>monthly</changefreq>
+<priority>0.5</priority>
+</url>
+<url>
+<loc>https://rithub.dev/assets/seo/github-account-flagged-as-spam.html</loc>
+<lastmod>2026-12-06</lastmod>
+<changefreq>monthly</changefreq>
+<priority>0.5</priority>
+</url>
+<url>
+<loc>https://rithub.dev/assets/seo/github-account-flagged-move-repos.html</loc>
+<lastmod>2026-12-06</lastmod>
+<changefreq>monthly</changefreq>
+<priority>0.5</priority>
+</url>
+<url>
+<loc>https://rithub.dev/assets/seo/github-account-flagged-third-party-oauth-error.html</loc>
+<lastmod>2026-12-06</lastmod>
+<changefreq>monthly</changefreq>
+<priority>0.5</priority>
+</url>
+<url>
+<loc>https://rithub.dev/assets/seo/github-account-locked-out-2fa-recovery.html</loc>
+<lastmod>2026-12-06</lastmod>
+<changefreq>monthly</changefreq>
+<priority>0.5</priority>
+</url>
+<url>
+<loc>https://rithub.dev/assets/seo/github-account-restricted.html</loc>
+<lastmod>2026-12-06</lastmod>
+<changefreq>monthly</changefreq>
+<priority>0.5</priority>
+</url>
+<url>
+<loc>https://rithub.dev/assets/seo/github-account-suspended-no-reason.html</loc>
+<lastmod>2026-12-06</lastmod>
+<changefreq>monthly</changefreq>
+<priority>0.5</priority>
+</url>
+<url>
+<loc>https://rithub.dev/assets/seo/github-actions-alternative-hosted.html</loc>
+<lastmod>2026-12-06</lastmod>
+<changefreq>monthly</changefreq>
+<priority>0.5</priority>
+</url>
+<url>
+<loc>https://rithub.dev/assets/seo/github-actions-minutes-ran-out.html</loc>
+<lastmod>2026-12-06</lastmod>
+<changefreq>monthly</changefreq>
+<priority>0.5</priority>
+</url>
+<url>
+<loc>https://rithub.dev/assets/seo/github-agent-tokens-too-broad.html</loc>
+<lastmod>2026-12-06</lastmod>
+<changefreq>monthly</changefreq>
+<priority>0.5</priority>
+</url>
+<url>
+<loc>https://rithub.dev/assets/seo/github-alternative-for-open-source-projects.html</loc>
+<lastmod>2026-12-06</lastmod>
+<changefreq>monthly</changefreq>
+<priority>0.5</priority>
+</url>
+<url>
+<loc>https://rithub.dev/assets/seo/github-alternative-for-small-teams-and-startups.html</loc>
+<lastmod>2026-12-06</lastmod>
+<changefreq>monthly</changefreq>
+<priority>0.5</priority>
+</url>
+<url>
+<loc>https://rithub.dev/assets/seo/github-alternative-for-teams.html</loc>
+<lastmod>2026-12-06</lastmod>
+<changefreq>monthly</changefreq>
+<priority>0.5</priority>
+</url>
+<url>
+<loc>https://rithub.dev/assets/seo/github-api-rate-limit-exceeded.html</loc>
+<lastmod>2026-12-06</lastmod>
+<changefreq>monthly</changefreq>
+<priority>0.5</priority>
+</url>
+<url>
+<loc>https://rithub.dev/assets/seo/github-codespaces-unexpected-billing.html</loc>
+<lastmod>2026-12-06</lastmod>
+<changefreq>monthly</changefreq>
+<priority>0.5</priority>
+</url>
+<url>
+<loc>https://rithub.dev/assets/seo/github-copilot-training-opt-out.html</loc>
+<lastmod>2026-12-06</lastmod>
+<changefreq>monthly</changefreq>
+<priority>0.5</priority>
+</url>
+<url>
+<loc>https://rithub.dev/assets/seo/github-down-alternative.html</loc>
+<lastmod>2026-12-06</lastmod>
+<changefreq>monthly</changefreq>
+<priority>0.5</priority>
+</url>
+<url>
+<loc>https://rithub.dev/assets/seo/github-flagged-emergency-checklist.html</loc>
+<lastmod>2026-12-06</lastmod>
+<changefreq>monthly</changefreq>
+<priority>0.5</priority>
+</url>
+<url>
+<loc>https://rithub.dev/assets/seo/github-issue-to-pull-request-ai-agent.html</loc>
+<lastmod>2026-12-06</lastmod>
+<changefreq>monthly</changefreq>
+<priority>0.5</priority>
+</url>
+<url>
+<loc>https://rithub.dev/assets/seo/github-large-file-push-rejected-100mb-limit.html</loc>
+<lastmod>2026-12-06</lastmod>
+<changefreq>monthly</changefreq>
+<priority>0.5</priority>
+</url>
+<url>
+<loc>https://rithub.dev/assets/seo/github-lfs-storage-quota-exceeded.html</loc>
+<lastmod>2026-12-06</lastmod>
+<changefreq>monthly</changefreq>
+<priority>0.5</priority>
+</url>
+<url>
+<loc>https://rithub.dev/assets/seo/github-organization-suspended.html</loc>
+<lastmod>2026-12-06</lastmod>
+<changefreq>monthly</changefreq>
+<priority>0.5</priority>
+</url>
+<url>
+<loc>https://rithub.dev/assets/seo/github-packages-container-registry-storage-cost.html</loc>
+<lastmod>2026-12-06</lastmod>
+<changefreq>monthly</changefreq>
+<priority>0.5</priority>
+</url>
+<url>
+<loc>https://rithub.dev/assets/seo/github-per-seat-pricing-alternative.html</loc>
+<lastmod>2026-12-06</lastmod>
+<changefreq>monthly</changefreq>
+<priority>0.5</priority>
+</url>
+<url>
+<loc>https://rithub.dev/assets/seo/github-push-protection-secret-scanning-blocking-push.html</loc>
+<lastmod>2026-12-06</lastmod>
+<changefreq>monthly</changefreq>
+<priority>0.5</priority>
+</url>
+<url>
+<loc>https://rithub.dev/assets/seo/github-repository-hidden-without-warning.html</loc>
+<lastmod>2026-12-06</lastmod>
+<changefreq>monthly</changefreq>
+<priority>0.5</priority>
+</url>
+<url>
+<loc>https://rithub.dev/assets/seo/github-secondary-rate-limit-ai-agents.html</loc>
+<lastmod>2026-12-06</lastmod>
+<changefreq>monthly</changefreq>
+<priority>0.5</priority>
+</url>
+<url>
+<loc>https://rithub.dev/assets/seo/github-to-rithub-migration-checklist.html</loc>
+<lastmod>2026-12-06</lastmod>
+<changefreq>monthly</changefreq>
+<priority>0.5</priority>
+</url>
+<url>
+<loc>https://rithub.dev/assets/seo/github-webhook-delivery-silently-fails-no-retry.html</loc>
+<lastmod>2026-12-06</lastmod>
+<changefreq>monthly</changefreq>
+<priority>0.5</priority>
+</url>
+<url>
+<loc>https://rithub.dev/assets/seo/gitlab-alternative-free-private-repos.html</loc>
+<lastmod>2026-12-06</lastmod>
+<changefreq>monthly</changefreq>
+<priority>0.5</priority>
+</url>
+<url>
+<loc>https://rithub.dev/assets/seo/gitlab-alternative-hosted.html</loc>
+<lastmod>2026-12-06</lastmod>
+<changefreq>monthly</changefreq>
+<priority>0.5</priority>
+</url>
+<url>
+<loc>https://rithub.dev/assets/seo/gitlab-vs-github-vs-rithub.html</loc>
+<lastmod>2026-12-06</lastmod>
+<changefreq>monthly</changefreq>
+<priority>0.5</priority>
+</url>
+<url>
+<loc>https://rithub.dev/assets/seo/hosted-git-forge-alternative-actively-maintained.html</loc>
+<lastmod>2026-12-06</lastmod>
+<changefreq>monthly</changefreq>
+<priority>0.5</priority>
+</url>
+<url>
+<loc>https://rithub.dev/assets/seo/is-connecting-github-oauth-app-safe.html</loc>
+<lastmod>2026-12-06</lastmod>
+<changefreq>monthly</changefreq>
+<priority>0.5</priority>
+</url>
+<url>
+<loc>https://rithub.dev/assets/seo/is-github-down.html</loc>
+<lastmod>2026-12-06</lastmod>
+<changefreq>monthly</changefreq>
+<priority>0.5</priority>
+</url>
+<url>
+<loc>https://rithub.dev/assets/seo/migrate-from-github-to-hosted-git.html</loc>
+<lastmod>2026-12-06</lastmod>
+<changefreq>monthly</changefreq>
+<priority>0.5</priority>
+</url>
+<url>
+<loc>https://rithub.dev/assets/seo/migrate-github-issues-and-pull-requests.html</loc>
+<lastmod>2026-12-06</lastmod>
+<changefreq>monthly</changefreq>
+<priority>0.5</priority>
+</url>
+<url>
+<loc>https://rithub.dev/assets/seo/migrate-github-labels-and-milestones.html</loc>
+<lastmod>2026-12-06</lastmod>
+<changefreq>monthly</changefreq>
+<priority>0.5</priority>
+</url>
+<url>
+<loc>https://rithub.dev/assets/seo/migrate-github-releases-to-another-host.html</loc>
+<lastmod>2026-12-06</lastmod>
+<changefreq>monthly</changefreq>
+<priority>0.5</priority>
+</url>
+<url>
+<loc>https://rithub.dev/assets/seo/migrate-github-wiki-to-another-host.html</loc>
+<lastmod>2026-12-06</lastmod>
+<changefreq>monthly</changefreq>
+<priority>0.5</priority>
+</url>
+<url>
+<loc>https://rithub.dev/assets/seo/move-from-github-5-minutes.html</loc>
+<lastmod>2026-12-06</lastmod>
+<changefreq>monthly</changefreq>
+<priority>0.5</priority>
+</url>
+<url>
+<loc>https://rithub.dev/assets/seo/one-click-github-import.html</loc>
+<lastmod>2026-12-06</lastmod>
+<changefreq>monthly</changefreq>
+<priority>0.5</priority>
+</url>
+<url>
+<loc>https://rithub.dev/assets/seo/private-git-hosting-free.html</loc>
+<lastmod>2026-12-06</lastmod>
+<changefreq>monthly</changefreq>
+<priority>0.5</priority>
+</url>
+<url>
+<loc>https://rithub.dev/assets/seo/private-git-hosting-with-pull-requests.html</loc>
+<lastmod>2026-12-06</lastmod>
+<changefreq>monthly</changefreq>
+<priority>0.5</priority>
+</url>
+<url>
+<loc>https://rithub.dev/assets/seo/rithub-vs-github.html</loc>
+<lastmod>2026-12-06</lastmod>
+<changefreq>monthly</changefreq>
+<priority>0.5</priority>
+</url>
+<url>
+<loc>https://rithub.dev/assets/seo/secure-hosted-github-actions-runners.html</loc>
+<lastmod>2026-12-06</lastmod>
+<changefreq>monthly</changefreq>
+<priority>0.5</priority>
+</url>
+<url>
+<loc>https://rithub.dev/github-status</loc>
+<lastmod>2026-12-06</lastmod>
+<changefreq>daily</changefreq>
+<priority>0.5</priority>
+</url>
 </urlset>
