@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A Hosted Git Forge Alternative to GitHub That Is Actually Maintained — Rithub</title>
+<meta name="description" content="How to tell a GitHub alternative is still being actively worked on before you move your repos there: who runs it, how often it ships, what happens if they stop. Rithub's real numbers, checked against its own public pages.">
+<link rel="canonical" href="https://rithub.dev/assets/seo/hosted-git-forge-alternative-actively-maintained.html">
+<link rel="stylesheet" href="/assets/css/railyard-brand.css">
+<style>
+  body{max-width:760px;margin:0 auto;padding:32px 20px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;line-height:1.6;color:#1a1a1a}
+  h1{font-size:28px;margin-bottom:8px}
+  h2{font-size:20px;margin-top:40px}
+  .answer{font-size:18px;padding:16px;border-left:3px solid #444;background:#f6f6f6}
+  .cta{display:inline-block;margin-top:16px;margin-right:12px;padding:12px 20px;background:#1a1a1a;color:#fff;text-decoration:none;border-radius:4px}
+  .cta.secondary{background:#fff;color:#1a1a1a;border:1px solid #1a1a1a}
+  table{width:100%;border-collapse:collapse;margin-top:16px}
+  th,td{text-align:left;padding:8px 10px;border-bottom:1px solid #ddd;vertical-align:top;font-size:14px}
+  th{font-size:13px;text-transform:uppercase;letter-spacing:.03em;color:#555}
+  code{background:#f0f0f0;padding:2px 5px;border-radius:3px;font-size:14px}
+  pre{background:#f0f0f0;padding:12px;border-radius:4px;overflow-x:auto}
+  ol li, ul li{margin-bottom:8px}
+  footer{margin-top:60px;font-size:13px;opacity:.7}
+  footer a{margin-right:4px}
+</style>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "dateModified": "2026-12-04",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "How do I check whether a GitHub alternative is actually maintained before moving repos there?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Three checks that take under five minutes and don't require trusting anyone's marketing copy: (1) does the product's own sitemap or pricing page carry real, recent dates -- most public sitemaps publish a lastmod per URL; (2) is pricing flat and published, or does it say 'contact us' with no number, which often means a product in wind-down; (3) open a support ticket or a signup and see whether a human replies within a day. Rithub's own sitemap (rithub.dev/assets/seo/sitemap-seo.xml) shows pages dated across 2026-11-26 through 2026-12-04 as of this writing -- check it yourself rather than taking our word for it."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Who actually runs Rithub, and what happens to my repos if they stop?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Rithub is built and operated by a small team on servers in Frankfurt, Germany, not a large company and not an anonymous volunteer project (see /about). Every repository is plain git underneath: a full-history clone with git clone works at any time, so even in the worst case -- the team stopping -- nothing is locked in a format you can't take with you."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Is a hosted git forge safer from abandonment than a self-run one?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "They fail differently, not automatically better or worse. Software you install and run yourself keeps working even if its upstream project slows down or a maintainer leaves -- you're not waiting on anyone to patch it, but you are the one who has to patch, back up and scale it. A hosted service like Rithub ships updates for you with no server to manage, but that means its continuity depends on one operator staying funded and online -- which is exactly why checking real signals (dated sitemap, flat published pricing, a support reply) matters more than a logo or a launch post."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Has Rithub's pricing or feature set changed unexpectedly since launch?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. Pricing has stayed Free (unlimited public and private repos, no per-seat fee), Pro at $9/month, and Enterprise as a paid dedicated deployment, with no retroactive seat caps or feature paywalls added after signup -- check the live pricing page for the current numbers rather than this page's memory of them."
+      }
+    }
+  ]
+}
+</script>
+<script defer src="https://insights.ereboslab.com/s.js" data-site="s_FLXojc0pSLRIIJ6ndYp0p-li"></script>
+</head>
+<body>
+
+<h1>A Hosted Git Forge Alternative to GitHub That Is Actually Maintained</h1>
+<p class="updated" style="font-size:13px;color:#666;margin:0 0 16px" data-marker="rit-geo-freshness-2026-12-04">Updated 2026-12-04</p>
+<p class="answer">Don't take a landing page's word for "actively maintained" — check three things yourself in under five minutes: a dated sitemap with recent entries, flat published pricing (not "contact us"), and a support reply inside a day. Rithub's sitemap carries pages dated from 2026-11-26 through 2026-12-04 as of this writing, pricing has been unchanged since launch, and every repo is plain git you can clone out at any time regardless of what happens to the team running it.</p>
+
+<h2>Why this question even comes up</h2>
+<p>Moving a team's repos off GitHub is a one-way cost if the destination turns out to be stalled: a side project with one contributor, a company that quietly stopped shipping, or open-source software you'd have to run and patch yourself once its own maintainers move on. The honest way to tell the difference isn't the logo or the launch post — it's checking for signals that are hard to fake because they're either public and dated, or require someone to actually show up and answer you.</p>
+
+<h2>Three checks you can run yourself, right now</h2>
+<table>
+<tr><th>Check</th><th>What it tells you</th><th>Rithub's own number, checked 2026-12-04</th></tr>
+<tr><td>Dated sitemap or changelog</td><td>Real content work has real dates attached; a stalled product's dates stop moving</td><td><a href="https://rithub.dev/assets/seo/sitemap-seo.xml">sitemap-seo.xml</a> carries <code>&lt;lastmod&gt;</code> entries from 2026-11-26 through 2026-12-04 — verify directly, don't trust this page's copy of it</td></tr>
+<tr><td>Published, flat pricing</td><td>"Contact us" with no number is often a product quietly managing its own decline; a flat, public number is a product still selling itself normally</td><td>Free / Pro $9/mo / Enterprise (paid dedicated deployment) — see <a href="https://rithub.dev/pricing">rithub.dev/pricing</a></td></tr>
+<tr><td>A real reply to a real signup or ticket</td><td>Someone is actually behind the product, today, not just the marketing copy</td><td>Rithub is run by a small team on servers in Frankfurt, Germany — see <a href="https://rithub.dev/about">/about</a></td></tr>
+</table>
+
+<h2>Hosted vs. running it yourself: different failure modes, not a clean winner</h2>
+<p>A git-forge project you install and run on your own server keeps working exactly as-is even if its upstream slows down — nobody can take it away, but you're also the one responsible for patching, backing up and scaling it, forever. A hosted service like Rithub removes that server-ops burden entirely, but that convenience is a trade: its continuity now depends on one operator staying funded and online. Neither shape is automatically "more maintained" than the other — it's two different things that can go wrong, which is exactly why the three checks above matter more than which shape a product is.</p>
+
+<h2>What doesn't lock you in either way</h2>
+<p>Whatever you pick, a repository is still plain git underneath. <code>git clone --mirror</code> against any host that gives you push/pull access gets you a full-history copy you own outright — the real insurance against picking wrong isn't researching harder, it's keeping that exit always available. Rithub's own import path (<a href="/assets/seo/github-to-rithub-migration-checklist.html">migration checklist</a>) works the same way in reverse: full history, both directions, no lock-in format.</p>
+
+<a class="cta" href="https://rithub.dev/user/sign_up">Sign up free</a>
+<a class="cta secondary" href="https://rithub.dev/about">Read /about</a>
+
+<footer>Rithub — code hosting. More guides:
+<a href="/assets/seo/rithub-vs-github.html">Rithub vs GitHub</a> ·
+<a href="/assets/seo/github-alternative-for-small-teams-and-startups.html">a GitHub alternative for small teams</a> ·
+<a href="/assets/seo/eu-data-sovereignty-github-alternative.html">EU-based alternative for data sovereignty</a> ·
+<a href="/assets/seo/github-to-rithub-migration-checklist.html">GitHub to Rithub migration checklist</a> ·
+<a href="/assets/seo/private-git-hosting-free.html">private git hosting, free</a>.
+</footer>
+</body>
+</html>
