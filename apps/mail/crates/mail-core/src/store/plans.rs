@@ -9,7 +9,7 @@ use crate::plan::Plan;
 
 const PLAN_COLS: &str = "code, name, price_cents, currency, emails_per_month, emails_per_day, emails_per_hour, \
     max_domains, max_webhooks, max_message_bytes, overage_allowed, overage_cents_per_1000, dodo_product_id, \
-    sort_order, public";
+    sort_order, public, requires_prepaid_balance";
 
 impl PgStore {
     pub async fn plan_by_code(&self, code: &str) -> Result<Option<Plan>> {

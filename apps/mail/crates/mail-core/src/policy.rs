@@ -155,7 +155,69 @@ async fn check_quotas(
             )));
         }
     }
+    if limits.requires_prepaid_balance {
+        // Cheap, non-mutating pre-check before the content scan and
+        // suppression lookups: the real atomic debit (at the exact
+        // recipient count, after suppressions are filtered out) happens in
+        // `enqueue::charge_prepaid_balance`.
+        let balance = store.credit_balance_millicents(account.id).await?;
+        if balance <= 0 {
+            return Err(CoreError::QuotaExceeded(format!(
+                "No send credits left on the {} plan (balance $0.00). Buy more send credits to keep sending: {}",
+                limits.plan_name, cfg.upgrade_url
+            )));
+        }
+    }
     Ok(())
+}
+
+/// Debits the pay-as-you-go balance for `recipients` emails, atomically.
+/// A no-op for every plan but the one with [`EffectiveLimits::requires_prepaid_balance`]
+/// set, and for test-mode sends (nothing was metered, see [`enforce`]).
+///
+/// # Errors
+/// [`CoreError::QuotaExceeded`] when the balance does not cover this send;
+/// nothing is charged in that case.
+pub async fn charge_prepaid_balance(
+    store: &PgStore,
+    cfg: &CoreConfig,
+    account_id: Uuid,
+    recipients: i64,
+) -> Result<()> {
+    if recipients <= 0 {
+        return Ok(());
+    }
+    let account = store.account_by_id(account_id).await?;
+    let limits = store
+        .plan_for_account(&account)
+        .await?
+        .effective(&account.limits());
+    if !limits.requires_prepaid_balance {
+        return Ok(());
+    }
+    let cost_millicents = recipients * i64::from(limits.overage_cents_per_1000);
+    if store.consume_credits(account_id, cost_millicents).await? {
+        return Ok(());
+    }
+    let balance = store.credit_balance_millicents(account_id).await?;
+    Err(CoreError::QuotaExceeded(format!(
+        "Not enough send credits: this send needs {} but the balance is {}. Buy more: {}",
+        display_millicents(cost_millicents),
+        display_millicents(balance),
+        cfg.upgrade_url
+    )))
+}
+
+/// `$X.XXXXX` from millicents (1 millicent = $0.00001), trimmed of trailing
+/// zeros past the cent but never below two decimal places.
+fn display_millicents(millicents: i64) -> String {
+    let cents = millicents as f64 / 1000.0;
+    let dollars = cents / 100.0;
+    let mut s = format!("${dollars:.5}");
+    while s.ends_with('0') && !s.ends_with(".00") {
+        s.pop();
+    }
+    s
 }
 
 /// Sandbox accounts may only write to their own team. The gate lifts itself
@@ -288,4 +350,24 @@ pub async fn effective_limits(store: &PgStore, account_id: Uuid) -> Result<Effec
         .plan_for_account(&account)
         .await?
         .effective(&account.limits()))
+}
+
+#[cfg(test)]
+mod prepaid_tests {
+    use super::display_millicents;
+
+    #[test]
+    fn displays_whole_cents_cleanly() {
+        assert_eq!(display_millicents(0), "$0.00");
+        assert_eq!(display_millicents(100_000), "$1.00"); // $1.00
+        assert_eq!(display_millicents(500_000), "$5.00"); // $5.00
+    }
+
+    #[test]
+    fn displays_fractional_cents_without_losing_precision() {
+        // 10 millicents = $0.0001, the price of 1 email at $0.10 / 1,000.
+        assert_eq!(display_millicents(10), "$0.0001");
+        // 250 millicents = $0.0025 (25 emails at $0.10/1,000).
+        assert_eq!(display_millicents(250), "$0.0025");
+    }
 }

@@ -24,6 +24,10 @@ pub struct Plan {
     pub dodo_product_id: Option<String>,
     pub sort_order: i32,
     pub public: bool,
+    /// `true` for the pay-as-you-go plan (SCR-1): every send debits a
+    /// prepaid balance (`mail_credit_balances`) instead of the post-paid
+    /// Dodo usage meter, so no card on file is required.
+    pub requires_prepaid_balance: bool,
 }
 
 /// The caps that apply to one account after overrides.
@@ -39,6 +43,7 @@ pub struct EffectiveLimits {
     pub max_message_bytes: Option<i64>,
     pub overage_allowed: bool,
     pub overage_cents_per_1000: i32,
+    pub requires_prepaid_balance: bool,
 }
 
 impl Plan {
@@ -61,7 +66,16 @@ impl Plan {
             dodo_product_id: None,
             sort_order: 0,
             public: false,
+            requires_prepaid_balance: false,
         }
+    }
+
+    /// The exact price of one email in millicents (1/1000 of a cent). Only
+    /// meaningful when [`Plan::requires_prepaid_balance`] is set; the two
+    /// units match 1:1 because `overage_cents_per_1000` is cents per 1,000
+    /// emails, i.e. millicents per 1 email.
+    pub fn price_per_email_millicents(&self) -> i64 {
+        i64::from(self.overage_cents_per_1000)
     }
 
     /// Apply the account's own overrides (`mail_accounts.limits`).
@@ -77,6 +91,7 @@ impl Plan {
             max_message_bytes: self.max_message_bytes,
             overage_allowed: self.overage_allowed,
             overage_cents_per_1000: self.overage_cents_per_1000,
+            requires_prepaid_balance: self.requires_prepaid_balance,
         }
     }
 
@@ -117,6 +132,15 @@ pub fn current_period(now: OffsetDateTime) -> (OffsetDateTime, OffsetDateTime) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn prepaid_price_per_email_matches_overage_rate_exactly() {
+        let mut plan = Plan::unlimited("payg");
+        plan.overage_cents_per_1000 = 10; // $0.10 / 1,000 emails
+        plan.requires_prepaid_balance = true;
+        // $0.10 / 1,000 = $0.0001 / email = 10 millicents / email, no rounding.
+        assert_eq!(plan.price_per_email_millicents(), 10);
+    }
 
     #[test]
     fn overage_rounds_up_per_thousand() {

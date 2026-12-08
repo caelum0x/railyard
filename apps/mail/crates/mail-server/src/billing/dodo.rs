@@ -82,6 +82,22 @@ impl Dodo {
             .send()
             .await
             .map_err(|e| DodoError::Http(e.to_string()))?;
+        Self::body(resp).await
+    }
+
+    async fn get(&self, path: &str) -> Result<Value, DodoError> {
+        let url = format!("{}{}", self.cfg.base_url, path);
+        let resp = self
+            .http
+            .get(&url)
+            .bearer_auth(&self.cfg.api_key)
+            .send()
+            .await
+            .map_err(|e| DodoError::Http(e.to_string()))?;
+        Self::body(resp).await
+    }
+
+    async fn body(resp: reqwest::Response) -> Result<Value, DodoError> {
         let status = resp.status().as_u16();
         let text = resp
             .text()
@@ -96,18 +112,22 @@ impl Dodo {
         serde_json::from_str(&text).map_err(|e| DodoError::Http(format!("bad JSON: {e}")))
     }
 
-    /// Hosted checkout for a subscription product. `return_url` overrides the
-    /// configured one (the dashboard sends its own `success_url`).
+    /// Hosted checkout for one product. `quantity` buys that many units (a
+    /// pay-as-you-go credits pack is a $1 one-time product bought `amount /
+    /// 100` times, the same pattern Scribase's own top-up flow uses).
+    /// `return_url` overrides the configured one (the dashboard sends its
+    /// own `success_url`).
     pub async fn create_checkout(
         &self,
         product_id: &str,
+        quantity: i64,
         email: &str,
         name: &str,
         metadata: Value,
         return_url: Option<&str>,
     ) -> Result<CheckoutSession, DodoError> {
         let body = json!({
-            "product_cart": [{ "product_id": product_id, "quantity": 1 }],
+            "product_cart": [{ "product_id": product_id, "quantity": quantity.max(1) }],
             "customer": { "email": email, "name": name },
             "metadata": metadata,
             "return_url": return_url.unwrap_or(&self.cfg.return_url),
@@ -115,6 +135,13 @@ impl Dodo {
         });
         let v = self.post("/checkouts", &body).await?;
         serde_json::from_value(v).map_err(|e| DodoError::Http(format!("checkout shape: {e}")))
+    }
+
+    /// The live status of a checkout session (`payment_status`:
+    /// `succeeded`, `processing`, `failed`, ...), for the return-URL confirm
+    /// path. The browser redirect itself is never trusted; this asks Dodo.
+    pub async fn retrieve_checkout(&self, session_id: &str) -> Result<Value, DodoError> {
+        self.get(&format!("/checkouts/{session_id}")).await
     }
 
     /// Customer portal link (24 h).

@@ -90,7 +90,8 @@ fn time_at(v: &Value, path: &[&str]) -> Option<OffsetDateTime> {
 /// Which account an event is about: our checkout metadata first, then the
 /// stored Dodo ids.
 async fn resolve_account(store: &PgStore, data: &Value) -> Result<Option<Uuid>, ApiError> {
-    if let Some(id) = str_at(data, &["metadata", "account_id"]).and_then(|s| s.parse::<Uuid>().ok()) {
+    if let Some(id) = str_at(data, &["metadata", "account_id"]).and_then(|s| s.parse::<Uuid>().ok())
+    {
         // Checkout metadata is caller-supplied: only trust an id that exists,
         // otherwise a stray event would fail on the customer FK (500 → Dodo
         // retries forever) instead of being ignored.
@@ -270,6 +271,17 @@ async fn apply(store: &PgStore, event_type: &str, data: &Value) -> Result<Option
                     &json!({ "event": event_type, "subscription_id": sub }),
                 )
                 .await?;
+        }
+        "payment.succeeded" if str_at(data, &["metadata", "kind"]) == Some("mail_credits") => {
+            let Some(request_id) = str_at(data, &["metadata", "request_id"]) else {
+                tracing::warn!(account = %account_id, "mail_credits payment webhook carries no request_id; nothing credited");
+                return Ok(Some(account_id));
+            };
+            let payment_id = str_at(data, &["payment_id"]).or_else(|| str_at(data, &["id"]));
+            let credited = store
+                .credit_topup_paid(account_id, request_id, payment_id)
+                .await?;
+            tracing::info!(account = %account_id, request_id, credited, "mail credits webhook processed");
         }
         "payment.succeeded" | "payment.failed" | "payment.processing" | "payment.cancelled" => {
             store.upsert_billing_customer(account_id, base).await?;

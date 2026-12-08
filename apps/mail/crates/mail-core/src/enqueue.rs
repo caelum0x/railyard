@@ -134,6 +134,12 @@ pub async fn enqueue(
     }
     prepared.row.pending_rcpts = remaining;
     let recipients = prepared.row.pending_rcpts.len() as i64;
+    if !caller.test {
+        // Atomic at the final, post-suppression recipient count, and before
+        // the row exists — an insufficient balance here leaves nothing
+        // inserted and nothing debited.
+        policy::charge_prepaid_balance(store, cfg, caller.account_id, recipients).await?;
+    }
     let email = store.insert_email(prepared.row).await?;
     store
         .bump_usage(caller.account_id, caller.test, recipients)

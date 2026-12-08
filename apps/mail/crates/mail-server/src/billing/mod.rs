@@ -2,6 +2,7 @@
 //! (`POST /billing/checkout`), customer portal (`POST /billing/portal`) and
 //! the signed Dodo webhook (`POST /billing/webhooks/dodo`).
 
+pub mod credits;
 pub mod dodo;
 pub mod meter;
 pub mod webhook;
@@ -27,6 +28,7 @@ pub fn router() -> Router<AppState> {
         .route("/billing/checkout", post(checkout))
         .route("/billing/portal", post(portal))
         .route("/billing/webhooks/dodo", post(webhook::receive))
+        .merge(credits::router())
 }
 
 fn plan_view(p: &Plan) -> Value {
@@ -44,6 +46,7 @@ fn plan_view(p: &Plan) -> Value {
         "overage_allowed": p.overage_allowed,
         "overage_cents_per_1000": p.overage_cents_per_1000,
         "purchasable": p.is_purchasable(),
+        "requires_prepaid_balance": p.requires_prepaid_balance,
     })
 }
 
@@ -66,6 +69,13 @@ async fn plans(State(state): State<AppState>) -> Result<Json<Value>, ApiError> {
 /// One line for the plan card: price + included volume, or the operator
 /// limits when the plan has no public price.
 fn describe(plan: &Plan, limits: &mail_core::plan::EffectiveLimits) -> String {
+    if limits.requires_prepaid_balance {
+        return format!(
+            "No monthly fee. ${}.{:02} per 1,000 emails, paid from a prepaid balance.",
+            limits.overage_cents_per_1000 / 100,
+            limits.overage_cents_per_1000 % 100
+        );
+    }
     let volume = match limits.emails_per_month {
         Some(n) => format!("{n} emails per month"),
         None => "unlimited emails".to_string(),
@@ -118,6 +128,14 @@ async fn summary(State(state): State<AppState>, auth: Auth) -> Result<Json<Value
     let customer = state.store.billing_customer(account.id).await?;
     let all_plans = state.store.list_plans(true).await?;
     let upgrade = next_plan(&plan, &all_plans);
+    let credits = if limits.requires_prepaid_balance {
+        Some(json!({
+            "balance_millicents": state.store.credit_balance_millicents(account.id).await?,
+            "price_per_email_millicents": limits.overage_cents_per_1000,
+        }))
+    } else {
+        None
+    };
     let period_end = customer
         .as_ref()
         .and_then(|c| c.current_period_end)
@@ -156,6 +174,7 @@ async fn summary(State(state): State<AppState>, auth: Auth) -> Result<Json<Value
             "current_period_end": c.current_period_end.map(mail_core::timefmt::rfc3339),
             "downgrade_at": c.downgrade_at.map(mail_core::timefmt::rfc3339),
         })),
+        "credits": credits,
         "checkout_available": state.dodo.is_some(),
         "portal_available": state.dodo.is_some() && customer.as_ref().is_some_and(|c| c.dodo_customer_id.is_some()),
         "upgrade_url": state.cfg.upgrade_url,
@@ -240,7 +259,7 @@ async fn checkout(
         json!({ "account_id": auth.account_id(), "plan": plan.code, "source": "scribase-mail" });
     let return_url = own_return_url(body.0.success_url.as_deref(), &state.cfg.public_base_url);
     let session = dodo
-        .create_checkout(&product, &email, &name, metadata, return_url)
+        .create_checkout(&product, 1, &email, &name, metadata, return_url)
         .await
         .map_err(|e| {
             tracing::error!(error = %e, "Dodo checkout failed");

@@ -32,6 +32,8 @@
 //! | `TRUST_PROXY` | `on`: client IP from `X-Forwarded-For` / `X-Real-IP` | off |
 //! | `DODO_API_KEY` / `DODO_ENVIRONMENT` / `DODO_WEBHOOK_SECRET` / `DODO_API_BASE` | Dodo Payments (test mode unless `live_mode`); `BILLING_RETURN_URL`, `DODO_OVERAGE_EVENT_NAME` | *(billing 503)* |
 //! | `DODO_PRODUCT_PRO` / `DODO_PRODUCT_SCALE` | Dodo product ids bound to the plans at boot | |
+//! | `DODO_PRODUCT_MAIL_CREDITS_UNIT` | Dodo one-time product bought `amount / MAIL_CREDITS_UNIT_CENTS` times for a pay-as-you-go credits top-up (SCR-1); unset = `/billing/credits/checkout` answers 503 | |
+//! | `MAIL_CREDITS_UNIT_CENTS` / `MAIL_CREDITS_MIN_CENTS` / `MAIL_CREDITS_MAX_CENTS` | the unit product's price, and a single top-up's bounds, in cents | `100` / `100` / `50000` |
 //! | `BILLING_FLUSH_SECS` | overage metering / scheduled-downgrade period | `300` |
 //! | `ALERT_WEBHOOK_URL` / `ALERT_EMAIL_TO` / `ALERT_EMAIL_FROM` | operator alerts (auto-pause); email from defaults to `SYSTEM_FROM_ADDRESS` | *(alerts stay in `/admin/alerts`)* |
 //! | `URL_BLOCKLIST_ZONE` | DBL zone for link hosts; `off` disables | `dbl.spamhaus.org` |
