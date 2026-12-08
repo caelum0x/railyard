@@ -1,0 +1,19 @@
+[package]
+name = "rit-workspaces-core"
+description = "Rithub instant workspaces: a golden image per repo+default branch, O(1) ready worktrees for CI jobs and agent sessions, built directly on clove-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+clove-core.workspace = true
+anyhow.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+tempfile = "3"
+
+[lints]
+workspace = true

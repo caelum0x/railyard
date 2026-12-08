@@ -1,0 +1,43 @@
+name: Rithub instant workspace checkout
+description: >
+  Replaces actions/checkout's clone + any following dependency-install step
+  with an O(1) clove-core clone of this repo's already-warmed golden image,
+  when the runner host has one (see apps/rit-workspaces/README.md "CI call
+  site"). Falls back to a plain git clone -- this step never fails a job
+  over a cold cache or a missing binary.
+inputs:
+  branch:
+    description: Branch or ref to check out. Defaults to the job's own ref.
+    required: false
+    default: ${{ github.ref_name }}
+  workspaces-root:
+    description: Where this runner keeps clove-managed checkouts (RITHUB_WORKSPACES_ROOT).
+    required: false
+    default: /var/lib/rit-workspaces
+runs:
+  using: composite
+  steps:
+    - name: ready workspace
+      shell: bash
+      env:
+        RITHUB_WORKSPACES_ROOT: ${{ inputs.workspaces-root }}
+      run: |
+        set -euo pipefail
+        BIN="$RITHUB_WORKSPACES_ROOT/bin/rit-workspace"
+        CHECKOUT="$RITHUB_WORKSPACES_ROOT/src/${{ github.repository }}"
+        if [ -x "$BIN" ] && [ -d "$CHECKOUT/.git" ]; then
+          OUT="$("$BIN" ready "$CHECKOUT" "${{ inputs.branch }}" 2>/dev/null)" || OUT=""
+          PATH_OUT="$(printf '%s' "$OUT" | node -e 'try{const j=JSON.parse(require("fs").readFileSync(0,"utf8"));process.stdout.write(j.ok?j.data.workspace.info.path:"")}catch{process.stdout.write("")}' 2>/dev/null || true)"
+          if [ -n "$PATH_OUT" ]; then
+            rm -rf "${{ github.workspace }}"
+            ln -s "$PATH_OUT" "${{ github.workspace }}"
+            echo "rit-workspace: ready in-place from the warm golden image ($PATH_OUT)"
+            exit 0
+          fi
+        fi
+        echo "rit-workspace: no warm image for ${{ github.repository }} on this runner yet -- plain checkout"
+    - name: plain checkout (fallback / first run on this repo+runner)
+      if: ${{ !hashFiles(format('{0}/.git', github.workspace)) }}
+      uses: actions/checkout@v4
+      with:
+        ref: ${{ inputs.branch }}

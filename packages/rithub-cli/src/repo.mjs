@@ -10,6 +10,7 @@ import { resolveSession } from "./config.mjs";
 // Node's ESM loader resolves it with no ordering issue.
 import { stageHeldPush, protectedBranches } from "./push-approval.mjs";
 import { pushWithGatewayTimeoutRetry } from "./largePushRetry.mjs";
+import { tryInstantWorkspace } from "./workspace.mjs";
 
 const NAME_RE = /^[A-Za-z0-9._-]{1,100}$/;
 
@@ -98,6 +99,30 @@ export async function runClone(options, io) {
 
   const cloneUrl = body.clone_url ?? `${apiUrl}/${target.owner}/${target.repo}.git`;
   const dir = options.dir ?? target.repo;
+
+  // Instant-workspace path (RIT, 2026-12-08): an agent session on a host
+  // that has already warmed this repo's golden image gets an O(1) clove
+  // clone instead of a fresh `git clone`, via `rit-workspace` (see
+  // workspace.mjs's header comment for why this isn't a wrapper around
+  // clove's own CLI). Opt-in (`RITHUB_WORKSPACES_ROOT` unset = untouched
+  // behavior) and fails closed to the plain clone below on anything --
+  // missing binary, cold cache, a clove-core error.
+  if (!io.exists(dir)) {
+    const instant = tryInstantWorkspace(io, {
+      owner: target.owner,
+      repo: target.repo,
+      branch: options.branch ?? body.default_branch ?? "main",
+      cloneUrl,
+      token: session?.token,
+    });
+    if (instant) {
+      const linked = io.run("ln", ["-s", instant.path, dir], io.cwd);
+      if (linked.ok) {
+        return { owner: target.owner, repo: target.repo, dir, html_url: body.html_url, private: !!body.private, instant: true, ready_ms: instant.wallMs };
+      }
+    }
+  }
+
   const args = gitAuthedArgs(session?.token, ["clone", cloneUrl, dir]);
   const result = io.run("git", args, io.cwd);
   if (!result.ok) throw new CliError(`git clone failed: ${result.output.slice(-500)}`, { code: "git_failed" });

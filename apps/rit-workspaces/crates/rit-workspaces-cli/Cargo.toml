@@ -1,0 +1,21 @@
+[package]
+name = "rit-workspaces-cli"
+description = "Thin binary over rit-workspaces-core, for the two places that need a workspace outside this process's own address space: a Rithub CI workflow step, and `rit clone`/`rit push` in packages/rithub-cli. Not clove's own CLI -- clove-cli was never copied into this product."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[[bin]]
+name = "rit-workspace"
+path = "src/main.rs"
+
+[dependencies]
+rit-workspaces-core = { path = "../rit-workspaces-core" }
+clove-core.workspace = true
+anyhow.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true

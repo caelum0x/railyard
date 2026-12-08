@@ -1,0 +1,40 @@
+[workspace]
+resolver = "2"
+members = ["crates/*"]
+
+# apps/rit-workspaces is its OWN standalone cargo workspace, the same pattern
+# apps/agent-runtime and apps/rago already use in this repo: a Rust app that
+# never wants to be pulled into any other build graph by a root workspace
+# glob. Build/test only with:
+#   cd apps/rit-workspaces && cargo check   (or cargo test)
+#
+# `crates/clove-core` is pierre-borckmans/clove's clove-core crate (MIT),
+# copied in whole and pruned of its desktop/CLI/service-only modules -- see
+# `crates/clove-core/UPSTREAM.md` for the exact commit, what was kept, and
+# what was cut. `crates/rit-workspaces-core` and `crates/rit-workspaces-cli`
+# are Rithub's own code, calling clove-core's `Clove`/ops/checkpoint/trash/
+# usage API directly (in-process function calls, not a subprocess wrapper
+# around clove's own CLI -- that CLI (`clove-cli`) was never copied in).
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+rust-version = "1.88"
+
+[workspace.dependencies]
+clove-core = { path = "crates/clove-core" }
+anyhow = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+
+[workspace.lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true
