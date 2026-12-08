@@ -79,6 +79,24 @@ Rithub never installs or shells out to a `clove` binary:
   install/apply/status/remove function. `doctor.rs`'s one `agents()` check
   ("do the coding agents on this machine know about clove") was cut with
   it, since it only existed to report on that same install state.
+- `spare.rs`'s `spawn_spare_fill` -- spawned `clove spare` itself
+  (`crate::service::cli_exe()`, detached) to fill a spare slot in the
+  background. Zero callers of its own once `clove-cli` wasn't copied in,
+  and exactly the "shell out to clove's own CLI" pattern this product must
+  not have; deleted outright (see `docs/clove-workspaces-bench.md`'s
+  "verified by hand" section for how this one was found on a second,
+  unbounded grep sweep -- the first pass's `| head -5` missed it).
+- `prune.rs`'s one call to `crate::service::watches_prs()` (is clove's own
+  background daemon currently live) -- replaced with a plain `false`,
+  since this product never runs that daemon; `prune.rs` itself stayed
+  (PR-merge checks are real, useful functionality, not CLI-install noise).
+- Two of upstream's own integration tests referenced cut desktop surface:
+  `tests/registry.rs` (deleted -- checks the registry against clove's
+  desktop app's own files, e.g. `apps/desktop/src/lib/registry.json`,
+  never copied into this product) and `tests/e2e.rs` (kept; its three
+  `opencode::list_worktrees` assertions, an OpenCode-editor-integration
+  check, were removed from inside its one `full_lifecycle` test -- the
+  rest of that test is real end-to-end lifecycle coverage).
 
 ## What we did not attempt this pass
 

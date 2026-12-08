@@ -315,7 +315,12 @@ impl Clove {
         if force {
             return Ok(self.merge_checks(false)?.0);
         }
-        let watched = crate::service::watches_prs() && self.pr_watch().is_some_and(|w| w.live());
+        // Upstream also asks `crate::service::watches_prs()` -- whether its
+        // own background daemon is currently live -- before trusting a
+        // slightly-stale cache. This product never runs that daemon
+        // (`service/` was cut; see clove-core/UPSTREAM.md), so a cached
+        // check here is only ever trusted while still `recent`, below.
+        let watched = false;
         let recent = |c: &PruneCache| now_unix().saturating_sub(c.checked_at) < PR_UI_SECS;
         if let Some(c) = self.prune_cache().filter(|c| watched || recent(c)) {
             return Ok(c.checks);

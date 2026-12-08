@@ -238,34 +238,13 @@ impl Clove {
         Ok(true)
     }
 
-    /// Starts `clove spare` detached, unless the spare is ready or off.
-    pub fn spawn_spare_fill(&self) {
-        if !matches!(self.spare_state(), SpareState::Missing | SpareState::Stale(_)) {
-            return;
-        }
-        let Ok(exe) = crate::service::cli_exe() else {
-            return;
-        };
-        let _ = std::fs::create_dir_all(self.logs_dir());
-        let Ok(out) = std::fs::File::create(self.logs_dir().join("spare.log")) else {
-            return;
-        };
-        let err = out.try_clone().ok();
-        use std::os::unix::process::CommandExt;
-        let mut cmd = std::process::Command::new(exe);
-        cmd.arg("-C")
-            .arg(&self.root)
-            .arg("spare")
-            // Its cwd must not hold a clone it might detach.
-            .current_dir(&self.root)
-            .stdin(std::process::Stdio::null())
-            .stdout(out)
-            .process_group(0);
-        if let Some(e) = err {
-            cmd.stderr(e);
-        }
-        let _ = cmd.spawn();
-    }
+    // Upstream also has `spawn_spare_fill`, which spawns `clove spare`
+    // itself (the clove CLI, detached) to fill the spare slot in the
+    // background. Cut: it is exactly the "shell out to clove's own CLI"
+    // pattern this product was told never to do, and it had zero callers
+    // left in this crate once `clove-cli` (its only caller) wasn't copied
+    // in. `rit-workspaces-core` fills a spare slot in-process instead, by
+    // calling `new_clone` directly, when/if it wants one ahead of time.
 }
 
 #[cfg(test)]

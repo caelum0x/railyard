@@ -4,7 +4,6 @@
 
 #![cfg(target_os = "macos")]
 
-use clove_core::opencode::{WorktreeEntry, list_worktrees};
 use clove_core::spare::SpareState;
 use clove_core::{Clove, Event, NewOptions, RefreshOptions, RemoveOptions, Silent, Verdict};
 use std::path::Path;
@@ -208,20 +207,6 @@ fn full_lifecycle() {
     );
     assert!(!a.path.join("deps/setup-ran").exists(), "setup should be skipped");
     assert_eq!(git(&a.path, &["status", "--porcelain"]), "", "clone starts clean");
-    let root_entry = WorktreeEntry {
-        directory: root.clone(),
-        kind: "root",
-    };
-    assert_eq!(
-        list_worktrees(&root).unwrap(),
-        [
-            root_entry.clone(),
-            WorktreeEntry {
-                directory: a.path.clone(),
-                kind: "worktree",
-            },
-        ]
-    );
     c.require_clean_clone(&a.name).unwrap();
     let link = a.path.join(".git");
     let gitfile = std::fs::read(&link).unwrap();
@@ -241,7 +226,6 @@ fn full_lifecycle() {
     assert!(!format!("{err:#}").contains("uncommitted changes"));
     std::fs::write(&link, gitfile).unwrap();
     c.unmount(&a.name, false).unwrap();
-    assert_eq!(list_worktrees(&root).unwrap(), [root_entry]);
     c.mount(&a.name).unwrap();
     assert!(git(&root, &["worktree", "list"]).contains(&a.path.display().to_string()));
     let clone_ms = a.timings.iter().find(|t| t.step == "clone image").unwrap().ms;

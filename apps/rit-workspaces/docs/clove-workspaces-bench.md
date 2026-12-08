@@ -24,6 +24,23 @@ cargo test                  # 2. clove-core's own kept tests (lifecycle_tests,
 cargo build --release       # 3. produces target/release/rit-workspace
 ```
 
+clove-core already ships its own library-level (no CLI start-up) `new`/
+`rm` benchmark, kept as-is in this copy because nothing about it is
+desktop/CLI-only:
+
+```
+cd apps/rit-workspaces
+cargo run --release -p clove-core --example bench_new -- --iterations 10 --json
+```
+
+This is the fastest real source for the "after" (`ready`) numbers below
+-- it already isolates exactly "the cycles through the library," which is
+`rit-workspaces-core::Repo::ready`'s own cost once a golden image exists.
+Run it before the manual `rit-workspace ready` loop further down, not
+instead of it: the manual loop is what proves `rit-workspace` (the actual
+binary the two call sites run) carries none of that cost away in its own
+process start-up/JSON-printing overhead.
+
 Then the real repo/numbers pass, against a real clone of
 `rithub.dev/caelum0x/homeplan` (or another real repo from that account --
 named in the task as the example):
@@ -70,10 +87,31 @@ specifically to find every real caller outside the module itself. The one
 real external caller found (`doctor.rs`'s `agents()` check, reading
 `crate::agents::status()`) was removed together with its call site in
 `machine()`, and the one test asserting a field that no longer exists
-(`sessions/tests.rs`'s `a.icon.is_some()`) was fixed in the same pass. This
-is the right first filter for "did a deletion break a caller" but it is
-not the same as the compiler actually checking it -- `cargo check` is
-still the first real step once the Mac allows it, not a formality.
+(`sessions/tests.rs`'s `a.icon.is_some()`) was fixed in the same pass.
+
+That first grep pass (`| head -5` on each module's matches, so it could
+miss anything past the fifth hit) in fact missed two real callers, found
+on a second, unbounded sweep right before committing: `spare.rs`'s
+`spawn_spare_fill` (spawned `clove spare` itself via `crate::service::
+cli_exe()` -- deleted outright, it had zero callers of its own once
+`clove-cli` wasn't copied in, and it was exactly the "shell out to
+clove's own CLI" pattern this product must not have) and `prune.rs`'s
+`crate::service::watches_prs()` (replaced with a plain `false`, since
+this product never runs that background daemon). Two of `clove-core`'s
+own integration tests also referenced cut desktop-app surface:
+`tests/registry.rs` (deleted -- it checks the registry against files
+from clove's desktop app we never copied, like `apps/desktop/src/lib/
+registry.json`) and `tests/e2e.rs` (kept; its three `opencode::
+list_worktrees` assertions, an OpenCode-editor-integration check, were
+removed from inside its one `full_lifecycle` test, the rest of which is
+real lifecycle coverage worth keeping and running).
+
+The second sweep (`grep -rn` with no `head`, across the kept crate once
+more right before this commit) found nothing further. That is still a
+textual check, not the compiler -- `cargo check`/`cargo test` are the
+first real step once the Mac allows it, not a formality, and the `head
+-5` miss above is exactly the kind of thing only the compiler catches
+for certain.
 
 ## macOS vs. the real CI target (platform note, not a finding to re-derive)
 
