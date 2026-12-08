@@ -99,6 +99,34 @@ impl Repo {
         Ok(Self { clove })
     }
 
+    /// Like [`open`], except clove's own state dir and clone root are
+    /// redirected onto `state`/`clone_root` instead of `Clove::open`'s real
+    /// defaults (a `~/.clove`-equivalent location derived from
+    /// `clove_core::repo::state_home`), and `base` replaces whatever the
+    /// checkout's own git config would pick. The same override clove-core's
+    /// own tests apply directly to a raw `Clove` (see its crate's
+    /// `UPSTREAM.md`, "test-util feature"), exposed here as a constructor
+    /// because `clove` is a private field: a dependent crate's tests (this
+    /// one has one -- `rit-workspaces-node`) cannot reach into it the way
+    /// this crate's own `#[cfg(test)] mod tests` can. Disk-image-free when
+    /// the caller has also called [`clove_core::backend::dir::use_on_this_thread`]
+    /// on the current thread first.
+    #[cfg(any(test, feature = "test-util"))]
+    pub fn open_for_test(checkout: &Path, state: &Path, clone_root: &Path, base: &str) -> Result<Self> {
+        let mut clove = clove_core::Clove::open(checkout)
+            .with_context(|| format!("open {} as a clove-managed repo", checkout.display()))?;
+        clove.state = state.to_path_buf();
+        clove.config.clone_root = clone_root.to_path_buf();
+        clove.config.base = base.to_string();
+        clove.config.steps = vec![];
+        clove.config.env.clear();
+        clove.config.fetch = false;
+        clove.config.spare = false;
+        clove.config.copy = Some(vec![]);
+        clove.config.trash.keep_secs = 7 * 86_400;
+        Ok(Self { clove })
+    }
+
     pub fn root(&self) -> &Path {
         &self.clove.root
     }
@@ -216,3 +244,35 @@ impl Repo {
 pub fn repo_checkout_path(workspaces_root: &Path, owner: &str, repo: &str) -> PathBuf {
     workspaces_root.join("src").join(owner).join(repo)
 }
+
+// -- JSON-encoded forms, for callers across an FFI boundary ----------------
+//
+// `rit-workspaces-node` (the N-API addon `packages/rithub-cli` loads
+// in-process) needs a `String` to hand back across the boundary, not a
+// typed struct -- and, being an N-API `cdylib`, it cannot carry any
+// `#[cfg(test)] mod tests` of its own: linking a native test *binary* for
+// a crate that depends on `napi` fails at link time (the napi/napi-sys
+// crates' own module-registration code references host-provided symbols
+// like `napi_call_threadsafe_function`, which only exist once dlopen'd
+// into a real Node process -- not in a standalone `cargo test` process).
+// These three functions live here instead, with zero `napi` dependency,
+// so they get real `cargo test` coverage (see `tests.rs`); the addon's own
+// `#[napi]`-exported functions are one-line forwards to these plus an
+// `anyhow::Error -> napi::Error` conversion, nothing left to test twice.
+pub fn ensure_golden_json(repo: &Repo) -> Result<String> {
+    let timeline = Timeline::new();
+    Ok(serde_json::to_string(&repo.ensure_golden(&timeline)?)?)
+}
+
+pub fn ready_json(repo: &Repo, branch: &str) -> Result<String> {
+    let timeline = Timeline::new();
+    Ok(serde_json::to_string(&repo.ready(branch, &timeline)?)?)
+}
+
+pub fn refresh_json(repo: &Repo) -> Result<String> {
+    let timeline = Timeline::new();
+    Ok(serde_json::to_string(&repo.refresh_on_push(&timeline)?)?)
+}
+
+#[cfg(test)]
+mod tests;

@@ -1,0 +1,34 @@
+[package]
+name = "rit-workspaces-node"
+description = "N-API bindings onto rit-workspaces-core, called in-process by packages/rithub-cli -- no subprocess, no clove/rit-workspace binary, no JSON-over-stdout (see README.md)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[lib]
+# cdylib: a dynamic library Node loads with `dlopen`/`require`, not an
+# executable. `build-node-addon.sh` copies the raw `.dylib`/`.so` cargo
+# produces to a `.node`-suffixed name afterward -- see README.md for why
+# that rename alone is enough without the `@napi-rs/cli` toolchain.
+name = "rit_workspaces_node"
+crate-type = ["cdylib"]
+
+[dependencies]
+# No `test-util` feature here (unlike rit-workspaces-core's own
+# dev-dependency on it): this crate has no `#[cfg(test)]` of its own to
+# need it -- see `src/lib.rs`'s header comment for why (a crate depending
+# on `napi` cannot link a native test binary at all).
+rit-workspaces-core = { path = "../rit-workspaces-core" }
+# Matches apps/relay/crates/tensorzero-node's own napi/napi-derive/napi-build
+# versions (that crate is this monorepo's existing precedent for a Rust
+# N-API addon a Node package in this repo loads) -- same reuse-first reason
+# clove-core itself was copied in whole rather than re-derived.
+napi = { version = "3.9.0", default-features = false, features = ["napi4"] }
+napi-derive = "3.5.6"
+
+[build-dependencies]
+napi-build = "2.3.1"
+
+[lints]
+workspace = true

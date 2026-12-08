@@ -8,8 +8,8 @@
 
 #[cfg(target_os = "linux")]
 pub(crate) mod btrfs;
-#[cfg(test)]
-pub(crate) mod dir;
+#[cfg(any(test, feature = "test-util"))]
+pub mod dir;
 #[cfg(target_os = "macos")]
 mod image;
 #[cfg(target_os = "linux")]
@@ -47,13 +47,13 @@ pub enum Backend {
     /// One btrfs image per repo; clones are subvolume snapshots (Linux).
     Btrfs,
     /// Plain folders, copied; tests only (see `dir`).
-    #[cfg(test)]
+    #[cfg(any(test, feature = "test-util"))]
     Dir,
 }
 
 impl Backend {
     pub fn detect() -> Result<Self> {
-        #[cfg(test)]
+        #[cfg(any(test, feature = "test-util"))]
         if dir::chosen() {
             return Ok(Self::Dir);
         }
@@ -78,7 +78,7 @@ impl Backend {
             Self::Asif => "image.asif",
             Self::Sparse => "image.sparseimage",
             Self::Btrfs => "pool.btrfs",
-            #[cfg(test)]
+            #[cfg(any(test, feature = "test-util"))]
             Self::Dir => "tree",
         }
     }
@@ -92,7 +92,7 @@ impl Backend {
             Self::Sparse => Ok(&image::SPARSE),
             #[cfg(target_os = "linux")]
             Self::Btrfs => Ok(&btrfs::POOL),
-            #[cfg(test)]
+            #[cfg(any(test, feature = "test-util"))]
             Self::Dir => Ok(&dir::DIR),
             #[allow(unreachable_patterns)]
             other => bail!(

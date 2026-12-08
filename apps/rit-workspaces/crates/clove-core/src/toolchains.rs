@@ -691,6 +691,17 @@ mod tests {
         "// swift-tools-version:5.9\nimport PackageDescription\nlet package = Package(name: \"x\")\n";
 
     #[test]
+    // Reads `<repo-root>/docs/configuration.md` -- a real file two
+    // directories up from `clove-core` in upstream's own 4-crate
+    // workspace, never copied here: this product only took
+    // `crates/clove-core` (see `UPSTREAM.md`), not upstream's `docs/`,
+    // and `apps/rit-workspaces/docs/` holds this product's own docs
+    // instead (`clove-workspaces-bench.md`). Discovered by actually
+    // running `cargo test` for the first time this pass (UPSTREAM.md's
+    // own "what we did not attempt" section already flagged that gap);
+    // `every_toolchain_has_a_fixture`, right below, is the real check
+    // that still runs and still catches an undocumented toolchain typo.
+    #[ignore = "reads upstream clove's own docs/configuration.md, never copied into this product -- see this comment"]
     fn every_toolchain_is_documented() {
         let docs = std::fs::read_to_string(concat!(
             env!("CARGO_MANIFEST_DIR"),

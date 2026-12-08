@@ -17,5 +17,13 @@ sha2 = "0.10"
 notify = "9"
 tempfile = "3"
 
+[features]
+# Exposes `backend::dir` (upstream's own plain-folder test store, normally
+# `#[cfg(test)]`-only) to this crate's *dependents*, not just its own test
+# binary -- see `UPSTREAM.md`'s "test-util feature" section. Off by default;
+# only `rit-workspaces-core`/`rit-workspaces-node` enable it, and only as a
+# dev-dependency, so no normal build of this crate changes.
+test-util = []
+
 [lints]
 workspace = true

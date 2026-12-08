@@ -12,8 +12,23 @@ anyhow.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 
+[features]
+# Exposes `Repo::open_for_test` (state/clone-root overrides `Repo::open`'s
+# real API never needs) to *this* crate's own dev-dependents, the same way
+# clove-core's own `test-util` feature exposes its no-disk-image test
+# store past its own crate boundary. Off by default; see `Repo::open_for_test`'s
+# own doc comment for why `rit-workspaces-node` (a separate crate, with no
+# access to `Repo`'s private `clove` field) needs this rather than
+# constructing `Repo` by struct literal the way this crate's own tests can.
+test-util = ["clove-core/test-util"]
+
 [dev-dependencies]
 tempfile = "3"
+# `test-util`: upstream clove-core's own no-disk-image test store, widened
+# to `pub` under this feature only -- see clove-core's UPSTREAM.md. Cargo's
+# resolver (workspace `resolver = "2"`) activates it for this crate's own
+# `cargo test` only, never for a normal build of `rit-workspaces-core`'s lib.
+clove-core = { workspace = true, features = ["test-util"] }
 
 [lints]
 workspace = true

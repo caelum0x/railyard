@@ -3,7 +3,10 @@ import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync, existsSync, mkdirSync, chmodSync, rmSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { createRequire } from "node:module";
 import { homedir } from "node:os";
+
+const loadNative = createRequire(import.meta.url);
 
 import { main } from "../src/cli.mjs";
 import { openUrl } from "../src/open-browser.mjs";
@@ -109,5 +112,11 @@ const code = await main(process.argv.slice(2), {
       return { ok: false, output: `${err.stdout ?? ""}${err.stderr ?? err.message ?? ""}` };
     }
   },
+  // `workspace.mjs`'s only way to reach the `rit-workspaces-node` addon:
+  // a real in-process `require()` on its compiled `.node` file (RIT,
+  // 2026-12-08) -- never a subprocess. `createRequire` is Node's own
+  // built-in module loader, so this adds no npm dependency to a package
+  // whose own description says "zero deps".
+  loadNative,
 });
 process.exit(code);

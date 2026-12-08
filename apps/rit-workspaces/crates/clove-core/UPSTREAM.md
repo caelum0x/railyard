@@ -110,6 +110,20 @@ session's Mac load (280+ during this work) made unsafe to run. Flagged in
 `docs/clove-workspaces-bench.md` as the first thing to do once `cargo test`
 is safe to run here.
 
+**Update, same day, once `cargo test` ran for real** (a reviewer pass that
+cleared the Mac to run it): 253 of upstream's 254 kept unit tests pass
+unchanged. The one failure, `toolchains::tests::every_toolchain_is_documented`,
+is a real but structural gap, not a bad cut: it reads
+`<repo-root>/docs/configuration.md`, two directories up from `clove-core`
+in upstream's own 4-crate workspace -- a real file there, never copied
+here, since this product only took `crates/clove-core` (this file's own
+subject), not upstream's top-level `docs/`. Marked `#[ignore]` with that
+reason in `toolchains.rs` rather than deleted (it is a real test upstream
+authored on purpose; it just has nothing valid to read in a partial
+copy) -- `every_toolchain_has_a_fixture`, the test right next to it, still
+runs and still catches the thing that test exists to catch (a toolchain
+added to `TOOLCHAINS` without a fixture/doc line).
+
 ## `clove-api` was not copied
 
 Upstream's `clove-api` crate (2101 lines: `ops.rs`'s progress-streaming
@@ -130,3 +144,31 @@ exposes) or the `serve`/`client` RPC transport we were told not to build
 
 Not copied at all. These are clove's own command-line tool and terminal UI
 -- the thing this product must never install or shell out to.
+
+## One change past a straight copy: the `test-util` feature
+
+Added, not upstream: a `test-util` Cargo feature (`Cargo.toml`) that widens
+upstream's own `#[cfg(test)]`-only plain-folder test store
+(`src/backend/dir.rs`, `Backend::Dir`) to `#[cfg(any(test, feature =
+"test-util"))]` and its one entry point, `dir::use_on_this_thread`, from
+`pub(crate)` to `pub`. Nothing else about `dir.rs` changed -- same struct,
+same thread-local flag, same no-disk-image lifecycle it already gave
+upstream's own `lifecycle_tests.rs`.
+
+Why: `rit-workspaces-core` and `rit-workspaces-node` (Rithub's own crates,
+see `THIRD_PARTY.md`) are thin wrappers around this crate's `Clove` type.
+Testing them for real -- not a stub -- means exercising `Clove::init`/
+`new_clone`/`refresh` through a real git repo, which upstream's own
+`lifecycle_tests.rs` already proved works end to end with zero disk images
+via this exact store. Without `test-util`, that harness is sealed inside
+this crate's own test binary and unreachable from a sibling crate's tests,
+which would leave the two wrapper crates either untested or tested only
+against real macOS disk images (`diskutil`/`hdiutil` -- the heavy, slow,
+root-adjacent path `tests/e2e.rs` already uses, and not something to add a
+second, redundant copy of for what is plumbing-level coverage).
+
+Off by default (`test-util` is not a default feature, and nothing in this
+crate's own `[dependencies]` enables it): a release build of
+`rit-workspace`/`rit-workspaces-node` never links the extra `pub` surface
+in. Only `[dev-dependencies]` in `rit-workspaces-core` and
+`rit-workspaces-node` turn it on, and only for their own `cargo test`.

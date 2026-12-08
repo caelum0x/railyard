@@ -11,10 +11,14 @@ members = ["crates/*"]
 # `crates/clove-core` is pierre-borckmans/clove's clove-core crate (MIT),
 # copied in whole and pruned of its desktop/CLI/service-only modules -- see
 # `crates/clove-core/UPSTREAM.md` for the exact commit, what was kept, and
-# what was cut. `crates/rit-workspaces-core` and `crates/rit-workspaces-cli`
-# are Rithub's own code, calling clove-core's `Clove`/ops/checkpoint/trash/
-# usage API directly (in-process function calls, not a subprocess wrapper
-# around clove's own CLI -- that CLI (`clove-cli`) was never copied in).
+# what was cut. `crates/rit-workspaces-core`, `crates/rit-workspaces-cli`
+# and `crates/rit-workspaces-node` are Rithub's own code, calling
+# clove-core's `Clove`/ops/checkpoint/trash/usage API directly (in-process
+# function calls, not a subprocess wrapper around clove's own CLI -- that
+# CLI (`clove-cli`) was never copied in). `rit-workspaces-node` is the
+# N-API addon `packages/rithub-cli` loads in-process (`workspace.mjs`);
+# `rit-workspaces-cli` is the standalone binary the CI call site
+# (`ci/action.yml`, a real shell step) runs -- see `../README.md`.
 
 [workspace.package]
 version = "0.1.0"

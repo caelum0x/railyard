@@ -26,15 +26,14 @@ Read from `plans/railyard.md`, `docs/architecture/TASK-POOL.md`,
 a read-only `docker ps`/`df -T` pass over railyard-box (no container or
 file on that host was touched):
 
-- **CI jobs**: `apps/rithub-server` is the Rithub server's git-forge
-  engine (the engine the owner's naming rule calls "the Rithub server"),
-  running as `rithub-server-app` on railyard-box. Its Actions CI runs
-  through `rithub-server-act-runner` (`gitea/act_runner:0.6.1`), a
-  container we do not own the source of, started with the host
-  `docker.sock` bind-mounted (DooD) -- it launches one sibling container
-  per job and that container's own first step clones the repo. We cannot
-  add an in-process hook to a binary we don't own; see "CI call site"
-  below for how a Rithub-owned workflow step reaches our own code instead.
+- **CI jobs**: `apps/rithub-server` is the Rithub server, running as
+  `rithub-server-app` on railyard-box. Its Actions CI runs through
+  this host's Actions-runner container, which we do not own
+  the source of, started with the host `docker.sock` bind-mounted (DooD)
+  -- it launches one sibling container per job and that container's own
+  first step clones the repo. We cannot add an in-process hook to a
+  binary we don't own; see "CI call site" below for how a Rithub-owned
+  workflow step reaches our own code instead.
 - **Agent sessions**: `packages/rithub-cli` (`rit`/`rithub` on npm) is what
   an agent session runs -- `rit clone owner/repo`, `rit push` -- against
   the same server, over its real git-smart-HTTP endpoint. `rit clone`
@@ -69,8 +68,8 @@ host provisioning beyond having clove-core itself -- unlike the CI side.
 ### CI call site (designed, not deployed -- explained per the task)
 
 `ci/action.yml`: a composite Action/workflow step a Rithub-hosted repo's
-own `.gitea/workflows/*.yml` can use in place of `actions/checkout`. It
-shells to the same `rit-workspace ready` call, and falls back to a plain
+own CI workflow file can use in place of `actions/checkout`. It shells to
+the same `rit-workspace ready` call, and falls back to a plain
 `actions/checkout` on any miss -- never fails a job over a cold cache.
 
 This is **not deployed**, for two real reasons found by the read-only
@@ -89,13 +88,13 @@ incomplete:
    is host-level infrastructure work, which the task's deploy freeze
    ("do not change any live service, container or DB on railyard-box")
    correctly keeps out of this pass.
-2. **Job isolation.** `rithub-server-act-runner` launches each job as a
+2. **Job isolation.** The Actions-runner container launches each job as a
    *sibling* container over the bind-mounted host `docker.sock` (DooD),
    not inside its own filesystem namespace sharing the host's. For a
    host-materialized workspace path to be visible inside a job container,
-   act_runner's own config needs an explicit bind-mount/volume mapping
+   the runner's own config needs an explicit bind-mount/volume mapping
    for that path -- again host/runner configuration, not something this
-   crate's code can reach without either editing act_runner (a binary we
+   crate's code can reach without either editing that runner (a binary we
    don't own the source of) or reconfiguring the running container (which
    the deploy freeze also rules out this pass).
 

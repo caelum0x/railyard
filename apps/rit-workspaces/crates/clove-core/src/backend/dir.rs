@@ -1,5 +1,6 @@
-//! Tests only: a `Store` of plain folders, so the operations run end to end
-//! on any OS without disk images, btrfs or root. A generation, clone or
+//! Tests only (or a `test-util`-feature dev-dependency: see the crate's
+//! `UPSTREAM.md`): a `Store` of plain folders, so the operations run end to
+//! end on any OS without disk images, btrfs or root. A generation, clone or
 //! checkpoint is a `tree/` folder in its state dir, copied where the real
 //! backends clone. Attaching moves the tree to the mount point, detaching
 //! moves it back, so "unmounted" really hides the files, as on macOS.
@@ -17,8 +18,12 @@ thread_local! {
 }
 
 /// Makes `Backend::detect` pick this store on the calling thread, so `init`
-/// in a test records it. Per thread: tests run in parallel.
-pub(crate) fn use_on_this_thread() {
+/// in a test records it. Per thread: tests run in parallel. `pub` (not
+/// `pub(crate)`) only because this whole module only compiles at all under
+/// `#[cfg(any(test, feature = "test-util"))]` -- a normal build of this
+/// crate, or of a dependent that didn't opt into `test-util`, never links
+/// this function in, so widening it to `pub` adds no real surface.
+pub fn use_on_this_thread() {
     ON.with(|on| on.set(true));
 }
 
