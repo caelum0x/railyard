@@ -162,3 +162,17 @@ export const checkout = (plan) =>
 /** Dodo customer portal link (24 h); 409 until a checkout has happened. */
 export const billingPortal = () => post("/billing/portal");
 export const auditLog = () => get("/audit-log?limit=50");
+
+// --- Mail credits (SCR-1: the pay-as-you-go plan) ----------------------------
+
+/** Balance + price; null only on a server without the credits routes. */
+export const credits = () => getOptional("/billing/credits");
+export const creditsCheckout = (amountCents) =>
+  post("/billing/credits/checkout", {
+    amount_cents: amountCents,
+    success_url: location.origin + location.pathname + "#/usage",
+  });
+/** Asks the server to confirm a top-up against Dodo directly (the
+ * return-URL path; the signed webhook is the other, authoritative one). */
+export const creditsConfirm = (requestId) =>
+  post("/billing/credits/confirm", { request_id: requestId });

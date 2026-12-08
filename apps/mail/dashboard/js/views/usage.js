@@ -4,7 +4,7 @@
 import * as api from "../api.js";
 import * as S from "../session.js";
 import { ApiError } from "../api.js";
-import { badge, button, el, errorBox, fullTime, pageHead, table } from "../ui.js";
+import { badge, button, el, errorBox, fullTime, pageHead, table, toast } from "../ui.js";
 
 const fmt = (n) => (n === null || n === undefined ? "-" : Number(n).toLocaleString());
 
@@ -17,9 +17,67 @@ function quota(used, limit, labelText) {
     el("div.small.muted", `${pct}% used`));
 }
 
+/** `$X.XX` from cents. */
+const dollars = (cents) => `$${(cents / 100).toFixed(2)}`;
+
+/** The "Send credits" card for the pay-as-you-go plan (SCR-1): balance,
+ * price, and a "Buy credits" button opening a Dodo hosted checkout. The
+ * return trip is confirmed in `confirmPendingCreditsTopUp` below, since
+ * the browser redirect itself is never trusted. */
+function creditsCard(creditsInfo) {
+  if (!creditsInfo?.requires_prepaid_balance) return null;
+  const msg = el("div");
+  const balanceUsd = creditsInfo.balance_millicents / 100000;
+  const unit = creditsInfo.top_up?.unit_cents ?? 100;
+  const presets = [unit * 5, unit * 20, unit * 50].filter(
+    (c) => c >= (creditsInfo.top_up?.min_cents ?? unit) && c <= (creditsInfo.top_up?.max_cents ?? unit * 500)
+  );
+  const buy = (amountCents) =>
+    button(dollars(amountCents), async () => {
+      msg.replaceChildren();
+      try {
+        const r = await api.creditsCheckout(amountCents);
+        if (r?.request_id) localStorage.setItem("mail_credits_pending_request_id", r.request_id);
+        if (r?.checkout_url) location.href = r.checkout_url;
+        else msg.append(el("p.help", "Checkout started."));
+      } catch (e) {
+        if (e instanceof ApiError && (e.missing || e.status === 503)) msg.append(el("p.help", "Buying credits is not configured on this server yet. Email support."));
+        else msg.append(errorBox(e));
+      }
+    }, "btn secondary");
+  return el("div.card",
+    el("div.row", { style: "justify-content:space-between" }, el("h2", { style: "margin:0" }, "Send credits"), badge(creditsInfo.top_up?.configured ? "pay as you go" : "not configured")),
+    el("div.stat", { style: "margin:10px 0 14px" }, el("b", dollars(Math.round(balanceUsd * 100))), el("span", creditsInfo.price?.label ? `Balance · ${creditsInfo.price.label}` : "Balance")),
+    creditsInfo.top_up?.configured
+      ? el("div.row", presets.map(buy))
+      : el("p.help", "Buying credits is not configured on this server yet. Email support to add balance."),
+    msg);
+}
+
+/** If a credits top-up checkout is pending (saved before the Dodo
+ * redirect), confirm it against the server now the customer is back. The
+ * signed webhook is the authoritative path; this just reflects success
+ * immediately instead of waiting for it to arrive. */
+async function confirmPendingCreditsTopUp() {
+  const requestId = localStorage.getItem("mail_credits_pending_request_id");
+  if (!requestId) return null;
+  try {
+    const r = await api.creditsConfirm(requestId);
+    if (r?.credited) {
+      localStorage.removeItem("mail_credits_pending_request_id");
+      toast("Send credits added.");
+    }
+    return r;
+  } catch {
+    return null;
+  }
+}
+
 export async function usageView(ctx) {
   const today = new Date().toISOString().slice(0, 10);
   const [u, b] = await Promise.all([api.usage(), api.billing()]);
+  await confirmPendingCreditsTopUp();
+  const creditsInfo = b?.plan?.requires_prepaid_balance ? await api.credits() : null;
   const acct = ctx.account || {};
   const plan = b?.plan?.name || b?.plan || acct.plan || "free";
   const limits = b?.limits || u.limits || {};
@@ -90,6 +148,7 @@ export async function usageView(ctx) {
     pageHead("Usage and plan", "Live sends count toward your limits. Test sends do not."),
     stats,
     el("div.grid2", quotaCard, planCard),
+    creditsCard(creditsInfo),
     el("h2", "Daily"), daily,
     audit ? [el("h2", { style: "margin-top:20px" }, "Recent changes"), auditCard] : null);
 }
