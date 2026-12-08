@@ -350,6 +350,78 @@ export const TOOLS = [
     },
   },
   {
+    name: "list_notifications",
+    title: "List notifications",
+    description: "Lists the caller's own notification inbox on the engine behind Rithub: new PRs/issues, review requests, mentions, assignment, and status/CI updates on repos the caller watches or participates in. Pass `owner`+`repo` to scope to one repo; omit both for the caller's whole inbox across every repo. `status_types` filters by read state (defaults to unread only); pass `all: true` to include read ones regardless. Each entry has `updated_at` so an agent can tell how fresh it is.",
+    inputSchema: {
+      type: "object",
+      additionalProperties: false,
+      properties: {
+        owner: OWNER,
+        repo: REPO,
+        all: { type: "boolean", default: false, description: "Include already-read notifications too" },
+        status_types: { type: "array", items: { type: "string", enum: ["unread", "read", "pinned"] }, description: "Defaults to [\"unread\"]" },
+        subject_type: { type: "array", items: { type: "string", enum: ["issue", "pull", "commit", "repository"] } },
+        since: { type: "string", description: "RFC3339 timestamp; only notifications updated at or after this time" },
+        before: { type: "string", description: "RFC3339 timestamp; only notifications updated at or before this time" },
+        limit: { type: "integer", minimum: 1, maximum: 50, default: 20 },
+      },
+    },
+    annotations: readOnly,
+    async handler(api, args) {
+      if ((args.owner && !args.repo) || (!args.owner && args.repo)) throw new ToolError("Pass both owner and repo to scope to one repo, or neither for the whole inbox.");
+      const query = {
+        all: args.all ? "true" : undefined,
+        "status-types": args.status_types?.length ? args.status_types.join(",") : undefined,
+        "subject-type": args.subject_type?.length ? args.subject_type.join(",") : undefined,
+        since: args.since,
+        before: args.before,
+        limit: String(args.limit ?? 20),
+      };
+      const path = args.owner ? `/repos/${args.owner}/${args.repo}/notifications` : "/notifications";
+      const threads = await api.get(path, { query });
+      return {
+        notifications: (threads || []).map((t) => ({
+          id: t.id,
+          unread: t.unread,
+          pinned: t.pinned,
+          updated_at: t.updated_at,
+          repository: t.repository?.full_name,
+          subject: { type: t.subject?.type, title: t.subject?.title, state: t.subject?.state, html_url: t.subject?.html_url ?? t.subject?.url, latest_comment_url: t.subject?.latest_comment_html_url },
+        })),
+      };
+    },
+  },
+  {
+    name: "mark_read",
+    title: "Mark notification(s) read",
+    description: "Marks one notification thread (by `id`, from list_notifications) as read, or marks all matching notifications read when `id` is omitted (optionally scoped to `owner`+`repo`, and to `all: true` to also re-mark already-read ones). `to_status` can instead mark unread or pinned.",
+    inputSchema: {
+      type: "object",
+      additionalProperties: false,
+      properties: {
+        id: { type: "integer", minimum: 1, description: "Notification thread id; omit to mark every matching notification" },
+        owner: OWNER,
+        repo: REPO,
+        all: { type: "boolean", default: false, description: "Only used when id is omitted: also re-mark already-read notifications" },
+        to_status: { type: "string", enum: ["unread", "read", "pinned"], default: "read" },
+      },
+    },
+    annotations: writes,
+    async handler(api, args) {
+      if ((args.owner && !args.repo) || (!args.owner && args.repo)) throw new ToolError("Pass both owner and repo to scope to one repo, or neither.");
+      const toStatus = args.to_status ?? "read";
+      if (args.id) {
+        const thread = await api.patch(`/notifications/threads/${args.id}`, undefined, { query: { "to-status": toStatus } });
+        return { id: args.id, unread: thread?.unread ?? toStatus === "unread", pinned: thread?.pinned ?? toStatus === "pinned" };
+      }
+      const query = { all: args.all ? "true" : undefined, "to-status": toStatus };
+      const path = args.owner ? `/repos/${args.owner}/${args.repo}/notifications` : "/notifications";
+      await api.put(path, undefined, { query });
+      return { marked: toStatus, scope: args.owner ? `${args.owner}/${args.repo}` : "all" };
+    },
+  },
+  {
     name: "mint_agent_token",
     title: "Mint agent-scoped token",
     description: "Mints a new access token limited to ONE repo and a chosen scope, for handing to an agent instead of your full account token. `read` = view only. `pr` = view + open branches/commits/pull requests/issues/comments, never merge or change settings. `full` = everything in that one repo except deleting/transferring it or changing its settings. Requires push access to the repo. The token is returned once in this response -- store it then, it cannot be shown again.",

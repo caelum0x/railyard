@@ -29,8 +29,15 @@ import { lookupToken, TOKEN_PREFIX } from "./agentTokens.mjs";
 import { wrapClient } from "./scopeGuard.mjs";
 import { mintAgentToken, listAgentTokens, revokeAgentToken, ActionError } from "./agentTokenActions.mjs";
 import { issueChallenge, verifyChallenge, checkRateLimit, provisionAgent, claimAgent, startEmailSignup, completeEmailSignup, SignupError } from "./agentSignup.mjs";
+import { createHub, classifyEvent, readWebhookHeaders, verifySignature, resolveEventsSecret } from "./notificationStream.mjs";
 
 const RITHUB_BASE_URL = process.env.RITHUB_BASE_URL || "https://rithub.dev";
+
+// RIT-14: one hub per process, shared by every /webhooks/notify delivery and
+// every /events subscriber this instance serves. Unlike the rest of this
+// service (stateless, a fresh client built per request), the hub has to be
+// long-lived -- it IS the in-memory pub/sub.
+const notificationHub = createHub();
 
 /** Built fresh per call (not cached) so a RITHUB_ADMIN_TOKEN set after boot (no restart) still takes effect. Null until the env var is set -- /agent-signup* then answers 503, same fail-closed shape as apps/console/lib/deps.ts's `gitea: null`. */
 function adminClient(baseUrl) {
@@ -229,6 +236,106 @@ async function handleAgentTokensRoute(req, res, baseUrl) {
   sendJson(res, 404, { error: "not found" });
 }
 
+/**
+ * RIT-14 push half: the engine's own repo/org webhook, registered once per
+ * repo (point it at this route, content type JSON, HMAC-SHA256 secret),
+ * lands here. Verified against the per-repo secret (RITHUB_EVENTS_WEBHOOK_SECRET_MAP,
+ * falling back to the single-tenant RITHUB_EVENTS_WEBHOOK_SECRET), normalized by
+ * classifyEvent, and broadcast to every /events subscriber for that repo.
+ * Always 200s on a recognized-but-unmapped event type (nothing to publish,
+ * not an error) so the engine never retries/disables the webhook over an
+ * event this stream simply doesn't carry.
+ */
+async function handleWebhookNotifyRoute(req, res) {
+  const chunks = [];
+  for await (const chunk of req) chunks.push(chunk);
+  const raw = Buffer.concat(chunks).toString("utf8");
+  let payload;
+  try {
+    payload = raw ? JSON.parse(raw) : {};
+  } catch {
+    sendJson(res, 400, { error: "invalid JSON body" });
+    return;
+  }
+  const { eventType, deliveryId, signature } = readWebhookHeaders(req.headers);
+  const repo = payload?.repository?.full_name || "";
+  const secret = resolveEventsSecret(repo, process.env);
+  if (secret === undefined) {
+    sendJson(res, 401, { error: `no events webhook secret configured for ${repo || "this repo"}` });
+    return;
+  }
+  if (!verifySignature(raw, signature, secret)) {
+    sendJson(res, 401, { error: "bad signature" });
+    return;
+  }
+  const event = classifyEvent(eventType, payload, { deliveryId, receivedAt: new Date().toISOString() });
+  if (!event || !event.repo) {
+    sendJson(res, 200, { received: true, published: false });
+    return;
+  }
+  const sent = notificationHub.publish(event.repo, event);
+  sendJson(res, 200, { received: true, published: true, id: event.id, kind: event.kind, subscribers_notified: sent });
+}
+
+/**
+ * RIT-14 subscriber side: GET /events?owner=&repo= opens a Server-Sent
+ * Events stream of that repo's normalized notification events, each with a
+ * `received_at` timestamp, as they're published by handleWebhookNotifyRoute
+ * above. Requires the caller's own Rithub Bearer token (same header as
+ * /mcp) and verifies -- with one real API call -- that token can actually
+ * read the repo before subscribing it, so this never leaks another
+ * account's private-repo activity. `owner`+`repo` are both required: a
+ * global, unscoped firehose would have the same leak with no per-event way
+ * to re-check every subscriber's access on every publish.
+ */
+async function handleEventsRoute(req, res, baseUrl) {
+  const url = new URL(req.url, "http://internal");
+  const owner = url.searchParams.get("owner");
+  const repo = url.searchParams.get("repo");
+  if (!owner || !repo) {
+    sendJson(res, 400, { error: "owner and repo query params are both required." });
+    return;
+  }
+  const token = bearerToken(req);
+  if (!token) {
+    sendJson(res, 401, { error: "Missing Authorization: Bearer <rithub-access-token> header." }, RESOURCE_METADATA_HEADER);
+    return;
+  }
+  const built = await buildApiAndCtx(token, baseUrl);
+  if (built.error) {
+    sendJson(res, 401, { error: built.error }, RESOURCE_METADATA_HEADER);
+    return;
+  }
+  try {
+    await built.api.get(`/repos/${owner}/${repo}`);
+  } catch (err) {
+    sendJson(res, err?.status === 404 ? 404 : 403, { error: `cannot read ${owner}/${repo} with this token` });
+    return;
+  }
+
+  const fullName = `${owner}/${repo}`;
+  res.writeHead(200, {
+    "content-type": "text/event-stream",
+    "cache-control": "no-cache",
+    connection: "keep-alive",
+    "x-accel-buffering": "no",
+  });
+  res.write(": connected\n\n");
+  const lastEventId = req.headers["last-event-id"];
+  const unsubscribe = notificationHub.subscribe(fullName, res, { lastEventId: Array.isArray(lastEventId) ? lastEventId[0] : lastEventId });
+  const heartbeat = setInterval(() => {
+    try {
+      res.write(": ping\n\n");
+    } catch {
+      clearInterval(heartbeat);
+    }
+  }, 25_000);
+  req.on("close", () => {
+    clearInterval(heartbeat);
+    unsubscribe();
+  });
+}
+
 export function createHttpServer({ baseUrl = RITHUB_BASE_URL } = {}) {
   return http.createServer(async (req, res) => {
     if (req.method === "GET" && req.url === "/healthz") {
@@ -246,6 +353,22 @@ export function createHttpServer({ baseUrl = RITHUB_BASE_URL } = {}) {
     if (req.url && req.url.startsWith("/agent-signup")) {
       try {
         await handleAgentSignupRoute(req, res, baseUrl);
+      } catch (err) {
+        if (!res.headersSent) sendJson(res, 500, { error: `Internal error: ${err.message}` });
+      }
+      return;
+    }
+    if (req.method === "POST" && req.url && req.url.startsWith("/webhooks/notify")) {
+      try {
+        await handleWebhookNotifyRoute(req, res);
+      } catch (err) {
+        if (!res.headersSent) sendJson(res, 500, { error: `Internal error: ${err.message}` });
+      }
+      return;
+    }
+    if (req.method === "GET" && req.url && req.url.startsWith("/events")) {
+      try {
+        await handleEventsRoute(req, res, baseUrl);
       } catch (err) {
         if (!res.headersSent) sendJson(res, 500, { error: `Internal error: ${err.message}` });
       }

@@ -83,6 +83,46 @@ service.
 See `src/tools.mjs`. Docs with one-line client config:
 `https://rithub.dev/mcp-docs`.
 
+## Agent-visible notifications (RIT-14)
+
+Two complementary ways for an agent to see what's new on a repo, instead of
+polling raw repo state:
+
+**Poll: `list_notifications` / `mark_read` MCP tools** -- thin proxies over
+the engine's own per-user notification inbox (`GET`/`PUT`/`PATCH
+/notifications*`). Covers new PRs/issues, review requests, mentions,
+assignment, and anything else the engine already generates a notification
+for, for whichever repos the caller's own token watches or participates in.
+Every entry carries `updated_at`.
+
+**Push: `GET /events?owner=&repo=`** -- a Server-Sent Events stream of one
+repo's events, each normalized (`kind`: `pull_request_opened` /
+`pull_request_updated` / `pull_request_merged` / `review_requested` /
+`pull_request_review` / `comment` (with `mentions` parsed from the body) /
+`issue_opened` / `issue_updated` / `ci_result`) and timestamped
+(`received_at`), as they're delivered. Requires the caller's own Bearer
+token (same header as `/mcp`); the route makes one real API call to confirm
+that token can read the named repo before subscribing it, so one account
+can never see another's private-repo activity over this stream. Supports
+`Last-Event-ID` to replay the last events missed across a reconnect (a
+200-event ring buffer per repo, in-memory -- a longer gap should fall back
+to `list_notifications`, not rely on this backlog).
+
+The push half needs a webhook actually registered: on the repo (or org),
+point a webhook at `https://rithub.dev/webhooks/notify`, content type
+`application/json`, with a secret, for whichever events matter (pull
+request, issue comment, pull request review, pull request assign/review
+request, status, and the Actions `workflow_run`/`workflow_job` events for
+CI results). The receiver verifies that secret before publishing anything
+-- set `RITHUB_EVENTS_WEBHOOK_SECRET` for one shared dev/single-tenant
+secret, or `RITHUB_EVENTS_WEBHOOK_SECRET_MAP` (JSON `{"owner/repo":
+"that-repo's-own-secret"}`) so each repo's delivery can only be verified
+against its own secret (same cross-tenant-safe design as the billing
+bridge's `RITHUB_WEBHOOK_SECRET_MAP`, `apps/rithub-server/integrations/railyard/webhook-bridge/bridge.mjs`
+-- a separate listener, not touched by this feature, since billing and
+notification delivery have different failure costs). See
+`src/notificationStream.mjs`.
+
 ## Tests
 
 ```

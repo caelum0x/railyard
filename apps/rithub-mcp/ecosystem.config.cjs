@@ -42,6 +42,15 @@ module.exports = {
         // on a plain octocat/Hello-World migrate). The engine's own port
         // has no such limit.
         RITHUB_BASE_URL: "http://127.0.0.1:3350",
+        // RIT-14: HMAC secret(s) verifying inbound /webhooks/notify
+        // deliveries (the agent-visible-notifications push stream, see
+        // src/notificationStream.mjs) -- RITHUB_EVENTS_WEBHOOK_SECRET_MAP
+        // takes priority when set (multi-tenant safe, one secret per
+        // "owner/repo"); RITHUB_EVENTS_WEBHOOK_SECRET is the single-tenant
+        // fallback. Both optional: with neither set, every delivery is
+        // rejected (fail closed), not silently accepted.
+        RITHUB_EVENTS_WEBHOOK_SECRET: secrets.RITHUB_EVENTS_WEBHOOK_SECRET || "",
+        RITHUB_EVENTS_WEBHOOK_SECRET_MAP: secrets.RITHUB_EVENTS_WEBHOOK_SECRET_MAP || "",
       },
       autorestart: true,
       max_restarts: 10,
