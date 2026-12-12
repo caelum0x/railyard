@@ -87,6 +87,11 @@ async fn main() -> anyhow::Result<()> {
     let deps = CoreDeps {
         store,
         cfg: Arc::new(core_config()),
+        // Standalone binary: no OCI control plane wired here. Run
+        // mail-server (which owns OCI_ONBOARDING) for sender approval; this
+        // process still works, it just relies on mail-server (or the
+        // customer's next domain verify) to have approved the sender.
+        approver: None,
     };
     tracing::info!(
         hostname = %cfg.hostname,

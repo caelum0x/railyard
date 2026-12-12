@@ -12,6 +12,7 @@ use mail_core::enqueue::SendRequest;
 use mail_core::store::IdempotencyHit;
 use mail_core::timefmt::parse_scheduled_at;
 use mail_core::{enqueue, CoreConfig, InboundDetail, InboundEventKind};
+use mail_types::SenderApprover;
 use serde::Deserialize;
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
@@ -109,8 +110,10 @@ async fn send(
 ) -> Result<Json<Value>, ApiError> {
     auth.require(Capability::Send)?;
     let req: SendRequest = parse_json(&body)?;
+    let approver = state.oci.as_ref().map(|o| o.as_ref() as &dyn SenderApprover);
     let response = with_idempotency(&state, &auth, &headers, &body, || async {
-        let email = enqueue::enqueue(&state.store, &state.cfg, &auth.caller(), req).await?;
+        let email =
+            enqueue::enqueue(&state.store, &state.cfg, &auth.caller(), req, approver).await?;
         tracing::info!(email = %email.id, account = %email.account_id, test = email.test, status = %email.status, "email enqueued");
         Ok(json!({ "id": email.id }))
     })
@@ -137,6 +140,7 @@ async fn send_batch(
             "Attachments are not supported in batch sends.",
         ));
     }
+    let approver = state.oci.as_ref().map(|o| o.as_ref() as &dyn SenderApprover);
     let response = with_idempotency(&state, &auth, &headers, &body, || async {
         // Validate every item before enqueueing any, so a bad entry fails the
         // whole batch instead of half-sending it.
@@ -146,7 +150,8 @@ async fn send_batch(
         }
         let mut ids = Vec::with_capacity(items.len());
         for item in items {
-            let email = enqueue::enqueue(&state.store, &state.cfg, &caller, item).await?;
+            let email =
+                enqueue::enqueue(&state.store, &state.cfg, &caller, item, approver).await?;
             ids.push(json!({ "id": email.id }));
         }
         Ok(json!({ "data": ids }))

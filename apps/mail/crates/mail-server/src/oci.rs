@@ -105,6 +105,25 @@ impl Oci {
     }
 }
 
+/// Closes the gap that blocked a real customer (SCR-14, 2026-12-12): domain
+/// verification only ever (re-)approved senders reactively, the next time
+/// `POST /domains/{id}/verify` ran *and* an email already existed in
+/// `mail_emails` for that From address. The very first send from a brand
+/// new address on an otherwise fully DNS-verified domain was therefore
+/// always rejected by the relay with "not authorized", no matter how many
+/// times the customer re-verified DNS. `enqueue`/`enqueue_raw` now call this
+/// right before queuing, so the address is an OCI-approved sender before
+/// the worker ever attempts to relay it.
+#[async_trait]
+impl mail_types::SenderApprover for Oci {
+    async fn ensure_sender(&self, address: &str) {
+        match self.client.ensure_approved_sender(address).await {
+            Ok(s) => tracing::info!(address, id = %s.id, state = %s.lifecycle_state, "sender pre-approved on oci before send"),
+            Err(e) => tracing::warn!(address, error = %e, "could not pre-approve sender on oci before send; relay will enforce and the send may be relay-rejected"),
+        }
+    }
+}
+
 /// Writes OCI suppressions onto `mail_global_suppressions`: the relay sees
 /// bounces and complaints for every tenant, so its list protects everyone.
 pub struct GlobalSuppressionMirror {

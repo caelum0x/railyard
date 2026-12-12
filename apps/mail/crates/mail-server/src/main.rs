@@ -298,13 +298,15 @@ async fn build_state(store: PgStore) -> anyhow::Result<(AppState, axum::Router)>
     );
     tokio::spawn(mail_core::webhooks::run_delivery_worker(store.clone()));
 
-    if let Some(summary) = submit::spawn(store.clone(), cfg.clone())? {
+    // Built before SMTP submission so its sender-approval hook (SCR-14) is
+    // wired into both front doors from the start, not just `POST /emails`.
+    let oci = oci::Oci::from_env(&cfg)?;
+    if let Some(summary) = submit::spawn(store.clone(), cfg.clone(), oci.clone())? {
         tracing::info!(%summary, "SMTP submission enabled");
     }
     if let Some(addr) = inbound::spawn_http_ingest(store.pool().clone()).await? {
         tracing::info!(%addr, "inbound HTTPS ingest enabled (POST /inbound/raw)");
     }
-    let oci = oci::Oci::from_env(&cfg)?;
     if let Some(oci) = &oci {
         oci::spawn_suppression_sync(oci.clone(), store.clone());
     }

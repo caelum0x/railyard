@@ -34,3 +34,10 @@ buzz/
 buzz-huddle/
 buzz-gitgram/
 buzz-recoder/
+
+# owner 2026-11-17: old Gitgram source moved here from later/gitgram-ai (own git repo + .env secrets) — never track
+apps/rithub/gitgram-ai/
+
+# self-hosted GitHub Actions runner install (2GB, carries live .credentials/
+# .credentials_rsaparams/.runner registration secrets) — never track
+actions-runner/

@@ -7,11 +7,20 @@ use std::sync::Arc;
 
 use mail_core::{CoreConfig, PgStore};
 use mail_submit::{CoreDeps, SubmitConfig};
+use mail_types::SenderApprover;
 
 use crate::env;
+use crate::oci::Oci;
 
 /// Spawn the listeners. Returns the human-readable bind summary when enabled.
-pub fn spawn(store: PgStore, cfg: Arc<CoreConfig>) -> anyhow::Result<Option<String>> {
+/// `oci`, when `Some` (`OCI_ONBOARDING=on`), is reused as the SMTP
+/// submission path's sender approver too — the same relay-rejection gap
+/// (SCR-14) exists whether a message comes in over `POST /emails` or SMTP.
+pub fn spawn(
+    store: PgStore,
+    cfg: Arc<CoreConfig>,
+    oci: Option<Arc<Oci>>,
+) -> anyhow::Result<Option<String>> {
     if env::opt("SUBMIT_TLS_CERT").is_none() {
         tracing::info!("SMTP submission disabled (SUBMIT_TLS_CERT unset)");
         return Ok(None);
@@ -28,8 +37,19 @@ pub fn spawn(store: PgStore, cfg: Arc<CoreConfig>) -> anyhow::Result<Option<Stri
             .map(|a| a.to_string())
             .unwrap_or_else(|| "off".into())
     );
+    let approver: Option<Arc<dyn SenderApprover>> =
+        oci.map(|o| o as Arc<dyn SenderApprover>);
     tokio::spawn(async move {
-        if let Err(e) = mail_submit::serve(submit_cfg, CoreDeps { store, cfg }).await {
+        if let Err(e) = mail_submit::serve(
+            submit_cfg,
+            CoreDeps {
+                store,
+                cfg,
+                approver,
+            },
+        )
+        .await
+        {
             tracing::error!(error = %e, "SMTP submission stopped");
         }
     });

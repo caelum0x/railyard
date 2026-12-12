@@ -35,6 +35,25 @@ pub trait EmailSender: Send + Sync {
     async fn send(&self, email: OutgoingEmail) -> Result<String, SendError>;
 }
 
+/// Make a From address usable on the outbound relay *before* a message that
+/// uses it is handed to the worker, closing the gap where a domain's DNS
+/// (and the relay's own DKIM key) are verified but the exact address has
+/// never been registered with the relay's control plane (OCI Email
+/// Delivery approves senders one exact address at a time — see
+/// `mail-oci/src/senders.rs`). Without this, the *first* send from any
+/// address a customer has not used before is rejected by the relay even on
+/// a fully DNS-verified domain, because approval previously only happened
+/// reactively on the next `POST /domains/{id}/verify` call.
+///
+/// Implementations must be best-effort and must never block or fail a
+/// send: the relay itself still enforces approval, and a rejected send is
+/// already classified cleanly (`RecipientResult::is_relay_rejection`)
+/// rather than bounced to the recipient.
+#[async_trait]
+pub trait SenderApprover: Send + Sync {
+    async fn ensure_sender(&self, address: &str);
+}
+
 /// SMTP envelope for one delivery attempt (may differ from the headers).
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Envelope {

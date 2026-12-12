@@ -6,6 +6,7 @@ use std::sync::Arc;
 
 use mail_core::model::Tag;
 use mail_core::{authenticate_api_key, enqueue_raw, CoreConfig, CoreError, PgStore};
+use mail_types::SenderApprover;
 use uuid::Uuid;
 
 pub use mail_core::KeyContext;
@@ -25,6 +26,11 @@ pub fn source_tag() -> Tag {
 pub struct CoreDeps {
     pub store: PgStore,
     pub cfg: Arc<CoreConfig>,
+    /// Approves a From address on the outbound relay before queuing (same
+    /// gap as `POST /emails`, see `mail_types::SenderApprover`); `None`
+    /// when OCI onboarding is off (`OCI_ONBOARDING` unset) or this binary
+    /// runs standalone without it wired.
+    pub approver: Option<Arc<dyn SenderApprover>>,
 }
 
 impl CoreDeps {
@@ -75,6 +81,7 @@ impl CoreDeps {
             raw,
             rcpts,
             vec![source_tag()],
+            self.approver.as_deref(),
         )
         .await
         {

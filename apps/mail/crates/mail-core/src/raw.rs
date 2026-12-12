@@ -4,6 +4,7 @@
 //! from the headers for display and webhooks only; the envelope recipients
 //! passed in are what actually gets delivered.
 
+use mail_types::SenderApprover;
 use uuid::Uuid;
 
 use crate::address::{normalize, Mailbox};
@@ -109,6 +110,10 @@ fn header_mailboxes(headers: &[(String, String)], name: &str) -> Vec<String> {
 
 /// Validate and queue a finished message for `envelope_rcpts`. `tags` are
 /// recorded on the email (e.g. `source=smtp`) and show up in webhooks.
+///
+/// `approver`, when given, approves the `From:` address on the outbound
+/// relay before the message is queued (see [`mail_types::SenderApprover`]
+/// and `enqueue::enqueue`, which has the same gap for `POST /emails`).
 pub async fn enqueue_raw(
     store: &PgStore,
     cfg: &CoreConfig,
@@ -116,6 +121,7 @@ pub async fn enqueue_raw(
     raw: &[u8],
     envelope_rcpts: &[String],
     tags: Vec<Tag>,
+    approver: Option<&dyn SenderApprover>,
 ) -> Result<Email> {
     if raw.is_empty() {
         return Err(CoreError::validation("message is empty"));
@@ -153,6 +159,11 @@ pub async fn enqueue_raw(
     }
     check_account(store, caller).await?;
     let domain = resolve_domain(store, cfg, caller, &from_domain).await?;
+    if let (Some(approver), false, Some(domain)) = (approver, caller.test, domain.as_ref()) {
+        if domain.is_verified() {
+            approver.ensure_sender(&from.address).await;
+        }
+    }
     let domain_id = domain.as_ref().map(|d| d.id);
     let subject = header(&headers, "Subject").unwrap_or_default().to_string();
     policy::enforce(

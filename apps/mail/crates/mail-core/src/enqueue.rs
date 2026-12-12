@@ -4,11 +4,11 @@
 use std::sync::Arc;
 
 use async_trait::async_trait;
-use mail_types::{EmailSender, OutgoingEmail, SendError};
+use mail_types::{EmailSender, OutgoingEmail, SenderApprover, SendError};
 use uuid::Uuid;
 
 use crate::account::{Account, AccountStatus, SYSTEM_ACCOUNT_ID};
-use crate::address::normalize;
+use crate::address::{normalize, Mailbox};
 use crate::config::CoreConfig;
 use crate::error::{CoreError, Result};
 use crate::model::{Domain, Email, Tag};
@@ -75,16 +75,34 @@ pub(crate) async fn resolve_domain(
 
 /// Database-side checks (account active, domain registered and verified
 /// unless test mode, send policy, suppression) then insert and meter.
+///
+/// `approver`, when given, is asked to approve `row.from_address` on the
+/// outbound relay before the message is queued, so a first-ever send from a
+/// freshly verified domain is not rejected by the relay for a sender it has
+/// never seen (see [`mail_types::SenderApprover`]). `None` for test sends
+/// and internal system senders, which never reach a real relay or already
+/// use a pre-approved address.
 pub async fn enqueue(
     store: &PgStore,
     cfg: &CoreConfig,
     caller: &Caller,
     req: SendRequest,
+    approver: Option<&dyn SenderApprover>,
 ) -> Result<Email> {
     let (mut prepared, from_domain) = validate(req, caller)?;
     check_account(store, caller).await?;
     let domain = resolve_domain(store, cfg, caller, &from_domain).await?;
     prepared.row.domain_id = domain.as_ref().map(|d| d.id);
+    if let (Some(approver), false, Some(domain)) = (approver, caller.test, domain.as_ref()) {
+        if domain.is_verified() {
+            // `row.from_address` is the full header (`"Name" <addr>` or
+            // bare); OCI's Sender API wants the bare address, the same
+            // shape `from_addresses_for_domain` extracts on read-back.
+            if let Ok(mailbox) = Mailbox::parse(&prepared.row.from_address) {
+                approver.ensure_sender(&mailbox.address).await;
+            }
+        }
+    }
 
     let row = &prepared.row;
     let size_bytes = row
@@ -198,7 +216,9 @@ impl EmailSender for CoreSender {
             ..SendRequest::default()
         };
         let caller = Caller::for_account(self.account_id);
-        match enqueue(&self.store, &self.cfg, &caller, req).await {
+        // Internal system sends (magic links, OTP, alerts) always use our
+        // own already-approved addresses, so no approver is needed here.
+        match enqueue(&self.store, &self.cfg, &caller, req, None).await {
             Ok(e) => Ok(e.id.to_string()),
             Err(CoreError::Suppressed(_)) => Err(SendError::Suppressed),
             Err(CoreError::UnverifiedDomain(_)) => Err(SendError::UnverifiedDomain),
