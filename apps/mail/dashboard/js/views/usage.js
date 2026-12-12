@@ -23,9 +23,16 @@ const dollars = (cents) => `$${(cents / 100).toFixed(2)}`;
 /** The "Send credits" card for the pay-as-you-go plan (SCR-1): balance,
  * price, and a "Buy credits" button opening a Dodo hosted checkout. The
  * return trip is confirmed in `confirmPendingCreditsTopUp` below, since
- * the browser redirect itself is never trusted. */
+ * the browser redirect itself is never trusted.
+ *
+ * Gated on `top_up?.configured`, not `requires_prepaid_balance`: the
+ * credits/checkout endpoint has no plan gating server-side (confirmed live,
+ * SCR-1 2026-12-12), but every account starts on the Free plan, which never
+ * sets `requires_prepaid_balance` -- gating on that left a brand-new account
+ * with no way to ever reach its first "buy credits" checkout and land on
+ * pay-as-you-go. */
 function creditsCard(creditsInfo) {
-  if (!creditsInfo?.requires_prepaid_balance) return null;
+  if (!creditsInfo?.top_up?.configured) return null;
   const msg = el("div");
   const balanceUsd = creditsInfo.balance_millicents / 100000;
   const unit = creditsInfo.top_up?.unit_cents ?? 100;
@@ -77,7 +84,10 @@ export async function usageView(ctx) {
   const today = new Date().toISOString().slice(0, 10);
   const [u, b] = await Promise.all([api.usage(), api.billing()]);
   await confirmPendingCreditsTopUp();
-  const creditsInfo = b?.plan?.requires_prepaid_balance ? await api.credits() : null;
+  // Always ask (not gated on the current plan, see creditsCard above);
+  // api.credits() is a getOptional() call, so it already resolves to null
+  // on a server without the route instead of throwing.
+  const creditsInfo = await api.credits();
   const acct = ctx.account || {};
   const plan = b?.plan?.name || b?.plan || acct.plan || "free";
   const limits = b?.limits || u.limits || {};
