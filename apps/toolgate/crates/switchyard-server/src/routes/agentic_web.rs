@@ -9,8 +9,10 @@
 //!   lists the one published network, its front agent, where its resolved
 //!   definition lives, and the MCP endpoint a runtime calls to execute it.
 //! - `GET /agentic-web/toolgate.network.json` -- the resolved network
-//!   definition (Tenet One, s2): one front agent ("toolgate_gateway") whose
-//!   only external capability is Toolgate's own already-live `/mcp` (three
+//!   definition (Tenet One, s2): two agents. The front agent
+//!   ("toolgate_gateway") asks a second agent site, the Guardian at
+//!   `guardian.scribase.com`, to approve each autonomous call across origins,
+//!   then calls Toolgate's own already-live `/mcp` (three
 //!   meta-tools: `search_tools`, `describe_tool`, `call_tool`), so every
 //!   tool call this network ever makes reaches the real, metered catalog --
 //!   never a mock.
@@ -44,6 +46,15 @@ use crate::state::AppState;
 /// resolve against the *peer's* origin instead.
 const MCP_TOOL_NAMES: [&str; 3] = ["search_tools", "describe_tool", "call_tool"];
 
+/// The second agentic website in this network: the Scribase Guardian, its own
+/// origin, manifest, network and MCP server
+/// (`big-projects/scribase/integrations/toolgate-umpirix/guardian-site`).
+/// Before the gateway spends an autonomous `call_tool`, it asks the Guardian's
+/// `review_call` across origins; the Guardian judges the session's real call
+/// budget and can veto. The Guardian's CORS allowlist names this site.
+const GUARDIAN_ORIGIN: &str = "https://guardian.scribase.com";
+const GUARDIAN_TOOL_NAMES: [&str; 1] = ["review_call"];
+
 struct CatalogCounts {
     tools: usize,
     capabilities: usize,
@@ -64,7 +75,7 @@ fn catalog_counts(st: &AppState) -> CatalogCounts {
 
 fn network_description(c: &CatalogCounts) -> String {
     format!(
-        "One gateway agent over Scribase Toolgate's live, metered tool catalog: {} tools across {} capabilities ({} free), covering geocoding, whois, company/SEC/LEI data, package registries, web search and more. Every call is the real one -- priced, run, and billed through the same catalog toolgate.scribase.com/catalog already serves.",
+        "Two agents on two sites: a gateway over Scribase Toolgate's live, metered tool catalog ({} tools across {} capabilities, {} free: geocoding, whois, company/SEC/LEI data, package registries, web search and more), and the Scribase Guardian at guardian.scribase.com, which must approve every autonomous call against the session's real call budget. Every call is the real one -- priced, run, and billed through the same catalog toolgate.scribase.com/catalog already serves.",
         c.tools, c.capabilities, c.free_tools
     )
 }
@@ -97,9 +108,30 @@ fn network_definition(st: &AppState) -> Value {
                         "required": ["inquiry"]
                     }
                 },
-                "instructions": "You are the Scribase Toolgate gateway agent. Read the user's request. Call search_tools with a short plain-words query to find a matching tool in the live catalog. Call describe_tool on the best match to read its real JSON Schema input and its real price in micro-USD before calling it. Call call_tool with that tool's exact id and input built from the user's request, matching the schema. Report the tool's provider, its real price, and its real result in plain language -- never invent a result, a price, or a tool that is not in the catalog. If nothing in the catalog fits the request, say so plainly instead of guessing.",
+                "instructions": "You are the Scribase Toolgate gateway agent. Read the user's request. Call search_tools with a short plain-words query to find a matching tool in the live catalog. Call describe_tool on the best match to read its real JSON Schema input and its real price in micro-USD before calling it. Before every call_tool, call review_call (the Guardian, a separate agent site) with that tool's exact id and price_micros; if its verdict is veto, do not call the tool and tell the user the Guardian's reason. Only when the Guardian approves, call call_tool with that tool's exact id and input built from the user's request, matching the schema. Report the tool's provider, its real price, the Guardian's verdict, and the real result in plain language -- never invent a result, a price, or a tool that is not in the catalog. If nothing in the catalog fits the request, say so plainly instead of guessing.",
                 "tools": [
-                    { "url": format!("{base}/mcp"), "tools": MCP_TOOL_NAMES }
+                    { "url": format!("{base}/mcp"), "tools": MCP_TOOL_NAMES },
+                    { "url": format!("{GUARDIAN_ORIGIN}/mcp"), "tools": GUARDIAN_TOOL_NAMES },
+                    "guardian_reviewer"
+                ]
+            },
+            {
+                "name": "guardian_reviewer",
+                "origin": GUARDIAN_ORIGIN,
+                "external_network": format!("{GUARDIAN_ORIGIN}/guardian"),
+                "function": {
+                    "description": "The Scribase Guardian, a separate agent site: approves or vetoes the gateway's next autonomous tool call from the session's real call budget, by a typed judgment. Fails closed.",
+                    "parameters": {
+                        "type": "object",
+                        "properties": {
+                            "inquiry": { "type": "string", "description": "The tool id the gateway wants to call and its price." }
+                        },
+                        "required": ["inquiry"]
+                    }
+                },
+                "instructions": "Call review_call with the session id, the exact tool id and its price. Report the verdict exactly as returned.",
+                "tools": [
+                    { "url": format!("{GUARDIAN_ORIGIN}/mcp"), "tools": GUARDIAN_TOOL_NAMES }
                 ]
             }
         ]
@@ -132,7 +164,7 @@ fn agent_manifest(st: &AppState) -> Value {
         // panel; Toolgate never sees or stores the router credential
         // outside the visitor's own browser storage.
         "llm_router": { "base_url": Value::Null, "mock": false, "byok_router": Value::Null },
-        "allowed_peers": [],
+        "allowed_peers": [GUARDIAN_ORIGIN],
         "peer_policy": {
             "mode": "open",
             "deny_origins": [],
@@ -145,7 +177,7 @@ fn agent_manifest(st: &AppState) -> Value {
             "note": "Bring a Toolgate API key (sk-t0-...). Get one free: POST /v1/auth/signup {\"org_name\": \"acme\"}."
         },
         "theme": { "primary": "#5b8cff" },
-        "linking": { "version": 1, "networks": {} },
+        "linking": { "version": 1, "networks": { "guardian": format!("{GUARDIAN_ORIGIN}/guardian") } },
         "deployment": {
             "mode": "static",
             "self_contained_runtime": true,

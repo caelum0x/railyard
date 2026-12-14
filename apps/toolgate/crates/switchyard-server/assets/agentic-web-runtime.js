@@ -111,6 +111,15 @@ async function fetchJson(url, opts = {}, timeoutMs = 10000) {
 }
 
 let rpcId = 0;
+
+/** One id per page load: a peer that counts per session (the Guardian's
+ * call budget) sees the same visitor session across every call. */
+const SESSION_ID = `tg-${Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, "0")).join("")}`;
+
+/** The Toolgate key goes only to this page's own origin. */
+function keyFor(mcpUrl, profile) {
+  return new URL(mcpUrl, location.href).origin === location.origin ? profile.toolgateKey : undefined;
+}
 async function mcpCall(mcpUrl, method, params, bearerKey) {
   const headers = { "content-type": "application/json" };
   if (bearerKey) headers.authorization = `Bearer ${bearerKey}`;
@@ -248,14 +257,20 @@ async function runAgentLoop(network, userText, profile) {
   const front = findAgent(network.def, network.frontMan);
   if (!front) throw new Error(`front agent "${network.frontMan}" not found in network`);
 
-  const mcpRef = (front.tools || []).find((t) => typeof t === "object" && t.url);
-  let mcpTools = [];
-  if (mcpRef) {
-    activityLine(`listing tools at ${mcpRef.url}`);
-    const listed = await mcpCall(mcpRef.url, "tools/list", {}, profile.toolgateKey);
-    mcpTools = (listed && listed.tools) || [];
+  // Every MCP server the front agent declares: its own site's and any peer
+  // agent site's (e.g. the Guardian at another origin). Each tool name routes
+  // to the server that listed it. The Toolgate key is sent only to this page's
+  // own origin, never to a peer (s4: credentials do not transfer).
+  const mcpRefs = (front.tools || []).filter((t) => t && typeof t === "object" && t.url);
+  const route = new Map();
+  let functions = [];
+  for (const ref of mcpRefs) {
+    activityLine(`listing tools at ${ref.url}`);
+    const listed = await mcpCall(ref.url, "tools/list", {}, keyFor(ref.url, profile));
+    const tools = ((listed && listed.tools) || []).filter((t) => !route.has(t.name));
+    for (const t of tools) route.set(t.name, { url: ref.url, schema: t.inputSchema || {} });
+    functions = functions.concat(mcpToolsToOpenAiFunctions(tools, ref.tools));
   }
-  const functions = mcpToolsToOpenAiFunctions(mcpTools, mcpRef && mcpRef.tools);
 
   const messages = [
     { role: "system", content: front.instructions || front.function?.description || "" },
@@ -278,10 +293,16 @@ async function runAgentLoop(network, userText, profile) {
       } catch {
         args = {};
       }
-      activityLine(`call_tool ${call.function.name}(${JSON.stringify(args)})`);
+      const target = route.get(call.function.name);
+      if (target && target.schema.properties && target.schema.properties.session_id) {
+        args = { ...args, session_id: SESSION_ID };
+      }
+      const where = target ? new URL(target.url).origin : "unknown";
+      activityLine(`call ${call.function.name} at ${where} (${JSON.stringify(args)})`);
       let resultText;
       try {
-        const result = await mcpCall(mcpRef.url, "tools/call", { name: call.function.name, arguments: args }, profile.toolgateKey);
+        if (!target) throw new Error(`no MCP server lists tool "${call.function.name}"`);
+        const result = await mcpCall(target.url, "tools/call", { name: call.function.name, arguments: args }, keyFor(target.url, profile));
         resultText = JSON.stringify((result && result.structuredContent) ?? result);
       } catch (e) {
         // s5 "Fail closed": a failed tool call is reported to the model as
