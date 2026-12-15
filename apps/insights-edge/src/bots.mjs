@@ -10,3 +10,24 @@ export function dropReason(headers) {
   if (!ua || ua.length < 12 || BOT_UA.test(ua)) return "bot";
   return null;
 }
+
+// REC-562: a real visitor reaches a measured site by its domain name, never
+// by its bare IP:port -- a pageview whose own `hostname` is a raw IP (private
+// like the 10.8.0.3 tailnet box, or public like the 134.122.173.208 droplet,
+// both seen serving a throwaway page on :8099) is our own agent tooling or a
+// security-scan probe hitting an internal service, not a real visitor to a
+// measured site. Checked against the event's declared hostname, not the
+// request's `cf-connecting-ip` -- Cloudflare reports the real requester's
+// public IP there regardless of which internal host the tracked page itself
+// runs on, so an IP-range filter on that header would not have caught this.
+const IPV4 = /^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$/;
+
+/** True when a page's own hostname marks it as internal tooling or a QA/scan placeholder, never a real measured site. */
+export function isInternalHostname(hostname) {
+  const h = String(hostname ?? "").toLowerCase().trim();
+  if (!h) return false;
+  if (h === "localhost" || h.endsWith(".local") || h.endsWith(".internal") || h.endsWith(".example.com") || h === "example.com") return true;
+  if (IPV4.test(h) && h.split(".").every((o) => Number(o) <= 255)) return true; // any bare IPv4 literal, private or public
+  if (h.includes(":") && !h.includes(".")) return true; // bare IPv6 literal, never a real site's hostname
+  return false;
+}

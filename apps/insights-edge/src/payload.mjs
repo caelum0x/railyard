@@ -2,6 +2,7 @@
 // Railyard event shape. Only listed fields pass; lengths are clamped.
 
 import { AGENT_FAILURE_EVENT, agentFailureRecord } from "./agent-failure.mjs";
+import { isInternalHostname } from "./bots.mjs";
 
 export const MAX_BATCH = 100;
 export const MAX_BODY_BYTES = 64 * 1024;
@@ -41,6 +42,9 @@ export function parseOne(item) {
   if (!siteKey || !/^[A-Za-z0-9_-]{8,80}$/.test(siteKey)) return { error: "missing site key" };
   const url = str(p.url, 1000);
   if (!url) return { error: "missing url" };
+  // REC-562: our own agent/internal-IP traffic (a tailnet box, a scan probe)
+  // reports its own hostname as a bare IP, never a real domain.
+  if (isInternalHostname(p.hostname)) return { error: "internal host" };
   // An optional client event id (the Expo clients' offline queue, PY2.5): a
   // retried delivery of the same id is stored once.
   const id = typeof p.id === "string" && /^[A-Za-z0-9_-]{8,64}$/.test(p.id) ? p.id : null;
