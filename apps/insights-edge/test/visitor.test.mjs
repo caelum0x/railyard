@@ -79,3 +79,26 @@ test("PY3.3: a performance event carries only the five metrics, in range", () =>
   assert.equal(parseOne({ type: "performance", payload: { website: "ry_site_abcdefgh", url: "/", cls: "0.1" } }).error, "invalid cls");
   assert.equal(parseOne({ type: "event", payload: { website: "ry_site_abcdefgh", url: "/", lcp: 5 } }).event.lcp, undefined, "metrics ride only on performance events");
 });
+
+test("AI fetchers acting for a person are dropped like crawlers", () => {
+  const h = (o) => new Headers(o);
+  for (const ua of [
+    "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; ChatGPT-User/1.0; +https://openai.com/bot)",
+    "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; Claude-User/1.0; +Claude-User@anthropic.com)",
+    "Mozilla/5.0 (compatible; OAI-SearchBot/1.0; +https://openai.com/searchbot)",
+  ]) assert.equal(dropReason(h({ "user-agent": ua })), "bot", ua);
+});
+
+test("IGNORE_IPS drops our own servers and VPN, and nobody else", async () => {
+  const { parseIgnoreIps, ipIgnored } = await import("../src/bots.mjs");
+  const list = parseIgnoreIps("10.20.30.0/24, 192.0.2.10 2001:db8::1, not-an-ip, 300.1.1.1, 10.0.0.0/40");
+  assert.equal(list.v4.length, 2, "bad entries are skipped, not thrown on");
+  for (const ip of ["10.20.30.7", "10.20.30.254", "192.0.2.10", "2001:DB8::1"]) assert.equal(ipIgnored(ip, list), true, ip);
+  for (const ip of ["10.20.31.7", "192.0.2.11", "198.51.100.4", "2001:db8::2", "", "garbage"]) assert.equal(ipIgnored(ip, list), false, ip);
+  const ua = "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/605.1.15 Safari/605.1.15";
+  assert.equal(dropReason(new Headers({ "user-agent": ua, "cf-connecting-ip": "10.20.30.7" }), list), "internal");
+  assert.equal(dropReason(new Headers({ "user-agent": ua, "cf-connecting-ip": "198.51.100.4" }), list), null);
+  assert.equal(dropReason(new Headers({ "user-agent": ua, "cf-connecting-ip": "10.20.30.7" })), null, "no list, nothing dropped");
+  assert.deepEqual(parseIgnoreIps(""), { v4: [], v6: new Set() });
+  assert.equal(ipIgnored("0.0.0.0", parseIgnoreIps("0.0.0.0/0")), true);
+});

@@ -3,7 +3,7 @@
 // hash (the IP never leaves this function), plan caps, and 2 s batching to
 // Insights ingest through one Durable Object per org.
 
-import { dropReason } from "./bots.mjs";
+import { dropReason, parseIgnoreIps } from "./bots.mjs";
 import { MAX_BATCH, MAX_BODY_BYTES, parseOne } from "./payload.mjs";
 import { TRACKER_JS } from "./tracker.mjs";
 import { dailySalt, visitorHash } from "./visitor.mjs";
@@ -62,8 +62,17 @@ async function site(env, key, now) {
   return value;
 }
 
+// IGNORE_IPS (var or secret): the owner's own servers and VPN, so internal and
+// agent traffic is not counted as visitors. Parsed once per value.
+let ignoreCache = { raw: null, list: null };
+function ignoreList(env) {
+  const raw = env.IGNORE_IPS ?? "";
+  if (ignoreCache.raw !== raw) ignoreCache = { raw, list: parseIgnoreIps(raw) };
+  return ignoreCache.list;
+}
+
 async function collect(request, env, batch) {
-  const drop = dropReason(request.headers);
+  const drop = dropReason(request.headers, ignoreList(env));
   if (drop) return reply(202, { ok: true }, { "x-railyard-dropped": drop });
   if (!env.VISITOR_SALT_SECRET) return reply(503, { error: "collector not configured" });
   const text = await request.text();

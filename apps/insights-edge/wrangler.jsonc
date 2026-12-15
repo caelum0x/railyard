@@ -2,6 +2,8 @@
 	// Railyard Insights edge collector (RYP-D3), our Cloudflare account.
 	// Secrets (`wrangler secret put`): VISITOR_SALT_SECRET, INGEST_TOKEN, RAGO_API_KEY,
 	// STATS_TOKEN (GET /api/stats, POST /api/report), RALLY_TX_KEY (Scribase Mail key for the weekly report),
+	// IGNORE_IPS (optional): comma-separated IPv4, IPv4/CIDR or IPv6 of our own servers and VPN; their page views are
+	// answered 202 with x-railyard-dropped: internal and never counted. Kept as a secret so the addresses stay out of git.
 	// FAULTLINE_DSN (GlitchTip project DSN; `$agent_failure` events forward {agent, model, error} there --
 	// never a prompt or a key, src/agent-failure.mjs -- unset means the forward is skipped, not an error).
 	// Paid plan (2026-10-14, test mode until all three are set + RAILYARD_DODO_LIVE=1 for the live host):

@@ -156,3 +156,21 @@ test("the collector fails closed without a salt secret", async () => {
     await bare.close();
   }
 });
+
+test("IGNORE_IPS: our own servers are dropped as internal, everyone else is counted", async () => {
+  const d = await startCollector({
+    bindings: { IGNORE_IPS: "203.0.113.0/24" },
+    sites: { [SITE]: { org_id: "org-a", app_id: "app-a", events_limit: 100000, paused: false } },
+  });
+  try {
+    const ua = { "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/605.1.15 Safari/605.1.15" };
+    const own = await d.send(ev(SITE), { ...ua, "cf-connecting-ip": "203.0.113.5" });
+    assert.equal(own.status, 202);
+    assert.equal(own.headers.get("x-railyard-dropped"), "internal");
+    const visitor = await d.send(ev(SITE), { ...ua, "cf-connecting-ip": "198.51.100.9" });
+    assert.equal(visitor.status, 202);
+    assert.equal(visitor.headers.get("x-railyard-dropped"), null);
+  } finally {
+    await d.close();
+  }
+});

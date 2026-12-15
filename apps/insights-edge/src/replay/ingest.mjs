@@ -7,7 +7,7 @@
 // Every cap here is enforced again on the server: a tampered or buggy client
 // cannot record longer, bigger or more sessions than the site owner allowed.
 
-import { dropReason } from "../bots.mjs";
+import { dropReason, parseIgnoreIps } from "../bots.mjs";
 import { hostMatches } from "../selfserve.mjs";
 import { resolveReplayConfig } from "./config.mjs";
 import { chunkKey, getSession, sessionsThisMonth, sessionExists, upsertSessionChunk } from "./store.mjs";
@@ -21,9 +21,9 @@ const SESSION_ID = /^[A-Za-z0-9_-]{8,80}$/;
 const CORS = { "access-control-allow-origin": "*" };
 const json = (body, status, extra = {}) => Response.json(body, { status, headers: { ...CORS, ...extra } });
 
-/** @returns {null | "bot" | "dnt" | "gpc"} why the request is silently dropped, or null to keep it. */
-function privacyDrop(headers) {
-  const bot = dropReason(headers);
+/** @returns {null | "bot" | "prefetch" | "internal" | "dnt" | "gpc"} why the request is silently dropped, or null to keep it. */
+function privacyDrop(headers, env) {
+  const bot = dropReason(headers, env?.IGNORE_IPS ? parseIgnoreIps(env.IGNORE_IPS) : undefined);
   if (bot) return bot;
   if (headers.get("dnt") === "1") return "dnt";
   if (headers.get("sec-gpc") === "1") return "gpc";
@@ -39,7 +39,7 @@ function badRequest(error) {
  * @param {(key: string, now: number) => Promise<object|null>} lookupSite same cache the main collector uses.
  */
 export async function ingestReplayChunk(request, env, now, lookupSite) {
-  const drop = privacyDrop(request.headers);
+  const drop = privacyDrop(request.headers, env);
   if (drop) return json({ ok: true }, 202, { "x-railyard-dropped": drop });
   if (!env.DB || !env.REPLAY) return json({ error: "replay storage not configured" }, 503);
   const contentLength = Number(request.headers.get("content-length")) || 0;
