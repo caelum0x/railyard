@@ -198,6 +198,11 @@ fn check(r: &crate::client::Reply) -> anyhow::Result<&Value> {
     let mut msg = format!("{} {}: {}", r.status, e["code"].as_str().unwrap_or("error"), e["message"].as_str().unwrap_or(&r.text));
     match e["code"].as_str() {
         Some("insufficient_balance") => msg.push_str(&format!("\n  balance {} < estimate {}. Top up: sy topup 20", usd(e["details"]["balance_micros"].as_i64().unwrap_or(0)), usd(e["details"]["estimated_cost_micros"].as_i64().unwrap_or(0)))),
+        Some("max_cost_exceeded") => msg.push_str(&format!(
+            "\n  quote {} is above your --max-cost {}. Raise --max-cost or pick a cheaper provider.",
+            usd(e["details"]["quote_micros"].as_i64().unwrap_or(0)),
+            usd(e["details"]["max_cost_micros"].as_i64().unwrap_or(0))
+        )),
         Some("cap_exceeded") => msg.push_str(&format!("\n  cap `{}` reached. Raise it: sy project cap --daily 5", e["details"]["cap"].as_str().unwrap_or("?"))),
         Some("invalid_input") => {
             for x in e["details"]["errors"].as_array().into_iter().flatten() {

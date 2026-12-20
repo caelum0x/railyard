@@ -160,6 +160,118 @@ async fn project_caps_stop_calls_with_429_naming_the_cap() {
     assert_eq!(h.mint.holds().len(), 1, "capped calls never reach Mint");
 }
 
+// ------------------------------------------------------- max_cost_micros
+
+/// POST a call with `options`.
+async fn call_with(h: &H, tool: &str, input: Value, options: Value) -> Resp {
+    send(&h.app, "POST", &format!("/v1/tools/{tool}/call"), Some(&h.key), Some(json!({ "input": input, "options": options })), &[]).await
+}
+
+#[tokio::test]
+async fn max_cost_below_the_quote_is_refused_before_any_hold_or_upstream_call() {
+    let h = harness().await;
+    // rally.email.verify quotes 200 µ$ per call.
+    let r = call_with(&h, "rally.email.verify", json!({"email": "founder@stripe.com"}), json!({"max_cost_micros": 199})).await;
+    assert_eq!(r.status, 402, "{}", r.text);
+    assert_eq!(r.body["error"]["code"], "max_cost_exceeded");
+    let d = &r.body["error"]["details"];
+    assert_eq!((d["quote_micros"].as_i64(), d["max_cost_micros"].as_i64()), (Some(200), Some(199)));
+    assert!(r.body["error"]["message"].as_str().unwrap().contains("Nothing was held or charged"));
+    assert!(d["skipped"].as_array().unwrap().iter().any(|s| s["tool"] == "rally.email.verify" && s["reason"].as_str().unwrap().contains("above max_cost_micros")));
+    // A limit of 0 on a paid tool is a real limit, not "no limit".
+    let r = call_with(&h, "rally.email.verify", json!({"email": "founder@stripe.com"}), json!({"max_cost_micros": 0})).await;
+    assert_eq!((r.status.as_u16(), r.body["error"]["code"].as_str()), (402, Some("max_cost_exceeded")), "{}", r.text);
+    assert_eq!(h.mint.holds().len(), 0, "a refused call never reaches Mint");
+    assert_eq!(h.http.total_requests(), 0, "a refused call never reaches the provider");
+    assert_eq!(h.mint.available(ACCOUNT), 10_000_000);
+}
+
+#[tokio::test]
+async fn max_cost_at_or_above_the_quote_runs_and_never_settles_above_it() {
+    let h = harness().await;
+    let r = call_with(&h, "rally.email.verify", json!({"email": "founder@stripe.com"}), json!({"max_cost_micros": 200})).await;
+    assert_eq!(r.status, 200, "{}", r.text);
+    assert_eq!(r.body["meta"]["cost_micros"], 200);
+    // Per-unit pricing: 15 s x 20,000 µ$ quotes 300,000 µ$. The hold is
+    // raised to the caller's limit; the capture never goes above it.
+    let r = call_with(&h, "menivor.video.render", json!({"subject": "Acme onboarding", "duration_s": 15}), json!({"max_cost_micros": 400000})).await;
+    assert_eq!(r.status, 200, "{}", r.text);
+    assert!(r.body["meta"]["cost_micros"].as_i64().unwrap() <= 400000, "{}", r.text);
+    assert!(h.mint.holds().iter().any(|(_, s)| s.amount == 400000), "hold at the caller's limit");
+    assert!(h.mint.holds().iter().all(|(_, s)| s.captured <= s.amount));
+}
+
+#[tokio::test]
+async fn max_cost_dry_run_gives_the_same_answer_and_reports_the_real_quote() {
+    let h = harness().await;
+    let over = call_with(&h, "rally.email.verify", json!({"email": "founder@stripe.com"}), json!({"max_cost_micros": 50, "dry_run": true})).await;
+    assert_eq!((over.status.as_u16(), over.body["error"]["code"].as_str()), (402, Some("max_cost_exceeded")), "{}", over.text);
+    let ok = call_with(&h, "rally.email.verify", json!({"email": "founder@stripe.com"}), json!({"max_cost_micros": 800, "dry_run": true})).await;
+    assert_eq!(ok.status, 200, "{}", ok.text);
+    let m = &ok.body["meta"];
+    assert_eq!((m["dry_run"].as_bool(), m["quote_micros"].as_i64(), m["hold_micros"].as_i64()), (Some(true), Some(200), Some(800)));
+    let plain = call_with(&h, "rally.email.verify", json!({"email": "founder@stripe.com"}), json!({"dry_run": true})).await;
+    assert_eq!((plain.body["meta"]["quote_micros"].as_i64(), plain.body["meta"]["hold_micros"].as_i64()), (Some(200), Some(200)));
+    assert_eq!(h.mint.holds().len(), 0);
+    assert_eq!(h.http.total_requests(), 0);
+}
+
+#[tokio::test]
+async fn max_cost_must_not_be_negative_and_free_tools_pass_a_zero_limit() {
+    let h = harness().await;
+    let r = call_with(&h, "rally.email.verify", json!({"email": "founder@stripe.com"}), json!({"max_cost_micros": -1})).await;
+    assert_eq!((r.status.as_u16(), r.body["error"]["code"].as_str()), (400, Some("bad_request")), "{}", r.text);
+    assert!(r.body["error"]["message"].as_str().unwrap().contains("max_cost_micros"));
+    let f = call_with(&h, "weather.forecast", json!({"lat": 52.52, "lon": 13.41}), json!({"max_cost_micros": 0})).await;
+    assert_eq!(f.status, 200, "{}", f.text);
+    assert_eq!(f.body["meta"]["cost_micros"], 0);
+    // A generous limit on a free tool holds nothing either.
+    let f = call_with(&h, "weather.forecast", json!({"lat": 48.85, "lon": 2.35}), json!({"max_cost_micros": 500000})).await;
+    assert_eq!((f.status.as_u16(), f.body["meta"]["cost_micros"].as_i64()), (200, Some(0)), "{}", f.text);
+    assert_eq!(h.mint.holds().len(), 0, "free tools never touch Mint, with or without a limit");
+}
+
+#[tokio::test]
+async fn max_cost_skips_pricier_providers_of_a_capability_and_uses_a_cheaper_one() {
+    let h = harness_with_catalog(catalog_with(|t| {
+        if t.id == "geo.geocode.nominatim" {
+            t.price = switchyard_core::Price { basis: switchyard_core::PriceBasis::PerCall, micros: 5000, ..switchyard_core::Price::free() };
+        }
+    }))
+    .await;
+    let r = call_with(&h, "geo.geocode", json!({"q": "Paris"}), json!({"max_cost_micros": 1000, "cache": "bypass"})).await;
+    assert_eq!(r.status, 200, "{}", r.text);
+    assert_eq!(r.body["meta"]["provider"], "photon");
+    assert_eq!(r.body["meta"]["cost_micros"], 0);
+    assert_eq!(h.http.requests().iter().filter(|q| q.url.contains("nominatim")).count(), 0, "the pricier provider is never called");
+    let d = call_with(&h, "geo.geocode", json!({"q": "Paris"}), json!({"max_cost_micros": 1000, "dry_run": true})).await;
+    assert!(d.body["meta"]["skipped"].as_array().unwrap().iter().any(|s| s["tool"] == "geo.geocode.nominatim" && s["reason"].as_str().unwrap().contains("above max_cost_micros")), "{}", d.text);
+    assert_eq!(d.body["meta"]["quote_micros"], 0);
+    // Pinned to the pricier provider: no fallback, so the call is refused.
+    let p = call_with(&h, "geo.geocode", json!({"q": "Paris"}), json!({"max_cost_micros": 1000, "provider": "nominatim"})).await;
+    assert_eq!((p.status.as_u16(), p.body["error"]["code"].as_str()), (402, Some("max_cost_exceeded")), "{}", p.text);
+    assert_eq!(h.mint.holds().len(), 0);
+}
+
+#[tokio::test]
+async fn a_batch_call_over_its_max_cost_refuses_the_batch_before_any_hold() {
+    let h = harness().await;
+    let ok = json!({"tool": "weather.forecast", "input": {"lat": 1.0, "lon": 2.0}});
+    let over = json!({"tool": "rally.email.verify", "input": {"email": "founder@stripe.com"}, "options": {"max_cost_micros": 10}});
+    let r = send(&h.app, "POST", "/v1/tools/batch", Some(&h.key), Some(json!({"calls": [ok, over]})), &[]).await;
+    assert_eq!(r.status, 402, "{}", r.text);
+    assert_eq!(r.body["error"]["code"], "max_cost_exceeded");
+    assert_eq!(r.body["error"]["details"]["index"], 1);
+    assert!(r.body["error"]["message"].as_str().unwrap().starts_with("call 1: "));
+    assert_eq!(h.mint.holds().len(), 0);
+    assert_eq!(h.http.total_requests(), 0, "no call in the batch runs");
+    // Within its limit, the batch holds the quote, not more.
+    let fine = json!({"tool": "rally.email.verify", "input": {"email": "founder@stripe.com"}, "options": {"max_cost_micros": 200}});
+    let r = send(&h.app, "POST", "/v1/tools/batch", Some(&h.key), Some(json!({"calls": [fine]})), &[]).await;
+    assert_eq!(r.status, 200, "{}", r.text);
+    assert_eq!((r.body["meta"]["held_micros"].as_i64(), r.body["meta"]["cost_micros"].as_i64()), (Some(200), Some(200)));
+}
+
 #[tokio::test]
 async fn tool_caps_cover_capability_and_tool_id_aliases() {
     let h = harness().await;

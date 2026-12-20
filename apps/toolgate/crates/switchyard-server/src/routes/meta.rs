@@ -71,7 +71,8 @@ fn render_llms_txt(st: &AppState) -> String {
 - `POST /v1/tools/{{id}}/call` body `{{\"input\":{{}},\"options\":{{\"provider\",\"max_cost_micros\",\"cache\",\"dry_run\"}}}}`; send `Idempotency-Key` on writes and sends. `{{id}}` may be a capability (routed, with fallback) or a concrete tool.
 - `POST /v1/tools/batch` up to 50 calls under one hold.
 - `GET /v1/balance`, `POST /v1/balance/topup`, `GET /v1/usage`, `GET /v1/usage/calls/{{id}}` (receipt and hash-chain proof).
-- Errors: 402 balance (`topup_url`), 429 `cap_exceeded` (names the cap), 422 schema (bad input, JSON Pointers, nothing spent) **or** `no_provider` (a valid request with no eligible provider -- missing BYO credential or a platform credential not connected on this deployment; check `error.details.skipped` for the real reason), 409 idempotency conflict, 424 every provider failed (nothing billed).
+- `options.max_cost_micros` is a hard ceiling: a call quoted above it is refused with 402 `max_cost_exceeded` (details `quote_micros`, `max_cost_micros`) before any hold or charge, and nothing is ever settled above it. On a capability, providers quoted above it are skipped (listed in `skipped`) and a cheaper one serves the call. `dry_run` gives the same answer without running anything.
+- Errors: 402 balance (`topup_url`) **or** `max_cost_exceeded` (quote above your `max_cost_micros`, nothing held), 429 `cap_exceeded` (names the cap), 422 schema (bad input, JSON Pointers, nothing spent) **or** `no_provider` (a valid request with no eligible provider -- missing BYO credential or a platform credential not connected on this deployment; check `error.details.skipped` for the real reason), 409 idempotency conflict, 424 every provider failed (nothing billed).
 
 ## Capabilities
 
@@ -234,7 +235,7 @@ pub async fn openapi(State(st): State<AppState>) -> Response {
             "schemas": {
                 "Error": { "type": "object", "properties": { "ok": { "const": false }, "error": { "type": "object", "properties": { "code": { "type": "string" }, "message": { "type": "string" }, "details": {} } } } },
                 "CallBody": { "type": "object", "properties": { "input": { "type": "object" }, "options": { "type": "object", "properties": {
-                    "provider": { "type": "string" }, "max_cost_micros": { "type": "integer" }, "cache": { "enum": ["default", "bypass", "only"] }, "dry_run": { "type": "boolean" } } } } },
+                    "provider": { "type": "string" }, "max_cost_micros": { "type": "integer", "minimum": 0, "description": "Refuse (402 max_cost_exceeded) if the quote is above this many micro-USD; never settle above it." }, "cache": { "enum": ["default", "bypass", "only"] }, "dry_run": { "type": "boolean" } } } } },
             }
         },
         "security": bearer,

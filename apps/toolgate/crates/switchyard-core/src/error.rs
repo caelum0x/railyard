@@ -48,6 +48,19 @@ impl ApiError {
             "topup_url": topup_url,
         }))
     }
+    /// 402 `max_cost_exceeded`: the call's quote is above the caller's own
+    /// `max_cost_micros`, so it was refused before any hold or charge.
+    pub fn max_cost_exceeded(quote_micros: i64, max_cost_micros: i64) -> Self {
+        Self::new(
+            402,
+            "max_cost_exceeded",
+            format!("Quote {quote_micros} µ$ is above max_cost_micros {max_cost_micros} µ$. Nothing was held or charged."),
+        )
+        .with_details(json!({
+            "quote_micros": quote_micros,
+            "max_cost_micros": max_cost_micros,
+        }))
+    }
     /// 429 `cap_exceeded`, naming the cap that stopped the call.
     pub fn cap_exceeded(cap: &str, limit_micros: i64, spent_micros: i64, estimated_cost_micros: i64) -> Self {
         Self::new(429, "cap_exceeded", format!("The {cap} spend cap would be exceeded by this call.")).with_details(json!({

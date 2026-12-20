@@ -17,7 +17,7 @@ use switchyard_meter::{CapScope, MintError};
 use switchyard_store::{IdempotencyRow, NewCall, OutboxItem};
 
 use crate::principal::{Principal, Via};
-use crate::routing::{self, Plan};
+use crate::routing::{self, Plan, Skipped};
 use crate::state::AppState;
 
 #[derive(Clone, Debug, Default, Deserialize)]
@@ -125,7 +125,7 @@ pub async fn call(st: &AppState, p: &Principal, target: &str, input: Value, opts
     }
 
     let stats = stats_map(st).await;
-    let plan = routing::plan(st, p, target, &input, opts.provider.as_deref(), &stats).await?;
+    let mut plan = routing::plan(st, p, target, &input, opts.provider.as_deref(), &stats).await?;
     if plan.candidates.is_empty() {
         let all_scope = !plan.skipped.is_empty() && plan.skipped.iter().all(|s| s.reason.starts_with("needs scope") || s.reason == "not in this key's tool allowlist");
         let details = json!({ "skipped": plan.skipped });
@@ -135,6 +135,8 @@ pub async fn call(st: &AppState, p: &Principal, target: &str, input: Value, opts
             ApiError::new(422, "no_provider", "No provider can serve this input with your credentials.").with_details(details)
         });
     }
+    // The caller's own budget, before consent, caps, holds or upstream.
+    apply_max_cost(&mut plan, opts.max_cost_micros)?;
     let side = plan.side_effect();
     if let Via::OAuth { family, .. } = &p.via {
         if matches!(side, SideEffect::Send | SideEffect::Spend) {
@@ -147,13 +149,13 @@ pub async fn call(st: &AppState, p: &Principal, target: &str, input: Value, opts
         }
     }
 
-    let any_metered = plan.candidates.iter().any(|c| c.metered);
-    let hold_amount = plan.hold_amount().max(if any_metered { opts.max_cost_micros.unwrap_or(0) } else { 0 });
+    let hold_amount = hold_for(&plan, opts.max_cost_micros);
     if opts.dry_run {
         return Ok(Outcome {
             body: json!({ "ok": true, "data": null, "meta": {
                 "dry_run": true,
-                "quote_micros": hold_amount,
+                "quote_micros": plan.hold_amount(),
+                "hold_micros": hold_amount,
                 "candidates": plan.candidates.iter().map(|c| json!({"tool": c.tool.id, "provider": c.tool.provider, "quote_micros": c.quote, "metered": c.metered})).collect::<Vec<_>>(),
                 "skipped": plan.skipped,
             }}),
@@ -203,6 +205,44 @@ pub async fn call(st: &AppState, p: &Principal, target: &str, input: Value, opts
     let label = if cache_mode == "bypass" { "bypass" } else { "none" };
     let ex = execute(st, p, &plan, &input, hold_amount, idem, &req_hash, mode, None, label).await?;
     Ok(to_outcome(ex))
+}
+
+/// Enforce the caller's `options.max_cost_micros` on a plan, before any money
+/// moves. A candidate quoted above the limit is dropped and disclosed in
+/// `skipped`, so a capability can still fall back to a cheaper provider; when
+/// no candidate is left the call is refused with 402 `max_cost_exceeded`.
+/// Unmetered candidates (free tools, the caller's own keys) quote 0 and always
+/// pass. A negative limit is a bad request rather than a silent "no limit".
+pub fn apply_max_cost(plan: &mut Plan, max_cost_micros: Option<i64>) -> Result<(), ApiError> {
+    let Some(max) = max_cost_micros else {
+        return Ok(());
+    };
+    if max < 0 {
+        return Err(ApiError::bad_request(format!("options.max_cost_micros must be 0 or more (got {max})")));
+    }
+    let (keep, over): (Vec<_>, Vec<_>) = std::mem::take(&mut plan.candidates).into_iter().partition(|c| c.quote <= max);
+    plan.candidates = keep;
+    for c in &over {
+        plan.skipped.push(Skipped { tool: c.tool.id.clone(), provider: c.tool.provider.clone(), reason: format!("quote {} µ$ is above max_cost_micros {max}", c.quote) });
+    }
+    if plan.candidates.is_empty() {
+        let cheapest = over.iter().map(|c| c.quote).min().unwrap_or(0);
+        let mut e = ApiError::max_cost_exceeded(cheapest, max);
+        e.details["skipped"] = json!(plan.skipped);
+        return Err(e);
+    }
+    Ok(())
+}
+
+/// The amount to hold for a plan: its quote, raised to the caller's
+/// `max_cost_micros` when that is higher so a usage-priced call may settle up
+/// to (never above) the caller's limit. Only a candidate that is metered *and*
+/// priced can be charged at all, so a free tool called with a limit still holds
+/// nothing and never touches Mint. Call after [`apply_max_cost`], which
+/// guarantees the quote itself is within the limit.
+pub fn hold_for(plan: &Plan, max_cost_micros: Option<i64>) -> i64 {
+    let can_charge = plan.candidates.iter().any(|c| c.metered && !c.tool.price.is_free());
+    plan.hold_amount().max(if can_charge { max_cost_micros.unwrap_or(0) } else { 0 })
 }
 
 fn to_outcome(ex: Executed) -> Outcome {

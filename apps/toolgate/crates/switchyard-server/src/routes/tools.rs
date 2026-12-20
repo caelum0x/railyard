@@ -188,8 +188,15 @@ pub async fn batch(State(st): State<AppState>, headers: HeaderMap, body: Bytes) 
             let e = ApiError::validation(errs);
             ApiError::new(422, "invalid_input", format!("call {i}: {}", e.message)).with_details(json!({ "index": i, "errors": e.details["errors"] }))
         })?;
-        let plan = crate::routing::plan(&st, &p, &c.tool, &c.input, c.options.provider.as_deref(), &stats).await?;
-        total += plan.hold_amount().max(if plan.candidates.iter().any(|x| x.metered) { c.options.max_cost_micros.unwrap_or(0) } else { 0 });
+        let mut plan = crate::routing::plan(&st, &p, &c.tool, &c.input, c.options.provider.as_deref(), &stats).await?;
+        // One call over its own max_cost refuses the whole batch up front,
+        // like a schema error: nothing is held and no call runs.
+        pipeline::apply_max_cost(&mut plan, c.options.max_cost_micros).map_err(|e| {
+            let mut details = e.details.clone();
+            details["index"] = json!(i);
+            ApiError::new(e.status, &e.code, format!("call {i}: {}", e.message)).with_details(details)
+        })?;
+        total += pipeline::hold_for(&plan, c.options.max_cost_micros);
     }
     let batch_id = new_id("batch");
     // Money caps for the whole batch up front; per-tool caps and the send

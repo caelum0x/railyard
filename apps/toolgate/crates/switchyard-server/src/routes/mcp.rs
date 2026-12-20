@@ -88,7 +88,7 @@ fn meta_tools(p: &Principal) -> Vec<ToolDef> {
                     "id": { "type": "string" },
                     "input": { "type": "object" },
                     "options": { "type": "object", "properties": {
-                        "provider": { "type": "string" }, "max_cost_micros": { "type": "integer" },
+                        "provider": { "type": "string" }, "max_cost_micros": { "type": "integer", "minimum": 0, "description": "Refuse (402 max_cost_exceeded) if the quote is above this many micro-USD; never settle above it." },
                         "cache": { "type": "string", "enum": ["default", "bypass", "only"] }, "dry_run": { "type": "boolean" } } },
                     "idempotency_key": { "type": "string" } }, "required": ["id", "input"] }),
                 output_schema: None,
