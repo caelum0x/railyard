@@ -62,16 +62,16 @@ pub async fn harness() -> H {
 /// (real inline email-code sign-in) instead of the dev-only `StaticIdentity`.
 pub async fn harness_email_identity() -> H {
     let mem = Arc::new(MemStore::new());
-    harness_configured_with_identity(mem.clone(), Some(mem), fixtures::catalog(), |_| {}, Arc::new(FakeEmailIdentity)).await
+    harness_configured_with_identity(mem.clone(), Some(mem), fixtures::catalog_with_parked(), |_| {}, Arc::new(FakeEmailIdentity)).await
 }
 
 pub async fn harness_with(store: Arc<dyn Store>, mem: Option<Arc<MemStore>>) -> H {
-    harness_full(store, mem, fixtures::catalog()).await
+    harness_full(store, mem, fixtures::catalog_with_parked()).await
 }
 
-/// The shipped catalog with `edit` applied to every tool manifest.
+/// The test catalog (shipped + `_parked`) with `edit` applied to every tool manifest.
 pub fn catalog_with(edit: impl Fn(&mut switchyard_core::ToolManifest)) -> switchyard_catalog::Catalog {
-    let base = fixtures::catalog();
+    let base = fixtures::catalog_with_parked();
     let tools = base
         .tools()
         .cloned()
@@ -98,9 +98,9 @@ pub async fn harness_full(store: Arc<dyn Store>, mem: Option<Arc<MemStore>>, cat
     harness_configured(store, mem, catalog, |_| {}).await
 }
 
-/// The shipped catalog with `edit` applied to every provider manifest.
+/// The test catalog (shipped + `_parked`) with `edit` applied to every provider manifest.
 pub fn catalog_with_providers(edit: impl Fn(&mut switchyard_core::ProviderManifest)) -> switchyard_catalog::Catalog {
-    let base = fixtures::catalog();
+    let base = fixtures::catalog_with_parked();
     let providers = base
         .providers()
         .cloned()

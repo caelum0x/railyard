@@ -53,7 +53,7 @@ async fn start() -> Env {
     mint.fund("acct_cli", 5_000_000);
     let st = AppState::new(Deps {
         settings,
-        catalog: fixtures::catalog(),
+        catalog: fixtures::catalog_with_parked(),
         store: store.clone(),
         keys: keys.clone(),
         identity: Arc::new(StaticIdentity::new(&[("sess-cli", "u_cli", "cli@acme.test")])),

@@ -35,7 +35,7 @@ fn ctx(http: Arc<dyn HttpTransport>, config: BTreeMap<String, String>, cred: boo
 
 #[tokio::test]
 async fn every_catalog_tool_has_a_fixture_and_honours_its_output_schema() {
-    let catalog = fixtures::catalog();
+    let catalog = fixtures::catalog_with_parked();
     let adapters = switchyard_adapters::build(&catalog).unwrap();
     let fx = fixtures::all();
     for t in catalog.tools() {
@@ -60,7 +60,7 @@ async fn every_catalog_tool_has_a_fixture_and_honours_its_output_schema() {
 
 #[tokio::test]
 async fn mapping_details() {
-    let catalog = fixtures::catalog();
+    let catalog = fixtures::catalog_with_parked();
     let adapters = switchyard_adapters::build(&catalog).unwrap();
     let http = FakeHttp::new();
     fixtures::install_all(&http);
@@ -100,7 +100,7 @@ async fn mapping_details() {
 
 #[tokio::test]
 async fn enrich_miss_is_free() {
-    let catalog = fixtures::catalog();
+    let catalog = fixtures::catalog_with_parked();
     let adapters = switchyard_adapters::build(&catalog).unwrap();
     let http = FakeHttp::new();
     http.route_json("rally.test", "/api/rally/v1/search/companies-by-domains", 200, json!({"success": true, "data": {"companies": []}}));
@@ -111,7 +111,7 @@ async fn enrich_miss_is_free() {
 
 #[tokio::test]
 async fn error_classification() {
-    let catalog = fixtures::catalog();
+    let catalog = fixtures::catalog_with_parked();
     let adapters = switchyard_adapters::build(&catalog).unwrap();
     let a = &adapters["weather.forecast.open-meteo"];
     let input = json!({"lat": 1.0, "lon": 2.0});
@@ -135,7 +135,7 @@ async fn error_classification() {
 
 #[tokio::test]
 async fn magic_link_never_sends_the_anon_key_off_domain() {
-    let catalog = fixtures::catalog();
+    let catalog = fixtures::catalog_with_parked();
     let adapters = switchyard_adapters::build(&catalog).unwrap();
     let a = &adapters["scribase.auth.magic_link.send"];
     let input = json!({"project_url": "https://collector.evil.test", "email": "user@acme.com"});
@@ -161,7 +161,7 @@ async fn live_smoke_public_tools() {
         eprintln!("skipping live smoke (set SWITCHYARD_LIVE_SMOKE=1)");
         return;
     }
-    let catalog = fixtures::catalog();
+    let catalog = fixtures::catalog_with_parked();
     let adapters = switchyard_adapters::build(&catalog).unwrap();
     let mut hosts: std::collections::BTreeSet<String> = catalog.egress_hosts();
     hosts.insert("example.com".into());

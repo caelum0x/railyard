@@ -20,6 +20,41 @@ pub fn catalog() -> Catalog {
     Catalog::load_dir(catalog_dir()).expect("shipped catalog loads")
 }
 
+/// The shipped catalog plus everything in `catalog/_parked/` (the Rally tools,
+/// their capabilities and the lead-to-video bundle). Production never loads
+/// `_parked`; the tests do, because the parked tools are the only ones that
+/// exercise per-result and per-recipient pricing, `send` consent and the
+/// daily send limit, and their adapters still ship.
+pub fn catalog_with_parked() -> Catalog {
+    let shipped = catalog();
+    let parked = catalog_dir().join("_parked");
+    let mut capabilities: Vec<_> = shipped.capabilities().cloned().collect();
+    capabilities.extend(read_parked::<switchyard_core::CapabilityManifest>(&parked.join("rally-capabilities.yaml")));
+    let mut tools: Vec<_> = shipped.tools().cloned().collect();
+    tools.extend(read_parked::<switchyard_core::ToolManifest>(&parked.join("rally-tools.yaml")));
+    let mut bundles: Vec<_> = shipped.bundles().cloned().collect();
+    let bundles_dir = parked.join("bundles");
+    let mut dirs: Vec<_> = std::fs::read_dir(&bundles_dir)
+        .expect("catalog/_parked/bundles exists")
+        .filter_map(|e| e.ok().map(|e| e.path()))
+        .filter(|p| p.is_dir())
+        .collect();
+    dirs.sort();
+    for d in dirs {
+        let text = std::fs::read_to_string(d.join("bundle.yaml")).expect("parked bundle.yaml");
+        let mut b: switchyard_catalog::BundleManifest = serde_yaml::from_str(&text).expect("parked bundle.yaml parses");
+        b.skill_md = std::fs::read_to_string(d.join("SKILL.md")).expect("parked SKILL.md");
+        bundles.push(b);
+    }
+    Catalog::from_parts(capabilities, shipped.providers().cloned().collect(), tools, bundles)
+        .expect("shipped + parked catalog is consistent")
+}
+
+fn read_parked<T: serde::de::DeserializeOwned>(path: &std::path::Path) -> Vec<T> {
+    let text = std::fs::read_to_string(path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+    serde_yaml::from_str(&text).unwrap_or_else(|e| panic!("{}: {e}", path.display()))
+}
+
 /// Server config pointing our own products and SearXNG at fake hosts.
 pub fn test_config() -> BTreeMap<String, String> {
     [
