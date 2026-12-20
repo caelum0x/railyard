@@ -3,7 +3,7 @@
 
   # Railyard
 
-  **The AI settlement + model rail.**
+  **LLM gateway, tool API and usage metering in Rust.**
 
   [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
   [![Insights](https://img.shields.io/badge/insights-live-brightgreen)](https://insights.ereboslab.com)
@@ -17,32 +17,24 @@
 
 ---
 
-Railyard is the platform infrastructure extracted from the Menivor (videogen)
-monorepo so the rail can serve **many** products — Menivor, and future payers
-— rather than being coupled to one. It's a from-scratch, owned alternative to
-stitching together Stripe + Lago + a bespoke ledger + Sentry + a web-analytics
-SaaS for every new product: one settlement core, with every other app either
-*consuming* it or *installing* it under a new class of payer.
+Railyard is a set of open-source Rust services for running AI models and tools
+with accurate metering and billing. Any application can send its model and tool
+calls through it, see what each call cost, and stop an agent before it goes over
+its budget.
 
-## Thesis
+## Overview
 
-The durable asset is the **settlement rail underneath every app**: **Mint**
-— a fiat-backed, gasless, success-only microdollar ledger with Ed25519
-hash-linked receipts and reserve conservation, speaking AITP-402. Everything
-else in this repo is either:
+- **Mint** is the settlement ledger: double-entry, integer microdollars, with
+  Ed25519 hash-linked receipts. A failed call is never charged.
+- **Relay** is the model gateway, a fork of TensorZero with per-model prices and
+  success-only billing.
+- **Toolgate** gives agents one key for a priced catalog of tools, over HTTP and
+  MCP, using the same hold-and-capture rules.
+- **Abacus** is a proxy that enforces hard spending limits per agent.
+- **Rago** handles usage-based billing: metering, subscriptions and invoices.
 
-- the **model rail** (**Relay** — a TensorZero fork with success-only Mint
-  billing), or
-- the **tool rail** (**Switchyard** — one key, a priced tool catalog, the
-  same hold/capture discipline), or
-- a **wedge** that installs Mint under a new class of payer (billing,
-  paywalls, a game economy, a resellable AI SDK, a forge, analytics, error
-  tracking).
-
-If an app in this repo doesn't touch Mint and isn't infrastructure those apps
-run on, it probably doesn't belong here — see
-[`docs/RAILYARD_ENTERPRISE_ARCHITECTURE.md`](docs/RAILYARD_ENTERPRISE_ARCHITECTURE.md)
-§0 for the design invariants every app is held to.
+The design rules every service follows are in
+[`docs/RAILYARD_ENTERPRISE_ARCHITECTURE.md`](docs/RAILYARD_ENTERPRISE_ARCHITECTURE.md).
 
 ## Apps
 
@@ -52,7 +44,7 @@ run on, it probably doesn't belong here — see
 | **Relay** (`apps/relay`) | Model gateway (TensorZero fork) with success-only Mint billing and a per-model price catalog. The model rail. | implemented; operator UI in `apps/relay/ui` |
 | **Rago** (`apps/rago`) | Usage-based billing (Rust rewrite of Lago, API-compatible): metering, subscriptions, invoicing, payments, integrations. | implemented; admin at `/admin`, customer portal at `/portal/:token` |
 | **Insights** (`apps/insights-edge`) | Cookieless, GDPR-friendly web analytics: email+domain signup, private per-site dashboard, session replay (paid tier), UTM/referrer/page-speed reporting. | **live** at `insights.ereboslab.com`, free up to 10,000 events/month/site |
-| **Faultline** (GlitchTip, box 2) | Sentry-compatible browser/server error tracking for the portfolio. | **live** at `errors.ereboslab.com`, wired into Scribase, Menivor, Bidstage |
+| **Faultline** (GlitchTip, box 2) | Sentry-compatible browser/server error tracking. | **live** at `errors.ereboslab.com` |
 | **Vend** (`apps/vend`) | Resellable metered AI SDK on the rail (Stripe-meets-OpenRouter). Interrupted holds and payouts are replayed by `vend-reconcile`. | **live** at `vend.ereboslab.com`; tenant console at `/console`, operator admin at `/admin` |
 | **Turnstile** (`apps/turnstile`) | Drop-in paywall for paid agent tools (AITP-402 and x402). | **live** at `turnstile.ereboslab.com`; admin at `/admin` |
 | **Rithub** (git-forge + CI app, decided 2026-10-15) | Hosted git forge + CI, branded as "Rithub," with the Rago/Mint billing bridge and a registered Actions runner so pushed CI workflow files actually execute. An earlier from-scratch Rust forge effort (on `rit`) is kept, not deleted, moved to `archive/rust-forge-not-deployed/rithub` (2026-11-28) and documented as superseded for this slot. | **live** at `git.ereboslab.com`; CI runner deployed 2026-10-20 |
@@ -147,12 +139,10 @@ cd apps/toolgate && cargo test --workspace
 `apps/DEPLOY-SHARED-PLANE.md` covers the shared deploy plane: Rago, Relay,
 Mint and Abacus co-deploy on one box behind Caddy.
 
-## Consumed by
+## Using it from an application
 
-Menivor (`../videogen`) and other products call Railyard over HTTP + shared
-contract packages — they do **not** own it. This is the point: one rail,
-many payers, instead of re-deriving billing/ledger/analytics/error-tracking
-per product.
+Applications call Railyard over HTTP and through the shared contract packages.
+They do not need to run their own billing, ledger or metering code.
 
 ## Shared workstreams
 
